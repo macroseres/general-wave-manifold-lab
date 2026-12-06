@@ -1,6 +1,6 @@
 import { characteristicSpectrum } from '../../math/characteristic/spectrum.js'
 import { zFromZc } from '../../math/charts/zChart.js'
-import { ShapeUtils, Vector2 } from 'three'
+import earcut from 'earcut'
 import { inflectionCoincidencePoints } from '../../math/sonic/intersections.js'
 
 /** Single-source characteristic triangulation. Every shared edge root is cached. */
@@ -77,8 +77,9 @@ export function characteristicMesh(p,tauMin,tauMax,{nTau=48,nZ=120}={}){
     const emit=(branch,rawPolygon,refined=false)=>{
       const polygon=uniquePolygon(rawPolygon)
       if(polygon.length<3)return
-      const faces=refined
-        ? ShapeUtils.triangulateShape(polygon.map(([tau,zc])=>new Vector2(tau,zc)),[])
+      const indices=refined ? earcut(polygon.flat()) : null
+      const faces=indices
+        ? Array.from({length:indices.length/3},(_,i)=>indices.slice(3*i,3*i+3))
         : polygon.slice(2).map((_,i)=>[0,i+1,i+2])
       for(const face of faces){
         const [a,b,c]=face.map(index=>polygon[index])
