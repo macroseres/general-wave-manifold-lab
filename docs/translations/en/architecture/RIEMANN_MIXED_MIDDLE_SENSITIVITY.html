@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_MIXED_MIDDLE_SENSITIVITY</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="sensibilidade-de-u_m-para-cadeias-mistas">Sensitivity U_M for mixed chains</h1>
+<p>For the rarefaction-shock and shock-rareaction chains, the characteristic integral curve is reconstructed by RK4 integration under individual perturbations of the ten flow coefficients. U_L, U_R, the family and the initial meaning of the branch.</p>
+<p>For each disturbed flow, a root of Rankine-Hugoniot determinant is sought on the segments of the reintegration curve. The root is only accompanied if there is a single candidate within the prescribed neighborhood of the city U_M original. U_M are central differences between the roots reconstructed in the positive and negative disturbances. The procedure rejects ambiguities and missing roots, without assigning zero derivative.</p>
+<h2 id="limitacoes">Limitations</h2>
+<ul>
+<li>The follow-up is <strong>local and sampled</strong>. The reintegration and the search for roots by sign change can lose tangential roots.</li>
+<li>The proximity test does not establish the global identity of the branches; topological or family changes are not followed.</li>
+<li>The derivatives are estimated by finite differences, not certified analytical derivatives.</li>
+<li>There is no certification of Lax, Liu, entropy or uniqueness of Riemann's solution in this routine.</li>
+<li>In almost degenerate cases, refine the integration and disturbance step and confront the geometry of the wave manifold.</li>
+</ul>
+
+</main>
+</body>
+</html>

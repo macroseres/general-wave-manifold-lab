@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GEOMETRY_RENDERER_AUDIT</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="etapa-5-auditoria-da-fronteira-geometriarenderizacao">Step 5 — Geometry/Rendering frontier audit</h1>
+<p>Base: <code>v0.7.0-dev.24.47.58</code>. Scope: conservative architectural separation, without changing equations, sampling, triangulation or appearance.</p>
+<h2 id="fronteiras-existentes">Fronteiras existentes</h2>
+<ul>
+<li><code>src/math/</code>: pure scientific functions, including flow, letters, sonics, rarefaction, fibers and integration.</li>
+<li><code>src/geometry/</code>: produces coordinates, curves, branches and meshes without React or Three.js dependence.</li>
+<li><code>src/components/Scene.jsx</code>: coordinates visible objects, camera, materials and conversion of coordinates into graphic objects.</li>
+<li><code>src/geometry/composite/compositeSceneData.js</code>: builds the geometric data and its diagnoses; <code>ContinuationAuditPanel.jsx</code> It consumes only diagnostics.</li>
+</ul>
+<h2 id="ajuste-desta-entrega">Adjustment of this delivery</h2>
+<p>Extracted the conversion of data from the sonic mesh <code>THREE.BufferGeometry</code> para <code>src/rendering/sonicBufferGeometry.js</code>. The adaptor preserves the mirroring of the material. <code>Y</code>, the consistent orientation of the triangles, the indexes and the calculation of normals. <code>Scene.jsx</code> remains responsible for the life cycle (<code>dispose</code>), materials and visibility. <code>src/geometry/sonic/orientTriangles.js</code>.</p>
+<h2 id="dividas-identificadas">Identified debts</h2>
+<ol>
+<li><code>Scene.jsx</code> still converts coincidence curves, rarefaction and separatrizes directly into <code>THREE.Vector3</code>/<code>THREE.BufferGeometry</code>; this conversion must migrate to rendering adapters, with visual equivalence test.</li>
+<li>The synchronous fallback of the sonic surface and the Worker are coordinated in the same way as the one of the other. <code>Scene.jsx</code>. The generation is pure, but the scheduling/state of execution is still mixed with the component.</li>
+<li>There <code>BufferGeometry</code> created during rendering of lines; review discard of resources by disassemblying / updating.</li>
+<li>The geometry of the feature (<code>Y=0</code>) is declared directly in JSX, which is acceptable as a visual primitive, but politics must distinguish primitives from scientific data.</li>
+<li>The numerical layer still has unsolved events; it does not interpret ambiguities of continuation as demonstrated bifurcations.</li>
+</ol>
+<h2 id="criterios-para-encerrar-a-etapa-5">Criteria to complete step 5</h2>
+<ul>
+<li>Scientific data without imports of React/Three.js (existing architectural test).</li>
+<li>Single rendering adapters and numerical/visual equivalence verified for meshes and curves.</li>
+<li>Three.js resources life cycle controlled.</li>
+<li>Rendering does not determine equations, tolerances, triangulation or topology.</li>
+</ul>
+<p><strong>State:</strong> In progress; this delivery isolates the sonic mesh adapter, does not close step 5.</p>
+<h2 id="curvas-separacao-incremental-dev.24.47.58">Curves — incremental separation (dev.24.47.58)</h2>
+<ul>
+<li><code>src/rendering/curvePoints.js</code> converts pure data into triples for the renderer, with explicit contracts <code>tauYzc</code> e <code>xyz</code> and optional visual displacement on the Y axis.</li>
+<li><code>Scene.jsx</code> uses the adaptor in the curves of coincidence, rarefaction, finite and infinite separatrizes, special loci DS/J, state fibers and composite curves.</li>
+<li>The curves they created <code>THREE.BufferGeometry().setFromPoints</code> directly during rendering started to use <code>&lt;Line&gt;</code> de <code>@react-three/drei</code>, The sonic mesh continues to use the own adapter with the use of the network. <code>dispose()</code> explicit.</li>
+<li>The mathematical geometry does not matter Three.js; the visual displacements (0.018, 0.026, 0.043, 0.062 etc.) remain exclusive to the renderer.</li>
+<li>Verification: <code>tests/curveRenderingBoundary.test.js</code> and Node suite. <code>npm run check</code> in environment with installed dependencies.</li>
+</ul>
+<h2 id="worker-sonico-ciclo-de-vida-dev.24.47.58">Sonic worker — life cycle (dev.24.47.58)</h2>
+<ul>
+<li><code>src/rendering/sonicWorkerLifecycle.js</code> centralizes the identity verification of the answer (<code>id</code> and parameter key) and the disposal of the Worker (unlinking of the data) <code>onmessage</code>, <code>onerror</code>, <code>onmessageerror</code> before <code>terminate</code>).</li>
+<li><code>SonicSurfaces</code> cancels the fallback timers associated with the assembly during the disassembly, preventing subsequent execution of scheduled work.</li>
+<li>Fallback in parameter changes maintains its own cleaning by effect; results calculated with old keys are not published.</li>
+<li>O <code>BufferGeometry</code> sonic is still discarded in the cleanup of the geometry effect.</li>
+<li>The generation and triangulation were not altered. The audit does not prove the absence of GPU leaks in prolonged sessions; it requires inspection in the browser.</li>
+<li>Testes: <code>tests/sonicWorkerLifecycle.test.js</code> and Node suite.</li>
+</ul>
+<h2 id="recursos-graficos-e-atualizacao-de-parametros-dev.24.47.58">Graphic resources and parameter update (dev.24.47.58)</h2>
+<ul>
+<li><code>src/rendering/graphicsLifecycle.js</code> centralizes discarding <code>BufferGeometry</code> e <code>AxesHelper</code> (geometry and materials).</li>
+<li>The edge of the feature is memorized by domain; <code>PlaneGeometry</code> temporary is discarded immediately after extraction <code>EdgesGeometry</code>.</li>
+<li>O <code>AxesHelper</code> is memorized by the length and discarded when replaced or disassembled. The sonic mesh maintains the discard by effect associated with the memorized geometry.</li>
+<li>Three life cycle tests were added to the test. <code>tests/graphicsLifecycle.test.js</code>. The Node suite passed (221/221).</li>
+<li><strong>Pendente:</strong> visual inspection and GPU memory in the browser during rapid changes in parameters; <code>npm run check</code> could not be completed by absence of ESLint in the execution environment.</li>
+</ul>
+<h2 id="estresse-de-atualizacao-de-parametros-e-descarte">Parameter update and disposal stress</h2>
+<ul>
+<li><code>tests/rapidParameterLifecycle.test.js</code> simulates 500 successive changes of key and identifier of the sonic request, certifying that only the current response is accepted by the predicate of identity.</li>
+<li>The same file simulates 500 cycles of substitution and verifies disposal of geometries, materials and Workers and disengagement of the handlers before the end.</li>
+<li>The Node suite passes with 223/223 tests.</li>
+<li><strong>Limit of evidence:</strong> The tests exercise pure auxiliary with simulated objects; do not measure GPU memory, do not exercise React in a browser and do not certify that the interface remains responsive during a synchronous triangulation fallback. The real inspection of WebGL and visual behavior is still mandatory before the closure of step 5.</li>
+</ul>
+
+</main>
+</body>
+</html>

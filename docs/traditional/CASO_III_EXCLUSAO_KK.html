@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Caso III — exclusão de KK</title></head>
+<body><main>
+<h1>Caso III — exclusão de KK</h1>
+<p>Para o fluxo do laboratório com a=0 e c=1, todo par de choques sônicos que satisfaz as condições de Lax necessárias a KK tem s<sub>rápido</sub> &lt; s<sub>lento</sub> se B₁&gt;0, para qualquer B₂. A cadeia exige que a velocidade aumente do choque sônico da composta lenta para o da composta rápida. A conclusão abrange todo o <strong>Caso III, 0 &lt; B₁ &lt; 1+B₂²/4</strong>, o Caso IV e a fronteira entre eles. <a href="https://mat.unb.br/matcont/22_8.pdf">Classificação na parametrização de B₁ e B₂</a>.</p>
+<table>
+<thead><tr><th scope="col">Subcaso</th><th scope="col">B₁</th><th scope="col">B₂</th><th scope="col">Demonstração</th></tr></thead>
+<tbody>
+<tr><th scope="row">III-A</th><td>4</td><td>4</td><td>Argumento geral para B₁≥1</td></tr>
+<tr><th scope="row">III-B</th><td>2</td><td>4</td><td>Argumento geral para B₁≥1</td></tr>
+<tr><th scope="row">III-C</th><td>0,5</td><td>1</td><td>Estimativa específica abaixo</td></tr>
+</tbody></table>
+<p>A comparação geral entre raízes sônicas e a classificação por Lax estão na seção <a href="CASO_IV_EXEMPLOS.html#kk-ordem-das-velocidades">Exclusão de KK em todo o Caso IV</a>. O argumento de sinal dessa seção abrange III-A e III-B porque ambos têm B₁≥1.</p>
+
+<h2 id="prova-b1-positivo">Prova para todo B₁&gt;0</h2>
+<p>Escreva b=B₁ e k=B₂. Fixe um estado intermediário estritamente hiperbólico M. Sejam x e y as direções dos choques sônicos lento Q(x) → M e rápido M → Q(y). Pelo filtro de Lax, cada direção z satisfaz (b+1)(z²−kz)≤1, de modo que kz≥z²−1/(b+1). As direções horizontais ficam excluídas pelo determinante espectral no estado intermediário.</p>
+<p>Defina T(z)=tr DF(Q(z))−2s(z). A classificação de Lax dá T(x)&gt;0&gt;T(y), logo x≠y. A identidade obtida pela eliminação das duas condições de sonicidade é</p>
+<p>s(y)−s(x)=−(b+1)[(b+1)k²+4](x−y)²[T(x)−T(y)]/[2P(x,y)].</p>
+<p>Para b≥1, a <a href="CASO_IV_EXEMPLOS.html#kk-ordem-das-velocidades">estimativa da prova do Caso IV</a> já garante P&gt;0. Para 0&lt;b&lt;1, escreva p=x+y e q=xy. O polinômio P é afim em q, com coeficiente</p>
+<p>b(b²−1)kp−4b(b+1)−2(b+1)k²−8.</p>
+<p>Como kp≥−2/(b+1) e b(b²−1)&lt;0, esse coeficiente é no máximo −6b²−2b−2(b+1)k²−8&lt;0. Assim q≤p²/4 implica P(x,y)≥P(z,z), com z=p/2. O intervalo de direções permitido por Lax é convexo, então a direção média z também satisfaz kz≥z²−1/(b+1).</p>
+<p>Na diagonal, a expressão se fatora em</p>
+<p>P(z,z)=D(z)[2b(b+1)kz+2(b+1)k²+4b+8],<br>
+D(z)=(b−1)z²+kz+1.</p>
+<p>A desigualdade sobre kz dá D(z)≥bz²+b/(b+1)&gt;0 e limita o segundo fator por baixo por 2(b+1)k²+2b+8&gt;0. Portanto P&gt;0 também quando 0&lt;b&lt;1, e a identidade força s(y)−s(x)&lt;0. O argumento compara qualquer par de raízes elegíveis, inclusive quando há quatro pontos críticos.</p>
+
+<h2>Estimativa explícita para III-C</h2>
+<p>Fixe um estado intermediário estritamente hiperbólico M e considere os choques sônicos lento Q(x) → M e rápido M → Q(y). O salto horizontal já fica excluído pelo filtro espectral, pois B₁+1&gt;0. Para uma direção não horizontal z, o determinante de Rankine–Hugoniot no estado intermediário exige 3z²−3z−2≤0. Logo x,y ∈ [−1/2,3/2]. O denominador da parametrização da curva de Hugoniot também é positivo em toda direção elegível, pois D(z)≥z²/2+1/3.</p>
+<p>Escreva p=x+y e q=xy. Substituindo B₁=1/2 e B₂=1 na identidade geral, o denominador da comparação de velocidades é</p>
+<p>P=9p²/4+29p/4+13−(14+3p/8)q.</p>
+<p>Temos p ∈ [−1,3], portanto 14+3p/8&gt;0. Usando q≤p²/4, obtemos</p>
+<p>P ≥ f(p)=13+29p/4−5p²/4−3p³/32.</p>
+<p>Como f″(p)=−5/2−9p/16&lt;0 em [−1,3], o mínimo ocorre num extremo. Os valores são f(−1)=147/32 e f(3)=671/32. Assim P≥147/32&gt;0.</p>
+<p>Defina T(z)=tr DF(Q(z))−2s(z). Lax dá T(x)&gt;0&gt;T(y), portanto x≠y. A identidade geral então implica</p>
+<p>s<sub>rápido</sub>−s<sub>lento</sub>=−33(x−y)²[T(x)−T(y)]/(8P)&lt;0.</p>
+<p>A desigualdade vale para qualquer par elegível, inclusive quando a velocidade sobre a curva de Hugoniot tem quatro pontos críticos. A exclusão de KK ocorre nos dois choques, antes da reconstrução das rarefações.</p>
+</main></body></html>

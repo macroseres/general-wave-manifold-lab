@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_MIXED_MIDDLE_REFINEMENT</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="refinamento-do-estado-intermediario-nas-cadeias-mistas">Intermediate state refinement in mixed chains</h1>
+<p>For candidates R_s(U_L) -&gt; H_f(U_R) e H_s(U_L) -&gt; R_f(U_R), the intersection between polygons is just an initial approximation of the characterization of the polygons U_M.</p>
+<p>The module <code>refineMixedMiddle</code> Reintroduces locally a stretch of the characteristic family's curve with RK4, using consistent orientation with the sampled section. Throughout this stretch, it seeks for bisection a root of scalar incidence</p>
+<pre><code>det(U - U_fixo, F(U) - F(U_fixo)) = 0.
+</code></pre>
+<p>A root is only accepted when the vectorial diagnosis of Rankine-Hugoniot confirms small relative residue and when the position does not move excessively from the original polygonal.</p>
+<p>The result is in the field <code>refinement</code> of each candidate. <code>middle</code> of the candidate continues to represent the intersection sampled; the diagnosis <code>evidence</code> is reevaluated at the refined point only if the refinement has been accepted. The absence of signal change, the failure of integration or an excessive residue result in explicit diagnosis, not in a fictitious root.</p>
+<p><strong>Limitations:</strong> The reintegration is local, with a single RK4 step parameterized by the length of the stretch. The intersection is not yet a certified joint solution of the whole curve and Hugoniot. The criteria of Lax and ordering are necessary, but do not replace Liu or the viscous profile. There is no certification of entropic solution.</p>
+
+</main>
+</body>
+</html>

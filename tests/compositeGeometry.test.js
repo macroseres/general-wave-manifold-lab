@@ -1,6 +1,9 @@
-import { sonicSurfaceTriangles } from "../src/geometry/sonic/surface.js"
+import { sonicSurfaceTriangles, SONIC_DISPLAY_ZC_LIMIT } from "../src/geometry/sonic/surface.js"
 import { buildCompositeSceneData } from "../src/geometry/composite/compositeSceneData.js"
 import { defaultCoefficients } from "../src/math/flux/quadraticFlux.js"
+import { schaefferShearerExamples } from "../src/experiment/schaefferShearerExamples.js"
+import { sonicData, sonicImplicit } from "../src/math/sonic/sonic.js"
+import { zFromZc } from "../src/math/charts/zChart.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { compositeDisplayPoint, compositeBranchGeometry, auditCompositeBranches } from "../src/geometry/composite/compositeGeometry.js"
@@ -55,11 +58,58 @@ test("composite topology audit classifies every branch endpoint",()=>{
  assert.equal(t.endpoints,t["rarefaction-end"]+t["outside-window"]+t["projective-boundary"]+t["double-sonic"]+t["root-disappearance"]+t.unclassified)
  assert.equal(t.unclassified,0)
 })
+test("Schaeffer–Shearer I-A builds the composite portrait with a large residual sample",()=>{
+ const {coefficients,domain}=schaefferShearerExamples.find(example=>example.id==="ia")
+ const {tauMin,tauMax,YMin,YMax}=domain
+ const result=buildCompositeSceneData(coefficients,tauMin,tauMax,{showMinus:true,showPlus:true,YMin,YMax})
+ for(const [side,portrait] of Object.entries(result)){
+  const sign=side==="minus"?1:-1
+  const boundary=side==="minus"?YMax:YMin
+  const continued=portrait.geometry.flatMap(branch=>branch.segments).filter(segment=>
+   segment.some(q=>Math.abs(q.x+.03)<.01&&Math.abs(sign*q.y-2.01)<.01&&Math.abs(q.z-.065)<.001))
+  assert.ok(continued.length>=2)
+  for(const segment of continued){
+   assert.ok(Math.abs(segment[0].y-boundary)<1e-8)
+   assert.ok(Math.abs(segment.at(-1).y-boundary)<1e-8)
+  }
+  assert.ok(portrait.geometry.some(branch=>branch.segments.some(segment=>segment.length>1)))
+  assert.ok(Number.isFinite(portrait.diagnostics.sonic.max))
+  assert.ok(Number.isFinite(portrait.diagnostics.fibre.max))
+  let boundaryVertices=0
+  for(const branch of portrait.geometry)for(const segment of branch.segments){
+  for(const [i,q] of segment.entries()){
+   assert.ok(Math.abs(sonicImplicit(q.x,q.y,zFromZc(q.z),coefficients,side))<1e-6)
+   if([tauMin,tauMax].some(x=>Math.abs(q.x-x)<1e-9)||
+     [YMin,YMax].some(y=>Math.abs(q.y-y)<1e-9))boundaryVertices++
+   if(!i)continue
+   const a=segment[i-1]
+   const x=(a.x+q.x)/2,y=(a.y+q.y)/2,z=zFromZc((a.z+q.z)/2)
+   const d=sonicData(x,z,coefficients),shifted=sonicData(x+tauMax-tauMin,z,coefficients)
+   const normal=Math.hypot(2*(shifted.K-d.K),(YMax-YMin)*d.detM)
+   assert.ok(Math.abs(sonicImplicit(x,y,z,coefficients,side))/normal<=1e-4+1e-10)
+  }
+  }
+  assert.ok(boundaryVertices>0)
+ }
+})
 test("current Wave Manifold preset has exact K-minus/K-plus mirror symmetry",()=>{
  const d=buildCompositeSceneData(defaultCoefficients,-5,5,{showMinus:true,showPlus:true,YMin:-6,YMax:6})
  assert.equal(d.minus.diagnostics.symmetry.exactMirror,true)
  assert.equal(d.minus.diagnostics.symmetry.matched,d.minus.diagnostics.symmetry.minusPoints)
  assert.equal(d.minus.diagnostics.symmetry.maxMirrorResidual,0)
+})
+test("Schaeffer–Shearer I-C continues the matching branches to the sonic mesh seam",()=>{
+ const {coefficients,domain}=schaefferShearerExamples.find(example=>example.id==="ic")
+ const result=buildCompositeSceneData(coefficients,domain.tauMin,domain.tauMax,domain)
+ for(const [side,portrait] of Object.entries(result)){
+  const sign=side==="minus"?1:-1
+  const segment=portrait.geometry.flatMap(branch=>branch.segments).find(path=>path.some(q=>
+   Math.abs(q.z-.989299679)<1e-7&&Math.abs(sign*q.y-.053626388)<1e-7))
+  assert.ok(segment)
+  const end=segment[0]
+  assert.equal(end.z,SONIC_DISPLAY_ZC_LIMIT)
+  assert.ok(Math.abs(sonicImplicit(end.x,end.y,zFromZc(end.z),coefficients,side))<1e-6)
+ }
 })
 
 test("structured implicit sonic mesh is indexed and free of degenerate faces",()=>{

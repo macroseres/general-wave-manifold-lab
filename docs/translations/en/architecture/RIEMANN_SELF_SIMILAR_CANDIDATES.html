@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_SELF_SIMILAR_CANDIDATES</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="perfis-autossimilares-candidatos">Candidate autosimilar profiles</h1>
+<p>Para \(\xi=x/t\), a chain of two ordered shocks produces three constant states separated by the velocities \(s_1&lt;s_2\). For a mixed chain, the fan region is approximated by interpolation between states of the integral curve using the characteristic speed \(\lambda_i(U)\) as coordinated.</p>
+<p>The builder requires a refined intermediate state for mixed chains, a monotonic rarefaction stretch, Rankine–Hugoniot and separation of speeds. For two shocks, the interface selects candidates with families and strict inequalities of Lax. The conditions of Liu and the existence of viscous profile are not certified by this representation. No choice of candidate is made as a single solution to the Riemann problem.</p>
+<p><code>evaluateSelfSimilarCandidate(candidate,xi)</code> returns the interpolated state. At the speed of a shock, it uses the right trace convention. For fans, interpolation is only a visual approximation of the characteristic EDO solution, and not an exact integration method.</p>
+
+</main>
+</body>
+</html>

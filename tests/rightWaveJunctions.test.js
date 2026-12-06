@@ -26,5 +26,5 @@ test('right markers satisfy fast inflection and backward S-minus membership inde
   }
 })
 test('missing right state and curve do not fabricate junctions',()=>{
-  assert.deepEqual(rightWaveJunctions(null,null,p),{fastInflection:[],backwardMinus:[]})
+  assert.deepEqual(rightWaveJunctions(null,null,p),{fastInflection:[],backwardMinus:[],fastInflectionEnd:null})
 })

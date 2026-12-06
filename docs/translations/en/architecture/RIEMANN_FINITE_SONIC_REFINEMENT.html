@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_FINITE_SONIC_REFINEMENT</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="refinamento-de-contato-sonico-de-amplitude-finita">Finite amplitude sonic contact refinement</h1>
+<p>For a fixed state and a variable state, we solved two scalar equations in (u,v):</p>
+<ol>
+<li>Rankine–Hugoniot: det(U_+−U_−, F(U_+)−F(U_−)) = 0.</li>
+<li>Sonic condition: s−λ_i(U_+) = 0 for forward (S+); s−λ_i(U_−) = 0 for backward (S−).</li>
+</ol>
+<p>The method uses Newton with central differences and linear damping, starting with the candidates obtained from the sampled fiber. The velocity s is the projection of the flow jump over the jump of states. The convergence requires both small residues, strictly hyperbolic spectrum and nontrivial jump. Non-converging results remain explicitly candidates.</p>
+<p><strong>Limitations:</strong> The numerical convergence does not prove uniqueness, permanence in the original geometric component, entropic admissibility, or composite connection. Roots with Jacobiana can not be found. The sonic condition test is done at the right end, according to the fiber orientation.</p>
+
+</main>
+</body>
+</html>

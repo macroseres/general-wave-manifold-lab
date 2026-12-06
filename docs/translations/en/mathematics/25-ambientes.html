@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>25. Environment organization</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css">
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:80ch;font:1rem/1.65 system-ui,sans-serif;color:#182230}
+img{max-width:100%;height:auto} .mathBlock{overflow-x:auto;padding:.3rem .6rem;background:#f3f6f8}
+.documentationStatement{border:1px solid #cdd5df;padding:1rem;margin:1rem 0}
+</style>
+</head>
+<body>
+<div class="documentationMarkdown"><p>3D manifold, Space of states, Physical Space, Parameters and Documentation share the central area and are alternated by the header. The controls and the 3D inspection appear only in the 3D manifold. The environment Parameters brings together similar transformations and the classification of the concepts of the social and cultural aspects of the social, social and cultural context <span class="mathLabel" role="math" aria-label="\Delta=0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span></span>. The User Manual, in the Preferences menu, contains the operational instructions; this Documentation brings together definitions, equations and scientific limits.</p>
+<div class="documentationStatement documentationMarkdownStatement"><div class="documentationStatementHeading"><strong>Convention</strong><span> — Purpose of views</span></div><div><p>The Wave Variety is the scientific axis of research: in it, the objects that represent connections and solutions studied in the states must be identified. The state space allows to examine extremes, curves and intermediate states. The physical space presents candidate achievements and their profiles, with the qualifications recorded in the previous chapters.</p>
+<p>Parameters allow exploring the flow family and its numerical classifications. Documentation and Manual have complementary functions: the first explains the constructions and hypotheses; the second guides the operations of the interface. The existence of a control or a view does not imply that the construction displayed has global validation.</p>
+</div></div><h4>Relationship with implementation</h4>
+<p>src/App.jsx coordena os ambientes. DocumentationWorkspace.jsx fornece capítulos, busca e glossário; HelpDialog.jsx reutiliza o mesmo registro de seções matemáticas. Os textos científicos das 26 seções são carregados diretamente dos arquivos HTML em docs/mathematics; o registro em DocumentationContent.jsx preserva a ordem e os títulos usados pela navegação.</p>
+<p>Selecting a state, a point of the variety or a physical candidate are different operations. Its correspondence must be verified by the shared data and projections; it is not assumed that any change in the environment automatically builds all the solutions associated with the selected object.</p>
+</div>
+</body>
+</html>

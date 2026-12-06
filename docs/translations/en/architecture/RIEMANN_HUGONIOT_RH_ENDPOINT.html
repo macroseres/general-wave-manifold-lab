@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_HUGONIOT_RH_ENDPOINT</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="refinamento-rh-do-extremo-da-curva-de-hugoniot">HR refinement of the extreme of the Hugoniot curve</h1>
+<p>Hugoniot's highlighted section is identified by the metadata of the branch and the chain construction segment. When the quadratic flow coefficients are available, the end is searched <strong>within the selected segment</strong> by scalar condition</p>
+<p>\[
+\det(U-U_{fixo},F(U)-F(U_{fixo}))=0.
+\]</p>
+<p>For non-zero jumps, this condition is equivalent to the existence of a shock velocity that satisfies Rankine–Hugoniot. The velocity is calculated by the flow jump projection in the direction of the state jump, and the relative vector residue is verified separately.</p>
+<p>The algorithm sample the segment, locates signal changes and applies bisection; accepts only roots close to the sequence <code>U_M</code>, with RH relative residue less than <code>1e-8</code>. It does not seek tangential roots without change of signal, does not abandon the provenance segment and does not certify entropic admissibility. The curve between the vertices remains a polygonal sample.</p>
+<p>The legacy geometric mode remains available for calls that do not provide flow coefficients; in the main interface the flow is passed explicitly and the highlight only occurs when the HR correction is accepted.</p>
+
+</main>
+</body>
+</html>

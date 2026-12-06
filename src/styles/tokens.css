@@ -1,16 +1,20 @@
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --gwml-bg-app: #0b0d10;
-  --gwml-bg-panel: #12151a;
-  --gwml-bg-elevated: #191d23;
+  --gwml-bg-app: #101114;
+  --gwml-bg-panel: #191b20;
+  --gwml-bg-elevated: #22252b;
   --gwml-bg-view: #0e1216;
   --gwml-bg-header: #0b2029;
-  --gwml-bg-control: #20262d;
+  --gwml-bg-control: #292c33;
   --gwml-bg-note: #252318;
   --gwml-border-subtle: rgba(255,255,255,.12);
   --gwml-text-primary: rgba(255,255,255,.94);
-  --gwml-text-secondary: rgba(255,255,255,.64);
+  --gwml-text-secondary: #b2beca;
+  --gwml-control-hover: #293440;
+  --gwml-control-border: #35414d;
+  --gwml-selection-bg: #1b352c;
+  --gwml-selection-border: #4d9b76;
   --gwml-accent: #30d158;
   --gwml-focus: #64d2ff;
   --gwml-shadow: rgba(0,0,0,.45);
@@ -18,19 +22,32 @@
   --gwml-chart-text: #dce7eb;
   --gwml-chart-grid: #53636d;
   --gwml-overlay: rgba(4,10,15,.82);
+  --gwml-chrome-selection: #253a55;
+  --gwml-chrome-selected-text: #e0eeff;
+  --gwml-chrome-hover: #292d35;
+  --gwml-chrome-accent: #70acff;
+  --gwml-chrome-divider: #30333b;
+  --gwml-chrome-rail: #16181d;
+  --gwml-chrome-group: #22252b;
+  --gwml-chrome-radius: 12px;
+  --gwml-chrome-item-radius: 8px;
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --gwml-bg-app: #eef2f4;
+  --gwml-bg-app: #eff0f3;
   --gwml-bg-panel: #ffffff;
-  --gwml-bg-elevated: #f8fafb;
+  --gwml-bg-elevated: #f6f7f9;
   --gwml-bg-view: #e9eef0;
   --gwml-bg-header: #0f2e3a;
-  --gwml-bg-control: #edf2f4;
+  --gwml-bg-control: #ebedf1;
   --gwml-bg-note: #fff6d5;
   --gwml-border-subtle: #ccd5d9;
   --gwml-text-primary: #162126;
   --gwml-text-secondary: #52656d;
+  --gwml-control-hover: #e0eaf0;
+  --gwml-control-border: #b7c7d0;
+  --gwml-selection-bg: #e1f3e9;
+  --gwml-selection-border: #559674;
   --gwml-accent: #248a3d;
   --gwml-focus: #0a84ff;
   --gwml-shadow: rgba(0,0,0,.14);
@@ -38,4 +55,11 @@
   --gwml-chart-text: #34474f;
   --gwml-chart-grid: #78909a;
   --gwml-overlay: rgba(4,10,15,.76);
+  --gwml-chrome-selection: #dceaff;
+  --gwml-chrome-selected-text: #153b69;
+  --gwml-chrome-hover: #edf1f6;
+  --gwml-chrome-accent: #1765c5;
+  --gwml-chrome-divider: #e1e3e9;
+  --gwml-chrome-rail: #f7f8fa;
+  --gwml-chrome-group: #f4f5f7;
 }

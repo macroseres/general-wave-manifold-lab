@@ -5,7 +5,9 @@ import {internalCompositeShockLiu} from './internalCompositeShockLiu.js'
 import {continuousForwardLiu} from './continuousForwardLiu.js'
 import {forwardLiuOnFiniteFibre} from './forwardLiuOnFiniteFibre.js'
 import {validatedSS} from './validatedSS.js'
-import {validatedKR} from './validatedKR.js'
+import {validatedCompositeLiu} from './validatedKR.js'
+import {validatedKK} from './validatedKK.js'
+import {validatedMixedLiu} from './validatedMixedLiu.js'
 
 const point=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
 const admissibility=(status='not-evaluated')=>({status,certified:false})
@@ -57,9 +59,9 @@ const liuStatus=(candidate,index)=>{
  * Read-only, per-element diagnostics for an existing state-space candidate.
  * Includes validated enclosures when available for the candidate's pattern.
  */
-export function classifyWaveChain(candidate,p,geometry){
-  const validation=geometry?(candidate?.kind==='two-shock'?validatedSS(candidate,p):
-    candidate?.pattern==='KR'?validatedKR(candidate,p):null):null
+export function classifyWaveChain(candidate,p,geometry,{validate=false}={}){
+  const validation=geometry||validate?(candidate?.kind==='two-shock'?validatedSS(candidate,p):
+    validatedKK(candidate,p)??validatedCompositeLiu(candidate,p)??validatedMixedLiu(candidate,p)):null
   const segments=candidateSegments(candidate)
   const internalKLiu=internalKLiuBySegment(candidate,p)
   const waves=segments.map((segment,index)=>{
@@ -79,7 +81,9 @@ export function classifyWaveChain(candidate,p,geometry){
       const conservation={status:relativeResidual!==null&&Number.isFinite(relativeResidual)&&relativeResidual<=1e-8
         ?'numerically-compatible':'unverified',relativeResidual}
       const spectral=rh.kind==='jump'?rh.configuration:null
-      const continuous=segment.type==='shock'&&candidate?.kind==='two-shock'
+      const ordinaryCompositeShock=candidate?.kind==='composite-chain'&&segment.sonicSide==null&&
+        (segment.family==='slow'||segment.family==='fast')&&conservation.status==='numerically-compatible'
+      const continuous=segment.type==='shock'&&(candidate?.kind==='two-shock'||ordinaryCompositeShock)
         ?forwardLiuOnFiniteFibre(segment,p)
         :segment.type==='shock'&&segment.sonicSide==='minus'&&
         candidate?.kind==='composite-chain'&&geometry?.segments[index]?.arc
@@ -92,16 +96,22 @@ export function classifyWaveChain(candidate,p,geometry){
               :sampled??continuous?.status??'not-evaluated'
         :segment.type==='shock'&&candidate?.kind!=='contact-chain'
           ?continuous?.status??liuStatus(candidate,index):'not-evaluated'
+      const contactSpeed=validation?.contactSpeeds?.[index]??
+        (validation?.contactIndex===index?validation.contactSpeed:null)
+      if(segment.type==='contact'&&validation?.status==='validated'&&contactSpeed)return {...base,conservation,spectral,incoming:null,
+        admissibility:{lax:admissibility('not-applicable'),liu:admissibility('not-applicable'),
+          viscousProfile:admissibility(),
+          contact:{status:'validated-contact',certified:true,speedEnclosure:contactSpeed}}}
       return {...base,conservation,spectral,
         incoming:spectral?.kind==='spectral-interior'?spectral.incoming:null,
         admissibility:{
-          lax:validation?.status==='validated'?{status:validation.pattern==='SS'?
+          lax:validation?.status==='validated'?{status:segment.sonicSide==null?
             'validated-strict-lax':'validated-sonic-endpoints',certified:true}:
             admissibility(segment.type==='shock'&&spectral?.kind==='spectral-interior'&&
             (spectral.name==='one-shock'||spectral.name==='two-shock')
             ?'strict-endpoint-configuration':'not-established'),
           liu:validation?.status==='validated'?{status:'validated-liu',certified:true,
-            speedEnclosure:validation.pattern==='SS'?validation.speeds[index]:validation.speed}:
+            speedEnclosure:validation.shockSpeeds?.[index]??validation.speeds?.[index]??validation.speed}:
             {...admissibility(liu),...(continuous?.status===liu?{
             speed:continuous.speed,tolerance:continuous.tolerance}:{})},viscousProfile:admissibility(),
         }}
@@ -110,9 +120,13 @@ export function classifyWaveChain(candidate,p,geometry){
       const speeds=segment.speeds
       const ordered=Array.isArray(speeds)&&speeds.length>=2&&speeds.every(Number.isFinite)&&
         speeds.every((v,i)=>i===0||v>=speeds[i-1])
+      const speedEnclosures=validation?.fanSpeedEnclosures?.[index]??
+        (validation?.fanIndex===index?validation.fanSpeeds:null)
       return {...base,conservation:{status:'not-applicable',relativeResidual:null},
         spectral:null,incoming:null,
-        fan:{status:ordered?'sampled-speed-ordered':'unverified'},
+        fan:validation?.status==='validated'&&speedEnclosures?
+          {status:'validated-rarefaction',certified:true,speedEnclosures}:
+          {status:ordered?'sampled-speed-ordered':'unverified'},
         admissibility:{lax:admissibility('not-applicable'),liu:admissibility('not-applicable'),
           viscousProfile:admissibility('not-evaluated')}}
     }

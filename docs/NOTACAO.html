@@ -16,6 +16,35 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <body>
 <main>
 <h1 id="notacao-e-convencoes-de-comparacao">Notação e convenções de comparação</h1>
+<h2 id="notacao-da-interface">Notação da interface e das cadeias</h2>
+<p>Os índices <strong>s, f</strong> designam as famílias lenta e rápida. Os sinais <strong>−, +</strong> designam os extremos anterior e posterior do salto, não a família nem o sinal da velocidade. O símbolo <strong>†</strong> designa exclusivamente a reflexão da construção. Curvas e superfícies completas usam letras caligráficas; os arcos de onda selecionados usam R, S e K.</p>
+<table><thead><tr><th>Notação</th><th>Objeto e uso</th></tr></thead><tbody>
+<tr><td>\(U_L,U_R,U_M\)</td><td>Estados físicos esquerdo, direito e intermediário.</td></tr>
+<tr><td>\(\pi_-,\pi_+\)</td><td>Projeções nos estados anterior e posterior.</td></tr>
+<tr><td>\(\lambda_s,\lambda_f,\sigma\)</td><td>Velocidades características lenta e rápida e velocidade do choque. Nas fórmulas históricas, s é um alias de σ.</td></tr>
+<tr><td>\(P_s,P_f\)</td><td>Pontos característicos de referência das construções lenta e rápida na variedade.</td></tr>
+<tr><td>\(R_s,R_f,R_s^{\mathrm{nl}},R_f^{\mathrm{nl}}\)</td><td>Arcos de rarefação locais e não locais. Os extremos conhecidos usam colchetes: \(R_s[P_s,J_s]\), \(R_f[P_f,J_f]\) e \(R_s^{\mathrm{nl}}[Q_{n,\mathcal C}^+,J_{s,n}^+]\). Quando só a origem está definida, usa-se \(R_s[P_s]\) ou \(R_f[P_f]\). A curva integral completa é \(\mathcal R_s(P_s)\).</td></tr>
+<tr><td>\(S_s,S_f,S_s^{\mathrm{nl}},S_f^{\mathrm{nl}}\)</td><td>Arcos de choque locais e não locais.</td></tr>
+<tr><td>\(K_s,K_f\) no plano de estados</td><td>Blocos compostos da solução. Na KS, \(K_s\) reúne \(R_1\) e \(S_2\).</td></tr>
+<tr><td>\(\mathcal K_s(J_s),\mathcal K_f(J_f),(\mathcal K_f(J_f))^\dagger\)</td><td>Curvas compostas completas na extensão calculada na Variedade. Parênteses indicam o ponto de referência da curva.</td></tr>
+<tr><td>\(K_s[J_s,P_{M,s}],K_s[P_{M,s},Q_2^-]\)</td><td>Na KS, o primeiro arco gera o choque sônico e o segundo é a continuação após o corte. Colchetes indicam os extremos do arco.</td></tr>
+<tr><td>\(\mathcal K_-,\mathcal K_+\)</td><td>Campos compostos associados às sônicas de cada lado do salto.</td></tr>
+<tr><td>\((R_f)^\dagger,(K_f)^\dagger,(S_f^{\mathrm{nl}})^\dagger\)</td><td>Arcos rápidos refletidos.</td></tr>
+<tr><td>\(\mathcal H^{\mathrm{forw}}(U),\mathcal H^{\mathrm{back}}(U)\)</td><td>Hugoniot forward e backward. Se o argumento é um ponto da variedade, o estado de referência é sua projeção apropriada. Colchetes [A,B] identificam um arco orientado e seus extremos.</td></tr>
+<tr><td>\(\mathcal F_-(U)=\pi_-^{-1}(U),\mathcal F_+(U)=\pi_+^{-1}(U)\)</td><td>Fibras com estado anterior ou posterior fixo.</td></tr>
+<tr><td>\(\mathcal W,\mathcal C,\mathcal C_s,\mathcal C_f\)</td><td>Variedade de ondas, característica e suas partes lenta e rápida.</td></tr>
+<tr><td>\(\mathcal S^-,\mathcal S^+,\mathcal E,\mathcal{DS}\)</td><td>Sônicas anterior e posterior, coincidência e dupla sônica.</td></tr>
+<tr><td>\(\mathcal J_s,\mathcal J_f;\ J_s,J_f\)</td><td>Lugares de inflexão e pontos de inflexão atingidos pelas construções. O controle global \(\mathcal J\) reúne os ramos.</td></tr>
+<tr><td>\(Q_n^+,Q_{n,\mathcal C}^+,J_{s,n}^+\)</td><td>Interseção com \(\mathcal S^+\), interseção correspondente com a característica e ponto de inflexão dessa construção. O índice n acompanha a seleção atual e + indica a sônica posterior.</td></tr>
+<tr><td>\(P_{M,s},P_M\)</td><td>Extremos intermediários nas ondas lenta e rápida refletida. Ambos projetam em \(U_M\) por \(\pi_+\). Podem coincidir ou pertencer a ramos separados da mesma fibra.</td></tr>
+<tr><td>\(E_s\)</td><td>Final finito da rarefação crescente de \(P_s\) na coincidência. Não se desenha um marcador final quando ela segue ao infinito.</td></tr>
+<tr><td>\(\mathcal{BT}^\pm,\mathcal H\mathrm{ys}^\pm,\mathrm{Hopf}^\pm\)</td><td>Curvas BT, histereses e superfícies de Hopf associadas a cada extremo.</td></tr>
+<tr><td>\(\mathcal M_{\mathrm{int}}\)</td><td>Superfície intermediária da construção ativa.</td></tr>
+</tbody></table>
+<h2 id="padroes-de-tracado">Padrões de traçado</h2>
+<ul><li>Rarefação contínua, choque tracejado e arco gerador composto em traço-ponto na Variedade.</li><li>Ligação intermediária pontilhada em cor neutra. As demais fibras auxiliares conservam seus traços próprios.</li><li>No 2D, o bloco composto mantém o traço contínuo da rarefação e o tracejado do choque sônico.</li><li>O traço identifica o tipo de curva. A admissibilidade é avaliada no diagnóstico da cadeia.</li></ul>
+<p><a href="mathematics/20-cadeias-riemann.html#exemplo-ks">notação aplicada à KS e à KK</a></p>
+<h2 id="convencoes-historicas">Convenções históricas e comparação de referências</h2>
 <p>Este índice consolida os símbolos usados na referência. A definição completa e suas hipóteses permanecem nos capítulos; não se deve importar uma convenção de outro artigo apenas por igualdade de símbolos.</p>
 <table>
 <thead>

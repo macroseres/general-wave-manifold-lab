@@ -13,9 +13,9 @@ export const WAVE_VISIBILITY_KEYS=[
   'showForwardShockArc','showIntermediateSurface','showMiddleFibre','showCompositeForwardArc','showCurveArrows',
   'showRarefactionJoin','showMiddlePoint','showSlowMiddlePoint','showReflectedFastWave','showSeededKs',
   'showFullPsRarefaction','showLeftSeededRarefaction','showSlowRarefactionCoincidence','showRightSeededRarefaction',
-  'showFastInflectionJunction','showBackwardMinusJunction','showInflectionJunction','showKsDs','showFastMinus',
+  'showFastInflectionJunction','showReflectedInflectionJunction','showBackwardMinusJunction','showInflectionJunction','showKsDs','showFastMinus',
   'showFastPlus','showReflectedMinus','showReflectedPlus','showBTMinus','showBTPlus','showHysteresisMinus',
-  'showHysteresisPlus','showHopfMinus','showHopfPlus',
+  'showHysteresisPlus','showSecondaryLeft','showSecondaryRight','showHopfMinus','showHopfPlus',
 ]
 const CONSTRUCTION_MAPS=['sonicConstructionVisibility','forwardPlusPointVisibility','forwardSonicPointVisibility',
   'hiddenReflectedArcs','visibleFastArcs','pointVisibility']
@@ -56,7 +56,7 @@ function validateRiemannState(value,name){
   return value.map((number,index)=>finiteNumber(number,`${name}[${index}]`))
 }
 
-export function createExperiment({appVersion,coefficients,samplingDomain,point,visibility,axisScale,riemannStates={left:null,right:null},construction}){
+export function createExperiment({appVersion,coefficients,samplingDomain,point,visibility,axisScale,intersectionPointVisibility,stateProjection,stateViewMode,statePointView,riemannStates={left:null,right:null},construction}){
   return {
     schema:EXPERIMENT_SCHEMA,
     schemaVersion:EXPERIMENT_SCHEMA_VERSION,
@@ -73,6 +73,10 @@ export function createExperiment({appVersion,coefficients,samplingDomain,point,v
     presentation:{
       visibility:Object.fromEntries([...VISIBILITY_KEYS,...WAVE_VISIBILITY_KEYS.filter(key=>key in visibility)]
         .map(key=>[key,key in visibility?visibility[key]:(ADDED_VISIBILITY_KEYS.includes(key)?false:undefined)])),
+      ...(intersectionPointVisibility?{intersectionPointVisibility:copy(intersectionPointVisibility)}:{}),
+      ...(stateProjection!==undefined?{stateProjection}:{}),
+      ...(stateViewMode!==undefined?{stateViewMode}:{}),
+      ...(statePointView!==undefined?{statePointView}:{}),
       axisScale:{tau:axisScale.tau,Y:axisScale.Y,zc:axisScale.zc},
     },
   }
@@ -126,6 +130,23 @@ export function validateExperiment(rawInput){
   for(const key of VISIBILITY_KEYS)booleanValue(input.presentation.visibility[key],`presentation.visibility.${key}`)
   for(const key of WAVE_VISIBILITY_KEYS)
     if(key in input.presentation.visibility)booleanValue(input.presentation.visibility[key],`presentation.visibility.${key}`)
+  if(input.presentation.stateProjection!==undefined&&!['minus','plus'].includes(input.presentation.stateProjection))
+    throw new Error('presentation.stateProjection inválida')
+  if(input.presentation.stateViewMode!==undefined&&!['plane','disk'].includes(input.presentation.stateViewMode))
+    throw new Error('presentation.stateViewMode inválido')
+  const statePointView=input.presentation.statePointView
+  if(statePointView!==undefined){
+    const w=statePointView?.window,t=statePointView?.tangencyVisibility
+    if(!w||![w.uMin,w.uMax,w.vMin,w.vMax].every(Number.isFinite)||w.uMin>=w.uMax||w.vMin>=w.vMax||
+      !t||typeof t!=='object'||Array.isArray(t)||Object.values(t).some(value=>typeof value!=='boolean'))
+      throw new Error('presentation.statePointView inválido')
+  }
+  const intersectionVisibility=input.presentation.intersectionPointVisibility
+  if(intersectionVisibility!==undefined){
+    exactKeys(intersectionVisibility,[],'presentation.intersectionPointVisibility')
+    for(const [id,value] of Object.entries(intersectionVisibility))
+      booleanValue(value,`presentation.intersectionPointVisibility.${id}`)
+  }
   exactKeys(input.presentation.axisScale,['tau','Y','zc'],'presentation.axisScale')
   for(const key of ['tau','Y','zc'])if(finiteNumber(input.presentation.axisScale[key],`presentation.axisScale.${key}`)<=0)throw new Error(`presentation.axisScale.${key} deve ser positiva`)
   if(!input.scientific.numericalPolicy||typeof input.scientific.numericalPolicy!=='object')throw new Error('Política numérica ausente')

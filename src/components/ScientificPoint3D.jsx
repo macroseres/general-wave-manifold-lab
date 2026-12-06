@@ -3,6 +3,8 @@ import {useFrame} from '@react-three/fiber'
 import {useCursor} from '@react-three/drei'
 import {Vector3} from 'three'
 
+export const WAVE_POINT_PIXEL_RADIUS=3.2
+
 export function ScreenPoint({radius,ringColor,pixelRadius=4.5,interactive=false,showCursor=true,children}){
   const marker=useRef(null)
   const viewPosition=useRef(new Vector3())
@@ -32,18 +34,25 @@ export function ScreenPoint({radius,ringColor,pixelRadius=4.5,interactive=false,
  * selection or mathematical class is inferred from this component.
  */
 export default function ScientificPoint3D({
-  radius, color, material='standard', depthTest=false,
+  radius, color, material='standard', depthTest=false, shape='circle',
   pixelRadius,
   metalness=0, roughness=0.35, emissive=color, emissiveIntensity=0.25,
-  widthSegments=28, heightSegments=20, onSelect,
+  widthSegments=28, heightSegments=20, onSelect, inspectionPriority=false, hitRadiusScale=1,
 }) {
   // Draw fully opaque glyphs in the same pass as the scene overlays.
   const overlay = !depthTest
-  return <ScreenPoint radius={radius} pixelRadius={pixelRadius} ringColor={color} interactive={Boolean(onSelect)}><mesh renderOrder={overlay?62:0} onClick={onSelect&&((event)=>{
+  const select=onSelect&&((event)=>{
     event.stopPropagation()
-    onSelect()
-  })}>
-    <sphereGeometry args={[radius,widthSegments,heightSegments]}/>
+    onSelect(event)
+  })
+  const userData={inspectionPriority:inspectionPriority||Boolean(onSelect)}
+  return <ScreenPoint radius={radius} pixelRadius={pixelRadius} ringColor={shape==='circle'?color:undefined} interactive={Boolean(onSelect)}>
+    {select&&hitRadiusScale>1&&<mesh userData={userData} onClick={select}>
+      <sphereGeometry args={[radius*hitRadiusScale,12,8]}/>
+      <meshBasicMaterial visible={false}/>
+    </mesh>}
+    <mesh userData={userData} renderOrder={overlay?62:0} onClick={select}>
+    {shape==='diamond'?<octahedronGeometry args={[radius]}/>:<sphereGeometry args={[radius,widthSegments,heightSegments]}/>}
     {material==='basic'
       ? <meshBasicMaterial color={color} depthTest={depthTest} depthWrite={!overlay} transparent={overlay}/>
       : <meshStandardMaterial color={color} metalness={metalness}

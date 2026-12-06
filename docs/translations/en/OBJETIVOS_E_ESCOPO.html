@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBJETIVOS_E_ESCOPO</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="objetivos-cientificos-e-escopo-do-aplicativo">Scientific objectives and scope of the application</h1>
+<p>This document records the scientific direction of the project, confirmed in 10/2026. It should guide the roadmap, the mathematical documentation and the implementation decisions. It is not a statement that all the objectives have already been achieved.</p>
+<h2 id="objetivo-central">Objetivo central</h2>
+<p>To build and visualize solutions of the Riemann problem in the Wave Variety, establishing its correspondence with the constructions in the space of states and their achievements in the physical space. The variety is the scientific axis of the laboratory: the objective of this research is to represent in it all the solutions of the space of states within an explicitly defined mathematical scope.</p>
+<p>The constructions known in the literature for the space of states provide references for the implementation and comparison. Its survey to the variety must be developed and justified; a similar graphic representation does not demonstrate mathematical equivalence.</p>
+<h2 id="fluxo-e-classificacao">Flow and classification</h2>
+<p>The starting point implemented is the general quadratic flow of two states and ten real coefficients, defined in the first step of the study. <code>mathematics/01-flux.tex</code> e <code>src/math/flux/quadraticFlux.js</code>. The intention to study a general flow does not imply current support for arbitrary differentiable flows.</p>
+<p>The laboratory should allow to study classifications according to the parameters, including spectral regions, degenerations, wave geometry and regimes of Riemann constructions. It should distinguish classification in each state, exploration of parameters space cuts and global classification by invariants or equivalences demonstrated. A preset or numerical cut does not represent the whole family.</p>
+<h2 id="correspondencia-entre-os-tres-espacos">Correspondence between the three spaces</h2>
+<ul>
+<li><strong>States:</strong> dados iniciais <code>U_L</code>, <code>U_R</code>, intermediate states, wave curves, orientation and connection conditions.</li>
+<li><strong>Wave Manifold:</strong> surveys of these constructions, projections <code>pi_-</code> e <code>pi_+</code>, letters, fibers, sonics, rarefactions and composites, with identification of branches and degenerations.</li>
+<li><strong>Physical:</strong> realization of the same chain <code>(x,t)</code>, with speeds, jumps, fans and autosimilar profiles when applicable.</li>
+</ul>
+<p>Each construction should explain how the data in the three spaces relate, which projections are used and where the correspondence is no longer regular or unique. A global bijection between states and objects is not assumed. Letter exchanges and projective boundaries need their own treatment.</p>
+<h2 id="significado-de-cobertura-das-solucoes">Meaning of coverage of solutions</h2>
+<p>"All solutions" is a research goal. Each coverage result must declare the class of flows, the domain of parameters and states, the wave sequences considered, the criterion of admissibility and the exclusions or degenerations still open. No global existence or uniqueness is assumed, especially in mixed-type regimes.</p>
+<p>The software must distinguish mathematical construction, numerical approximation, candidate and validated solution under stated hypotheses. Small waste, Lax, Liu sampled and convergence tests are specific evidences; they do not constitute in isolation proof of completeness or global entropic admissibility.</p>
+<h2 id="documentacao-como-base-de-desenvolvimento">Documentation as a basis for development</h2>
+<p>The terminology distinguishes traditional construction in conservation laws, which includes the classical and non-classical theories of LeFloch, and topological construction on the Variety of Waves. The passage between constructions must preserve the admissibility chosen, with correspondence demonstrated in the stated domain.</p>
+<p>The mandatory structure is defined in the theory of origin → admissibility when applicable → intrinsic construction in the variety → demonstration of correspondence → degenerations → physical achievement → algorithm and evidence. <a href="FUNDAMENTACAO_E_CONSTRUCAO.en.html">Background and construction</a>. The classical and non-classical theory must precede the geometrical selection; an extension in the variety does not itself define a non-classic wave.</p>
+<p>For each object or construction, register:</p>
+<ol>
+<li>Definition, notation, domain and hypotheses.</li>
+<li>Bibliographic reference needs for results from the literature; deduction and hypotheses for adaptations or results developed in the project.</li>
+<li>Construction in the space of states, survey of variety and physical achievement, when available.</li>
+<li>Algorithm, tolerances, stop criteria, singularities and inconclusive cases.</li>
+<li>Implementation, tests and evidence of validation.</li>
+<li>Explicit state: planned, in investigation, implemented numerically or validated in delimited scope.</li>
+</ol>
+<p>The mathematical reference in LaTeX and the documentation displayed in the application still coexist. The 26 sections displayed in the application use Markdown as a shared source between Documentation and Help, without duplicated scientific text in the JSX record. The LaTeX reference continues with its own canonical responsibility. Migration should preserve the hypotheses and link the formulas to the canonical reference, avoiding divergent scientific versions.</p>
+<h2 id="estado-observado-e-sequencia-de-trabalho">Observed state and working sequence</h2>
+<p>Order of scientific development confirmed: first to fully consolidate the traditional construction in the spaces of states and physics, including classical and non-classical selection; then to add the topological layer in the wave manifold. <a href="traditional/README.md">traditional/README.md</a>. The existing topological material remains preserved for further review, without being a requirement for reading the first layer.</p>
+<p>There are already quadratic flow, letters and projections, rarefactions, Hugoniot fibers, numerical constructions of composites, Riemann candidate chains and physical and admissibility diagnoses.</p>
+<p>The sequence of work is to consolidate the current documentation and traceability; organize the known constructions in the space of states with references; explain and validate their surveys to the variety; connect the physical achievements; and expand the coverage and classification by parameters with hypotheses and limitations recorded.</p>
+
+</main>
+</body>
+</html>

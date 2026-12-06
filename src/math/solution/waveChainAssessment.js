@@ -1,3 +1,9 @@
+const certificationLabels={
+  'two-rarefactions':'duas rarefações',
+  'rarefaction-contact':'rarefação e contato',
+  'two-contacts':'dois contatos',
+}
+
 /**
  * Presentation-only triage of C01 necessary checks.
  * Never removes a candidate or infers entropy certification.
@@ -5,8 +11,17 @@
 export function assessWaveChain(classification){
   if(!classification)return {status:'inconclusive',reasons:['Diagnóstico indisponível']}
   if(classification.validation?.status==='validated')
-    return {status:'validated',reasons:[`Existência de uma solução ${classification.validation.pattern??'KR'} admissível por Liu validada com limites intervalares.`]}
+    return {status:'validated',certificationLabel:certificationLabels[classification.validation.criterion]??'Liu',
+      reasons:[classification.validation.criterion==='two-rarefactions'?
+      'Duas rarefações, estado intermediário e ordem das velocidades validados com limites intervalares.':
+      classification.validation.criterion==='two-contacts'?
+      'Dois contatos e ordem das velocidades validados com limites intervalares.':
+      classification.validation.criterion==='rarefaction-contact'?
+      'Rarefação, contato e ordem das velocidades validados com limites intervalares.':
+      `Existência de uma solução ${classification.validation.pattern??'KR'} admissível por Liu validada com limites intervalares.`]}
   const reasons=[]
+  if(classification.validation?.reason==='rarefaction-speed-decrease')
+    reasons.push('A velocidade característica diminui junto ao estado intermediário.')
   const junctions=classification.chainGeometry?.junctions??[]
   for(const j of junctions){
     if(j.continuity?.status==='discontinuous')reasons.push(`Junção ${j.index+1}: estados descontínuos`)

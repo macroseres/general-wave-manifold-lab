@@ -5,9 +5,11 @@ import WorkspacePanelHeader from './WorkspacePanelHeader.jsx'
  * The workspace layout owns dimensions; this component owns the common
  * drawer semantics and appearance, without interfering with its children.
  */
-export default function WorkspaceDrawer({ as: Element = 'div', className = '', children, ...props }) {
+export default function WorkspaceDrawer({ as: Element = 'div', className = '', children, scrollBody = false, ...props }) {
   const items=Children.toArray(children)
-  const headerIndex=items.findIndex(child=>child?.type===WorkspacePanelHeader||child?.props?.className?.split(' ').includes('workspacePanelHeader'))
-  const content=headerIndex<0?children:<>{items[headerIndex]}<div className="workspaceDrawerScroll">{items.filter((_,index)=>index!==headerIndex)}</div></>
+  const headerIndex=items.findIndex(child=>child?.type===WorkspacePanelHeader)
+  const content=headerIndex<0
+    ?(scrollBody?<div className="workspaceDrawerScroll">{children}</div>:children)
+    :<>{items[headerIndex]}<div className="workspaceDrawerScroll">{items.filter((_,index)=>index!==headerIndex)}</div></>
   return <Element {...props} className={`workspacePanelDrawer ${className}`.trim()}>{content}</Element>
 }

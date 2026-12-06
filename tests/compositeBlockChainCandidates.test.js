@@ -213,13 +213,13 @@ test('CK and KC accept a contact confined to a line of a quadratic flux',()=>{
     CK:['contact','shock','rarefaction'],
     KC:['rarefaction','shock','contact'],
   }
-  for(const {pattern,states,coefficients:fluxParameters} of chainExamples.filter(q=>Object.hasOwn(expectedWaves,q.pattern))){
+  for(const {pattern,states,coefficients:fluxParameters,label} of chainExamples.filter(q=>Object.hasOwn(expectedWaves,q.pattern))){
     const branches=riemannMonotoneRarefactions(states,fluxParameters)
     const candidate=compositeBlockChainCandidates(states,branches,{},fluxParameters).find(q=>q.pattern===pattern)
     assert.ok(candidate,pattern)
     assert.deepEqual(candidate.segments.map(wave=>wave.type),expectedWaves[pattern])
     assert.ok(candidate.contacts[0].relativeResidual<1e-7)
-    assert.equal(candidate.contacts[0].model.coverage,'horizontal-line')
+    assert.equal(candidate.contacts[0].model.coverage,label?.startsWith('CK refletida')?'vertical-line':'horizontal-line')
     assert.ok(candidate.shocks[0].weakLax.passes)
   }
 })

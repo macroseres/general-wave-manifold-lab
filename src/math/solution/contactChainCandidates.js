@@ -4,6 +4,7 @@ import {stateCharacteristicDirection} from '../rarefaction/stateIntegralCurves.j
 import {sampledRarefactionPrefix} from './rarefactionPairCandidates.js'
 import {directShockDiagnostic} from './directShockDiagnostic.js'
 import {classifyLaxShock} from './twoShockFamilyEvidence.js'
+import {quadraticNullDirections} from '../flux/quadraticNullDirections.js'
 
 const valid=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
 const coords=q=>Array.isArray(q)?q:[q?.u,q?.v]
@@ -11,16 +12,17 @@ const cross=(a,b)=>a[0]*b[1]-a[1]*b[0]
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]]
 const norm=q=>Math.hypot(...q)
 const defaults={stateTolerance:1e-7,speedTolerance:1e-9,tangentTolerance:.15,coefficientTolerance:1e-12,maxCandidates:24}
+const fluxKeys=['a20','a11','a02','a10','a01','b20','b11','b02','b10','b01']
+const validFlux=p=>p&&fluxKeys.every(key=>Number.isFinite(p[key]))
 
 /** Restricted contact model: constant eigenvalue AND constant eigenvector for
  * every state, checked through the affine Jacobian coefficients. Curved LD
  * families are deliberately outside this constructor's coverage.
  */
 export function constantContactDirections(p,{coefficientTolerance=1e-12}={}){
-  const keys=['a20','a11','a02','a10','a01','b20','b11','b02','b10','b01']
-  if(!p||!keys.every(k=>Number.isFinite(p[k]))||!Number.isFinite(coefficientTolerance)||coefficientTolerance<0)return []
+  if(!validFlux(p)||!Number.isFinite(coefficientTolerance)||coefficientTolerance<0)return []
   const rows=[[2*p.a20,p.a11],[2*p.b20,p.b11],[p.a11,2*p.a02],[p.b11,2*p.b02]]
-  const eps=coefficientTolerance*(1+Math.max(...keys.map(k=>Math.abs(p[k]))))
+  const eps=coefficientTolerance*(1+Math.max(...fluxKeys.map(k=>Math.abs(p[k]))))
   const row=rows.reduce((a,b)=>norm(a)>norm(b)?a:b)
   if(norm(row)<=eps){
     return ['slow','fast'].flatMap(family=>{
@@ -46,6 +48,26 @@ export function localAxisContactDirections(anchor,p){
   }
   if(p.a02===0&&p.b02===0&&J[0][1]===0){
     models.push({direction:[0,1],speed:J[1][1],coverage:'vertical-line'})
+  }
+  return models
+}
+
+/** A local straight contact has zero quadratic flux along its direction.
+ * Its speed and eigenvector then propagate from the anchor along the line. */
+export function contactDirectionsAt(anchor,p,options={},globalModels=constantContactDirections(p,options)){
+  if(!valid(anchor)||!validFlux(p))return []
+  const opts={...defaults,...options},models=[...globalModels]
+  const add=model=>{
+    if(!models.some(other=>Math.abs(cross(other.direction,model.direction))<=opts.coefficientTolerance))models.push(model)
+  }
+  localAxisContactDirections(anchor,p).forEach(add)
+  const J=jacobian(anchor,p)
+  for(const direction of quadraticNullDirections(p,opts.coefficientTolerance)){
+    const [x,y]=direction
+    if(x===0||y===0)continue
+    const velocity=J.map(row=>row[0]*x+row[1]*y)
+    if(Math.abs(cross(direction,velocity))>opts.coefficientTolerance*(1+norm(velocity)))continue
+    add({direction,speed:x*velocity[0]+y*velocity[1],coverage:'oblique-line'})
   }
   return models
 }
@@ -128,21 +150,25 @@ export function contactChainCandidates(states,rarefactions,hugoniot,p,options={}
   const {left,right}=states??{},opts={...defaults,...options}
   if(!valid(left)||!valid(right)||!Number.isInteger(opts.maxCandidates)||opts.maxCandidates<1||
     !['stateTolerance','speedTolerance','tangentTolerance','coefficientTolerance'].every(k=>Number.isFinite(opts[k])&&opts[k]>=0)){note('Entradas','invalid-input');return []}
-  const models=constantContactDirections(p,opts),result=[]
-  if(report)report.contactModels=models.length
-  if(!models.length)note('RC, SC, CR, CS, CC','no-constant-contact-model')
+  const globalModels=constantContactDirections(p,opts),result=[]
+  const models={
+    left:contactDirectionsAt(left,p,opts,globalModels),
+    right:contactDirectionsAt(right,p,opts,globalModels),
+  }
+  if(report)report.contactModels=Math.max(models.left.length,models.right.length)
+  if(!models.left.length&&!models.right.length)note('RC, SC, CR, CS, CC','no-constant-contact-model')
   const add=q=>{
     if(!q)return
     if(result.some(r=>r.pattern===q.pattern&&norm(sub(r.middle,q.middle))<=opts.stateTolerance)){note(q.pattern,'duplicate-middle',{middle:q.middle});return}
     result.push(q);note(q.pattern,'sampled-candidate',{middle:q.middle})
   }
-  for(const first of models)for(const second of models){
+  for(const first of models.left)for(const second of models.right){
     if(familyAt(left,first,p,opts)!=='slow'||familyAt(right,second,p,opts)!=='fast'){note('CC','contact-family-mismatch');continue}
     const den=cross(first.direction,second.direction)
     if(Math.abs(den)<=opts.stateTolerance){note('CC','parallel-contact-lines');continue}
     const a=cross(sub(right,left),second.direction)/den
     const middle=left.map((v,i)=>v+a*first.direction[i])
-    const c1=constantContactConnection(left,middle,p,'slow',opts),c2=constantContactConnection(middle,right,p,'fast',opts)
+    const c1=constantContactConnection(left,middle,p,'slow',opts,[first]),c2=constantContactConnection(middle,right,p,'fast',opts,[second])
     if(c1&&c2){const q=assemble('CC',left,middle,right,[c1,c2],opts);if(!q)note('CC','speed-ordering-unverified',{middle});add(q)}
     else note('CC','contact-connection-unverified',{middle})
   }
@@ -150,11 +176,11 @@ export function contactChainCandidates(states,rarefactions,hugoniot,p,options={}
     const contactLast=contactSide==='right',anchor=contactLast?right:left
     const contactFamily=contactLast?'fast':'slow',otherFamily=contactLast?'slow':'fast'
     const rareSide=contactLast?'left':'right',otherAnchor=contactLast?left:right
-    for(const model of models){
+    for(const model of models[contactSide]){
       if(familyAt(anchor,model,p,opts)!==contactFamily){note(contactLast?'RC, SC':'CR, CS','contact-family-mismatch');continue}
       const exactMiddle=isolatedShockMiddle(anchor,otherAnchor,model,p,opts)
       if(exactMiddle){
-        const contact=constantContactConnection(contactLast?exactMiddle:left,contactLast?right:exactMiddle,p,contactFamily,opts)
+        const contact=constantContactConnection(contactLast?exactMiddle:left,contactLast?right:exactMiddle,p,contactFamily,opts,[model])
         const from=contactLast?left:exactMiddle,to=contactLast?exactMiddle:right
         const check=classifyLaxShock(from,to,p)
         if(contact&&check.families.includes(otherFamily)){
@@ -174,7 +200,7 @@ export function contactChainCandidates(states,rarefactions,hugoniot,p,options={}
         if(!hits.length)note(pattern,'no-sampled-intersection')
         for(const hit of hits){
           const middle=hit.point
-          const contact=constantContactConnection(contactLast?middle:left,contactLast?right:middle,p,contactFamily,opts)
+          const contact=constantContactConnection(contactLast?middle:left,contactLast?right:middle,p,contactFamily,opts,[model])
           if(!contact){note(pattern,'contact-connection-unverified',{middle});continue}
           let other
           if(curve.type==='R'){

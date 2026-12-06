@@ -1,6 +1,9 @@
 import {stateCharacteristicDirection} from '../rarefaction/stateIntegralCurves.js'
 import {sonicShockAdmissibility} from './sonicShockAdmissibility.js'
-import {validatedKR} from './validatedKR.js'
+import {validatedCompositeLiu} from './validatedKR.js'
+import {validatedMixedLiu} from './validatedMixedLiu.js'
+import {validatedKK} from './validatedKK.js'
+import {candidateSegments} from '../../geometry/state/candidateStateGeometry.js'
 
 const finite=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
 const distance=(a,b)=>finite(a)&&finite(b)?Math.hypot(a[0]-b[0],a[1]-b[1]):null
@@ -10,8 +13,8 @@ const distance=(a,b)=>finite(a)&&finite(b)?Math.hypot(a[0]-b[0],a[1]-b[1]):null
  * enclosure of an exact solution. Viscous profiles are a separate criterion.
  */
 export function riemannCertificationReport(candidate,classification,p){
-  const validation=classification?.validation??(candidate?.pattern==='KR'?validatedKR(candidate,p):null)
-  const segments=candidate?.segments??[]
+  const validation=classification?.validation??validatedKK(candidate,p)??validatedCompositeLiu(candidate,p)??validatedMixedLiu(candidate,p)
+  const segments=candidateSegments(candidate)
   const fans=segments.flatMap((segment,index)=>{
     if(segment.type!=='rarefaction')return []
     const states=segment.states??[],speeds=segment.speeds??[]
@@ -29,15 +32,16 @@ export function riemannCertificationReport(candidate,classification,p){
     if(segment.type!=='shock')return []
     const sonic=['minus','plus'].includes(segment.sonicSide)
       ?sonicShockAdmissibility(segment.from,segment.to,p,segment.family,segment.sonicSide):null
-    return [{index,sonicStatus:sonic?.passes?'numerically-compatible':'unverified',
+    return [{index,family:segment.family,sonicStatus:sonic?.passes?'numerically-compatible':sonic?'unverified':'not-applicable',
       sonicSpeedError:sonic?.passes?Math.abs(sonic.speed-
         (segment.sonicSide==='minus'?sonic.spectrumLeft:sonic.spectrumRight)[segment.family==='slow'?0:1]):null,
       rhResidual:classification?.waves[index]?.conservation?.relativeResidual,
       liu:classification?.waves[index]?.admissibility?.liu?.status}]
   })
-  const boundaryErrors=[distance(segments[0]?.from,candidate?.left),
-    distance(segments.at(-1)?.to,candidate?.right)]
-  const boundaryScale=1+Math.max(...[candidate?.left,candidate?.right].filter(finite).map(U=>Math.hypot(...U)),0)
+  const [left,right]=candidate?.kind==='two-shock'?
+    [candidate.states?.[0],candidate.states?.[2]]:[candidate?.left,candidate?.right]
+  const boundaryErrors=[distance(segments[0]?.from,left),distance(segments.at(-1)?.to,right)]
+  const boundaryScale=1+Math.max(...[left,right].filter(finite).map(U=>Math.hypot(...U)),0)
   const boundariesMatch=boundaryErrors.every(error=>error!==null&&error<=1e-8*boundaryScale)
   const pending=[]
   if(!boundariesMatch)pending.push('Verificar a ligação aos estados iniciais U_L e U_R.')
@@ -48,7 +52,7 @@ export function riemannCertificationReport(candidate,classification,p){
   if(shocks.some(q=>q.liu!=='continuous-liu-compatible'))
     pending.push('Concluir o teste de Liu de cada choque cujo arco contínuo ainda não foi verificado.')
   pending.push('Reunir essas validações para o perfil autossimilar completo, incluindo os traços iniciais e a ordem das velocidades nas junções.')
-  return {status:validation?.status==='validated'?'validated':'not-certified',criterion:'Liu',
+  return {status:validation?.status==='validated'?'validated':'not-certified',criterion:validation?.criterion??'Liu',
     boundariesMatch,boundaryErrors,fans,shocks,
     pending:validation?.status==='validated'?[]:pending,validation}
 }

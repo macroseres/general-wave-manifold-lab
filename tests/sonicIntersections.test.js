@@ -3,9 +3,23 @@ import assert from 'node:assert/strict'
 import { doubleSonicGeometry, inflectionGeometry } from '../src/geometry/sonic/surface.js'
 import { zFromZc } from '../src/math/charts/zChart.js'
 import { sonicImplicit } from '../src/math/sonic/sonic.js'
-import { doubleSonicBaseResidual, doubleSonicResidual, inflectionResidual } from '../src/math/sonic/intersections.js'
+import { doubleSonicBaseResidual, doubleSonicResidual, inflectionCoincidencePoints, inflectionResidual } from '../src/math/sonic/intersections.js'
+import { characteristicSpectrum } from '../src/math/characteristic/spectrum.js'
+import { schaefferShearerExamples } from '../src/experiment/schaefferShearerExamples.js'
 
 const p={a20:4.5,a11:0,a02:.5,a10:0,a01:0,b20:0,b11:1,b02:-.1,b10:1,b01:0}
+
+test('I-A has two finite inflection–coincidence intersections on Y=0',()=>{
+  const {coefficients,domain}=schaefferShearerExamples.find(example=>example.id==='ia')
+  const points=inflectionCoincidencePoints(coefficients,domain)
+  assert.equal(points.length,2)
+  for(const {tau,Y,zc} of points){
+    const z=zFromZc(zc)
+    assert.equal(Y,0)
+    assert.ok(inflectionResidual(tau,z,coefficients)<1e-10)
+    assert.ok(Math.abs(characteristicSpectrum(tau,z,coefficients).gap)<1e-10)
+  }
+})
 
 test('DS is the off-characteristic common zero of both implicit sonic equations',()=>{
   const ds=doubleSonicGeometry(p,{tauMin:-5,tauMax:5,YMin:-6,YMax:6,nTau:120,nZ:180})

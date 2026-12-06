@@ -1,6 +1,6 @@
 import { zFromZc } from '../../math/charts/zChart.js'
 import { sonicData } from '../../math/sonic/sonic.js'
-import { doubleSonicBasePoints, doubleSonicResidual } from '../../math/sonic/intersections.js'
+import { doubleSonicBasePoints, doubleSonicResidual, inflectionCoincidencePoints } from '../../math/sonic/intersections.js'
 
 const finite=x=>Number.isFinite(x)
 const lerp=(a,b,t)=>a+t*(b-a)
@@ -8,6 +8,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
 const norm=a=>Math.hypot(...a)
+export const SONIC_DISPLAY_ZC_LIMIT=.999
 
 function augmentedAxis(min,max,n,extra=[]){
   const xs=Array.from({length:Math.max(2,n)+1},(_,i)=>lerp(min,max,i/Math.max(2,n)))
@@ -24,7 +25,7 @@ function augmentedAxis(min,max,n,extra=[]){
  * DS fibre is an actual grid edge shared by the implicit mesh, not an overlay,
  * patch, or post-processing seam.
  */
-export function sonicSurfaceTriangles(p,{tauMin,tauMax,YMin,YMax,side,nTau=34,nY=28,nZ=50,zcMin=-.999,zcMax=.999,diagnostics=false,profile=false,traceTarget=null,traceCells=null,minCrossNorm=1e-14}={}){
+export function sonicSurfaceTriangles(p,{tauMin,tauMax,YMin,YMax,side,nTau=34,nY=28,nZ=50,zcMin=-SONIC_DISPLAY_ZC_LIMIT,zcMax=SONIC_DISPLAY_ZC_LIMIT,diagnostics=false,profile=false,traceTarget=null,traceCells=null,minCrossNorm=1e-14}={}){
   const started=typeof performance!=='undefined'&&performance.now?performance.now():Date.now()
   const clock=()=>typeof performance!=='undefined'&&performance.now?performance.now():Date.now()
   const timings={baseMs:0,rootMs:0,faceRecordingMs:0,faceComparisonMs:0,meshMs:0,residualMs:0}
@@ -266,12 +267,34 @@ export function sonicSurfaceTriangles(p,{tauMin,tauMax,YMin,YMax,side,nTau=34,nY
 }
 
 function zeroSegments(p,field,{tauMin,tauMax,nTau=120,nZ=180,zcMin=-.999,zcMax=.999}={}){
-  const out=[],vals=Array.from({length:nZ+1},(_,k)=>Array.from({length:nTau+1},(_,i)=>{
-    const tau=lerp(tauMin,tauMax,i/nTau),zc=lerp(zcMin,zcMax,k/nZ),d=sonicData(tau,zFromZc(zc),p)
-    return {tau,zc,v:d.kind==='regular'?field(d):NaN}
-  }))
-  const interp=(a,b)=>{if(!finite(a.v)||!finite(b.v)||a.v*b.v>0)return null;const den=a.v-b.v,t=Math.abs(den)<1e-16?.5:a.v/den;return {tau:lerp(a.tau,b.tau,t),zc:lerp(a.zc,b.zc,t)}}
-  for(let k=0;k<nZ;k++)for(let i=0;i<nTau;i++){
+  const contacts=inflectionCoincidencePoints(p,{tauMin,tauMax,zcMin,zcMax})
+  const step=(zcMax-zcMin)/(8*nZ)
+  const columns=augmentedAxis(zcMin,zcMax,nZ,contacts.flatMap(({zc})=>Array.from({length:17},(_,i)=>zc+(i-8)*step)))
+  const sample=(tau,zc)=>{
+    const data=sonicData(tau,zFromZc(zc),p)
+    return {tau,zc,v:data.kind==='regular'?field(data):NaN}
+  }
+  const out=[],vals=columns.map(zc=>Array.from({length:nTau+1},(_,i)=>sample(lerp(tauMin,tauMax,i/nTau),zc)))
+  const interp=(a,b)=>{
+    if(!finite(a.v)||!finite(b.v)||a.v*b.v>0)return null
+    if(a.zc===b.zc){
+      const contact=contacts.find(q=>Math.abs(q.zc-a.zc)<1e-12&&q.tau>=Math.min(a.tau,b.tau)&&q.tau<=Math.max(a.tau,b.tau))
+      if(contact)return {tau:contact.tau,zc:contact.zc}
+      const den=a.v-b.v,t=Math.abs(den)<1e-16?.5:a.v/den
+      return {tau:lerp(a.tau,b.tau,t),zc:a.zc}
+    }
+    if(a.v===0)return {tau:a.tau,zc:a.zc}
+    if(b.v===0)return {tau:b.tau,zc:b.zc}
+    let lo=0,hi=1
+    for(let i=0;i<24;i++){
+      const mid=(lo+hi)/2,v=sample(a.tau,lerp(a.zc,b.zc,mid)).v
+      if(!finite(v))return null
+      if((v>0)===(a.v>0))lo=mid
+      else hi=mid
+    }
+    return {tau:a.tau,zc:lerp(a.zc,b.zc,(lo+hi)/2)}
+  }
+  for(let k=0;k<columns.length-1;k++)for(let i=0;i<nTau;i++){
     const q=[vals[k][i],vals[k][i+1],vals[k+1][i+1],vals[k+1][i]],hits=[]
     for(const [a,b] of [[0,1],[1,2],[2,3],[3,0]]){const x=interp(q[a],q[b]);if(x)hits.push(x)}
     if(hits.length===2)out.push(hits);else if(hits.length===4){out.push([hits[0],hits[1]],[hits[2],hits[3]])}

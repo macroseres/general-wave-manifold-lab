@@ -21,8 +21,7 @@ export function sampledRarefactionPrefix(branch,index,middle,p,reverse,options){
   const derivatives=states.map(U=>genuineNonlinearityAt(U,p,branch.family))
   for(let i=1;i<states.length;i++){
     const a=states[i-1],b=states[i],length=distance(a,b),chord=[(b[0]-a[0])/length,(b[1]-a[1])/length]
-    const eps=options.speedTolerance*(1+Math.max(Math.abs(speeds[i]),Math.abs(speeds[i-1])))
-    if(!(speeds[i]-speeds[i-1]>eps))return null
+    if(!(speeds[i]>speeds[i-1]))return null
     // Reject intersections on a supplied polyline unrelated to its characteristic field.
     for(const field of [fields[i-1],fields[i]])
       if(Math.abs(chord[0]*field.direction[1]-chord[1]*field.direction[0])>options.tangentTolerance)return null
@@ -34,7 +33,27 @@ export function sampledRarefactionPrefix(branch,index,middle,p,reverse,options){
       if(orientation*value < -options.speedTolerance*(1+Math.abs(lambda)))return null
     }
   }
-  return {family:branch.family,states,speeds,source:{side:branch.side,sign:branch.sign,index,stop:branch.stop??null}}
+  // A finer integration can split a resolved speed increase into several
+  // monotone samples. Keep both endpoints and enforce the same speed margin
+  // on the retained intervals.
+  const separated=(i,j)=>speeds[j]-speeds[i]>
+    options.speedTolerance*(1+Math.max(Math.abs(speeds[i]),Math.abs(speeds[j])))
+  const kept=[0], end=states.length-1
+  for(let i=1;i<end;i++)if(separated(kept.at(-1),i))kept.push(i)
+  while(kept.length>1&&!separated(kept.at(-1),end))kept.pop()
+  if(!separated(kept.at(-1),end))return null
+  kept.push(end)
+  for(let i=1;i<kept.length;i++){
+    const j=kept[i-1], k=kept[i]
+    if(k===j+1)continue
+    const a=states[j], b=states[k], length=distance(a,b)
+    if(length<=options.stateTolerance)return null
+    const chord=b.map((v,axis)=>(v-a[axis])/length)
+    for(const {direction} of fields.slice(j,k+1))
+      if(Math.abs(chord[0]*direction[1]-chord[1]*direction[0])>options.tangentTolerance)return null
+  }
+  return {family:branch.family,states:kept.map(i=>states[i]),speeds:kept.map(i=>speeds[i]),
+    source:{side:branch.side,sign:branch.sign,index,stop:branch.stop??null}}
 }
 
 /** Intersections of supplied slow forward / fast backward sampled integral curves.

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_BACKWARD_SEEDED_CONTINUATION</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="continuacao-direta-da-hugoniot-backward">Direct continuation of Hugoniot backward</h1>
+<p>Para U_R fixed, the Hugoniot backward curve consists of the variable states U_- that satisfy F(U_R)-F(U_-)=s(U_R-U_-). The scalar incidence equation is symmetric under exchange of the extremes; therefore the forward geometric broker can be reused with the fixed state U_R, keeping the physical order U_- → U_R by calculating the shock rate.</p>
+<p>The module <code>seededBackwardHugoniot.js</code> selects characteristic seeds, follows the branch by pseudo-length of arc, validates the point of contact in S^- and verifies HR with the extremes in the physical order. Contacts without refined root or branches without reliable closure are inconclusive.</p>
+<p><strong>No</strong> Reuse the forward test of Liu to classify backward shocks. The orientation of the comparison along the arc needs to be derived and implemented separately. The geometric continuation, even with HR, does not demonstrate entropic admissibility.</p>
+
+</main>
+</body>
+</html>

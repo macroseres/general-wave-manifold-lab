@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CADEIAS_E_ADMISSIBILIDADE</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="cadeias-tradicionais-e-admissibilidade">Traditional chains and admissibility</h1>
+<p>This chapter consolidates the application of <a href="CONSTRUCAO_TRADICIONAL.en.html">texto-base</a>. The object is a state-oriented chain and its physical achievement. It does not use topological construction. The criteria below are mathematical contracts; their declaration does not implement an automatic solver.</p>
+<p>A <a href="CLASSIFICACAO_DOS_SALTOS.en.html">classification of the nine jumps</a> is applied to each interface and should not be confused with the block catalog of this section. <a href="IMPLEMENTACAO_16_CADEIAS.en.html">implementation contract</a> specifies the next step in the state space.</p>
+<h2 id="dados-completos-de-um-problema">1. Complete data of a problem</h2>
+<p>Register F, domain Ω, U_L e U_R; the spectral region covered; families and their domains of regularity; and the admissibility model A. The condition must be specified for each wave species. It may include Lax, Liu, a class of entropy pairs, profiles of a fixed regularization and, for the non-classical shocks to which it applies, kinetic relationship and eventual nucleation rule.</p>
+<p>These criteria are not interchangeable choices or independent buttons that automatically produce a well-posed theory. Declarate the combination and the reference that justifies its use. Do not require a strict Lax inequality of a contact or a sonic junction.</p>
+<h2 id="registro-de-uma-onda">2. Record of a wave</h2>
+<p>Represent each wave E_j by the input states U_{j−1} and output U_j, species, family when defined and speed interval I_j=[a_j,b_jFor a jump or contact, a_j=b_j=s_j. For an expansive range, a_j=λ_i(U_{j−1}) e b_j=λ_i(U_j). A compound should be unfolded in its elementary segments, with the internal states and the common edges explicit.</p>
+<p>A zero-amplitude connection is the identity and must be removed from the physical wave list. The resulting constant state remains allowed. The comparison of families requires simple eigenvalues; close to coincidence, suspending unjustified labels.</p>
+<h2 id="condicoes-de-uma-cadeia">3. Conditions of a chain</h2>
+<p>A finite chain U0U_L,…,U_m=U_R deve satisfazer simultaneamente:</p>
+<ol>
+<li><strong>Closed states:</strong> The output of each segment is exactly the input of the next and the extremes are the initial data.</li>
+<li><strong>Equations of each segment:</strong> Rankine-Hugoniot in the jumps; characteristic equation and expansive orientation in the fans; definition of contact or compound when pertinent.</li>
+<li><strong>Physical ordering:</strong> b_j≤a_{j+1}. U_j Equality requires compatibility of traces at the same edge.</li>
+<li><strong>Selection:</strong> Each segment satisfies the conditions that model A requires of it, in the declared domains.</li>
+<li><strong>Coverage and limits:</strong> states and velocities remain limited, within the domains of the definitions used; the chain does not cross an excluded region without additional theory.</li>
+</ol>
+<p>If two consecutive jumps have the same speed, there is no intermediate level of positive width. The physical profile contains a single jump between the external traits. To verify the selection for this external jump; two entropic productions are added, but a kinetic relationship or family condition does not need to be preserved by fusion. Do not register two different interfaces in the same position.</p>
+<h2 id="catalogo-de-padroes">4. Pattern catalog</h2>
+<p>The letters R, S and C mean rarefaction, shock and contact. K is a folding compound. The indexes identify families when justified. The patterns below are possibilities to verify, not guarantees of existence for all data.</p>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Equations for the intermediate U_M</th>
+<th>Velocity ordering</th>
+<th>Specific selection</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R₁R₂</td>
+<td>U_M in the integral curve 1 of U_L; U_R in the integral curve 2 of U_M</td>
+<td>λ₁(U_M)≤λ₂(U_M)</td>
+<td>Growth along each fan; entropic criteria of the model</td>
+</tr>
+<tr>
+<td>S₁R₂</td>
+<td>RH(U_L,U_M,s1); integral curve 2 of U_M a U_R</td>
+<td>s₁≤λ₂(U_M)</td>
+<td>Selecting the shock by model A; expansive fan</td>
+</tr>
+<tr>
+<td>R₁S₂</td>
+<td>Integer curve 1 U_L a U_M; RH(U_M,U_R,s₂)</td>
+<td>λ₁(U_M)≤s₂</td>
+<td>Leque expansivo; select the shock by model A</td>
+</tr>
+<tr>
+<td>S₁S₂</td>
+<td>Two RH relationships with the same U_M</td>
+<td>s1&lt;s2 for positive level</td>
+<td>Check each shock, without inferring entropy of conservation</td>
+</tr>
+<tr>
+<td>C_i combined with R or S</td>
+<td>Contact curve and curve of the other wave</td>
+<td>Using the constant velocity of contact and the edges of the other wave</td>
+<td>Linear degeneration in the stretch; HR and selection of the other wave</td>
+</tr>
+<tr>
+<td>R_iS_i ou S_iR_i sonic</td>
+<td>Full Curve and RH in the junction state</td>
+<td>Equality between s and the adjacent edge λ_i</td>
+<td>Sonic compatibility, fan orientation and jump selection</td>
+</tr>
+<tr>
+<td>Chain containing K</td>
+<td>Unfolding each K in elementary waves</td>
+<td>Order all internal and external segments</td>
+<td>Sonicity does not replace admissibility</td>
+</tr>
+<tr>
+<td>Non-classical shock chain</td>
+<td>RH and kinetic restriction in the indicated shock</td>
+<td>Order with all other segments</td>
+<td>Entropy and specified kinetic relationship; nucleation when required</td>
+</tr>
+</tbody>
+</table>
+<p>In the strictly hyperbolic local regime with genuinely nonlinear or linearly degenerated families, the construction by families 1 and 2 is the reference of organization. Large amplitudes, fields with inflections and non-classical models may require longer patterns; this table does not state an exhaustive classification.</p>
+<h3 id="matriz-completa-dos-tipos-de-dois-blocos">4.1. Complete matrix of the types of two blocks</h3>
+<p>A compound K is a wave block, not a new elemental wave. Thus, the two-block catalog should consider all ordered combinations of the types R, S, C and K:</p>
+<table>
+<thead>
+<tr>
+<th>First block / second block</th>
+<th>R</th>
+<th>S</th>
+<th>C</th>
+<th>K</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R</td>
+<td>R–R</td>
+<td>R–S</td>
+<td>R–C</td>
+<td>R–K</td>
+</tr>
+<tr>
+<td>S</td>
+<td>S–R</td>
+<td>S–S</td>
+<td>S–C</td>
+<td>S–K</td>
+</tr>
+<tr>
+<td>C</td>
+<td>C–R</td>
+<td>C–S</td>
+<td>C–C</td>
+<td>C–K</td>
+</tr>
+<tr>
+<td>K</td>
+<td>K–R</td>
+<td>K–S</td>
+<td>K–C</td>
+<td>K–K</td>
+</tr>
+</tbody>
+</table>
+<p>This matrix is only completed as a formal list of two types of blocks. The existence of each pattern depends on the flow, the data, the families, the branches and the admissibility. In an organization by two families, write, for example, K1–K2 or R1–K2; do not assume that any sequence of the same types is realizable in the same family.</p>
+<p>For any pair A–B, find U_M that is output from A U_L and B inlet U_R. Define I(A)=[a_A,b_A] and I(B)=[a_B,b_B] from all segments of the blocks. b_A≤a_B, In K-K, to determine separately the sonic junction states and the segments of both compounds, to verify each one and only then to paste them by the state U_M.</p>
+<p>R–K, K–R, S–K, S–C, C–K and K–C follow the same rule. The kinetic relationship is applied only to the shocks for which the model requires it, including within a compound. The label K does not authorize to skip the test of any segment.</p>
+<h3 id="familias-fusao-e-cadeias-maiores">4.2. Families, fusion and larger chains</h3>
+<p>Contacts of different families can occupy different interfaces and form C1–C2. Two consecutive contacts in the same integral part of a linearly degenerated family have the same speed and are physically reduced to a single contact between the external states. Contacts in distinct branches or in degenerations need to be analyzed.</p>
+<p>Consecutive rarefactions of the same family, on the same integral curve and with compatible orientation, can merge into a single fan. Likewise, two consecutive blocks of the same family can be part of a larger block. Not to count different editorial decompositions as different physical solutions without comparing the profiles.</p>
+<p>For m blocks, admit finite words E1... (Complete abstract click electronic access below)E_m com E_j in {R,S,C,K}, family and internal data identified, subject to the conditions of section 3. This allows R–K–C, K–S–K and other sequences without affirming their existence for a specific flow. A finite enumeration only provides coverage if there is evidence that the domain and the chosen model exclude the non-listed patterns.</p>
+<h3 id="exemplo-exato-de-contatocontato">4.3. Exact example of contact–contact</h3>
+<p>In the linear flow F(u,v)=(u,2v), the two families are linearly degenerated, with speeds 1 and 2. The states (0.0)→(1.0)→(1.1) form C1–C2. The W profile is (0.0) for Each jump satisfies HR. The strictly convex pair η=(u2+v2)/2, q=u2/2+v2 is compatible and has zero production in both contacts. Therefore, this chain is a weak solution that satisfies this pair. This flow belongs to the family of ten coefficients of the application; this does not imply that the interface already has a contact solver.</p>
+<h3 id="exemplos-exatos-com-duas-compostas-e-rarefacaocomposta">4.4. Exact examples with two compounds and rarefaction-composite wave</h3>
+<p>To show the possibility of K–K without assuming that it has already been demonstrated for the general quadratic flow, consider the cubic decoupled didactic example</p>
+<p>\[
+F(u,v)=(u^3,v^3+20v).
+\]</p>
+<p>This example is out of the degree implemented by the application. In  ⁇ u ⁇ , ⁇ v ⁇ ≤2, the speeds are λ1=3u2 and λ2=3v2+20, with strict separation between families.</p>
+<p>For the first component, the shock −2→1 has speed 3, since (13−(−2)3)/(1−2)=3. Its velocity coincides with the edge of rarefaction 1→2, which occupies [3.12]. K1=S1R1 is formed in the junction state. For the second component, the same pattern is transferred at speed by 20: the shock −2→1 has velocity 23 and the rarefaction 1→2 occupies [23.32], forming K2 = S2R2.</p>
+<p>The block chain (-2,-2)→(2,-2) → (2,2) is therefore K1–K2, with the internal states (1,-2) and (2,1). Its profile can be written W(</p>
+<p>\[
+w(\xi)=\begin{cases}-2,&amp;\xi&lt;3,\\\sqrt{\xi/3},&amp;3&lt;\xi&lt;12,\\2,&amp;\xi&gt;12.\end{cases}
+\]</p>
+<p>Each shock satisfies HR, each fan satisfies the similarity equation and 12 &lt;23 orders the blocks. The pair η=(u2+v2)/2, q=3u4/4+3v4/4+10v2 is compatible and strictly convex. In each shock, the production is −27/4; the terms associated with the speed translation are canceled in the second component. The bonding proposition demonstrates a weak solution satisfying this pair. The sonic junction is not a strict inequality of Lax and the example is not presented as selection by kinetic relationship.</p>
+<p>In the same flow, states (1,-2)→(2,-2) → (2,2) produce R1–K2: the first range occupies [3.12] and the compound occupies [23.32]. Thus, rarefaction-compound-compound are effective patterns, not only formal inputs of the matrix. The existence of these examples does not demonstrate that such patterns occur in the quadratic preset.</p>
+<h2 id="como-aplicar-cada-admissibilidade">How to apply each admissibility</h2>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Necessary data</th>
+<th>Possible mathematical conclusion</th>
+<th>Conclusion limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rankine–Hugoniot</td>
+<td>F, two states and</td>
+<td>Conservation in interface</td>
+<td>It does not select admissibility</td>
+</tr>
+<tr>
+<td>Lax estrito</td>
+<td>Strictly hyperbolic states and family inequalities</td>
+<td>Strict Lax shock at extremes</td>
+<td>It does not prove alone a global entropy or uniqueness theorem</td>
+</tr>
+<tr>
+<td>Liu orientado</td>
+<td>Hugoniot's whole branch, fixed state and direction of path</td>
+<td>Inequality of speed in the whole arc</td>
+<td>Finite samples are not enough for continuous proof</td>
+</tr>
+<tr>
+<td>Entropia</td>
+<td>Pair or class compatible and convexity in the domain</td>
+<td>Production sign in jumps and chain inequality</td>
+<td>One pair may not select the entire system</td>
+</tr>
+<tr>
+<td>Perfil viscoso</td>
+<td>B, orbit with asymptotes and dissipation conditions</td>
+<td>Existence of that profile and entropic production in the hypotheses demonstrated</td>
+<td>It does not prove the complete viscous convergence of the solution</td>
+</tr>
+<tr>
+<td>Kinetic relationship</td>
+<td>Model, domain, orientation and specified law</td>
+<td>Selected connection according to this law</td>
+<td>It does not imply existence or global uniqueness of solver</td>
+</tr>
+</tbody>
+</table>
+<p>For Liu, a possible proof is to parameterize exactly the arc and demonstrate s(a*)≤s(a) throughout the segment. If it is C1, demonstrating monotonicity in the direction covered is a sufficient condition; it can also compare extremes and all critical points when proving that this list is complete. Refineing a list of critical points does not demonstrate its completeness.</p>
+<h2 id="proposicao-de-validacao-de-uma-cadeia">6. Proposition of validation of a chain</h2>
+<p>Supposing a finite chain with shocks and finite velocity contacts, C1 fans and constant levels. To suppose values in a compact of Ω, limited speed support and the conditions 1–3 and 5 of section 3, after solving coincident interfaces. Then the realization U(x,t)=W(x/t) is a weak solution with the Riemann trace.</p>
+<p>If, additionally, each jump satisfies [q]−s[η]≤0 for all pairs of the specified class and the smooth stretches have Dq=Dη DF compatibility, the chain satisfies the inequalities of this class. If model A requires other conditions in jumps, they must be checked separately to declare the admissible chain according to A.</p>
+<p><strong>Statement.</strong> The integration by parts in each region cancels the terms of volume by EDP. In the interfaces, there are [F]−s[U], null by HR, or continuous edges. The initial trace is the difference for the step to be contained in  ⁇ x ⁇ ≤Mt with limited values, giving local L1 O(t) norm. In the entropic identity, the concentrated terms are precisely [q]−s[η]; adding non-positive terms provides inequality. Kinetic conditions are not a consequence of this sum. The argument proves the constructed profile, not uniqueness among all solutions.</p>
+<h2 id="quatro-padroes-exatos-para-o-mesmo-fluxo">7. Four exact patterns for the same flow</h2>
+<p>Use F(u,v)=(u2/2,v2/2+3u/4), in the u&gt;v region. The eigenvalues are λ1=v and λ2=u. The curves of family 1 are vertical: u constant. For a vertical connection v_a→v_b, RH fornece s=(v_a+v_b)/2.The fast branch R(α)=(α,α−3/4) has increasing α velocity.</p>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>U_L</th>
+<th>U_M</th>
+<th>U_R</th>
+<th>Velocidades</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R₁R₂</td>
+<td>(0,−1)</td>
+<td>(0,−3/4)</td>
+<td>(1,1/4)</td>
+<td>First fan [−1,−3/4]; second [1]</td>
+</tr>
+<tr>
+<td>S₁R₂</td>
+<td>(0,−1/2)</td>
+<td>(0,−3/4)</td>
+<td>(1,1/4)</td>
+<td>Shock −5/8; fan [0.1]</td>
+</tr>
+<tr>
+<td>R₁S₂</td>
+<td>(2,−1)</td>
+<td>(2,0)</td>
+<td>(0,−1)</td>
+<td>Leque [−1.0]; shock 1</td>
+</tr>
+<tr>
+<td>S₁S₂</td>
+<td>(2,1)</td>
+<td>(2,0)</td>
+<td>(0,−1)</td>
+<td>1/2 and 1 shocks</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Verification.</strong> In vertical fans W(u_constante. In the fast fan W( The vertical downward shocks are strictly Lax 1 in the indicated states. The shock (2.0)→(0.1) s=1, has a difference in flows equal to jump (−2,−1) and spectra (0.2) and (−1.0), therefore it is strictly Lax 2. All supports are ordered. The previous proposition demonstrates four weak solutions for the respective data.</p>
+<p>The pair η=u2/2, q=u3/3 is compatible and convex, with Hessiana dig(1,0). In vertical jumps, the production is zero; in the fast jump listed is −2/3. Therefore, the four chains satisfy this pair. This conclusion is specific: the pair is not strictly convex and does not provide general certification of uniqueness. The shocks listed also satisfy Liu in the following branches, without depending on sampling.</p>
+<p><strong>Liu vertical.</strong> Com v_a fixo, parametrize v(a)=v_a+a(v_b−v_a), 0≤a≤1.v_a+v(a)/2 decreases when v_b&lt;v_a; logo s(1)≤s(a).</p>
+<p><strong>Quick shock.</strong> Fixe U_aIn the branch that goes in the fast direction, write v=−h, 0&lt;h≤1.</p>
+<p>\[
+u(3+2h)=6-4h-2h^2.
+\]</p>
+<p>The branch that starts from 2.0 is u(h) = 2(1−h)(h+3)/(3+2h). In the first component of HR, s(h)=(u(h)+2)/2=(6−h2)/(3+2h). As u(h)≥0 for 0≤h≤1, it follows s(h)&gt;1=s(1). There is limit s(0)=2; the criterion is valid throughout the chosen arc, including continuity in the origin. The criterion is not claimed in other branches.</p>
+<h2 id="contatos-e-juncao-sonica-exemplos-separados">8. Contacts and sonic junction: separate examples</h2>
+<p>For F=(u2/2.3v), in the u&lt;3 region, family 2 is linearly degenerated. The chain (1.0)→(2,0) by rarefaction 1, speeds [1,2], followed by contact (2,0)→(2,1), s=3, is conservative and ordered. The strictly convex pair η=(u2+v2)/2, q=u3/3+3v2/2 is compatible; the production in the contact is zero and the chain satisfies this pair.</p>
+<p>In the triangular flow of section 7, the connection (0.3/4)→ (0.−3/4), s = 0, followed by the rapid fan up to 1.1 / 4), has a common sonic border at The shock is characteristic in both extremes and not strictly Lax. The weak solution and a viscous profile B=I of this isolated shock were demonstrated in the study of the composite design. This does not automatically classify it as non-classical shock selected by kinetic relationship.</p>
+<h2 id="procedimento-de-resolucao-e-relatorio">9. Resolution procedure and report</h2>
+<ol>
+<li>Fix model A before searching for patterns and declaring the excluded domains.</li>
+<li>Construct integral curves and Hugoniot branches or profiles allowed in this domain.</li>
+<li>Solve the intermediate states for each considered pattern; conserve all relevant roots found and identify missing or unexplored branches.</li>
+<li>Check each segment, orientation, speed and selection applicable.</li>
+<li>To assemble W(.</li>
+<li>Issue the report with hypotheses, data, branches and basis of each conclusion. Do not confuse the existence of a chain with completeness of the search.</li>
+</ol>
+<p>The report must be separated <strong>weak solution</strong>, <strong>Lax demonstrado</strong>, <strong>Textbook demonstrated in the identified arc</strong>, <strong>inequality demonstrated for the specified pairs</strong>, <strong>profile demonstrated for the chosen regularization</strong> e <strong>admissible according to model A</strong>. For approximate calculations, use explicitly <strong>Numerically compatible</strong>, <strong>violation detected</strong> ou <strong>inconclusivo</strong>. Absence of mandatory data prevents the conclusion of that criterion, without erasing other conclusions already justified.</p>
+<h2 id="correspondencia-com-o-aplicativo-e-pendencias">10. Correspondence with the application and pending</h2>
+<table>
+<thead>
+<tr>
+<th>Construction or criterion</th>
+<th>Available evidence</th>
+<th>Limitation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Salto direto</td>
+<td><code>src/math/solution/directShockDiagnostic.js</code></td>
+<td>Conservation with tolerance, without general selection</td>
+</tr>
+<tr>
+<td>Physical rarefaction</td>
+<td><code>src/math/solution/rarefactionSolution.js</code></td>
+<td>Sampled monotonicity and interpolation</td>
+</tr>
+<tr>
+<td>Two shocks and families</td>
+<td><code>src/math/solution/twoShockFamilyEvidence.js</code></td>
+<td>Evidence of strict Lax in extremes; <code>entropyCertified</code> permanece falso</td>
+</tr>
+<tr>
+<td>Liu</td>
+<td><code>src/math/solution/liuArcAssessment.js</code></td>
+<td><code>passes</code> remains false even without detected violation</td>
+</tr>
+<tr>
+<td>Compostas</td>
+<td><code>src/math/solution/compositeEvidence.js</code></td>
+<td>Partial evidence, without general entropic certification</td>
+</tr>
+<tr>
+<td>Estudos exatos</td>
+<td><code>scripts/wave-patterns-reference.mjs</code> e <code>scripts/advanced-reference.mjs</code></td>
+<td>Delimited cases; do not list all patterns</td>
+</tr>
+</tbody>
+</table>
+<p>The above catalog extends the documentation, not the algorithm of search of the application. Contacts and all four exact patterns are not presented as already implemented options. The numerical discrepancies identified in the literature remain open <code>../architecture/TRACEABILITY.html</code>, the specific kinetic selection and the global coverage test.</p>
+<h2 id="fontes-e-natureza-dos-resultados">11. Sources and nature of the results</h2>
+<p>The collage rules and the accounts of the examples were deduced in this text, without claiming originality. The definitions of Lax, Liu, entropy and profiles use the conventions of the basic text. In the non-classical formulation, see LeFloch, 2010, definition 2.3 and equations (2.7) – (2.8): the kinetic relationship is imposed on the subcompressive shocks indicated by the model, not on all waves indiscriminately. The transition to other regimes requires verifying the hypothesis of the source. <a href="https://arxiv.org/html/1002.2950v1">Reference consulted</a>.</p>
+<p>The existence of admissible curves and local uniqueness theorems are not replaced by the pattern table. The localized reference and the distinction of patterns by regime are in the following categories: the use of the method of the method: the use and the use of a set of methods for the identification of the patterns by the system. <a href="RESULTADOS_E_REGIMES.en.html">Local results and regimes</a>. The result review of the references remains recorded in the literature. <a href="../BIBLIOGRAPHY.en.html">bibliographic map</a>.</p>
+<h2 id="matriz-operacional-de-evidencias-gwml-t06">8. Operational evidence matrix — GWML-T06</h2>
+<p>For each oriented jump, the implementation must register <strong>canais independentes</strong>, without deriving a certification from another channel:</p>
+<table>
+<thead>
+<tr>
+<th>Canal</th>
+<th>Implementation / source of evidence</th>
+<th>Resultado autorizado</th>
+<th>Prohibited result without additional data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RH</td>
+<td><code>directShockDiagnostic</code></td>
+<td>Relative residue and numerical compatibility</td>
+<td>Admissibilidade</td>
+</tr>
+<tr>
+<td>Nove assinaturas</td>
+<td><code>classifyShockConfiguration</code></td>
+<td>Spectral interior, incidence, sonic boundary, non-hyperbolicity</td>
+<td>Profile existence</td>
+</tr>
+<tr>
+<td>Lax estrito</td>
+<td><code>classifyLaxShock</code></td>
+<td>Strict candidate for extreme inequalities</td>
+<td>Entropia certificada</td>
+</tr>
+<tr>
+<td>Sonic weak lax</td>
+<td><code>sonicShockAdmissibility</code></td>
+<td>Inequalities compatibility and sonic junction by tolerance</td>
+<td>Test of exact sonicity or selection</td>
+</tr>
+<tr>
+<td>Liu</td>
+<td>Existing finite diagnoses when provided oriented branch</td>
+<td>Evidence sampled, never continuous proof</td>
+<td>Approval without complete arc and global inequality</td>
+</tr>
+<tr>
+<td>Entropia</td>
+<td>Pair compatible <code>(η,q)</code> specified and domain</td>
+<td>Sign <code>[q]-s[η]</code> naquele par</td>
+<td>Selection for all pairs or systems</td>
+</tr>
+<tr>
+<td>Perfil viscoso</td>
+<td>Regularization <code>B,C</code> and heteroclinical orbit verified</td>
+<td>Existence of the profile in the declared model and domain</td>
+<td>RH or Lax profile</td>
+</tr>
+<tr>
+<td>Kinetics</td>
+<td>Relationship and domain of the specified model</td>
+<td>Compatibility with the provided law</td>
+<td>Universal law for quadratic flow</td>
+</tr>
+</tbody>
+</table>
+<p><strong>States of evidence:</strong> <code>not-applicable</code> when the criterion does not fit the object, <code>not-evaluated</code> when there is no data or routine, <code>inconclusive</code> when the evidence is insufficient, <code>violation-detected</code> when there is a failure of the necessary condition and <code>numerically-compatible</code> when only the specified numerical checks passed. <code>proved-in-scope</code> requires mathematical argument with stated hypotheses and domain; it does not result from the approval of the IC.</p>
+<p>The suite <code>traditionalShockSignatures.test.js</code> covers nine RH algebraic examples and the strict Lax versus non-Lax separation; <strong>no</strong> continuous copper, universal entropy, regularization profiles or kinetic relationship. The diffusion–dispersion models remain parameterizable <code>RESULTADOS_E_REGIMES.html</code>, section 6. These absences are documented scientific limits, not omitted IC criteria.</p>
+<p><strong>T06 closure criteria:</strong> To maintain the spectral classification and the diagnoses of Lax tested, to explain the eight channels and their limits, to promote no partial evidence of physical admissibility. The T07 will take care of the physical reconstruction, not of the determination of a general kinetics.</p>
+
+</main>
+</body>
+</html>

@@ -11,13 +11,13 @@ import { rarefactionSingularities } from "../../math/rarefaction/singularities.j
 import { regularMinusCompositeDirection } from "../../math/state/composite.js"
 import { integrateMinusCompositeFold } from "../../math/state/compositeFoldField.js"
 import { certifyCompositePoint } from "../../math/state/compositeTrace.js"
-import { doubleSonicGeometry } from "../sonic/surface.js"
-import { rarefactionOrbits } from "../../math/rarefaction/orbits.js"
+import { doubleSonicGeometry, SONIC_DISPLAY_ZC_LIMIT } from "../sonic/surface.js"
+import { continueRarefactionAtInfinity, rarefactionOrbits } from "../../math/rarefaction/orbits.js"
 import { NUMERICAL_POLICY } from "../../math/numerics/policy.js"
 import { waveState } from "../../math/manifold/waveState.js"
 import { zFromZc, zcFromZ } from "../../math/charts/zChart.js"
 import { compositeLeafIntersections, decomposeCompositeBranches, certifyCompositeBranches, auditCompositeContinuation } from "../../math/state/compositeTrace.js"
-import { auditCompositeBranches, compositeGeometry } from "./compositeGeometry.js"
+import { auditCompositeBranches, compositeGeometry, tessellateSonicPath } from "./compositeGeometry.js"
 const empty=()=>({sourcePoints:0,candidates:0,certifiedPoints:0,validPoints:0,branches:0,singletonBranches:0,topology:{endpoints:0,"rarefaction-end":0,"outside-window":0,"projective-boundary":0,"double-sonic":0,"root-disappearance":0,"unclassified":0},symmetry:null,audit:{points:0,insideWindow:0,outsideWindow:0,segments:0,crossChartSegments:0,maxDeltaTau:0,maxDeltaY:0,maxDeltaZc:0,worstSegment:null},classes:{both:0,sonicOnly:0,fibreOnly:0,neither:0},sonic:{min:null,max:null,finite:0,nonFinite:0},fibre:{min:null,max:null,finite:0,nonFinite:0},example:null})
 function summary(sourcePoints,candidates,branches){
  const pts=branches.flatMap(b=>b.points),certs=pts.map(x=>x.certificate).filter(Boolean)
@@ -32,11 +32,18 @@ function summary(sourcePoints,candidates,branches){
  const finite=v=>v.filter(Number.isFinite)
  const values=key=>finite(certs.map(c=>c[key]))
  const sonicValues=values("sonicResidual"),fibreValues=values("stateResidual")
- const best=[...pts].filter(x=>x.certificate).sort((a,b)=>{
-  const score=c=>Math.max(Number.isFinite(c.sonicResidual)?c.sonicResidual:Infinity,Number.isFinite(c.stateResidual)?c.stateResidual:Infinity)
-  return score(a.certificate)-score(b.certificate)
- })[0]
- const range=v=>v.length?{min:Math.min(...v),max:Math.max(...v),finite:v.length,nonFinite:certs.length-v.length}:{min:null,max:null,finite:0,nonFinite:certs.length}
+ const score=c=>Math.max(Number.isFinite(c.sonicResidual)?c.sonicResidual:Infinity,Number.isFinite(c.stateResidual)?c.stateResidual:Infinity)
+ let best=null,bestScore=Infinity
+ for(const point of pts){
+  if(!point.certificate)continue
+  const value=score(point.certificate)
+  if(!best||value<bestScore){best=point;bestScore=value}
+ }
+ const range=v=>{
+  let min=Infinity,max=-Infinity
+  for(const value of v){min=Math.min(min,value);max=Math.max(max,value)}
+  return {min:v.length?min:null,max:v.length?max:null,finite:v.length,nonFinite:certs.length-v.length}
+ }
  return {sourcePoints,candidates,certifiedPoints:certs.length,validPoints:valid.length,branches:branches.length,singletonBranches:branches.filter(b=>b.points.length===1).length,classes,sonic:range(sonicValues),fibre:range(fibreValues),example:best?{P:best.P,Q:best.Q,certificate:best.certificate}:null}
 }
 
@@ -149,6 +156,71 @@ function matchesGeneratorSpeed(P,Q,p){
   Math.abs(speed-P.s)<=1e-6*Math.max(1,Math.abs(speed),Math.abs(P.s))
 }
 
+function compositeSeamBoundary(endpoint,p,side,window){
+ const seam=endpoint?.seam
+ if(!seam||Math.abs(endpoint.z)>=SONIC_DISPLAY_ZC_LIMIT)return []
+ const [a,b]=seam.map(point=>point.P)
+ const [aZc,bZc]=[zcFromZ(a.z),zcFromZ(b.z)]
+ if(Math.abs(aZc-bZc)>1)return []
+ const zc=Math.sign(endpoint.z)*SONIC_DISPLAY_ZC_LIMIT,z=zFromZc(zc),Z=1/z
+ const sample=t=>{
+  const tau=a.tau+t*(b.tau-a.tau),z=zFromZc(aZc+t*(bZc-aZc))
+  return {...waveState(tau,0,z,p),tau,z}
+ }
+ const equation=P=>P.kind==="regular"
+  ?forwardSonicPolynomial(P.Um,p).reduce((value,c)=>value*Z+c,0):NaN
+ let lo=0,hi=1,left=equation(sample(lo)),right=equation(sample(hi))
+ if(!Number.isFinite(left)||!Number.isFinite(right)||left*right>0)return []
+ for(let i=0;i<45;i++){
+  const mid=(lo+hi)/2,value=equation(sample(mid))
+  if(!Number.isFinite(value))return []
+  if(Math.sign(value)===Math.sign(left)){lo=mid;left=value}
+  else hi=mid
+ }
+ const P=sample((lo+hi)/2),Q=stateFiberPoint(P.Um,z,p,side)
+ if(Q.kind!=="regular"||!matchesGeneratorSpeed(P,Q,p)||
+  Q.tau<window.tauMin||Q.tau>window.tauMax||Q.Y<window.YMin||Q.Y>window.YMax)return []
+ const certificate=certifyCompositePoint(P,Q,p,side,{sonicTolerance:1e-6,stateTolerance:1e-6})
+ if(!certificate.valid)return []
+ return [{x:Q.tau,y:Q.Y,z:zc,mathematical:Q,source:{P,Q,certificate}}]
+}
+
+function continueCompositeChartEnd(endpoint,neighbor,p,side,window){
+ const start=endpoint?.source,previous=neighbor?.source
+ if(endpoint?.clipEdge||!start?.certificate?.valid||!previous?.P||
+   Math.abs(start.P.z)<100||Math.abs(start.P.z)<=Math.abs(previous.P.z))return []
+ const {tauMin,tauMax,YMin,YMax}=window
+ const chartPoint=({tau,z})=>({tau,zc:zcFromZ(z)})
+ const continuation=continueRarefactionAtInfinity(chartPoint(start.P),chartPoint(previous.P),p)
+ const intersections=prepareForwardSonicIntersections(p)
+ const points=[start]
+ let last=finiteQ(start.Q)
+ if(!last)return []
+ for(const {tau,zc} of continuation){
+  const z=zFromZc(zc),P={...waveState(tau,0,z,p),tau,z}
+  if(P.kind!=="regular")break
+  const candidates=intersections(P.Um).points
+   .filter(q=>Math.abs(q.Y)>1e-8&&matchesGeneratorSpeed(P,q,p))
+   .map(q=>{
+    const Q={...q,Y:side==="minus"?q.Y:-q.Y}
+    const distance=Math.hypot(Q.tau-last.tau,Q.Y-last.Y,zcFromZ(Q.z)-zcFromZ(last.z))
+    return {Q,distance}
+   }).sort((a,b)=>a.distance-b.distance)
+  const next=candidates[0]
+  if(!next||next.distance>.15)break
+  const {Q}=next
+  const certificate=certifyCompositePoint(P,Q,p,side)
+  if(!certificate.valid)break
+  points.push({P,Q,certificate})
+  last=Q
+  if(Q.tau<tauMin||Q.tau>tauMax||Q.Y<YMin||Q.Y>YMax){
+   const [geometry]=compositeGeometry([{points}],{},window)
+   return geometry.segments[0]?.slice(1)??[]
+  }
+ }
+ return []
+}
+
 // Localize a simple fold of the sonic polynomial on the sampled source chord.
 function refineSonicFold(point,neighbor,p,side,pairedRoot){
  const {P:a,Q}=point,b=neighbor.P
@@ -225,12 +297,13 @@ function refineSonicFold(point,neighbor,p,side,pairedRoot){
  return null
 }
 
-function spacedCompositeGeometry(records,window){
+function spacedCompositeGeometry(records,window,{spaceInterior=false}={}){
  const resolution=42
  const {tauMin,tauMax,YMin,YMax}=window
- const axis=(value,min,max)=>Number.isFinite(min)&&Number.isFinite(max)&&max>min
-  ? Math.floor(resolution*(value-min)/(max-min))
-  : Math.floor(resolution*(Math.atan(value)/Math.PI+.5))
+ const grid=(value,min,max)=>Number.isFinite(min)&&Number.isFinite(max)&&max>min
+  ? resolution*(value-min)/(max-min)
+  : resolution*(Math.atan(value)/Math.PI+.5)
+ const axis=(value,min,max)=>Math.floor(grid(value,min,max))
  const sections=[-.98,-.95,-.9,-.85,.85,.9,.95,.98]
  const selectedCrossings=sections.map(()=>[])
  const key=(x,y,z)=>[x,y,z].join(",")
@@ -247,9 +320,21 @@ function spacedCompositeGeometry(records,window){
  const candidates=groups.map(({branches,supplemental})=>{
   const geometry=compositeGeometry(branches,{},window).filter(g=>g.segments.some(s=>s.length>1))
   const cells=new Map()
-  for(const {segments} of geometry)for(const segment of segments)for(const q of segment){
-   const x=axis(q.x,tauMin,tauMax),y=axis(q.y,YMin,YMax),z=axis(q.z,-1,1)
-   cells.set(key(x,y,z),[x,y,z])
+  for(const {segments} of geometry)for(const segment of segments){
+   if(segment.length<2)continue
+   const coordinates=q=>[grid(q.x,tauMin,tauMax),grid(q.y,YMin,YMax),grid(q.z,-1,1)]
+   let start=coordinates(segment[0])
+   for(const q of segment.slice(1)){
+    const end=coordinates(q)
+    const delta=end.map((value,i)=>value-start[i])
+    // Count the visible path, including cells between sparse continuation samples.
+    const steps=Math.max(1,Math.ceil(Math.max(...delta.map(Math.abs))*2))
+    for(let step=0;step<=steps;step++){
+     const cell=start.map((value,i)=>Math.floor(value+delta[i]*step/steps))
+     cells.set(key(...cell),cell)
+    }
+    start=end
+   }
   }
   const tipCells=new Set()
   for(const {segments} of geometry)for(const segment of segments){
@@ -281,8 +366,14 @@ function spacedCompositeGeometry(records,window){
   let best=-1,bestCoverage=0,bestUsesException=false
   for(const [i,{cells,tipCells,crossings,supplemental}] of candidates.entries()){
    let fresh=0,outer=0
+   let interior=0,freshInterior=0
    const verticalCells=new Set()
-   for(const [id,[x,y]] of cells){
+   for(const [id,[x,y,z]] of cells){
+    // Curves may legitimately converge at the compactified boundary.
+    if(z>2&&z<resolution-2){
+     interior++
+     if(!covered.has(id))freshInterior++
+    }
     if(supplemental&&Math.abs(y/resolution-.5)>=.22&&!frontalCoverage.has(key(x,y,0)))verticalCells.add(key(x,y,0))
     if(covered.has(id))continue
     fresh++
@@ -330,7 +421,10 @@ function spacedCompositeGeometry(records,window){
        ? vertical>=6||rightCoverage>=4||lowerRightCoverage>=3
        : outer>=Math.max(4,.12*cells.size)))
     : !supplemental&&score>=.35*cells.size
-   if(eligible&&score>bestCoverage){best=i;bestCoverage=score;bestUsesException=usesException}
+   const distinct= !spaceInterior || (interior>0
+    ? freshInterior>=Math.ceil(interior*.4)
+    : fresh>=Math.ceil(cells.size*.4))
+   if(eligible&&distinct&&score>bestCoverage){best=i;bestCoverage=score;bestUsesException=usesException}
   }
   if(best<0){
    if(fillOuterGaps)break
@@ -442,8 +536,9 @@ export function buildCompositeSceneData(p,tauMin,tauMax,{showMinus=true,showPlus
    const needsIntermediateSamples=(a,b)=>a.intersections.some(q=>
     !b.intersections.some(r=>{
      const angle=Math.abs(q.theta-r.theta)
-     return Math.min(angle,Math.PI-angle)<.22&&
-      Math.abs(q.Y-r.Y)<.35*(1+Math.abs(q.Y)+Math.abs(r.Y))
+     return Math.min(angle,Math.PI-angle)<.07&&
+      Math.abs(q.tau-r.tau)<.025*(tauMax-tauMin)&&
+      Math.abs(q.Y-r.Y)<.08*(1+Math.abs(q.Y)+Math.abs(r.Y))
     }))
    const trace=[]
    let previous=null
@@ -535,12 +630,30 @@ export function buildCompositeSceneData(p,tauMin,tauMax,{showMinus=true,showPlus
    if(group)group.count++
    else foldGroups.set(key,{q,count:1})
   }
-  const geometry=spacedCompositeGeometry(acc[side].records,window)
+  const geometry=spacedCompositeGeometry(acc[side].records,window,{spaceInterior:side==="minus"})
   const visibleFolds=new Set(geometry.flatMap(g=>g.segments.flatMap(segment=>
    segment.filter(point=>point.source?.fold).map(point=>point.source.Q))))
   const foldPoints=[...foldGroups.values()].filter(({q,count})=>count===2&&
    [...visibleFolds].filter(f=>Math.hypot(q.tau-f.tau,q.Y-f.Y,q.z-f.z)<1e-7).length===2).map(group=>group.q)
-  return [side,{geometry,eventPoints:acc[side].eventPoints,foldPoints,diagnostics}]
+  const displayGeometry=geometry.map(({branchId,segments})=>({branchId,segments:segments.flatMap(segment=>{
+   if(segment.length>1){
+    const before=segment[0].seam?compositeSeamBoundary(segment[0],p,side,window)
+     :continueCompositeChartEnd(segment[0],segment[1],p,side,window)
+    const after=segment.at(-1).seam?compositeSeamBoundary(segment.at(-1),p,side,window)
+     :continueCompositeChartEnd(segment.at(-1),segment.at(-2),p,side,window)
+    segment=[...before.reverse(),...segment,...after]
+   }
+   const path=segment.map(({x,y,z,mathematical,source,clipEdge})=>({
+    x,y,z,fold:Boolean(source?.fold),
+    ...(clipEdge?{clipEdge}:{}),
+    ...(side==="minus"&&source?.certificate?.valid&&
+     Math.hypot(mathematical.tau-source.Q.tau,mathematical.Y-source.Q.Y,
+      z-zcFromZ(source.Q.z))<1e-8
+      ?{generator:{tau:source.P.tau,z:source.P.z},mathematical}:{}),
+   }))
+   return tessellateSonicPath(path,p,window,side)
+  })}))
+  return [side,{geometry:displayGeometry,eventPoints:acc[side].eventPoints,foldPoints,diagnostics}]
  }))
  const symmetry=showMinus&&showPlus?symmetrySummary(acc.minus.branches,acc.plus.branches):null
  result.minus.diagnostics.symmetry=symmetry

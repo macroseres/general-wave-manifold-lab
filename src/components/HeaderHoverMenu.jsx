@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 /** Compact header menu: shared open id is owned by the parent. */
-export default function HeaderHoverMenu({ id, label, symbol, openId, setOpenId, children, align = 'right' }) {
+export default function HeaderHoverMenu({ id, label, symbol, openId, setOpenId, children, align = 'right', openOnHover = true }) {
   const rootRef = useRef(null)
   const closeTimer = useRef(null)
   const open = openId === id
@@ -20,7 +20,7 @@ export default function HeaderHoverMenu({ id, label, symbol, openId, setOpenId, 
     return () => { document.removeEventListener('pointerdown', onPointerDown); document.removeEventListener('keydown', onKeyDown) }
   }, [open, id, setOpenId]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => cancelClose(), [])
-  return <div ref={rootRef} className={`gwmlHoverMenu ${open ? 'isOpen' : ''}`} onPointerEnter={event => { if (event.pointerType !== 'touch') { cancelClose(); setOpenId(id) } }} onPointerLeave={event => { if (event.pointerType !== 'touch') scheduleClose() }}>
+  return <div ref={rootRef} className={`gwmlHoverMenu ${open ? 'isOpen' : ''}`} onPointerEnter={event => { if (openOnHover && event.pointerType !== 'touch') { cancelClose(); setOpenId(current => current ?? id) } }} onPointerLeave={event => { if (openOnHover && event.pointerType !== 'touch') scheduleClose() }}>
     <button type="button" className="gwmlHoverMenuTrigger gwmlTopbarIcon" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => { cancelClose(); setOpenId(current => current === id ? null : id) }}>{symbol}</button>
     {open && <div className={`gwmlHoverMenuSurface align-${align}`} role="menu" aria-label={label} onClick={event => { if (event.target.closest('button,[role="menuitem"]')) close() }}>{children}</div>}
   </div>

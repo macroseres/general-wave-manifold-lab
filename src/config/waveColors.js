@@ -1,3 +1,17 @@
+export const sonicSideColors = {minus: '#64a5ff', plus: '#45bc86'}
+export const waveFamilyColors = Object.freeze({slow:'#418fe9',fast:'#e35362',contact:'#a371d2'})
+export const characteristicSurfaceColors = Object.freeze({slow:'#54b9ed',fast:'#ed666c'})
+export const intermediateHugoniotColor = lightTheme => lightTheme ? '#334155' : '#cbd5e1'
+
+export const rarefactionFieldColors = Object.freeze({
+  light: Object.freeze({slow:'#237f78',fast:'#a95461'}),
+  dark: Object.freeze({slow:'#76b7b0',fast:'#c08890'}),
+})
+
+export function rarefactionFieldSvgColor(branch) {
+  return `light-dark(${rarefactionFieldColors.light[branch]}, ${rarefactionFieldColors.dark[branch]})`
+}
+
 export const waveColors = {
   characteristicFast: '#f08080',
   characteristicSlow: '#87cefa',
@@ -9,13 +23,13 @@ export const waveColors = {
   shockNonLocal: '#d4af37',
   shockFast: '#d4af37',
   shockFastNonLocal: '#d4af37',
-  sonicLeftFast: '#fca5a5',
+  sonicLeftFast: '#f07883',
   hopfPlus: '#c084fc',
   hopfMinus: '#2dd4bf',
-  sonicLeftSlow: '#7dd3fc',
+  sonicLeftSlow: '#4dbfee',
   sonicLeftNeutral: '#ffffff',
-  sonicRight: '#86efac',
-  sonicRightFast: '#fca5a5',
+  sonicRight: '#50dca0',
+  sonicRightFast: '#f07883',
   sonicRightSlow: '#93c5fd',
   sonicRightNeutral: '#ffffff',
   hugoniotMinus: '#c4b5fd',
@@ -59,15 +73,15 @@ export const waveColors = {
 
 
 export const reflectedFastArcColors = Object.freeze({
-  'local-shock': '#58c8ff',
-  rarefaction: '#45ef81',
-  composite: '#d0a0ff',
-  'nonlocal-shock': '#ff819f',
+  'local-shock': '#ff997e',
+  rarefaction: '#ffd166',
+  composite: '#f58fb4',
+  'nonlocal-shock': '#ff997e',
 })
 
 export const slowWaveArcColors = Object.freeze({
-  localShock: '#ff5a36',
-  rarefaction: '#ff9f0a',
-  composite: '#c084fc',
-  nonlocalShock: '#fbbf24',
+  localShock: '#9db2ff',
+  rarefaction: '#52e0cd',
+  composite: '#d6b7ff',
+  nonlocalShock: '#9db2ff',
 })

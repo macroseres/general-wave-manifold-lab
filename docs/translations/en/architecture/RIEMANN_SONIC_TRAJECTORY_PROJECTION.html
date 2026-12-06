@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_SONIC_TRAJECTORY_PROJECTION</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="projecao-de-contato-sonico-em-curvas-integrais-numericas">Sonic contact projection in numerical integral curves</h1>
+<p>The previous search projected the refined contact on rectilinear segments of the rarefaction polyline. Now, for each segment, the initial sample is followed by the normalized autovector of the corresponding family using RK4 and the distance to contact is minimized in the length interval equal to the sampled string.</p>
+<p>The refinement is local: each arc is restarted in the available sample. The procedure is not a solution to a boundary value problem nor does it guarantee that the sonic contact is exactly the integral curve. The reported distance is the distance to a numerical approximation of the curve; there is no global error certification.</p>
+<p>The necessary conditions of family correspondence, sonic side, numerical contact residues and speed ordering are maintained along the stretch used. The admissibility of shock and the compound wave remains open.</p>
+<p>Implementation: <code>src/math/solution/trajectoryContactProjection.js</code> e <code>src/math/solution/sonicRarefactionConnections.js</code>. Testes: <code>tests/trajectoryContactProjection.test.js</code> e <code>tests/sonicRarefactionConnections.test.js</code>.</p>
+
+</main>
+</body>
+</html>

@@ -34,11 +34,16 @@ test('UI retains rejection diagnostics and offers the recovered SR profile with 
   const server=await createServer({server:{middlewareMode:true,watch:null,hmr:false},appType:'custom'})
   try{
     const {StateConstructionReports}=await server.ssrLoadModule('/src/components/StateChainInspection.jsx')
+    const pendingHtml=renderToStaticMarkup(createElement(StateConstructionReports,{
+      reports:['SS','RR'].map(patterns=>({patterns,status:'not-requested',count:0})),
+    }))
+    assert.match(pendingHtml,/Aguardando construção/)
+    assert.doesNotMatch(pendingHtml,/<details>|selecionável/)
     const result=search(states,p)
     const html=renderToStaticMarkup(createElement(StateConstructionReports,{reports:result.reports}))
     assert.match(html,/Candidatos geométricos sem perfil selecionável/)
-    assert.match(html,/Candidatos geométricos:/)
-    assert.match(html,/perfis selecionáveis: 0/)
+    assert.match(html,/<dt>Candidatos geométricos<\/dt><dd>\d+<\/dd>/)
+    assert.match(html,/<dt>Perfis selecionáveis<\/dt><dd>0<\/dd>/)
     assert.match(html,/Lax estrito de extremos não satisfeito/)
     assert.match(html,/Ordenação das velocidades não verificada/)
     assert.doesNotMatch(html,/SS: Candidatos encontrados · 0/)
@@ -47,27 +52,29 @@ test('UI retains rejection diagnostics and offers the recovered SR profile with 
       showRarefaction:false,riemannStates:states,constructionRequested:true,selectedCandidateIndex:-1,
       showLeftRiemannHugoniot:false,showRightRiemannHugoniot:false}
     const defaultView=renderToStaticMarkup(createElement(Workspace,props))
-    assert.match(defaultView,/Nenhuma cadeia selecionada: arcos de choque e rarefação ocultos/)
-    assert.doesNotMatch(defaultView,/aria-label="Ramo de choque (lento|rápido)/)
-    assert.doesNotMatch(defaultView,/aria-label="Arco de rarefação (lenta|rápida)/)
-    assert.doesNotMatch(defaultView,/aria-label="Cadeia candidata selecionada"/)
+    assert.doesNotMatch(defaultView,/Explorar ramos individuais de ondas|Nenhuma cadeia selecionada: arcos de choque e rarefação ocultos/)
+    assert.match(defaultView,/aria-label="Ramo de choque lento de U L"/)
+    assert.match(defaultView,/aria-label="Arco de rarefação rápida retrospectiva de U R"/)
+    for(const label of ['Choques lentos de U L','Rarefações de U L']){
+      const button=defaultView.match(new RegExp(`<button[^>]*aria-label="Ocultar — ${label}"[^>]*>`))
+      assert.ok(button,`${label} has a direct visibility control`)
+      assert.doesNotMatch(button[0],/disabled/)
+    }
+    assert.match(defaultView,/aria-label="Cadeia candidata selecionada"/)
     assert.match(defaultView,/Resultados das buscas de cadeias/)
-    assert.match(defaultView,/Cadeia candidata para inspeção/)
-    assert.match(defaultView,/Cadeia 1 · SR/)
+    assert.doesNotMatch(defaultView,/Cadeia candidata para inspeção/)
+    assert.match(defaultView,/Estados e ondas/)
     const selectedView=renderToStaticMarkup(createElement(Workspace,{...props,selectedCandidateIndex:0}))
     assert.match(selectedView,/aria-label="Cadeia candidata selecionada"/)
     assert.match(selectedView,/Arco de choque da cadeia/)
     const emptyView=renderToStaticMarkup(createElement(Workspace,{...props,
       p:{a20:0,a11:0,a02:0,a10:0,a01:-1,b20:0,b11:0,b02:0,b10:1,b01:0}}))
     assert.doesNotMatch(emptyView,/Cadeia candidata para inspeção|Inspeção conjunta da cadeia candidata|Mostrar construção selecionada/)
-    assert.match(emptyView,/Nenhum candidato selecionável<\/small>/)
+    assert.match(emptyView,/A busca não encontrou cadeias selecionáveis para estes dados\.<\/small>/)
     assert.match(emptyView,/Resultados das buscas de cadeias/)
-    const exploring=renderToStaticMarkup(createElement(Workspace,{...props,exploreWaveBranches:true}))
-    assert.match(exploring,/aria-label="Ramo de choque lento de U L"/)
-    assert.match(exploring,/aria-label="Arco de rarefação rápida retrospectiva de U R"/)
     const projected=renderToStaticMarkup(createElement(Workspace,{...props,showLeftRiemannHugoniot:true}))
     assert.match(projected,/data-riemann-side="left"/)
-    assert.doesNotMatch(projected,/aria-label="Ramo de choque lento de U L"/)
+    assert.match(projected,/aria-label="Ramo de choque lento de U L"/)
 
   }finally{await server.close()}
 })

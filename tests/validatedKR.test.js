@@ -2,9 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as I from '../src/math/numerics/outwardInterval.js'
 import {validatedScalarFlow} from '../src/math/numerics/intervalTaylor.js'
-import {validatedKR} from '../src/math/solution/validatedKR.js'
+import {validatedKR,validatedRK,validatedCompositeLiu} from '../src/math/solution/validatedKR.js'
 import {chainExamples} from '../src/experiment/chainExamples.js'
-import {constructionRarefactionBranches} from '../src/math/solution/stateConstructionSampling.js'
+import {k10ChainExamples} from '../src/experiment/k10ChainExamples.js'
+import {currentFluxChainExamples} from '../src/experiment/currentFluxChainExamples.js'
+import {annotatedConstructionRarefactions,constructionRarefactionBranches} from '../src/math/solution/stateConstructionSampling.js'
+import {stateConstructionSearch} from '../src/math/solution/stateConstructionSearch.js'
+import {riemannHugoniotCurves} from '../src/geometry/state/riemannHugoniot.js'
 import {compositeBlockChainCandidates} from '../src/math/solution/compositeBlockChainCandidates.js'
 import {candidateStateGeometry} from '../src/geometry/state/candidateStateGeometry.js'
 import {classifyWaveChain} from '../src/math/solution/waveChainClassification.js'
@@ -71,4 +75,121 @@ test('a certificate is invalidated by altered data, junctions, waves or speeds',
   const modified={...p,a20:p.a20+.2}
   assert.equal(validatedKR(candidate,modified).status,'unresolved')
   assert.equal(validatedKR(candidate,p).status,'validated')
+})
+
+test('the standard constructor certifies the reflected RK with backward Liu',()=>{
+  const {states,coefficients}=chainExamples.find(example=>example.label==='RK refletida · Liu')
+  const candidates=stateConstructionSearch(states,annotatedConstructionRarefactions(states,coefficients),
+    riemannHugoniotCurves(states,coefficients),coefficients,true).allProfiles
+  const rk=candidates.find(profile=>profile.pattern==='RK')
+  assert.ok(rk)
+  const geometry=candidateStateGeometry(rk,coefficients)
+  assert.ok(geometry.complete)
+  const classification=classifyWaveChain(rk,coefficients,geometry)
+  const proof=classification.validation
+  assert.equal(proof.status,'validated',proof.reason)
+  assert.equal(proof.pattern,'RK')
+  assert.equal(proof.liu.direction,'backward')
+  assert.ok(proof.speed[1]<0)
+  assert.ok(proof.minimumWaveGap>3)
+  assert.ok(proof.slow.minimumGrowth>0&&proof.fast.minimumGrowth>0)
+  assert.equal(classification.waves[1].admissibility.liu.status,'validated-liu')
+  assert.equal(assessWaveChain(classification).status,'validated')
+  assert.deepEqual(riemannCertificationReport(rk,classification,coefficients).pending,[])
+
+  const altered=structuredClone(rk)
+  altered.middle[0]+=.1
+  assert.equal(validatedRK(altered,coefficients).status,'unresolved')
+})
+
+for(const [label,pattern,sonicIndex,ordinaryIndex,direction] of [
+  ['KS · Liu','KS',1,2,'forward'],
+  ['SK refletida · Liu','SK',1,0,'backward'],
+]){
+  test('the standard constructor certifies both shocks in '+pattern,()=>{
+    const {states,coefficients:p}=chainExamples.find(example=>example.label===label)
+    const result=stateConstructionSearch(states,annotatedConstructionRarefactions(states,p),
+      riemannHugoniotCurves(states,p),p,true)
+    const candidate=result.allProfiles.find(profile=>profile.pattern===pattern)
+    assert.ok(candidate)
+    const geometry=candidateStateGeometry(candidate,p)
+    assert.ok(geometry.complete)
+    const classification=classifyWaveChain(candidate,p,geometry)
+    const proof=classification.validation
+    assert.equal(proof?.status,'validated',proof?.reason)
+    assert.equal(proof.pattern,pattern)
+    assert.equal(proof.liuDirection,direction)
+    assert.ok(proof.minimumWaveGap>2.77)
+    if(pattern==='SK')assert.ok(proof.ordinaryForwardSpeed[1]<-3)
+    for(const [index,lax] of [[sonicIndex,'validated-sonic-endpoints'],[ordinaryIndex,'validated-strict-lax']]){
+      const wave=classification.waves[index]
+      assert.equal(wave.admissibility.lax.status,lax)
+      assert.equal(wave.admissibility.liu.status,'validated-liu')
+      assert.deepEqual(wave.admissibility.liu.speedEnclosure,proof.shockSpeeds[index])
+      const altered=structuredClone(candidate)
+      altered.segments[index].speed+=.1
+      assert.equal(validatedCompositeLiu(altered,p).status,'unresolved')
+    }
+    assert.equal(assessWaveChain(classification).status,'validated')
+  })
+}
+
+for(const [label,pattern,contactIndex,direction,fan] of [
+  ['KC · Liu','KC',2,'forward','slow'],
+  ['CK refletida · Liu','CK',0,'backward','fast'],
+]){
+  test('the standard constructor certifies the contact and sonic wave in '+pattern,()=>{
+    const {states,coefficients}=chainExamples.find(example=>example.label===label)
+    const candidate=stateConstructionSearch(states,annotatedConstructionRarefactions(states,coefficients),
+      riemannHugoniotCurves(states,coefficients),coefficients,true).allProfiles.find(profile=>profile.pattern===pattern)
+    assert.ok(candidate)
+    const geometry=candidateStateGeometry(candidate,coefficients)
+    assert.ok(geometry.complete)
+    const classification=classifyWaveChain(candidate,coefficients,geometry)
+    const proof=classification.validation
+    assert.equal(proof.status,'validated',proof.reason)
+    assert.equal(proof.liuDirection,direction)
+    assert.ok(proof[fan].minimumDelta>0&&proof[fan].minimumGrowth>0)
+    assert.ok(proof.liu.factorUpperBound<0)
+    assert.ok(proof.minimumWaveGap>2.47)
+    assert.equal(classification.waves[1].admissibility.liu.status,'validated-liu')
+    const contact=classification.waves[contactIndex].admissibility
+    assert.equal(contact.lax.status,'not-applicable')
+    assert.equal(contact.liu.status,'not-applicable')
+    assert.equal(contact.contact.status,'validated-contact')
+    assert.deepEqual(contact.contact.speedEnclosure,proof.contactSpeed)
+    assert.deepEqual(riemannCertificationReport(candidate,classification,coefficients).pending,[])
+
+    const altered=structuredClone(candidate)
+    altered.segments[contactIndex].speed+=.1
+    assert.equal(validatedCompositeLiu(altered,coefficients).status,'unresolved')
+  })
+}
+test('the k=10 KC and replacement CK are certified while the original CK enters an elliptic region',()=>{
+  const kc=k10ChainExamples.find(example=>example.pattern==='KC')
+  const p=kc.coefficients
+  let ck
+  for(const example of currentFluxChainExamples(p)){
+    if(example.pattern==='CK'){ck=example;break}
+  }
+  assert.deepEqual(ck?.states,k10ChainExamples.find(example=>example.pattern==='CK').states)
+  const oldCk={pattern:'CK',states:{left:[-.7815454545454532,-1],right:[.7837380335758706,1.112746100390246]}}
+  for(const {pattern,states} of [kc,ck,oldCk]){
+    const candidate=stateConstructionSearch(states,annotatedConstructionRarefactions(states,p),
+      riemannHugoniotCurves(states,p),p,true).allProfiles.find(profile=>profile.pattern===pattern)
+    assert.ok(candidate)
+    const geometry=candidateStateGeometry(candidate,p)
+    assert.ok(geometry.complete)
+    const proof=classifyWaveChain(candidate,p,geometry).validation
+    if(states!==oldCk.states){
+      assert.equal(proof.status,'validated',proof.reason)
+      assert.equal(proof.liuDirection,pattern==='KC'?'forward':'backward')
+      const speed=pattern==='KC'?-.22:2
+      assert.ok(proof.speed[0]<=speed&&proof.speed[1]>=speed)
+      assert.ok(proof.minimumWaveGap>.219)
+    }else{
+      assert.equal(proof.status,'unresolved')
+      assert.equal(proof.reason,'sonic Hugoniot arc enters an elliptic region')
+    }
+  }
 })

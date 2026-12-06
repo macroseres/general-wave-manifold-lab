@@ -24,15 +24,17 @@ export function candidateSegments(candidate){
 /** Independent state-space shock layer. No projected manifold curve is used.
  * Endpoint exchange reuses RH geometry only, never reverses an entropy test.
  */
-export function stateShockArc(segment,p){
+export function stateShockArc(segment,p,{reverse:requiredReverse}={}){
   if(!valid(segment?.from)||!valid(segment?.to))return {status:'invalid-endpoints',points:[]}
   const rh=directShockDiagnostic(segment.from,segment.to,p)
   if(!rh.rankineHugoniot)return {status:'rh-unverified',points:[],rh}
-  for(const reverse of [false,true]){
+  // A smaller prediction step can stay on the component through high curvature.
+  const directions=requiredReverse===undefined?[false,true]:[requiredReverse]
+  for(const refinement of [1,2])for(const reverse of directions){
     const fixed=reverse?segment.to:segment.from,target=reverse?segment.from:segment.to
     const scale=1+Math.max(Math.hypot(...fixed),Math.hypot(...target))
     const amplitude=distance(fixed,target)/scale
-    const step=Math.min(.01,amplitude/12)
+    const step=Math.min(.01,amplitude/12)/refinement
     const traced=traceSeededForwardHugoniot(fixed,target,p,{family:segment.family,step,
       seedRadius:Math.min(.001,amplitude/40),targetTolerance:step*1.5,minStep:Math.min(1e-5,step/100),maxSteps:1200})
     if(!traced.arc)continue
@@ -47,7 +49,7 @@ export function stateShockArc(segment,p){
 
 export function candidateStateGeometry(candidate,p){
   const segments=candidateSegments(candidate).map((segment,index)=>({...segment,index,
-    arc:segment.type==='shock'?stateShockArc(segment,p):null,
+    arc:segment.type==='shock'?segment.arc??stateShockArc(segment,p,{reverse:candidate.kind==='two-shock'&&index===1?true:undefined}):null,
     rh:segment.type==='rarefaction'?null:directShockDiagnostic(segment.from,segment.to,p)}))
   const points=segments.flatMap(s=>s.type==='shock'?s.arc.points.length?s.arc.points:[s.from,s.to]:s.states??[s.from,s.to]).filter(valid)
   const junctions=candidate?.blocks?.filter(b=>b.type==='K').map(b=>b.sonicJunction)??[]

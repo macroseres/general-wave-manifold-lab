@@ -1,30 +1,43 @@
 import ScientificPoint3D from '../ScientificPoint3D.jsx'
 import {exceptionalMarkers} from '../../math/characteristic/exceptionalMarkers.js'
 import {scientificCurveStyle} from '../../config/scientificCurveRules.js'
-import {useMemo} from 'react'
+import {characteristicSurfaceColors} from '../../config/waveColors.js'
+import {useEffect,useMemo} from 'react'
 import * as THREE from 'three'
 import {characteristicMesh} from '../../geometry/characteristic/mesh.js'
 import {Line, clamp} from './shared.jsx'
 
-// C_s and C_f are classified by the selected eigenvalue, never by screen position.
-const CHARACTERISTIC_COLORS={slow:'#87cefa',fast:'#f08080'}
-export function CharacteristicSurface({tauMin,tauMax,p,_point,setPoint,showSlow=true,showFast=true,showCoincidence=true,sharedLoci=[],surfaceOpacity=0.15,onInspectPoint}){
-  const surfaces=useMemo(()=>{
-    return characteristicMesh(p,tauMin,tauMax)
-  },[p,tauMin,tauMax])
+export function CharacteristicSurface({tauMin,tauMax,p,_point,setPoint,showSlow=true,showFast=true,showCoincidence=true,sharedLoci=[],surfaceOpacity=0.15,onInspectPoint,pickCurve}){
+  const leaves=useMemo(()=>characteristicMesh(p,tauMin,tauMax).leaves.map(({branch,coords})=>{
+    const geometry=new THREE.BufferGeometry()
+    geometry.setAttribute('position',new THREE.BufferAttribute(coords,3))
+    geometry.computeVertexNormals()
+    return {branch,geometry}
+  }),[p,tauMin,tauMax])
+  useEffect(()=>()=>leaves.forEach(({geometry})=>geometry.dispose()),[leaves])
+  const coincidence=sharedLoci.find(item=>item.id==='E')
+  const coincidenceSegments=useMemo(()=>coincidence?.paths.flatMap(path=>
+    path.slice(1).map((point,i)=>[path[i],point]))??[],[coincidence])
+  const coincidencePositions=useMemo(()=>new Float32Array(coincidenceSegments.flat(2)),[coincidenceSegments])
+  const coincidencePick=pickCurve?.('Lugar de coincidência')
   return <>
-    {surfaces.leaves.filter(item=>item.branch==='slow'?showSlow:showFast).map(item=><mesh key={item.branch} onClick={e=>{
+    {leaves.filter(item=>item.branch==='slow'?showSlow:showFast).map(item=><mesh key={item.branch} geometry={item.geometry} userData={{inspectionSurface:true}} onClick={e=>{
       if(e.delta>3)return
       e.stopPropagation()
       const local=e.object.worldToLocal(e.point.clone())
       const selected={tau:clamp(local.x,tauMin,tauMax),Y:0,zc:clamp(local.z,-.999,.999)}
-      setPoint(q=>({...q,...selected}))
+      setPoint(selected)
       onInspectPoint?.(selected)
     }}>
-      <bufferGeometry><bufferAttribute attach="attributes-position" args={[item.coords,3]}/></bufferGeometry>
-      <meshStandardMaterial color={CHARACTERISTIC_COLORS[item.branch]} side={THREE.DoubleSide} transparent forceSinglePass opacity={surfaceOpacity} depthWrite={false} depthTest={true} roughness={0.55} metalness={0.0}/>
+      <meshStandardMaterial color={characteristicSurfaceColors[item.branch]} side={THREE.DoubleSide} transparent forceSinglePass opacity={surfaceOpacity} depthWrite={false} depthTest={true} roughness={0.55} metalness={0.0}/>
     </mesh>)}
-    {showCoincidence&&sharedLoci.filter(item=>item.id==='E').flatMap(item=>item.paths.map((path,i)=><Line key={i} points={path}  color="#bc9cba" {...scientificCurveStyle('locus','3d')} depthTest={false} renderOrder={5}/>))}
+    {showCoincidence&&coincidence?.paths.map((path,i)=><Line key={i}
+      points={path} color="#bc9cba" {...scientificCurveStyle('locus','3d')} depthTest={false} renderOrder={5}/>)}
+    {showCoincidence&&coincidencePositions.length>0&&coincidencePick?.onClick&&<lineSegments
+      {...coincidencePick} userData={{inspectionScreenTolerance:5,inspectionPaths:coincidenceSegments,inspectionSegmentPairs:true}}>
+      <bufferGeometry><bufferAttribute attach="attributes-position" args={[coincidencePositions,3]}/></bufferGeometry>
+      <lineBasicMaterial visible={false}/>
+    </lineSegments>}
   </>
 }
 

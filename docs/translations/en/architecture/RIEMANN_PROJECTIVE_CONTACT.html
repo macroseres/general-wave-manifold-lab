@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_PROJECTIVE_CONTACT</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="contato-projetivo-das-direcoes-caracteristicas">Designive contact of characteristic directions</h1>
+<p>For a fixed state U and J=DF(U)=[a,b],[c,d], the homogeneous equation of characteristic directions r=(x,y) is</p>
+<p>q(x,y)=det(r,Jr)=c x²+(d-a)xy-b y²=0.</p>
+<p>In the circle of directions, the angular derivative of q along (-y,x) distinguishes simple from multiple roots, without depending on the letter z=x/y.</p>
+<p><strong>Escopo:</strong> This test is algebraic and local in the U state. It does not certify the regularity of Hugoniot's fiber in the wave variety, it does not solve the singularities of the letter and does not verify wave admissibility. For this, it will be necessary to analyze the differential of the restriction of the projection to the fiber and its limits in the letters.</p>
+<p>The implementation is in <code>src/math/characteristic/projectiveContact.js</code>; the diagnosis integrates <code>riemannLifts.js</code> and the State Space panel. <code>tests/projectiveCharacteristicContact.test.js</code>.</p>
+
+</main>
+</body>
+</html>

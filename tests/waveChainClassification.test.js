@@ -169,7 +169,8 @@ test('C02-T04: candidate selector displays triage without filtering or disabling
   assert.match(workspace,/candidateAssessments\[i\]\?\.status==='incompatible'/)
   assert.match(workspace,/candidateAssessments\[i\]\?\.status==='inconclusive'/)
   assert.match(workspace,/Compatibilidade numérica/)
-  assert.match(workspace,/onSelectCandidate\?\.\(Number\(e\.target\.value\)\)/)
+  assert.match(workspace,/<select aria-label="Cadeia candidata para inspeção"[^>]*onChange=\{e=>selectChain\(Number\(e\.target\.value\)\)\}/)
+  assert.match(workspace,/const selectChain=index=>\{\s*if\(index===comparisonIndex\)setComparisonIndex\(-1\)\s*if\(index>=0\)setShowChain\(true\)\s*onSelectCandidate\?\.\(index\)/)
   assert.doesNotMatch(workspace,/allProfiles\.filter\(.*candidateAssessments/)
 })
 

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_MIXED_JOINT_CORRECTOR</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="correcao-conjunta-de-u_m-nas-cadeias-mistas">Joint correction U_M in mixed chains</h1>
+<p>The intermediate state is locally parameterized by an integral curve of the characteristic family. <code>U(t)</code>, integrated with a RK4 step from the first vertex of the sampled segment. The algorithm simultaneously solves the two equations</p>
+<p><code>F(U(t)) - F(U_fix) - s (U(t)-U_fix) = 0</code>,</p>
+<p>with unknowns <code>t</code> e <code>s</code>, by Newton damped and central differences in the derivative <code>t</code>. The domain <code>0 &lt;= t &lt;= 1</code> prevents extrapolation to other branches. <code>U_fix=U_L</code>; for rarefaction-shock, <code>U_fix=U_R</code>.</p>
+<p>The refinement is accepted only after checking the Rankine–Hugoniot vector residue and the proximity to the polygonal that originated the candidate. Local RK4 parameterization still approximates the exact integral curve and may lose tangential roots or not converge; in these cases, the old method is used as an alternative. There is no admissibility certification or proof of completeness.</p>
+<p>Implementation: <code>src/math/solution/mixedJointCorrector.js</code>. Testes: <code>tests/mixedJointCorrector.test.js</code>.</p>
+
+</main>
+</body>
+</html>

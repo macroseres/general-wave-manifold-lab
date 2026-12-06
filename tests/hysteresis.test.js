@@ -1,3 +1,5 @@
+import {schaefferShearerExamples} from '../src/experiment/schaefferShearerExamples.js'
+import {projectedHysteresisLoci} from '../src/geometry/sharedProjectedLoci.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {hysteresisPaths} from '../src/geometry/sonic/hysteresis.js'
@@ -25,5 +27,27 @@ test('hysteresis lies on the sonic sheets and is tangent to the opposite fixed-s
       assert.ok(Math.abs(alongFibre(z))<1e-7)
       assert.ok(Math.abs(alongFibre(z+step)-alongFibre(z-step))/(2*step)<1e-6)
     }
+  }
+})
+
+
+test('II-C has separate radial hysteresis branches with certified directions at the pole',()=>{
+  const {coefficients}=schaefferShearerExamples.find(example=>example.id==='iic')
+  const [left,right]=projectedHysteresisLoci(coefficients,{radial:true})
+  assert.deepEqual(left.projected.minus,right.projected.plus)
+  assert.deepEqual(left.projected.plus,right.projected.minus)
+  for(const paths of Object.values(right.projected)){
+    assert.equal(paths.length,2)
+    const ends=[paths[0].at(-1),paths[1][0]]
+    const samples=[paths[0].at(-2),paths[1][1]]
+    for(const [i,end] of ends.entries()){
+      const sample=samples[i],norm=Math.hypot(sample.u,sample.v)
+      assert.equal(end.atInfinity,true)
+      assert.ok(Math.abs(Math.hypot(end.u,end.v)-1)<1e-12)
+      assert.ok(Math.hypot(end.u-sample.u/norm,end.v-sample.v/norm)<1e-3)
+      assert.ok(norm>100)
+    }
+    assert.ok(Math.hypot(ends[0].u+ends[1].u,ends[0].v+ends[1].v)<1e-12)
+    assert.ok(!paths[0][0].atInfinity&&!paths[1].at(-1).atInfinity)
   }
 })

@@ -66,9 +66,13 @@ export async function auditStateWorkspace(progress=()=>{},fixtures=stateAuditFix
         showLeftRiemannHugoniot:false,showRightRiemannHugoniot:false}
       const list=renderToStaticMarkup(createElement(Workspace,props))
       const options=[...list.matchAll(/<option value="(\d+)">Cadeia \d+ · ([A-Z]{2})(?: · [^<]*)?<\/option>/g)]
-      const option=options.find(q=>q[2]===fixture.pattern)
-      const selected=option?renderToStaticMarkup(createElement(Workspace,{...props,selectedCandidateIndex:Number(option[1])})):''
-      rows.push({...fixture,index:option?Number(option[1]):null,available:options.map(q=>q[2]),
+      const singlePattern=options.length===0?/<p class="chainPanelQualification">([A-Z]{2}) · /.exec(list)?.[1]:null
+      const available=singlePattern?[singlePattern]:options.map(q=>q[2])
+      const index=available.indexOf(fixture.pattern)
+      const selectedCandidateIndex=index<0?null:Number(options[index]?.[1]??0)
+      const selected=selectedCandidateIndex===null?'':singlePattern?list:
+        renderToStaticMarkup(createElement(Workspace,{...props,selectedCandidateIndex}))
+      rows.push({...fixture,index:selectedCandidateIndex,available,
         selectedGroup:selected.includes('aria-label="Cadeia candidata selecionada"'),
         inspection:selected.includes('Ondas da cadeia selecionada'),
         incomplete:selected.includes('Construção gráfica parcial'),

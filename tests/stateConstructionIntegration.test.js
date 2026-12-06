@@ -2,13 +2,21 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {stateConstructionSearch} from '../src/math/solution/stateConstructionSearch.js'
 import {candidateStateGeometry,stateShockArc} from '../src/geometry/state/candidateStateGeometry.js'
-import {candidateWaveGeometry} from '../src/geometry/state/candidateWaveGeometry.js'
 import {waveState} from '../src/math/manifold/waveState.js'
 import {zFromZc} from '../src/math/charts/zChart.js'
 import {riemannMonotoneRarefactions} from '../src/math/rarefaction/monotoneBranches.js'
 import {directShockDiagnostic} from '../src/math/solution/directShockDiagnostic.js'
 import {oldWavePreset} from '../src/math/flux/quadraticFlux.js'
 import {traceStateRarefaction} from '../src/math/rarefaction/stateIntegralCurves.js'
+import {seededRarefactionCurves} from '../src/geometry/state/seededRarefactionCurves.js'
+import {trimShockAtLift} from '../src/geometry/state/seededNonlocalShock.js'
+import {middleBackwardArc,twoShockFibreArc,twoShockMiddleLift} from '../src/geometry/state/reflectedFastWave.js'
+import {localSlowShockToMiddle} from '../src/geometry/state/fibreGeometry.js'
+import {selectedHugoniotCharacteristicMarkers} from '../src/geometry/state/fibreCharacteristicMarkers.js'
+import {certifiedChainExamples} from '../src/experiment/chainExamples.js'
+import {riemannHugoniotCurves} from '../src/geometry/state/riemannHugoniot.js'
+import {nativeKSConnection} from '../src/geometry/state/nativeKSConnection.js'
+import {annotatedConstructionRarefactions} from '../src/math/solution/stateConstructionSampling.js'
 
 const burgers={a20:.5,a11:0,a02:0,a10:0,a01:0,b20:0,b11:0,b02:.5,b10:0,b01:5}
 const build=(states,p,requested=true)=>stateConstructionSearch(states,riemannMonotoneRarefactions(states,p),{left:[],right:[]},p,requested)
@@ -44,6 +52,63 @@ test('all four classical patterns are constructible without projected manifold c
   }
 })
 
+test('the second SS shock uses the backward branch in 2D and a native reflected fibre in 3D',()=>{
+  const p=oldWavePreset()
+  const states={left:[1.36578,-.899023],right:[-.905445,-1.6123]}
+  const candidate=build(states,p).allProfiles.find(q=>q.pattern==='SS')
+  assert.ok(candidate)
+  const [,second]=candidateStateGeometry(candidate,p).segments
+  assert.equal(second.arc.reverse,true)
+  near(second.arc.points[0],second.from)
+  near(second.arc.points.at(-1),states.right)
+  const sample=second.arc.points[Math.floor(second.arc.points.length/2)]
+  assert.ok(directShockDiagnostic(sample,states.right,p).rankineHugoniot)
+  assert.equal(directShockDiagnostic(second.from,sample,p).rankineHugoniot,false)
+  const hit=twoShockMiddleLift(candidate,p)
+  assert.ok(hit)
+  const seed=selectedHugoniotCharacteristicMarkers(states,p).backward[0]
+  const arc=twoShockFibreArc(states.right,seed,hit.position,p)
+  assert.ok(arc.length>1)
+  for(const {tau,Y,zc} of arc)near(waveState(tau,Y,zFromZc(zc),p).Um,states.right)
+  const end=arc.at(-1)
+  near(waveState(end.tau,end.Y,zFromZc(end.zc),p).Up,second.from)
+})
+
+test('the local slow branch stops at its exact SS middle connection',()=>{
+  const {states,coefficients:p}=certifiedChainExamples.find(q=>q.pattern==='SS')
+  const candidate=stateConstructionSearch(states,riemannMonotoneRarefactions(states,p),
+    riemannHugoniotCurves(states,p),p,true).allProfiles.find(q=>q.pattern==='SS')
+  const hit=twoShockMiddleLift(candidate,p)
+  assert.ok(hit)
+  const seed=selectedHugoniotCharacteristicMarkers(states,p).forward[0]
+  const arc=localSlowShockToMiddle(states.left,seed,hit.slowPosition,p)
+  assert.ok(arc.length>1)
+  assert.deepEqual(Object.values(arc.at(-1)),hit.slowPosition)
+  const statesOnArc=arc.map(({tau,Y,zc})=>waveState(tau,Y,zFromZc(zc),p))
+  assert.ok(statesOnArc.every((q,i)=>i===0||q.s<statesOnArc[i-1].s))
+})
+
+test('the nonlocal 3D branch trims at the exact SS middle connection',()=>{
+  const p=oldWavePreset()
+  const states={left:[.5238272735783829,-1.4326247455198728],right:[-.5505075769956795,.9624642182522731]}
+  const candidate=build(states,p).allProfiles.find(q=>q.pattern==='SS')
+  const arc=seededRarefactionCurves(states,p,-1,1).find(q=>q.kind==='nonlocal')
+  assert.ok(candidate&&arc)
+  const hit=twoShockMiddleLift(candidate,p)
+  assert.ok(hit)
+  const trimmed=trimShockAtLift(arc,hit.slowPosition,p)
+  assert.ok(trimmed.points.length<arc.points.length)
+  assert.deepEqual(Object.values(trimmed.points.at(-1)),hit.slowPosition)
+  assert.equal(trimmed.endpoint,null)
+  assert.equal(trimShockAtLift(arc,hit.position,p),arc)
+  const connection=middleBackwardArc(hit,p)
+  assert.ok(connection.length>1)
+  for(const [actual,expected] of [[connection[0],hit.position],[connection.at(-1),hit.slowPosition]]){
+    assert.ok(Math.hypot(...actual.map((value,i)=>value-expected[i]))<1e-8)
+  }
+  for(const [tau,Y,zc] of connection)near(waveState(tau,Y,zFromZc(zc),p).Up,hit.middle)
+})
+
 test('a composite preserves its internal fan, shock, sonic junction and full fit points',()=>{
   const p=oldWavePreset({B2:0})
   const left=traceStateRarefaction([1,-1],p,'slow',-1,{step:.01,maxLength:.15}).points.at(-1)
@@ -60,23 +125,39 @@ test('a composite preserves its internal fan, shock, sonic junction and full fit
     assert.ok(geometry.points.some(q=>q[0]===U[0]&&q[1]===U[1]))
 })
 
-test('the KR candidate for the Q4 example renders all three lifted wave segments',()=>{
+test('the KR candidate for the Q4 example has all three connected state-plane segments',()=>{
   const p=oldWavePreset()
   const states={left:[.05,-.99],right:[.3,.625]}
   const candidate=build(states,p).allProfiles.find(q=>q.pattern==='KR')
   assert.ok(candidate)
-  const [slow,shock,fast]=candidateWaveGeometry(candidate,p)
-  assert.deepEqual([slow,shock,fast].map(arc=>[arc.type,arc.family,arc.paths.length]),[
-    ['rarefaction','slow',1],['shock','slow',1],['rarefaction','fast',1],
+  const geometry=candidateStateGeometry(candidate,p)
+  const [slow,shock,fast]=geometry.segments
+  assert.equal(geometry.complete,true)
+  assert.deepEqual(geometry.segments.map(segment=>[segment.type,segment.family]),[
+    ['rarefaction','slow'],['shock','slow'],['rarefaction','fast'],
   ])
-  assert.deepEqual(slow.end,shock.paths[0][0])
-  const project=([tau,Y,zc])=>waveState(tau,Y,zFromZc(zc),p)
-  near(project(slow.paths[0][0]).Um,states.left)
-  const startOfFast=fast.paths[0][0]
-  near(project(shock.end).Up,project(startOfFast).Um)
-  assert.notDeepEqual(shock.end,startOfFast)
-  near(project(fast.end).Up,states.right)
-  for(const point of shock.paths[0])near(project(point).Um,project(slow.end).Um)
+  near(slow.states[0],states.left)
+  near(slow.states.at(-1),shock.arc.points[0])
+  near(shock.arc.points.at(-1),fast.states[0])
+  near(fast.states.at(-1),states.right)
+})
+
+test('KS connects the native rarefaction and both shock fibres through the intermediate fibre',()=>{
+  const {states,coefficients:p}=certifiedChainExamples.find(q=>q.pattern==='KS')
+  const candidate=stateConstructionSearch(states,annotatedConstructionRarefactions(states,p),
+    riemannHugoniotCurves(states,p),p,true).allProfiles.find(q=>q.pattern==='KS')
+  const construction=nativeKSConnection(states,candidate,p)
+  assert.ok(construction)
+  const [fan,slow,middle,fast]=construction.arcs
+  const [K]=candidate.blocks
+  const w=([tau,Y,zc])=>waveState(tau,Y,zFromZc(zc),p)
+  near(w(fan[0]).Up,states.left)
+  near(w(fan.at(-1)).Up,K.sonicJunction)
+  assert.deepEqual(fan.at(-1),slow[0])
+  for(const point of slow)near(w(point).Um,K.sonicJunction)
+  for(const point of middle)near(w(point).Up,candidate.middle)
+  for(const point of fast)near(w(point).Um,states.right)
+  near(w(fast.at(-1)).Up,states.right)
 })
 
 test('nonconservative jumps never get a connecting arc; contact model retains separate segments',()=>{

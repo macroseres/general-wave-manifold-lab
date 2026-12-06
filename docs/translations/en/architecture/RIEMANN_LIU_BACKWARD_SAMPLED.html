@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_LIU_BACKWARD_SAMPLED</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="liu-backward-diagnostico-amostrado">Liu backward — a sampled diagnosis</h1>
+<p>With the fixed right state <code>U_R</code>, Hugoniot backward is the set of left states <code>V</code> that satisfy Rankine-Hugoniot with <code>U_R</code>. For a candidate shock <code>U_- -&gt; U_R</code>, Liu backward inequality, along the connected arc oriented from the trivial state <code>U_R</code>, is <code>s(U_-, U_R) &gt;= s(V, U_R)</code> for all intermediate states <code>V</code> desse arco.</p>
+<p><code>liuSpeedAlongBackwardFibre</code> verifies this condition only in sampled points and requires small RH residues. <code>seededLiuAtBackwardContact</code> uses the continuation by existing seeds and the numerical closure of the sonic contact. The diagnosis is preliminary: it does not certify the entire arc, the global Liu condition, the family selection, nor the admissibility by viscous profile. Failures in continuation or geometry remain inconclusive.</p>
+<p>The forward condition uses the opposite inequality with the fixed left state; it should not be reused with reversed orientation.</p>
+
+</main>
+</body>
+</html>

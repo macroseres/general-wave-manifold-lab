@@ -4,7 +4,7 @@ import {evaluateSelfSimilarCandidate} from '../../math/solution/riemannSelfSimil
 export function candidateWaveSpeeds(candidate){
   if(candidate?.status!=='sampled-candidate')return null
   if(candidate.kind==='contact-chain'||candidate.kind==='composite-chain'){
-    if(!Array.isArray(candidate.segments)||candidate.segments.length<2)return null
+    if(!Array.isArray(candidate.segments)||(!candidate.provenance?.figure7&&candidate.segments.length<2))return null
     const shocks=[],contacts=[],fans=[]
     for(const segment of candidate.segments){
       if(segment.type==='rarefaction'){
@@ -36,7 +36,8 @@ export function candidatePhysicalGeometry(candidate,{tMax=1,rayCount=13}={}){
   const maxAbs=Math.max(0.25,...speeds.map(Math.abs))
   const xMin=Math.min(...speeds)*tMax-0.16*maxAbs*tMax
   const xMax=Math.max(...speeds)*tMax+0.16*maxAbs*tMax
-  const fans=waves.fans.map(([a,b])=>({left:a,right:b,rays:Array.from({length:rayCount},(_,i)=>a+(b-a)*i/(rayCount-1))}))
+  const fans=waves.fans.map(([a,b])=>({left:a,right:b,rays:Array.from({length:rayCount},(_,i)=>
+    i===rayCount-1?b:a+(b-a)*i/(rayCount-1))}))
   return {tMax,xMin,xMax,shocks:waves.shocks,contacts:waves.contacts??[],fans}
 }
 
@@ -54,6 +55,12 @@ export function candidateShockTraces(candidate){
   return []
 }
 
+export function candidateContactTraces(candidate){
+  return ['contact-chain','composite-chain'].includes(candidate?.kind)&&Array.isArray(candidate.segments)?candidate.segments
+    .filter(segment=>segment.type==='contact')
+    .map(segment=>({speed:segment.speed,left:[...segment.from],right:[...segment.to]})):[]
+}
+
 export function candidatePhysicalProfiles(candidate,{time=0.5,tMax=time,count=240}={}){
   if(!(time>0)||!Number.isFinite(time))return null
   const geometry=candidatePhysicalGeometry(candidate,{tMax})
@@ -65,7 +72,6 @@ export function candidatePhysicalProfiles(candidate,{time=0.5,tMax=time,count=24
   })
   if(points.some(q=>!q))return null
   const shockTraces=candidateShockTraces(candidate).map(trace=>({...trace,x:trace.speed*time}))
-  const contactTraces=['contact-chain','composite-chain'].includes(candidate.kind)?candidate.segments.filter(q=>q.type==='contact')
-    .map(q=>({speed:q.speed,x:q.speed*time,left:[...q.from],right:[...q.to]})):[]
+  const contactTraces=candidateContactTraces(candidate).map(trace=>({...trace,x:trace.speed*time}))
   return {...geometry,time,points,shockTraces,contactTraces,jumpTraces:[...shockTraces,...contactTraces].sort((a,b)=>a.x-b.x)}
 }

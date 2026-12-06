@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CONTATOS_DIRECAO_CONSTANTE</title>
+<title>Contatos de direção constante e contatos locais</title>
 <style>
 body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
 h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
@@ -15,8 +15,8 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 </head>
 <body>
 <main>
-<h1 id="contatos-de-direcao-constante-escopo-do-primeiro-construtor">Contatos de direção constante: escopo do primeiro construtor</h1>
-<p>Este é um caso particular de contato tradicional, não uma redefinição de toda família linearmente degenerada. A implementação não cobre ainda curvas de contato de direção variável.</p>
+<h1 id="contatos-de-direcao-constante-escopo-do-primeiro-construtor">Contatos de direção constante e contatos locais</h1>
+<p>O construtor trabalha com contatos retilíneos, incluindo direções que têm velocidade característica constante em todo o plano e direções válidas apenas em uma reta local.</p>
 <h2 id="criterio-nos-coeficientes">Critério nos coeficientes</h2>
 <p>Para o fluxo quadrático, escreva DF(U)=A₀+uA_u+vA_v. Procuramos um vetor unitário r e uma constante c tais que</p>
 <p>\[
@@ -26,6 +26,19 @@ A_u r=A_v r=0,\qquad A_0r=cr.
 <p><strong>Proposição.</strong> Nas igualdades exatas acima, DF(U)r=cr em todos os estados. Ao longo de U(t)=U_a+tr, vale F(U(t))−F(U_a)=ct r. Portanto dois estados distintos nessa reta satisfazem RH com velocidade c. Onde c é um autovalor simples, a família correspondente é linearmente degenerada, pois esse autovalor é constante.</p>
 <p><strong>Demonstração.</strong> Substitua as três igualdades na expressão afim de DF. Integre a identidade dF(U(t))/dt=cr. A derivada da velocidade característica constante é zero.</p>
 <p>O construtor exige a mesma família simples nos dois extremos e rejeita coincidência. O outro autovalor é tr DF−c, afim ao longo da reta. Se sua diferença para c tem o mesmo sinal estrito nos extremos, não há coincidência no segmento entre eles. Essa justificativa é específica da identidade exata e do grau dois; os testes com tolerância mantêm a conclusão numérica qualificada.</p>
+<h2 id="contatos-locais">Contatos locais horizontais e oblíquos</h2>
+<p>Se Q é a parte homogênea quadrática do fluxo, na reta U(t)=A+tr vale F(A+tr)=F(A)+t DF(A)r+t²Q(r). Uma direção local de contato satisfaz Q(r)=0 e DF(A)r=σr. A velocidade σ permanece constante na reta. O construtor verifica as duas componentes de Q(r), a condição de autovetor no estado de origem e a conservação e a família nos extremos. As direções locais são usadas tanto para RC, SC, CR e CS quanto para CK e KC.</p>
+<p>Com a=0 e c=1, o menu <strong>Experimento</strong> oferece RC, SC, CR, CS, CK e KC em cada um dos dois fluxos abaixo. Os doze candidatos foram reproduzidos pelo construtor padrão com geometria completa.</p>
+<table>
+<thead><tr><th scope="col">Fluxo</th><th scope="col">(B₁; B₂)</th><th scope="col">Reta</th><th scope="col">Velocidade</th></tr></thead>
+<tbody>
+<tr><th scope="row">Caso II</th><td>(−1; 0)</td><td>v=−1</td><td>0</td></tr>
+<tr><th scope="row">Fronteira I–II</th><td>(−2; 2)</td><td>u−v=−1/2</td><td>1/2</td></tr>
+</tbody>
+</table>
+<h3 id="exclusao-cc">Por que CC é excluída nesses fluxos</h3>
+<p>Uma curva de contato de velocidade σ pertence a um nível comum das duas componentes de F(U)−σU. Nessas duas componentes quadráticas, um fator comum de grau dois exigiria proporcionalidade, incompatível com o termo uv presente só na segunda. Um arco de contato deve, portanto, estar numa reta comum às duas equações.</p>
+<p>Sua direção r=(x,y) deve satisfazer (B₁+1)x²+y²=0 e y(2x−B₂y)=0. A direção horizontal exige B₁=−1, e a condição de autovetor fixa a reta v=−1. A direção oblíqua exige (B₁+1)B₂²=−4, e a condição de autovetor fixa uma única reta paralela a (B₂/2,1). As duas condições de parâmetros são mutuamente exclusivas. Em qualquer um dos dois fluxos da tabela, todos os contatos compartilham a mesma reta e a mesma velocidade, enquanto CC exige σ<sub>lento</sub>&lt;σ<sub>rápido</sub>. O exemplo genérico de CC com F=(u,2v) tem duas direções independentes e velocidades distintas.</p>
 <h2 id="construcao-dos-cinco-padroes">Construção dos cinco padrões</h2>
 <p><strong>CC:</strong> intersectar as retas de contato lenta de U_L e rápida de U_R, verificar o estado intermediário, RH em ambos os saltos e c₁&lt;c₂. Retas paralelas não fornecem um intermediário isolado por esse método. Blocos de amplitude zero ainda não são retornados por este construtor de duas ondas.</p>
 <p><strong>RC e CR:</strong> intersectar uma reta de contato com os trechos amostrados da curva integral da outra família. Verificar ancoragem, tangência, crescimento da velocidade no sentido físico e ordenação entre o contato e o leque. A busca não demonstra completude nem resolve ainda o erro de interseção das poligonais por um corretor conjunto.</p>
@@ -41,7 +54,1041 @@ A_u r=A_v r=0,\qquad A_0r=cr.
 <p>O plano de estados já pode ser aberto a partir dos dados de Riemann, mesmo sem ponto regular da variedade. A janela usa os dados como âncoras e não apresenta uma projeção fictícia da variedade.</p>
 <h2 id="exemplos-e-evidencia">Exemplos e evidência</h2>
 <p>F=(u²/2,3v) fornece RC e SC com contato rápido; F=(u,v²/2+3v) fornece CR e CS com contato lento; F=(u,2v) fornece CC. Os testes incluem uma mudança de direção própria não alinhada aos eixos, falhas de conservação/família, coincidência, leques invertidos e rejeição de um choque duplamente sônico do fluxo triangular como contato.</p>
-<p>Implementação: <code>src/math/solution/contactChainCandidates.js</code>. Verificação: <code>tests/contactChainCandidates.test.js</code> e <code>tests/stateSpaceChainsRendering.test.js</code>. Nenhuma dessas construções declara seleção cinética geral ou certificação entrópica pelo aplicativo.</p>
+<h3 id="cc-quadratico">Exemplo CC com fluxo quadrático não linear</h3>
+<p>Em <strong>Experimento → Exemplos de cadeias → CC quadrático</strong>, o fluxo e os três estados são</p>
+<p>\[
+F(u,v)=\left(u+\tfrac12 uv,\;3v+\tfrac12 uv\right),
+\qquad U_L=(-1,0),\quad U_M=(0,0),\quad U_R=(0,1).
+\]</p>
+<p>Na reta horizontal \(v=0\), \(F(u,0)=(u,0)\) e a direção horizontal é um autovetor de \(DF(u,0)\) com autovalor \(1\). O outro autovalor é \(3+u/2\), que varia de \(5/2\) a \(3\) no trecho entre \(U_L\) e \(U_M\). Logo, o primeiro contato é da família lenta em todo esse trecho.</p>
+<p>Na reta vertical \(u=0\), \(F(0,v)=(0,3v)\) e a direção vertical é um autovetor de \(DF(0,v)\) com autovalor \(3\). O outro autovalor é \(1+v/2\), que varia de \(1\) a \(3/2\) no trecho entre \(U_M\) e \(U_R\). Logo, o segundo contato é da família rápida em todo esse trecho.</p>
+<p>As duas igualdades de Rankine–Hugoniot são exatas.</p>
+<p>\[
+\begin{aligned}
+F(U_M)-F(U_L)&=(1,0)=1\,(U_M-U_L),\\
+F(U_R)-F(U_M)&=(0,3)=3\,(U_R-U_M).
+\end{aligned}
+\]</p>
+<p>A velocidade de cada contato é constante na sua própria direção característica ao longo de todo o segmento. Isso verifica a degenerescência linear nesses segmentos. Os limites espectrais acima dão uma separação entre as famílias de pelo menos \(3/2\) em cada segmento, de modo que os contatos permanecem nas famílias lenta e rápida, respectivamente.</p>
+<p>A ordem estrita \(\sigma_{\mathrm{lento}}=1&lt;3=\sigma_{\mathrm{rápido}}\) deixa uma faixa de estado intermediário no perfil autossimilar. Para \(t&gt;0\), o perfil vale \(U_L\) se \(x/t&lt;1\), \(U_M\) se \(1&lt;x/t&lt;3\) e \(U_R\) se \(x/t&gt;3\). Os dois saltos satisfazem a lei de conservação pelas igualdades de Rankine–Hugoniot, e o perfil recupera os dados de Riemann quando \(t\) tende a zero.</p>
+
+<h4 id="cc-validacao-admissibilidade">Verificação da admissibilidade no construtor padrão</h4>
+<p>Com apenas o fluxo e os estados externos \(U_L\) e \(U_R\), o construtor padrão reproduz CC com geometria completa e recupera \(U_M=(0,0)\). O certificado verifica nos coeficientes que o fluxo é afim nas duas retas e usa intervalos com arredondamento externo para confirmar a separação das famílias, as velocidades dos contatos e sua ordem.</p>
+<p>O Espaço de Estados mostra <strong>Solução de Riemann validada · dois contatos</strong> e a certificação de cada contato. O critério de Liu é inaplicável, pois a cadeia é formada por dois contatos. O teste em <code>tests/validatedMixedLiu.test.js</code> verifica a reconstrução, a inclusão das velocidades \(1\) e \(3\) nos intervalos certificados e a rejeição de velocidades alteradas.</p>
+<h3 id="criterio-geral-cc-quadratico">Critério geral para CC quadrático</h3>
+<p>Escreva \(F(U)=F_0+AU+Q(U)\), com \(Q\) homogênea de grau dois e não identicamente nula. Uma cadeia CC retilínea precisa de duas direções independentes \(r_1,r_2\) com \(Q(r_1)=Q(r_2)=0\). As duas componentes de \(Q\) devem ser múltiplos da mesma forma quadrática, incluindo a possibilidade de uma componente nula. Para testar nos coeficientes, forme a matriz cujas linhas são \((a_{20},a_{11},a_{02})\) e \((b_{20},b_{11},b_{02})\). Ela deve ter posto um, e uma de suas linhas não nulas \((A_2,B_2,C_2)\) deve satisfazer \(B_2^2-4A_2C_2&gt;0\). Isso equivale a duas direções reais distintas nas quais ambas as componentes se anulam.</p>
+<p>Use essas direções como colunas de uma matriz invertível \(S\) e escreva \(U=S(x,y)^{\mathsf T}\). Na mesma base para os valores do fluxo, \(S^{-1}F(S(x,y)^{\mathsf T})\) tem, a menos de uma constante, a forma</p>
+<p>\[
+\widetilde F(x,y)=(ax+by+\alpha xy,\;cx+dy+\beta xy),
+\qquad (\alpha,\beta)\ne(0,0).
+\]</p>
+<table>
+<thead><tr><th scope="col">Reta na nova base</th><th scope="col">Condição de contato</th><th scope="col">Velocidade</th></tr></thead>
+<tbody>
+<tr><th scope="row">\(y=y_0\)</th><td>\(c+\beta y_0=0\)</td><td>\(\sigma_h=a+\alpha y_0\)</td></tr>
+<tr><th scope="row">\(x=x_0\)</th><td>\(b+\alpha x_0=0\)</td><td>\(\sigma_v=d+\beta x_0\)</td></tr>
+</tbody>
+</table>
+<p>Se \(\alpha\beta\ne0\), as retas se cruzam em \((-b/\alpha,-c/\beta)\). Resta exigir \(a-\alpha c/\beta\ne d-\beta b/\alpha\). Se \(\alpha=0\), é preciso \(b=0\), e pode-se escolher \(x_0\) para obter velocidades distintas. Se \(\beta=0\), é preciso \(c=0\), e pode-se escolher \(y_0\) para o mesmo fim.</p>
+<p>As condições de autovetor na tabela, combinadas com \(Q(r_i)=0\), dão \(F(M+tr_i)-F(M)=t\sigma_i r_i\). Assim, Rankine–Hugoniot vale em cada reta. Velocidades distintas tornam o cruzamento \(M\) estritamente hiperbólico. Escolhendo trechos suficientemente curtos, cada contato mantém sua família, e a reta de menor velocidade vem primeiro. Para estados prescritos, é preciso verificar essa classificação ao longo dos dois segmentos. O outro autovalor varia de forma afim em cada reta, então basta verificar o sinal estrito da diferença de velocidades nos extremos.</p>
+<h4>Outros exemplos no menu Experimento</h4>
+<table>
+<thead><tr><th scope="col">Exemplo</th><th scope="col">\(F(u,v)\)</th><th scope="col">\(U_L\to U_M\to U_R\)</th><th scope="col">Velocidades</th></tr></thead>
+<tbody>
+<tr><th scope="row">CC deslocado</th><td>\((2u-2v+uv,-u+5v+uv)\)</td><td>\((1,1)\to(2,1)\to(2,2)\)</td><td>\(3&lt;7\)</td></tr>
+<tr><th scope="row">CC oblíquo</th><td>\((2u-v+(u^2-v^2)/4,-u+2v)\)</td><td>\((-1,-1)\to(0,0)\to(1,-1)\)</td><td>\(1&lt;3\)</td></tr>
+<tr><th scope="row">CC triangular</th><td>\((u-v+uv,4v)\)</td><td>\((0,1)\to(1,1)\to(1,2)\)</td><td>\(2&lt;4\)</td></tr>
+</tbody>
+</table>
+<p>No exemplo oblíquo, as retas são \(v=u\) e \(v=-u\). Os três exemplos foram reproduzidos pelo construtor padrão com geometria completa e resíduos relativos de Rankine–Hugoniot inferiores a \(10^{-12}\).</p>
+<h3 id="cc-exclui-k">Por que CC exclui K no mesmo fluxo quadrático</h3>
+<p>Na classificação das 16 cadeias, CC exige dois contatos retilíneos que se cruzam com velocidades distintas. K exige um choque sônico ligado a uma rarefação não nula da mesma família. A prova considera estados estritamente hiperbólicos nos extremos sônicos.</p>
+<p>Use o cruzamento das retas de CC como origem e suas direções como eixos, aplicando a mesma mudança de base aos valores do fluxo. Pelas condições da seção anterior, a parte quadrática só contém termos mistos e a parte linear é diagonal. Descartando a constante aditiva, obtém-se</p>
+<p>\[
+\widetilde F(x,y)=(ax+\alpha xy,\;dy+\beta xy),\qquad
+a\ne d,\quad(\alpha,\beta)\ne(0,0).
+\]</p>
+<p><strong>Duas componentes quadráticas.</strong> Suponha \(\alpha\beta\ne0\). Seja \(Q\) um extremo sônico, \(\sigma\) a velocidade e \(\Delta\) a diferença de estados do outro extremo até \(Q\). Rankine–Hugoniot e a expansão quadrática exata dão</p>
+<p>\[
+(D\widetilde F(Q)-\sigma I)\Delta=\Delta x\,\Delta y\,(\alpha,\beta)^{\mathsf T}.
+\]</p>
+<p>Se \(\Delta x\,\Delta y\ne0\), a matriz singular tem imagem gerada por \((\alpha,\beta)^{\mathsf T}\). O vetor \((\beta,-\alpha)\) deve anulá-la à esquerda. O produto, calculado diretamente, é \((\beta(a-\sigma),-\alpha(d-\sigma))\), que só se anularia se \(a=\sigma=d\). Portanto, um salto sônico só pode ser paralelo a um dos eixos. Para \(\Delta y=0\) e \(\Delta x\ne0\), a segunda equação de Rankine–Hugoniot exige \(y=0\). Para \(\Delta x=0\) e \(\Delta y\ne0\), a primeira exige \(x=0\). Em cada eixo o salto pertence à própria reta de contato. A curva integral da família sônica nessa reta tem velocidade constante, inviabilizando uma rarefação da mesma família.</p>
+<p><strong>Uma componente quadrática.</strong> Trocando os eixos se necessário, podemos tomar \(\beta=0\). Se \(\Delta y\ne0\), a segunda equação de Rankine–Hugoniot dá \(\sigma=d\). Em um extremo estritamente hiperbólico, a família sônica é então a do autovalor constante \(d\). Se \(\Delta y=0\), a velocidade é \(\sigma=a+\alpha y\). No extremo sônico, a família correspondente tem direção horizontal e velocidade constante ao longo de \(y=\text{constante}\). Em ambos os casos, o leque de K não pode ter velocidade estritamente crescente.</p>
+<p>Logo, um fluxo quadrático não linear que admite CC exclui os sete padrões com K. Restam as nove combinações de R, S e C para fluxos que admitem CC. O exemplo abaixo atinge esse limite, e a seção <a href="#maximo-quinze-cadeias">Máximo de 15 cadeias em um único fluxo</a> trata do limite geral.</p>
+<h4 id="nove-cadeias-fluxo-fixo">Nove cadeias no mesmo fluxo</h4>
+<p>Em <strong>Experimento → Nove cadeias · fluxo quadrático fixo</strong>, todos os botões usam \(F(u,v)=(u+uv/2,\;3v+uv/2)\). O construtor padrão reproduz as nove cadeias com geometria completa usando as coordenadas abaixo.</p>
+<table>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">U_L</th><th scope="col">U_R</th></tr></thead>
+<tbody>
+<tr><th scope="row">SS</th><td>(0; 1)</td><td>(1; 0)</td></tr>
+<tr><th scope="row">SR</th><td>(0,38; −0,39)</td><td>(0,15; 0,43)</td></tr>
+<tr><th scope="row">RS</th><td>(0,58; 0,21)</td><td>(0,31; −0,42)</td></tr>
+<tr><th scope="row">RR</th><td>(0,313332; −0,420643)</td><td>(0,580212; 0,216331)</td></tr>
+<tr><th scope="row">RC</th><td>(1,158950; 0,321903)</td><td>(0; 1,772784)</td></tr>
+<tr><th scope="row">SC</th><td>(0,785599; −0,818526)</td><td>(0; 0,119854)</td></tr>
+<tr><th scope="row">CR</th><td>(1; 0)</td><td>(2; 1)</td></tr>
+<tr><th scope="row">CS</th><td>(2,345658; 0)</td><td>(2,257356; −0,880518)</td></tr>
+<tr><th scope="row">CC</th><td>(−1; 0)</td><td>(0; 1)</td></tr>
+</tbody>
+</table>
+<h3 id="maximo-quinze-cadeias">Máximo de 15 cadeias em um único fluxo</h3>
+<p>As 16 cadeias do laboratório são os pares ordenados dos blocos R, S, C e K. Se um fluxo quadrático não linear admite CC, a <a href="#cc-exclui-k">prova de incompatibilidade entre CC e K</a> limita sua cobertura a nove pares. Se CC é excluída, restam no máximo 15. Para estabelecer que 15 é o máximo, basta reproduzir essas 15 combinações em um único fluxo com coeficientes fixos.</p>
+<p>O exemplo que atinge o máximo usa \(B_1=-1\), \(B_2=0\), \(a=0\) e \(c=1\), com</p>
+<p>\[
+F(u,v)=\left(\frac{v^2}{2},\,u(v+1)\right).
+\]</p>
+<p>Nesse fluxo, a condição de contato retilíneo \(Q(r)=0\) obriga a direção a ser horizontal, pois a primeira componente quadrática é \(v^2/2\). A direção horizontal só é autovetor em \(v=-1\), onde o autovalor correspondente é zero. Essa é a única reta de contato, com uma única velocidade. CC exige dois contatos com velocidades estritamente ordenadas, portanto é excluída.</p>
+<p>Em <strong>Experimento → 15 cadeias · fluxo fixo do Caso II</strong>, selecione \(B_2=0\) para carregar os pares desta tabela. O construtor padrão reproduziu as 15 cadeias com geometria completa. Rankine–Hugoniot foi verificada nos saltos, e as velocidades crescem nos leques. Em KK, a diferença entre as velocidades de Rankine–Hugoniot dos choques rápido e lento é aproximadamente \(+0{,}11558634\).</p>
+<table>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">U_L</th><th scope="col">U_R</th></tr></thead>
+<tbody>
+<tr><th scope="row">SS</th><td>(1,20387124; 0,67986786)</td><td>(−2,72556404; −0,04098661)</td></tr>
+<tr><th scope="row">SR</th><td>(2; 0)</td><td>(1; 1)</td></tr>
+<tr><th scope="row">RS</th><td>(−0,29744253; 1,36173576)</td><td>(−0,90240315; 0)</td></tr>
+<tr><th scope="row">RR</th><td>(1; 1)</td><td>(2; 2)</td></tr>
+<tr><th scope="row">RK</th><td>(1,31167738; −0,78489776)</td><td>(1,46698077; 1,57444926)</td></tr>
+<tr><th scope="row">SK</th><td>(2,345658; 0)</td><td>(2,257356; −0,880518)</td></tr>
+<tr><th scope="row">KR</th><td>(−1,43279003; −1)</td><td>(−0,46941732; 0,55477092)</td></tr>
+<tr><th scope="row">KS</th><td>(−1,165; −1,05)</td><td>(−1,05927636; 0,16498963)</td></tr>
+<tr><th scope="row">KK</th><td>(0,90374555; −0,27250857)</td><td>(0,91311523; −0,26678984)</td></tr>
+<tr><th scope="row">RC</th><td>(−0,08184423; −1,00382255)</td><td>(−0,33; −1)</td></tr>
+<tr><th scope="row">SC</th><td>(−0,05897130; −0,99993933)</td><td>(−0,36; −1)</td></tr>
+<tr><th scope="row">CR</th><td>(0,33; −1)</td><td>(0,08184423; −1,00382255)</td></tr>
+<tr><th scope="row">CS</th><td>(0,36; −1)</td><td>(0,05897130; −0,99993933)</td></tr>
+<tr><th scope="row">CK</th><td>(1,45; −1)</td><td>(1,39134246; 0,05198838)</td></tr>
+<tr><th scope="row">KC</th><td>(−1,00130503; 0,05197835)</td><td>(−1,8; −1)</td></tr>
+</tbody>
+</table>
+<h4 id="quinze-cadeias-fronteira-i-ii">15 cadeias no fluxo fixo da fronteira I–II</h4>
+<p>O fluxo da fronteira I–II também atinge o máximo de 15 cadeias. Em <strong>Experimento → 15 cadeias · fluxo fixo da fronteira I–II</strong>, selecione \(B_2=2\) para carregar os pares desta tabela, com \(B_1=-2\), \(a=0\) e \(c=1\). O fluxo é</p>
+<p>\[
+F(u,v)=\left(\frac{v^2-u^2}{2},\;u(v+1)-v^2\right).
+\]</p>
+<p>O construtor padrão reproduziu os 15 pares abaixo com geometria completa. Os saltos satisfazem Rankine–Hugoniot e as velocidades crescem nos leques. Em KK, as velocidades de Rankine–Hugoniot são aproximadamente \(0{,}06986406&lt;0{,}12825404\). Os seis padrões com contato usam a única reta de contato, \(u-v=-1/2\), com velocidade \(1/2\). A <a href="#exclusao-cc">unicidade dessa velocidade</a> exclui CC.</p>
+<table>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">U_L</th><th scope="col">U_R</th></tr></thead>
+<tbody>
+<tr><th scope="row">SS</th><td>(0,313332; −0,420643)</td><td>(0,580212; 0,216331)</td></tr>
+<tr><th scope="row">SR</th><td>(1,158950; 0,321903)</td><td>(0; 1,772784)</td></tr>
+<tr><th scope="row">RS</th><td>(1,31167738; −0,78489776)</td><td>(1,46698077; 1,57444926)</td></tr>
+<tr><th scope="row">RR</th><td>(−0,29744253; 1,36173576)</td><td>(−0,90240315; 0)</td></tr>
+<tr><th scope="row">RK</th><td>(1; 1)</td><td>(2; 2)</td></tr>
+<tr><th scope="row">SK</th><td>(0,60797628; 0,18133113)</td><td>(0,66777374; 0,55344331)</td></tr>
+<tr><th scope="row">KR</th><td>(0,38; −0,39)</td><td>(0,15; 0,43)</td></tr>
+<tr><th scope="row">KS</th><td>(0; 1)</td><td>(1; 0)</td></tr>
+<tr><th scope="row">KK</th><td>(0,23934026; −0,17421712)</td><td>(0,18635384; −0,01628445)</td></tr>
+<tr><th scope="row">RC</th><td>(−0,52141805; 0,03078124)</td><td>(−0,73334524; −0,23334524)</td></tr>
+<tr><th scope="row">SC</th><td>(−0,53596459; −0,15324483)</td><td>(−0,73334524; −0,23334524)</td></tr>
+<tr><th scope="row">CR</th><td>(−1,27781746; −0,77781746)</td><td>(−1,10864802; −0,59493668)</td></tr>
+<tr><th scope="row">CS</th><td>(−1,27781746; −0,77781746)</td><td>(−1,06183062; −0,56268724)</td></tr>
+<tr><th scope="row">CK</th><td>(−1,77279221; −1,27279221)</td><td>(−1,07113885; −1,14101697)</td></tr>
+<tr><th scope="row">KC</th><td>(0,68340606; −0,38695141)</td><td>(−0,14644661; 0,35355339)</td></tr>
+</tbody>
+</table>
+<h3 id="persistencia-quinze-cadeias">Persistência das 15 cadeias para outros valores de B₂</h3>
+<p>Para \(a=0\) e \(c=1\), as 15 cadeias sem CC existem em toda a linha \(B_1=-1\), com \(B_2\) real, e em toda a fronteira I–II, com \(B_1=-1-4/B_2^2\) e \(B_2\ne0\). A demonstração é local nos estados e usa os blocos da classificação do laboratório, com extremos sônicos estritamente hiperbólicos.</p>
+<h4>Linha B₁=−1</h4>
+<p>Escreva \(k=B_2\) e translade os estados por \(u=x-k\), \(v=y-1\). Após retirar a constante aditiva, o fluxo é</p>
+<p>\[
+G_k(x,y)=\left(\frac{y^2}{2}-y,\;xy-\frac{k}{2}y^2\right).
+\]</p>
+<p>A única reta de contato é \(y=0\), de velocidade zero. Nela, o outro autovalor é \(x\). Para um autovalor simples \(\lambda\ne0\), pode-se tomar o autovetor \((y-1,\lambda)\), e a derivada de \(\lambda\) nessa direção é</p>
+<p>\[
+\frac{\lambda(3y-2-k\lambda)}{2\lambda-x+ky}.
+\]</p>
+<p>No interior hiperbólico, ambas as famílias são genuinamente não lineares fora dos lugares de degenerescência. Num estado intermediário genérico, as ondas locais de cada família fornecem SS, SR, RS e RR. Na reta de contato, a derivada da outra família é \(-2-kx\) para \(x\ne0\). Escolhendo \(x\) de cada sinal e evitando o eventual zero dessa derivada, obtêm-se RC, SC, CR e CS com trechos locais.</p>
+<p>Para CK e KC, fixe uma velocidade sônica \(s\ne0\) e ligue o extremo sônico \(Q=(x_Q,y_Q)\) a \(M=(m,0)\). Rankine–Hugoniot e a condição \(\det(DG_k(Q)-sI)=0\) dão</p>
+<p>\[
+y_Q=1+\frac{ks}{2},\qquad
+x_Q=\left(1+\frac{k^2}{4}\right)s+\frac{k}{2},
+\qquad m-s=\frac{(ks+2)^2}{8s}.
+\]</p>
+<p>Em \(M\), os autovalores são \(0\) e \(m\). Em \(Q\), a diferença entre o outro autovalor e \(s\) é \(-(1+k^2/4)s-k/2\). Com \(s\) positivo e suficientemente grande, o choque rápido segue o contato lento. Com \(s\) negativo e de módulo suficientemente grande, o choque lento precede o contato rápido. Escolha \(ks+2\ne0\). Como \(3y_Q-2-ks=y_Q\ne0\), pode-se anexar um leque local da família sônica no sentido correspondente.</p>
+<p>Para RK, SK, KR e KS, desloque \(M\) ligeiramente para fora da reta de contato, mantendo o choque sônico. Para ver que há liberdade para esse deslocamento, fixe \(s\ne0\) e a coordenada \(y_Q\). Eliminando \(x\) das duas equações de Rankine–Hugoniot, a coordenada vertical dos estados satisfaz um polinômio cúbico com raiz dupla em \(y_Q\). A outra raiz é \(y_M=2+ks-2y_Q\). Em \(y_M=0\), a derivada de \(x_M=m(s)\) em relação a \(s\) é \(1+k^2/8-1/(2s^2)\), que é positiva para \(|s|\) suficientemente grande. Assim, os estados intermediários variam em um aberto. Nele pode-se escolher a outra família genuinamente não linear e anexar um choque ou uma rarefação local, preservando a ordem estrita.</p>
+<p>Para KK, a <a href="CASOS_I_II_KK.html">construção de choques sônicos ordenados para \(B_1&lt;0\)</a> fornece dois choques com raízes sônicas simples e ordem estrita, num aberto de estados intermediários. Na linha \(B_1=-1\), as velocidades da construção ficam próximas do valor não nulo \(-r/(1+r^2)\), com \(r\) a raiz escolhida nessa prova. Para \(s\ne0\), o lugar de perda de não linearidade no extremo sônico é \(3y_Q-2-ks=0\). Fixada essa relação, \(s\) determina \(Q\) e o outro estado pela raiz restante do cúbico. Isso exclui apenas curvas no plano de estados intermediários. Pode-se escolher um ponto do aberto fora delas e anexar os dois leques não nulos.</p>
+<h4>Transferência para a fronteira I–II</h4>
+<p>Defina \(r=B_2/2\ne0\), \(A=1+r^2\) e \(\sigma_c=r/A\). Para \(W=(x,y)^{\mathsf T}\), ponha</p>
+<p>\[
+U=M_c+TW,\qquad M_c=\left(-\frac{2r^3}{A},-\frac{r^2}{A}\right),\qquad
+T=\frac{1}{A}\begin{pmatrix}-r^2&r\\-r&-r^2\end{pmatrix}.
+\]</p>
+<p>Substituição direta no fluxo da fronteira, com \(B_1=-1-1/r^2\), dá \(T^{-1}[F(M_c+TW)-F(M_c)]-\sigma_c W=G_k(W)\), com \(k=1/r-2r=2/B_2-B_2\). A transformação é invertível e acrescenta a mesma velocidade \(\sigma_c\) às ondas transportadas. Conservação, famílias e ordem das velocidades são preservadas. Isso estende as 15 construções a toda a fronteira. A única reta de contato de cada fluxo mantém uma única velocidade, de modo que CC fica excluída nas duas regiões.</p>
+<h4>Valores disponíveis no construtor padrão</h4>
+<p>Os seletores de \(B_2\) em <strong>Experimento</strong> oferecem os valores abaixo. Escolha \(B_2\) em um dos grupos de 15 cadeias e clique no padrão para carregar os coeficientes e o par de estados correspondente. Os 495 exemplos foram executados com os coeficientes originais e a amostragem padrão, incluindo a ordem dos choques de KK pelas velocidades de Rankine–Hugoniot.</p>
+<table>
+<thead><tr><th scope="col">Região</th><th scope="col">Valores de B₂ confirmados</th></tr></thead>
+<tbody>
+<tr><th scope="row">B₁=−1</th><td>0, ±0,25, ±0,5, ±1, ±2, ±4, ±8</td></tr>
+<tr><th scope="row">Fronteira I–II</th><td>±0,25, ±0,5, ±1, ±√2, ±1,5, ±2, ±2,5, ±3, ±4, ±8</td></tr>
+</tbody>
+</table>
+<h3 id="equivalencia-quinze-cadeias">Forma normal e equivalência dos fluxos com 15 cadeias</h3>
+<p>Considere fluxos quadráticos não lineares e as cadeias do laboratório, com contatos retilíneos e extremos sônicos estritamente hiperbólicos. Uma mudança afim de estados usa a mesma base para os estados e para os valores do fluxo. Uma translação comum das velocidades corresponde a adicionar um múltiplo da identidade ao fluxo. Permitir também uma reescala positiva das velocidades equivale a multiplicar o fluxo por uma constante positiva. Essas operações preservam Rankine–Hugoniot, as famílias características e a ordem das velocidades.</p>
+<p>Como a cobertura de 15 cadeias inclui contatos, alinhe uma reta de contato com \(y=0\) e subtraia sua velocidade. O fluxo é constante sobre essa reta. Descartando a constante aditiva, a forma geral é</p>
+<p>\[
+F(x,y)=(Ay+Bxy+Cy^2,\;Ey+Dxy+Hy^2).
+\]</p>
+<p>Se \(D=0\), a segunda equação é escalar e o fluxo é triangular. Um salto que muda \(y\) tem a velocidade secante da segunda componente. Ela só coincide com a velocidade característica escalar em um extremo quando essa componente é linear. A outra família é horizontal, com velocidade constante em cada reta \(y=\text{constante}\). Um salto horizontal também tem essa velocidade. Em qualquer extremo sônico estritamente hiperbólico, a família sônica tem velocidade constante em sua curva integral, o que impede K.</p>
+<p>Para \(D\ne0\), faça o cisalhamento que substitui \(x\) por \(X+(B/D)y\) e aplique a mudança inversa aos valores do fluxo. Isso elimina o termo \(xy\) da primeira componente. Uma translação em \(X\) elimina o termo \(Ey\) da segunda. Depois de normalizar o coeficiente \(D\) para \(1\) por uma escala horizontal, escreva o fluxo como</p>
+<p>\[
+F(x,y)=(ay+cy^2,\;xy+ey^2).
+\]</p>
+<ul>
+<li>Se \(c=0\) e \(ae\ne0\), além de \(y=0\) existe uma reta de contato de direção \((-e,1)\), que cruza a primeira em \((-a/e,0)\) com velocidade \(-a/e\ne0\). Isso permite CC e <a href="#cc-exclui-k">exclui K</a>. Se \(a=0\), o fluxo é triangular após trocar as coordenadas. Se \(a\ne0\) e \(e=0\), um salto entre \(M=(m,0)\) e \(Q\) fora da reta tem \(\det(DF(Q)-sI)=-ay_Q\ne0\); portanto CK e KC ficam excluídas.</li>
+<li>Se \(c&lt;0\), a única direção de contato é horizontal. Um salto sônico entre \(M=(m,0)\) e \(Q\) fora da reta, com velocidade não nula \(s\), satisfaz \(a+2cy_Q+es=0\) e \(m-s=cy_Q^2/s\). Os autovalores em \(M\) são \(0\) e \(m\). A posição de \(s\) entre eles, exigida para CK e KC, implica \(c&gt;0\), excluindo esse caso.</li>
+<li>Se \(c&gt;0\) e \(a=0\), o fluxo é homogêneo e pode-se tomar \(c=1/2\) por escala vertical. Para \(M=(m,n)\), elimine \(x\) de Rankine–Hugoniot com velocidade \(s\ne0\). A equação cúbica na coordenada vertical tem uma raiz dupla no extremo sônico \(Q\), dando \(y_Q=-es-n/2\). Substituindo nas equações, as velocidades possíveis satisfazem \((1+e^2/2)s^2-(m+en/2)s+n^2/8=0\). Duas raízes não nulas têm o mesmo sinal. No entanto, a diferença entre o outro autovalor em \(Q\) e \(s\) é \(-s-y_Q^2/s\). O choque sônico lento exige \(s&lt;0\), e o rápido exige \(s&gt;0\). Um salto sônico com velocidade zero fica na reta de contato. Assim, KK é excluída.</li>
+</ul>
+<p>Resta \(c&gt;0\) e \(a\ne0\). Escale \(x=\ell X\) e \(y=mY\), com \(\ell=|a|/\sqrt{2c}\) e \(m=-a/(2c)\). Na base escalada, o fluxo é \(\ell G_k(X,Y)\), onde \(G_k\) é a forma da <a href="#persistencia-quinze-cadeias">linha \(B_1=-1\)</a> e \(k=-2em/\ell\). A fronteira I–II se reduz à mesma linha pela transformação demonstrada acima. Portanto, admitida uma reescala positiva das velocidades, essa forma cobre todos os fluxos quadráticos não lineares que admitem as 15 cadeias.</p>
+<h4 id="invariante-escala-quinze-cadeias">Invariante quando a escala das velocidades é mantida</h4>
+<p>Na forma centrada \(F(x,y)=(Ay+Cy^2,Dxy+Hy^2)\), antes de normalizar \(D\), os casos com 15 cadeias têm \(A\ne0\) e \(CD&gt;0\). A reta de contato e seu ponto de coincidência são únicos. A direção transversal usada na forma centrada também é determinada pelo fluxo: para a direção de contato \(r\), a imagem não nula do mapa \(t\mapsto D^2F(r,t)\) é o eixo transversal. Assim, entre duas formas centradas e com a velocidade do contato subtraída, a mudança afim restante é uma escala diagonal dos eixos.</p>
+<p>Ao trocar \(x=\ell X\), \(y=mY\), os coeficientes \(A,C,D\) tornam-se \(Am/\ell\), \(Cm^2/\ell\), \(D\ell\). Logo</p>
+<p>\[
+\rho=\frac{A^2D}{2C}
+\]</p>
+<p>é invariante sob mudança afim de estados e translação comum das velocidades. Multiplicar o fluxo por \(\mu&gt;0\) multiplica \(\rho\) por \(\mu^2\). Os fluxos normalizados da linha e da fronteira têm \(\rho=1\).</p>
+<h4>15 cadeias no fluxo duplicado</h4>
+<p>Em <strong>Experimento → 15 cadeias · fluxo duplicado</strong>, todos os botões usam \(F(u,v)=(v^2,\;2u(v+1))\). É o dobro do fluxo de referência da linha \(B_1=-1,\ B_2=0\) e tem \(\rho=4\). Por isso, preservada a escala das velocidades, ele pertence a uma classe distinta. Os botões usam os <a href="#maximo-quinze-cadeias">mesmos 15 pares de estados do fluxo de referência</a>. O construtor padrão reproduziu todos com geometria completa, e a diferença entre as velocidades de Rankine–Hugoniot dos dois choques de KK foi aproximadamente \(+0{,}23117268\).</p>
+<h3 id="classificacao-k-rho">Classificação completa por k e ρ</h3>
+<p>Todo fluxo quadrático não linear que admite as 15 cadeias do laboratório se reduz à forma centrada \(\mu G_k\), onde \(\mu=\sqrt{\rho}&gt;0\) e</p>
+<p>\[
+G_k(x,y)=\left(\frac{y^2}{2}-y,\;xy-\frac{k}{2}y^2\right).
+\]</p>
+<p>Na forma centrada anterior à normalização, \(F(x,y)=(Ay+Cy^2,\;Dxy+Hy^2)\), os parâmetros são \(\rho=A^2D/(2C)\) e \(k=AH/(C\sqrt{\rho})\). A reta de contato, seu ponto de coincidência e a direção transversal determinada pela parte quadrática identificam a origem e os dois eixos. Assim, após zerar a velocidade do contato dos dois fluxos, a mudança de estados entre as formas centradas é diagonal.</p>
+<p>Use \(x=hX\), \(y=mY\) e uma mudança comum de escala das velocidades por um fator assinado \(\gamma\ne0\). Um \(\gamma&lt;0\) inclui a reflexão espacial. Na nova base, o fluxo \(\mu G_k\) se torna</p>
+<p>\[
+\gamma\mu\left(\frac{m^2}{2h}Y^2-\frac{m}{h}Y,\;hXY-\frac{km}{2}Y^2\right).
+\]</p>
+<p>Igualar os coeficientes aos de \(\mu'G_{k'}\) dá \(m=1\), \(h=\operatorname{sgn}\gamma\), \(\mu'=|\gamma|\mu\) e \(k'=\operatorname{sgn}\gamma\,k\). Essas condições são necessárias e suficientes. Em particular, \(\rho'=\gamma^2\rho\).</p>
+<table>
+<thead><tr><th scope="col">Mudanças permitidas</th><th scope="col">Critério de equivalência</th></tr></thead>
+<tbody>
+<tr><th scope="row">Mudança afim dos estados e translação comum das velocidades</th><td>Mesmo \(k\) e mesma \(\rho\)</td></tr>
+<tr><th scope="row">Também reescala positiva das velocidades</th><td>Mesmo \(k\)</td></tr>
+<tr><th scope="row">Também reflexão espacial, com escala preservada</th><td>Mesmo \(|k|\) e mesma \(\rho\)</td></tr>
+<tr><th scope="row">Reescala positiva e reflexão espacial</th><td>Mesmo \(|k|\)</td></tr>
+</tbody>
+</table>
+<h4>Correspondência entre a linha B₁=−1 e a fronteira I–II</h4>
+<p>Com \(a=0\) e \(c=1\), ambas as regiões têm \(\rho=1\). Na linha \(B_1=-1\), vale \(k=B_2\). Na fronteira \(B_1=-1-4/B_2^2\), vale \(k=2/B_2-B_2\), pela <a href="#persistencia-quinze-cadeias">mudança afim demonstrada na prova de persistência</a>. Assim, o fluxo da linha com \(B_2=k\) corresponde aos dois valores \(p\ne0\) da fronteira que resolvem</p>
+<p>\[
+p^2+kp-2=0,\qquad p=\frac{-k\pm\sqrt{k^2+8}}2.
+\]</p>
+<p>Na fronteira, dois valores \(p,q\ne0\) dão o mesmo \(k\) exatamente quando \(p=q\) ou \(pq=-2\). Dão \(k\) opostos exatamente quando \(q=-p\) ou \(pq=2\).</p>
+<h4>Troca de sinal de B₂</h4>
+<p>Nas duas regiões, trocar \(B_2\) por \(-B_2\) troca o sinal de \(k\). Na forma normal, a reflexão espacial com \(P=\operatorname{diag}(-1,1)\) satisfaz \(-P G_k(PW)=G_{-k}(W)\). Ela permuta os estados esquerdo e direito, inverte o sinal das velocidades e troca as famílias lenta e rápida. Por exemplo, RK se transforma em KR.</p>
+<p>Com orientação espacial preservada, a troca de sinal só dá equivalência se \(k=0\). Isso ocorre em \(B_2=0\) na linha e em \(B_2=\pm\sqrt2\) na fronteira. Os dois fluxos da fronteira com esses valores já são equivalentes entre si e ao fluxo \(B_2=0\) da linha, com orientação e escala preservadas.</p>
+<h3 id="exemplos-sonicos-k10">Construção de CK, KC e KK para k=10</h3>
+<p>Para \(\rho=1\), a forma normal é \(G_{10}(x,y)=(y^2/2-y,\,xy-5y^2)\). A translação \((u,v)=(x-10,y-1)\) leva os estados ao preset \(B_1=-1,\ B_2=10,\ a=0,\ c=1\) sem alterar as velocidades. Os botões em <strong>Experimento → Choques sônicos · k=10</strong> carregam os estados do preset.</p>
+
+<h4>Contato seguido de bloco composto e bloco composto seguido de contato</h4>
+<p>Na reta \(y=0\), o contato tem velocidade zero e o outro autovalor em \(M=(m,0)\) é \(m\). As equações de Rankine–Hugoniot e a condição sônica em \(Q\) dão, para \(s\ne0\),</p>
+<p>\[
+y_Q=1+5s,\qquad x_Q=26s+5,\qquad m=s+\frac{y_Q^2}{2s}.
+\]</p>
+<p>O primeiro exemplo de CK usava \(s=0{,}22\), com \(Q=(10{,}72;\,2{,}10)\) e \(M\approx(10{,}24272727;\,0)\). Seu arco de Hugoniot entra em uma região elíptica, como confirmou um limite intervalar estritamente negativo para o discriminante no interior do arco. O exemplo agora oferecido pelo menu usa \(s=2\), \(Q=(57;\,11)\) e \(M=(32{,}25;\,0)\). O contato lento liga o estado esquerdo a \(M\), o choque sônico rápido liga \(M\) a \(Q\) e a rarefação rápida parte de \(Q\) para o estado direito.</p>
+<p>Em KC, a escolha \(s=-0{,}22\) dá \(Q=(-0{,}72;\,-0{,}10)\) e \(M\approx(-0{,}24272727;\,0)\). A rarefação lenta chega a \(Q\), o choque sônico lento liga \(Q\) a \(M\) e o contato rápido segue de \(M\) ao estado direito. Em ambos os casos, integrou-se a família sônica a partir de \(Q\) no sentido que produz velocidades crescentes da esquerda para a direita.</p>
+
+<h4>Dois choques sônicos ligados pelo mesmo estado</h4>
+<p>Para KK, escreva \(M=(m,n)\). A primeira equação de Rankine–Hugoniot dá \(x_Q=m+(y_Q-n)(y_Q+n-2)/(2s)\). Na segunda equação, após eliminar \(x_Q\), a raiz correspondente ao extremo sônico é dupla. O cúbico tem \(n\) como a outra raiz e a soma das três raízes é \(2+10s\). Assim \(y_Q=(2+10s-n)/2\), e a condição sônica resulta em</p>
+<p>\[
+\frac{27}{2}s^2-\left[m-10\left(\frac12+\frac n4\right)\right]s+\frac{(n-2)^2}{8}=0.
+\]</p>
+<p>Para o par certificado, escolheu-se \(n=0{,}05\) e a dupla negativa ordenada \(s_-=-1{,}5\,z\), \(s_+=-z/1{,}5\), com \(z=|n-2|/\sqrt{108}\). A soma das raízes determina \(m\approx-0{,}36343600\). Os extremos sônicos na forma normal são \(Q_-\approx(-2{,}40451720;\,-0{,}43229128)\) e \(Q_+\approx(1{,}55273777;\,0{,}34953721)\). A partir deles, integrou-se a rarefação lenta para trás e a rápida para a frente para obter os estados externos.</p>
+
+<h4>Estados e verificação no construtor padrão</h4>
+<table>
+<caption>Pares de entrada e estados intermediários reconstruídos, em coordenadas \((x,y)\). Valores arredondados para leitura.</caption>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado intermediário reconstruído</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(29,025; 0)</td><td>(≈32,25; ≈0)</td><td>(57,1666990887; 11,0333378737)</td></tr>
+<tr><th scope="row">KC</th><td>(−0,9602877561; −0,1478202979)</td><td>(≈−0,24272727; ≈0)</td><td>(−0,1213636364; 0)</td></tr>
+<tr><th scope="row">KK</th><td>(−2,4972440335; −0,4505117310)</td><td>(≈−0,36343600; ≈0,05)</td><td>(1,6455338470; 0,3674016303)</td></tr>
+</tbody>
+</table>
+<p>O construtor padrão recebe os estados externos na precisão do preset e reconstrói os blocos. As três cadeias foram reproduzidas com geometria completa. Para CK e KC, o refinamento da junção, a integração intervalar da rarefação e a verificação da hiperbolicidade no arco permitem certificar o contato, o leque e Liu no choque sônico. As velocidades certificadas estão próximas de \(0&lt;2\) em CK, com Liu <em>backward</em>, e de \(-0{,}22&lt;0\) em KC, com Liu <em>forward</em>.</p>
+<p>Em KK, o construtor certifica os dois leques e Liu nos dois arcos sônicos, <em>forward</em> para o lento e <em>backward</em> para o rápido. As velocidades são aproximadamente \(-0{,}2814582562&lt;-0{,}1250925583\), com separação certificada maior que \(0{,}156365697\). O par anterior, construído a partir de \(n=0{,}73\), foi substituído após a verificação intervalar identificar um polo entre as direções característica e terminal no mapa de Hugoniot do lado lento.</p>
+<p>Os pares na precisão usada pelo menu estão em <code>src/experiment/k10ChainExamples.js</code>. A reprodução e a ordem das velocidades são verificadas em <code>tests/currentFluxChainExamples.test.js</code>.</p>
+
+<h4 id="k10-certificacao-kc-ck">Certificação de KC e do novo CK em k=10</h4>
+<p>No preset usado pelo construtor, o fluxo é \(F(u,v)=(v^2/2,\;u(v+1)-5v^2)\). A tabela dá os estados externos com a precisão do menu. As colunas internas mostram aproximações das junções validadas pelo certificado intervalar.</p>
+<table>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Junção sônica</th><th scope="col">Estado intermediário</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">KC</th><td>(−10,960287756149311; −1,147820297867369)</td><td>(≈−10,72; ≈−1,10)</td><td>(≈−10,242727273; −1)</td><td>(−10,121363636363636; −1)</td></tr>
+<tr><th scope="row">CK</th><td>(19,025000000000002; −1)</td><td>(≈47; ≈10)</td><td>(≈22,25; −1)</td><td>(47,16669908870302; 10,03333787372306)</td></tr>
+</tbody>
+</table>
+<p>Na reta \(v=-1\), o fluxo é constante e os autovalores são \(0\) e \(u+10\). A velocidade de contato é exatamente zero. Em KC, \(u+10\) é negativo em todo o segmento de contato, de modo que o contato é rápido. Em CK, \(u+10\) é positivo em todo o segmento, de modo que o contato é lento. Em ambos, a constância do fluxo verifica Rankine–Hugoniot e a direção horizontal é característica com velocidade constante.</p>
+<p>Em KC, o refinamento da junção e passos menores na integração intervalar de Taylor certificam o crescimento estrito da velocidade do leque lento. A inclusão de Krawczyk valida a junção sônica e a chegada exata à reta \(v=-1\). O choque satisfaz Liu <em>forward</em> em todo o arco hiperbólico e tem velocidade em \([-0{,}220000002;\,-0{,}219999998]\), antes do contato de velocidade zero.</p>
+<p>Para CK, a transformação \(W(x,t)=-U(-x,t)\), com fluxo \(\widehat F(W)=F(-W)\), mantém a direção horizontal do contato e troca as famílias e o sinal das velocidades. No sistema transformado, a mesma prova intervalar certifica o leque, a junção, a hiperbolicidade do arco e Liu <em>forward</em>. No sistema original, o choque rápido satisfaz Liu <em>backward</em> e tem velocidade em \([1{,}999999997;\,2{,}000000003]\), depois do contato de velocidade zero. A rarefação rápida começa exatamente na velocidade do choque. O construtor padrão reproduz os dois exemplos com geometria completa, e o teste em <code>tests/validatedKR.test.js</code> confirma os certificados.</p>
+
+<h4>Por que o arco do CK original entra na região elíptica</h4>
+<p>Na forma normal, o discriminante de \(DG_{10}\) é \(\Delta(x,y)=(x-10y)^2+4y(y-1)\). Para o CK original com velocidade sônica \(0{,}22\), a construção nominal fixa \(Q=(10{,}72;\,2{,}10)\). Escrevendo um estado do arco de Hugoniot como \(Q+r(z,1)\), as equações de salto dão</p>
+<p>\[
+r=-\frac{z\bigl(y_Q z+x_Q-10y_Q\bigr)-(y_Q-1)}
+        {z(z-5)-1/2}.
+\]</p>
+<p>A direção terminal é \(z_T=5/22\) e a direção característica em \(Q\) é \(z_0=5\). Entre elas o denominador é estritamente negativo. No ponto interior \(z=35/8\), obtém-se \(r=-3763/2070\) e o estado \((229091/82800;\,292/1035)\). Nesse estado, \(0&lt;y&lt;1\) e a contribuição negativa \(4y(y-1)\) supera o quadrado \((x-10y)^2\).</p>
+<p>\[
+\Delta=-\frac{5533742519}{6855840000}\approx-0{,}80716&lt;0.
+\]</p>
+<p>O cálculo acima usa a junção nominal. Para os estados externos originais na precisão do menu, o certificador também encerra um discriminante estritamente negativo em uma direção interna ao arco da solução reconstruída. A classificação inconclusiva do CK original decorre dessa perda de hiperbolicidade ao longo do arco, apesar de as condições nos extremos serem satisfeitas.</p>
+
+<h4 id="k10-certificacao-kk">Certificação intervalar do novo KK em k=10</h4>
+<p>O construtor padrão reproduz a cadeia a partir do fluxo \(F(u,v)=(v^2/2,\;u(v+1)-5v^2)\) e dos dois estados externos. O exemplo está em <strong>Experimento → Choques sônicos → Choques sônicos · k=10</strong> e também aparece em <strong>Fluxo atual</strong> quando esse fluxo está ativo. A tabela usa as coordenadas \((u,v)\) do preset. Nos estados internos, os limites foram arredondados para fora.</p>
+<table>
+<thead><tr><th scope="col">Estado</th><th scope="col">Coordenadas ou intervalos certificados</th></tr></thead>
+<tbody>
+<tr><th scope="row">Esquerdo \(U_L\)</th><td>(−12,49724403345423; −1,4505117310400013)</td></tr>
+<tr><th scope="row">Junção sônica lenta \(Q_-\)</th><td>[−12,404517202396; −12,404517202318] × [−1,432291281158; −1,432291281142]</td></tr>
+<tr><th scope="row">Intermediário \(U_M\)</th><td>[−10,363435997285; −10,363435995683] × [−0,950000000187; −0,949999999813]</td></tr>
+<tr><th scope="row">Junção sônica rápida \(Q_+\)</th><td>[−8,447262232318; −8,447262232255] × [−0,650462791628; −0,650462791616]</td></tr>
+<tr><th scope="row">Direito \(U_R\)</th><td>(−8,354466153024426; −0,6325983697428826)</td></tr>
+</tbody>
+</table>
+
+<p>Para tratar os dois blocos como problemas de tiro lentos, o certificado integra a partir de \(U_L\) de um lado e de \(-U_R\) no outro, usando a reflexão \(W(x,t)=-U(-x,t)\) com fluxo \(\widehat F(W)=F(-W)\). Em cada bloco, a coordenada vertical do ponto sônico e a direção do salto determinam a velocidade e o parceiro de Hugoniot. A inclusão de Krawczyk valida uma raiz conjunta de quatro equações. Duas impõem a igualdade da velocidade do choque com a velocidade característica no ponto sônico. As outras duas impõem a igualdade das coordenadas dos parceiros depois de desfazer a reflexão, dando exatamente o mesmo \(U_M\). O limite superior do fator de contração é menor que \(1{,}14\times10^{-5}\).</p>
+<p>A integração de Taylor com arredondamento externo cobre integralmente os dois leques. Os discriminantes ficam acima de \(6{,}1488\) no leque lento e de \(2{,}8560\) no rápido. Na orientação de integração de cada problema de tiro, a derivada da velocidade característica em relação à coordenada orientada fica acima de \(0{,}1568\) e \(0{,}0585\), respectivamente. A reflexão troca o sinal das velocidades e inverte o percurso do leque rápido, preservando o crescimento da esquerda para a direita. Em cada junção, a extremidade do leque tem exatamente a velocidade do choque correspondente.</p>
+<p>Em cada arco, o certificado verifica Rankine–Hugoniot, as desigualdades espectrais de Lax com igualdade no extremo sônico e a hiperbolicidade estrita ao longo do percurso. Para Liu, sejam \(z_0\) e \(z_T\) as direções característica e terminal no problema de tiro. A diferença entre a velocidade ao longo do arco e a velocidade terminal se escreve como \((z-z_0)(z-z_T)\) vezes um fator racional. O produto dos fatores lineares é não positivo no arco. Os limites superiores intervalares do fator racional são menores que \(-0{,}0638\) e \(-0{,}0148\), respectivamente. Assim, a velocidade ao longo do arco é maior ou igual à terminal nos dois problemas de tiro. Nas coordenadas originais, isso dá Liu <em>forward</em> no choque lento e, pela troca de sinal, Liu <em>backward</em> no rápido.</p>
+<p>As velocidades certificadas, arredondadas para fora, são \(s_{\mathrm{lento}}\in[-0{,}281458257;\,-0{,}281458255]\) e \(s_{\mathrm{rápido}}\in[-0{,}125092559;\,-0{,}125092558]\). A diferença calculada antes desse arredondamento é superior a \(0{,}156365697\). Portanto, a sequência é leque lento, choque lento, faixa constante em \(U_M\), choque rápido e leque rápido.</p>
+
+<h5>Por que o par original falha no arco lento</h5>
+<p>No par original, construído com ordenada intermediária nominal \(n=0{,}73\) na forma normal, o salto lento parte de \(Q_-\approx(-0{,}320723375;\,-0{,}073793680)\). Escrevendo o arco como \(Q_-+r(z,1)\), a fórmula de Rankine–Hugoniot tem a forma \(r=-N(z)/D(z)\), com \(D(z)=z(z-5)-1/2\). A direção terminal e a característica são, respectivamente, \(z_T\approx4{,}73972\) e \(z_0\approx7{,}57480\). Entre elas está a raiz \(z_*=(5+\sqrt{27})/2\approx5{,}09808\).</p>
+<p>Para os estados externos originais, a verificação intervalar confirma sinais opostos de \(D\) nas duas direções e mantém a outra direção característica fora do intervalo. O numerador \(N\) só se anula nas direções características, então \(N(z_*)\ne0\). A amplitude do salto tem um polo. A parametrização passa pelo infinito antes de chegar à direção terminal, o que impede certificar Liu sobre um arco finito contínuo entre os dois extremos por esse mapa. O teste em <code>tests/validatedKK.test.js</code> confirma essa falha para o par original e a certificação completa para o par novo.</p>
+
+<h3 id="exemplos-sonicos-k-mais-menos-100">Construção de CK, KC e KK para k=100 e k=−100</h3>
+<p>Os dois fluxos usam \(B_1=-1\), \(B_2=k\), \(a=0\) e \(c=1\), com \(\rho=1\). O gerador calcula os choques em \(G_k(x,y)=(y^2/2-y,\;xy-ky^2/2)\) e transporta os estados por \((u,v)=(x-k,y-1)\). Com o fluxo correspondente ativo, os exemplos aparecem em <strong>Experimento → 15 cadeias · fluxo atual</strong> após a confirmação pelo construtor padrão.</p>
+
+<h4>Ajustes na busca e na continuação de Hugoniot</h4>
+<p>Para CK e KC, a busca usa \(s=+2{,}2/|k|\) e \(s=-2{,}2/|k|\), respectivamente, nas relações \(y_Q=1+ks/2\), \(x_Q=s+ky_Q/2\) e \(M=(s+y_Q^2/(2s),0)\). O contato tem velocidade zero. A rarefação rápida de CK parte de \(Q\), enquanto a rarefação lenta de KC é integrada para trás a partir de \(Q\).</p>
+<p>Para KK, o gerador prioriza ordenadas intermediárias mais baixas e uma separação maior entre as duas raízes sônicas quando \(|k|\ge75\). Nos dois exemplos confirmados, começa com \(n=0{,}15\) e razão de módulos \(r=1{,}4\). Pondo \(A=1+k^2/8\) e \(z=|n-2|/\sqrt{8A}\), os módulos são \(rz\) e \(z/r\). As duas raízes de partida têm sinal oposto ao de \(k\). Depois de ordená-las como \(s_-&lt;s_+\), recupera-se \(m=k(1/2+n/4)+A(s_-+s_+)\). A partir de \(M=(m,n)\), calculam-se os extremos sônicos com \(y_Q=(2+ks-n)/2\) e \(x_Q=m+(y_Q-n)(y_Q+n-2)/(2s)\). A busca dá prioridade a uma amostra de cada rarefação próxima da junção sônica.</p>
+<p>Na continuação de Hugoniot, o corretor de Newton segue iterando quando o resíduo de incidência já está dentro da tolerância, mas a verificação independente de Rankine–Hugoniot ainda falha. Se o arco não for completado nas duas orientações com o passo inicial, a continuação repete a tentativa com metade do passo. As tolerâncias de aceitação e a verificação de ligação ao extremo continuam sendo aplicadas.</p>
+
+<h4>Estados confirmados pelo construtor padrão</h4>
+<table>
+<caption>Estados externos de entrada e estado intermediário reconstruído no preset, em coordenadas \((u,v)\). Valores arredondados.</caption>
+<thead><tr><th scope="col">k</th><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado intermediário</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><td>100</td><th scope="row">CK</th><td>(−9,77565455; −1)</td><td>(0,24927272; −1)</td><td>(5,08698700; 1,10129974)</td></tr>
+<tr><td>100</td><th scope="row">KC</th><td>(−105,08698700; −1,10129974)</td><td>(−100,24927598; −1)</td><td>(−100,22434545; −1)</td></tr>
+<tr><td>100</td><th scope="row">KK</th><td>(−117,51463263; −1,37108930)</td><td>(−95,16358904; −0,85001738)</td><td>(−88,20283023; −0,73392287)</td></tr>
+<tr><td>−100</td><th scope="row">CK</th><td>(100,22434545; −1)</td><td>(100,24927599; −1)</td><td>(105,08698700; −1,10129974)</td></tr>
+<tr><td>−100</td><th scope="row">KC</th><td>(−5,08698700; 1,10129974)</td><td>(−0,24927290; −1)</td><td>(9,77565455; −1)</td></tr>
+<tr><td>−100</td><th scope="row">KK</th><td>(88,20283023; −0,73392287)</td><td>(95,16358927; −0,85001739)</td><td>(117,51463263; −1,37108930)</td></tr>
+</tbody>
+</table>
+<p>O construtor recebeu apenas os estados externos na precisão gerada. Reconstruiu o estado intermediário e as junções sônicas, completou a geometria em todos os seis exemplos e verificou Rankine–Hugoniot e Lax fraco nos choques sônicos. Em CK e KC, as velocidades reconstruídas dos choques são próximas de \(+0{,}022\) e \(-0{,}022\), respectivamente, na ordem exigida em relação ao contato de velocidade zero.</p>
+
+<h4>Junções sônicas e ordem das velocidades em KK</h4>
+<table>
+<caption>Junções reconstruídas no preset e velocidades de Rankine–Hugoniot.</caption>
+<thead><tr><th scope="col">k</th><th scope="col">Junção lenta</th><th scope="col">Junção rápida</th><th scope="col">Choque lento</th><th scope="col">Choque rápido</th><th scope="col">Diferença</th></tr></thead>
+<tbody>
+<tr><th scope="row">100</th><td>(−117,43105881; −1,36950900)</td><td>(−88,28701996; −0,73543583)</td><td>−0,0258903538</td><td>−0,0132088905</td><td>+0,0126814633</td></tr>
+<tr><th scope="row">−100</th><td>(88,28701981; −0,73543582)</td><td>(117,43105900; −1,36950900)</td><td>0,0132088904</td><td>0,0258903539</td><td>+0,0126814636</td></tr>
+</tbody>
+</table>
+<p>Em ambos os casos, \(s_{\text{lento}}&lt;s_{\text{rápido}}\). A troca de sinal de \(k\) reflete os estados, permuta esquerda e direita e inverte os sinais das velocidades. Os dois conjuntos foram reconstruídos separadamente. A admissibilidade entrópica permanece inconclusiva.</p>
+<p>O teste <code>tests/currentFluxChainExamples.test.js</code> reproduz os três padrões em cada sinal, exige geometria completa e confere as condições de Lax fraco e a ordem das velocidades.</p>
+
+<h3 id="quinze-cadeias-k-mais-menos-100">As 15 cadeias sem CC em k=100 e k=−100</h3>
+<p>O gerador encontrou inicialmente 11 padrões em cada sinal. A busca dirigida completou RC, RK, KR e KS para \(k=100\) e CR, RK, KR e SK para \(k=-100\). Os fluxos têm \(B_1=-1\), \(B_2=k\), \(a=0\) e \(c=1\). Os 30 pares abaixo usam as coordenadas \((u,v)=(x-k,y-1)\) do preset e conservam as casas decimais dos dados usados pelo gerador. Em <strong>Experimento → 15 cadeias · fluxo atual</strong>, o menu recebe cada par após o construtor padrão reproduzir a cadeia com geometria completa.</p>
+
+<h4>Como a busca completou os padrões que faltavam</h4>
+<ul>
+<li><strong>RC para \(k=100\).</strong> Escolheu-se \(M=(-1,0)\) na forma normal. Nesse ponto, o autovalor lento é \(-1\) e o contato é rápido, com velocidade zero. Integrou-se a rarefação lenta para trás a partir de \(M\) e escolheu-se o estado direito \((-1/2,0)\) na mesma reta de contato. A reflexão desse par foi confirmada como CR em \(k=-100\).</li>
+<li><strong>RK para \(k=100\) e KR para \(k=-100\).</strong> Em cada sinal, manteve-se um dos blocos K do exemplo KK já confirmado. Em \(k=100\), o bloco rápido permaneceu à direita e uma rarefação lenta foi integrada para trás a partir do estado intermediário reconstruído. Em \(k=-100\), o bloco lento permaneceu à esquerda e uma rarefação rápida foi integrada para a frente.</li>
+<li><strong>KR para \(k=100\) e RK para \(k=-100\).</strong> Fixou-se a ordenada intermediária \(n=1{,}1\) e uma velocidade sônica \(s\). Com \(A=1+k^2/8\), recuperou-se \(m=k(1/2+n/4)+As+(n-2)^2/(8s)\). Para \(k=100\), usou-se \(s=-0{,}035\) e um bloco sônico lento, seguido por uma rarefação rápida a partir de \(M=(m,n)\). Para \(k=-100\), usou-se \(s=0{,}022\) e um bloco sônico rápido, precedido por uma rarefação lenta que termina em \(M\).</li>
+<li><strong>KS para \(k=100\).</strong> Partiu-se de um bloco sônico lento com \(n=1{,}3\) e \(s=0{,}012\). Para propor o estado direito de um choque rápido, escolheu-se um incremento vertical \(h=-0{,}05\) a partir de \(M=(m,n)\). As equações de Rankine–Hugoniot dão a velocidade \(w\) pela equação \(w^2-[m-k(n+h/2)]w-(n+h)(n-1+h/2)=0\), com incremento horizontal \(h(n-1+h/2)/w\). A raiz rápida foi usada como tentativa. O construtor confirmou KS e também confirmou a reflexão do par como SK em \(k=-100\).</li>
+</ul>
+
+<h4>Por que RK e KR precisaram de pares próprios em k=−100</h4>
+<p>A reflexão espacial troca os estados esquerdo e direito e transforma cada estado do preset por \((u,v)\mapsto(-u,v)\). Ela preserva as equações de Rankine–Hugoniot e troca as famílias, de modo que RK passa a KR e KR passa a RK. A reprodução no construtor depende também das curvas amostradas, do refinamento das interseções e da validação geométrica dos arcos.</p>
+<ul>
+<li><strong>RK refletida para KR.</strong> O construtor encontrou uma interseção nas poligonais perto do estado intermediário, mas o refinamento falhou. Nenhum candidato KR foi retornado para esse par.</li>
+<li><strong>KR refletida para RK.</strong> O construtor retornou um candidato RK com velocidades ordenadas. Na verificação geométrica do choque rápido, o resíduo relativo de Rankine–Hugoniot foi de aproximadamente \(2{,}94\times10^{-8}\), acima da tolerância \(10^{-8}\) usada nessa etapa. O arco ficou por verificar e o par não passou no critério de geometria completa.</li>
+</ul>
+<p>Na primeira busca, usaram-se pares próprios para RK e KR em \(k=-100\), enquanto os demais 13 pares refletidos passaram diretamente.</p>
+<p>Após a correção do refinamento, os dois pares refletidos também passam e substituem os pares próprios no menu Experimento e na tabela abaixo. O construtor aplica a interpolação característica a RK e KR e, se a interseção não convergir, repete o refinamento a partir dos segmentos amostrados. O estado intermediário é o parceiro calculado pelas equações sônicas do bloco K. A geometria completa foi confirmada com resíduos relativos de Rankine–Hugoniot da ordem de \(10^{-14}\) e a mesma tolerância de \(10^{-8}\). Os 15 pares para \(k=-100\) são agora obtidos por reflexão dos pares para \(k=100\) e foram novamente reproduzidos pelo construtor padrão.</p>
+
+<h4>Pares de estados confirmados</h4>
+<table>
+<caption>Pares confirmados para k=100</caption>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(−9,775654545454543; −1)</td><td>(5,08698700390192; 1,1012997399172835)</td></tr>
+<tr><th scope="row">CR</th><td>(−91,67; −1)</td><td>(−92,26983010041552; −1,0038225471215965)</td></tr>
+<tr><th scope="row">CS</th><td>(−93,43279003; −1)</td><td>(50,569507320000014; 0,55477092)</td></tr>
+<tr><th scope="row">KC</th><td>(−105,0869870039651; −1,1012997367584558)</td><td>(−100,22434545454546; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(−117,51463262673214; −1,3710893018858086)</td><td>(−88,20283022888621; −0,7339228747460749)</td></tr>
+<tr><th scope="row">KR</th><td>(−144,6964181473918; −2,3013697510431776)</td><td>(−69,12786196907741; 0,10069469326239328)</td></tr>
+<tr><th scope="row">KS</th><td>(−1,000371137371363; −0,0564562004722111)</td><td>(1,620261072152175; 0,25)</td></tr>
+<tr><th scope="row">RC</th><td>(−100,98175079803423; −0,9463275290221842)</td><td>(−100,5; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(−95,15965425111004; −0,787644563060533)</td><td>(−88,20283022888621; −0,7339228747460749)</td></tr>
+<tr><th scope="row">RR</th><td>(−92,05339004522047; −0,9999393342181933)</td><td>(−92,36; −1)</td></tr>
+<tr><th scope="row">RS</th><td>(−98,79612876; 0,6798678599999999)</td><td>(−102,72556404; −0,040986610000000034)</td></tr>
+<tr><th scope="row">SC</th><td>(−100,43351856995822; −1,0038225471215965)</td><td>(−100,33; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(263,04428639975106; 2,771631320785074)</td><td>(125,28022918933732; 1,2877930786789342)</td></tr>
+<tr><th scope="row">SR</th><td>(−103,5; −0,5000000000000002)</td><td>(−105,5; −0,5)</td></tr>
+<tr><th scope="row">SS</th><td>(−58,50000000000002; −0,5000000000000002)</td><td>(−60,5; −0,5)</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Pares confirmados para k=−100</caption>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(100,22434545454546; −1)</td><td>(105,0869870039651; −1,1012997367584558)</td></tr>
+<tr><th scope="row">CR</th><td>(100,5; −1)</td><td>(100,98175079803423; −0,9463275290221842)</td></tr>
+<tr><th scope="row">CS</th><td>(100,33; −1)</td><td>(100,43351856995822; −1,0038225471215965)</td></tr>
+<tr><th scope="row">KC</th><td>(−5,08698700390192; 1,1012997399172835)</td><td>(9,775654545454543; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(88,20283022888621; −0,7339228747460749)</td><td>(117,51463262673214; −1,3710893018858086)</td></tr>
+<tr><th scope="row">KR</th><td>(88,20283022888621; −0,7339228747460749)</td><td>(95,15965425111004; −0,787644563060533)</td></tr>
+<tr><th scope="row">KS</th><td>(−125,28022918933732; 1,2877930786789342)</td><td>(−263,04428639975106; 2,771631320785074)</td></tr>
+<tr><th scope="row">RC</th><td>(92,26983010041552; −1,0038225471215965)</td><td>(91,67; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(69,12786196907741; 0,10069469326239328)</td><td>(144,6964181473918; −2,3013697510431776)</td></tr>
+<tr><th scope="row">RR</th><td>(92,36; −1)</td><td>(92,05339004522047; −0,9999393342181933)</td></tr>
+<tr><th scope="row">RS</th><td>(105,5; −0,5)</td><td>(103,5; −0,5000000000000002)</td></tr>
+<tr><th scope="row">SC</th><td>(−50,569507320000014; 0,55477092)</td><td>(93,43279003; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(−1,620261072152175; 0,25)</td><td>(1,000371137371363; −0,0564562004722111)</td></tr>
+<tr><th scope="row">SR</th><td>(102,72556404; −0,040986610000000034)</td><td>(98,79612876; 0,6798678599999999)</td></tr>
+<tr><th scope="row">SS</th><td>(60,5; −0,5)</td><td>(58,50000000000002; −0,5000000000000002)</td></tr>
+</tbody>
+</table>
+<p>Os pares usados pelo gerador estão em <code>src/experiment/k100ChainExamples.js</code>. O teste <code>tests/currentFluxChainExamples.test.js</code> exige que a geração devolva exatamente os 15 padrões nos dois sinais.</p>
+
+<h3 id="quinze-cadeias-k-mais-menos-200">As 15 cadeias sem CC em k=200 e k=−200</h3>
+<p>Os dois fluxos têm \(B_1=-1\), \(B_2=k\), \(a=0\), \(c=1\) e \(\rho=1\). A busca combinou pares transportados de \(k=100\) com novos pares obtidos ligando ondas locais a junções sônicas na forma normal. A translação \((u,v)=(x-k,y-1)\) leva os estados ao preset. Para trocar o sinal de \(k\), aplica-se \((u,v)\mapsto(-u,v)\) a cada estado e permutam-se os lados esquerdo e direito. A ordem dos blocos também se inverte.</p>
+
+<h4>Um par SK/KS que passa nos dois sinais</h4>
+<p>Um primeiro par reproduziu SK em \(k=200\). Na reflexão para \(k=-200\), o construtor detectou algumas interseções nas poligonais, mas o refinamento dessas interseções falhou e nenhum candidato KS foi retornado. A busca por um par comum partiu então de KS em \(k=-200\).</p>
+<p>Na forma normal, fixaram-se \(n=1{,}1\) e a velocidade sônica lenta \(s=-0{,}006\). Com \(A=1+k^2/8\), a relação \(m=k(1/2+n/4)+As+(n-2)^2/(8s)\) dá \(M=(m,n)=(-201{,}881;\,1{,}1)\). Calculou-se o extremo sônico com \(y_Q=(2+ks-n)/2\) e \(x_Q=m+(y_Q-n)(y_Q+n-2)/(2s)\). A rarefação lenta foi integrada para trás a partir de \(Q\) para obter o estado esquerdo.</p>
+<p>Para propor o choque rápido a partir de \(M\), usou-se o incremento vertical \(h=-0{,}05\). O estado direito foi calculado pela raiz rápida da equação de Rankine–Hugoniot \(w^2-[m-k(n+h/2)]w-(n+h)(n-1+h/2)=0\), com incremento horizontal \(h(n-1+h/2)/w\). O construtor padrão reproduziu KS e também reproduziu SK ao receber o par refletido em \(k=200\). Esse par refletido substituiu o primeiro exemplo de SK.</p>
+<p>Em KS, as velocidades reconstruídas são aproximadamente \(-0{,}00600008&lt;13{,}12355324\), com o choque sônico dentro do bloco lento. Em SK, a ordem é \(-13{,}12355324&lt;0{,}00600008\), com o choque sônico dentro do bloco rápido.</p>
+
+<h4>Pares verificados no construtor padrão</h4>
+<p>O construtor foi executado separadamente para os 15 pares de cada sinal, com os coeficientes fixos do respectivo fluxo. Reproduziu os 30 exemplos com geometria completa. Os 15 pares de \(k=-200\) são as reflexões dos pares finais de \(k=200\). O menu <strong>Experimento → 15 cadeias · fluxo atual</strong> publica cada exemplo após essa verificação. As tabelas registram as coordenadas \((u,v)\) na precisão utilizada pelo gerador.</p>
+<table>
+<caption>Pares confirmados para k=200</caption>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(81,286; −1)</td><td>(300,10499675024374; 4,000649967498213)</td></tr>
+<tr><th scope="row">CR</th><td>(−183,34; −1)</td><td>(−184,53966020083104; −1,0038225471215965)</td></tr>
+<tr><th scope="row">CS</th><td>(−186,86558006; −1)</td><td>(101,13901464000003; 0,55477092)</td></tr>
+<tr><th scope="row">KC</th><td>(−210,07599675024582; −1,1006499672928227)</td><td>(−200,41899090909092; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(−206,9301356712739; −1,0746913018874416)</td><td>(−193,83395494958881; −0,932176643278177)</td></tr>
+<tr><th scope="row">KR</th><td>(−289,2853535234834; −2,300951225699313)</td><td>(−138,21821633837678; 0,10059071855089477)</td></tr>
+<tr><th scope="row">KS</th><td>(2,0639369182689413; −0,1548304210003915)</td><td>(−0,38296958120301383; 0,050000000000000044)</td></tr>
+<tr><th scope="row">RC</th><td>(−201,96350159606845; −0,9463275290221842)</td><td>(−201; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(1,8807561073687011; 0,14499933901200976)</td><td>(1,216317596501621; 0,04497200088843799)</td></tr>
+<tr><th scope="row">RR</th><td>(−184,10678009044094; −0,9999393342181933)</td><td>(−184,72; −1)</td></tr>
+<tr><th scope="row">RS</th><td>(−197,59225752; 0,6798678599999999)</td><td>(−205,45112808; −0,040986610000000034)</td></tr>
+<tr><th scope="row">SC</th><td>(−200,86703713991645; −1,0038225471215965)</td><td>(−200,66; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(1,881285714285724; 0,050000000000000044)</td><td>(1,216317596501621; 0,04497200088843799)</td></tr>
+<tr><th scope="row">SR</th><td>(−101,00037113737136; −0,0564562004722111)</td><td>(−98,37973892784782; 0,25)</td></tr>
+<tr><th scope="row">SS</th><td>(−117,00000000000004; −0,5000000000000002)</td><td>(−121; −0,5)</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Pares confirmados para k=−200</caption>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(200,41899090909092; −1)</td><td>(210,07599675024582; −1,1006499672928227)</td></tr>
+<tr><th scope="row">CR</th><td>(201; −1)</td><td>(201,96350159606845; −0,9463275290221842)</td></tr>
+<tr><th scope="row">CS</th><td>(200,66; −1)</td><td>(200,86703713991645; −1,0038225471215965)</td></tr>
+<tr><th scope="row">KC</th><td>(−300,10499675024374; 4,000649967498213)</td><td>(−81,286; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(193,83395494958881; −0,932176643278177)</td><td>(206,9301356712739; −1,0746913018874416)</td></tr>
+<tr><th scope="row">KR</th><td>(−1,216317596501621; 0,04497200088843799)</td><td>(−1,8807561073687011; 0,14499933901200976)</td></tr>
+<tr><th scope="row">KS</th><td>(−1,216317596501621; 0,04497200088843799)</td><td>(−1,881285714285724; 0,050000000000000044)</td></tr>
+<tr><th scope="row">RC</th><td>(184,53966020083104; −1,0038225471215965)</td><td>(183,34; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(138,21821633837678; 0,10059071855089477)</td><td>(289,2853535234834; −2,300951225699313)</td></tr>
+<tr><th scope="row">RR</th><td>(184,72; −1)</td><td>(184,10678009044094; −0,9999393342181933)</td></tr>
+<tr><th scope="row">RS</th><td>(98,37973892784782; 0,25)</td><td>(101,00037113737136; −0,0564562004722111)</td></tr>
+<tr><th scope="row">SC</th><td>(−101,13901464000003; 0,55477092)</td><td>(186,86558006; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(0,38296958120301383; 0,050000000000000044)</td><td>(−2,0639369182689413; −0,1548304210003915)</td></tr>
+<tr><th scope="row">SR</th><td>(205,45112808; −0,040986610000000034)</td><td>(197,59225752; 0,6798678599999999)</td></tr>
+<tr><th scope="row">SS</th><td>(121; −0,5)</td><td>(117,00000000000004; −0,5000000000000002)</td></tr>
+</tbody>
+</table>
+<p>As tabelas foram transcritas de <code>src/experiment/k200ChainExamples.js</code>. O teste <code>tests/currentFluxChainExamples.test.js</code> verifica o conjunto completo para cada sinal e confere se o gerador devolve os mesmos pares ao menu.</p>
+
+<h3 id="quinze-cadeias-k-mais-menos-500">As 15 cadeias sem CC em k=500 e k=−500</h3>
+<p>Os dois presets têm \(B_1=-1\), \(B_2=k\), \(a=0\), \(c=1\) e \(\rho=1\). O fluxo em coordenadas \((u,v)\) é \(F_k(u,v)=(v^2/2,\;u(v+1)-kv^2/2)\). A busca em \(k=500\) combinou pares transportados de \(k=200\) com pares construídos a partir de junções sônicas e ondas locais na forma normal. As tabelas registram os pares finais na precisão usada pelo gerador.</p>
+
+<h4>Reflexão dos pares para k=−500</h4>
+<p>Se \(P(u,v)=(-u,v)\), então \(F_{-k}(U)=-P F_k(PU)\). A reflexão espacial aplica \(P\) aos estados e troca os lados do problema de Riemann. Assim, um par \((U_L,U_R)\) em \(k=500\) gera \((P U_R,P U_L)\) em \(k=-500\). As duas famílias e a ordem dos blocos se invertem. Para dois choques com velocidades \(s_1&lt;s_2\), as velocidades refletidas são \(-s_2&lt;-s_1\).</p>
+<p>Por exemplo, o par SK em \(k=500\) gera o par KS em \(k=-500\) trocando os estados esquerdo e direito e invertendo o sinal da primeira coordenada de ambos. KK conserva o nome da cadeia e troca as famílias dos dois choques sônicos. Os 15 pares do sinal negativo foram gerados por essa regra.</p>
+
+<h4>Verificação no construtor padrão</h4>
+<p>O gerador submeteu cada par ao construtor padrão com os coeficientes do respectivo sinal. Em ambos os fluxos, o construtor devolveu os 15 padrões esperados com geometria completa. No menu <strong>Experimento → 15 cadeias · fluxo atual</strong>, cada par é exibido após essa reconstrução.</p>
+<table>
+<caption>Pares confirmados para k=500</caption>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(203,13940000000002; −1)</td><td>(750,0809994800063; 4,000259997919916)</td></tr>
+<tr><th scope="row">CR</th><td>(−458,35; −1)</td><td>(−461,3491505020776; −1,0038225471215965)</td></tr>
+<tr><th scope="row">CS</th><td>(−467,16395015; −1)</td><td>(252,84753660000007; 0,55477092)</td></tr>
+<tr><th scope="row">KC</th><td>(−525,0693994800063; −1,100259997914632)</td><td>(−501,02668727272726; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(−517,1963883299471; −1,0743003648548182)</td><td>(−484,45569382071074; −0,9317802845678315)</td></tr>
+<tr><th scope="row">KR</th><td>(4,7340974507652325; −0,1504789825721707)</td><td>(0,8278388590890757; 0,10100127523848244)</td></tr>
+<tr><th scope="row">KS</th><td>(4,774095202322987; −0,15090309355400397)</td><td>(−1,6390714476518724; 0)</td></tr>
+<tr><th scope="row">RC</th><td>(−504,90875399017114; −0,9463275290221842)</td><td>(−502,5; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(4,689802441043335; 0,14499989423844986)</td><td>(3,082454242212179; 0,04779139394906073)</td></tr>
+<tr><th scope="row">RR</th><td>(−484,0885803558989; −0,9999393342181933)</td><td>(−484,72; −1)</td></tr>
+<tr><th scope="row">RS</th><td>(−395,18451504; 0,6798678599999999)</td><td>(−410,90225616; −0,040986610000000034)</td></tr>
+<tr><th scope="row">SC</th><td>(−502,1675928497911; −1,0038225471215965)</td><td>(−501,65; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(4,690379960696873; −0,04999999999999993)</td><td>(3,082454242212179; 0,04779139394906073)</td></tr>
+<tr><th scope="row">SR</th><td>(−252,5009278434284; −0,0564562004722111)</td><td>(−245,94934731961956; 0,25)</td></tr>
+<tr><th scope="row">SS</th><td>(−292,5000000000001; −0,5000000000000002)</td><td>(−302,5; −0,5)</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Pares confirmados para k=−500</caption>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(501,02668727272726; −1)</td><td>(525,0693994800063; −1,100259997914632)</td></tr>
+<tr><th scope="row">CR</th><td>(502,5; −1)</td><td>(504,90875399017114; −0,9463275290221842)</td></tr>
+<tr><th scope="row">CS</th><td>(501,65; −1)</td><td>(502,1675928497911; −1,0038225471215965)</td></tr>
+<tr><th scope="row">KC</th><td>(−750,0809994800063; 4,000259997919916)</td><td>(−203,13940000000002; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(484,45569382071074; −0,9317802845678315)</td><td>(517,1963883299471; −1,0743003648548182)</td></tr>
+<tr><th scope="row">KR</th><td>(−3,082454242212179; 0,04779139394906073)</td><td>(−4,689802441043335; 0,14499989423844986)</td></tr>
+<tr><th scope="row">KS</th><td>(−3,082454242212179; 0,04779139394906073)</td><td>(−4,690379960696873; −0,04999999999999993)</td></tr>
+<tr><th scope="row">RC</th><td>(461,3491505020776; −1,0038225471215965)</td><td>(458,35; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(−0,8278388590890757; 0,10100127523848244)</td><td>(−4,7340974507652325; −0,1504789825721707)</td></tr>
+<tr><th scope="row">RR</th><td>(484,72; −1)</td><td>(484,0885803558989; −0,9999393342181933)</td></tr>
+<tr><th scope="row">RS</th><td>(245,94934731961956; 0,25)</td><td>(252,5009278434284; −0,0564562004722111)</td></tr>
+<tr><th scope="row">SC</th><td>(−252,84753660000007; 0,55477092)</td><td>(467,16395015; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(1,6390714476518724; 0)</td><td>(−4,774095202322987; −0,15090309355400397)</td></tr>
+<tr><th scope="row">SR</th><td>(410,90225616; −0,040986610000000034)</td><td>(395,18451504; 0,6798678599999999)</td></tr>
+<tr><th scope="row">SS</th><td>(302,5; −0,5)</td><td>(292,5000000000001; −0,5000000000000002)</td></tr>
+</tbody>
+</table>
+<p>As tabelas foram transcritas de <code>src/experiment/k500ChainExamples.js</code>. Os testes em <code>tests/currentFluxChainExamples.test.js</code> confirmam que o gerador devolve os 15 padrões e os pares correspondentes em cada sinal.</p>
+
+<h3 id="quinze-cadeias-k-mais-menos-1000">As 15 cadeias sem CC em k=1000 e k=−1000</h3>
+<p>Os dois presets têm \(B_1=-1\), \(B_2=k\), \(a=0\), \(c=1\) e \(\rho=1\). Em \(k=1000\), a busca combinou pares transportados de \(k=500\) com ondas locais e junções sônicas calculadas na forma normal. As tabelas usam as coordenadas \((u,v)\) do preset, com a precisão dos pares entregues ao construtor.</p>
+
+<h4>Reflexão para k=−1000</h4>
+<p>Com \(P(u,v)=(-u,v)\), a identidade \(F_{-k}(U)=-P F_k(PU)\) permite transformar cada par \((U_L,U_R)\) em \((P U_R,P U_L)\). A reflexão inverte os sinais das velocidades e permuta as famílias lenta e rápida. Por isso, a ordem dos blocos se inverte e CK gera KC, KC gera CK e KK gera KK. Os 15 pares de \(k=-1000\) foram obtidos por essa regra e reconstruídos separadamente com os coeficientes do sinal negativo.</p>
+
+<h4>Amostragem das rarefações de CK e KC</h4>
+<p>Nos ensaios em \(|k|=1000\), o primeiro passo da integração da rarefação podia produzir um aumento de velocidade de apenas \(8\times10^{-8}\), embora o leque fosse estritamente crescente. Esse incremento ficava abaixo da margem exigida pelo construtor entre amostras vizinhas do perfil. Em CK, isso afetava a rarefação rápida que segue o choque sônico. Em KC, afetava a rarefação lenta que chega ao choque sônico.</p>
+<p>O construtor agora verifica o crescimento estrito, a tangência e, quando calculável, o sinal da derivada da velocidade característica no sentido do leque nas amostras originais. Em seguida, agrupa intervalos consecutivos cuja variação individual de velocidade é pequena. O primeiro e o último estado são mantidos. Cada par retido ainda deve satisfazer a margem \(\Delta\lambda&gt;10^{-7}(1+\max(|\lambda_i|,|\lambda_j|))\) usada nos blocos compostos, e a corda entre amostras retidas é conferida com as direções características do trecho. Isso permite confirmar um aumento distribuído em vários passos e continua rejeitando trechos com inversão de velocidade ou variação total insuficiente. As verificações dos choques, incluindo Rankine–Hugoniot, continuam sendo aplicadas.</p>
+
+<h4>Pares verificados no construtor padrão</h4>
+<p>O construtor padrão reproduziu os 15 padrões esperados com geometria completa em cada sinal. Em <strong>Experimento → 15 cadeias · fluxo atual</strong>, o gerador publica cada par após a confirmação no fluxo correspondente.</p>
+<table>
+<caption>Pares confirmados para k=1000</caption>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(406,2572; −1)</td><td>(1500,0729998699999; 4,000129999739993)</td></tr>
+<tr><th scope="row">CR</th><td>(−916,7; −1)</td><td>(−922,6983010041552; −1,0038225471215965)</td></tr>
+<tr><th scope="row">CS</th><td>(−987,5; −1)</td><td>(−975,0004975123759; −0,99)</td></tr>
+<tr><th scope="row">KC</th><td>(−2500,07299987; −4,000129999739989)</td><td>(−1506,2572; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(−1002,521504797187; −1,0173468430067463)</td><td>(−998,0870890381881; −0,9833464727293463)</td></tr>
+<tr><th scope="row">KR</th><td>(9,42079936133551; −0,1502397485732908)</td><td>(1,608297202376711; 0,10050177475653473)</td></tr>
+<tr><th scope="row">KS</th><td>(9,800794071183192; −0,15224483928757243)</td><td>(−3,2804732253212023; 0)</td></tr>
+<tr><th scope="row">RC</th><td>(−1009,8175079803423; −0,9463275290221842)</td><td>(−1005; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(9,376151220385585; 0,14499997355948852)</td><td>(6,2062132567983905; 0,04890780830032321)</td></tr>
+<tr><th scope="row">RR</th><td>(−997,9996385840917; −0,8500013303377465)</td><td>(−998,0649999661813; −0,9000663055698831)</td></tr>
+<tr><th scope="row">RS</th><td>(−997,9993220731969; −0,7800020593110286)</td><td>(−988,6364505303438; −0,89)</td></tr>
+<tr><th scope="row">SC</th><td>(−1004,3351856995822; −1,0038225471215965)</td><td>(−1003,3; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(−451,56354870424957; −0,3999999999999999)</td><td>(−1009,7007998854929; −0,9502728175604257)</td></tr>
+<tr><th scope="row">SR</th><td>(−998,0063581097745; −1,05)</td><td>(−998,4849997487188; −0,900493702579527)</td></tr>
+<tr><th scope="row">SS</th><td>(−585,0000000000002; −0,5000000000000002)</td><td>(−605; −0,5)</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Pares confirmados para k=−1000</caption>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(1506,2572; −1)</td><td>(2500,07299987; −4,000129999739989)</td></tr>
+<tr><th scope="row">CR</th><td>(1005; −1)</td><td>(1009,8175079803423; −0,9463275290221842)</td></tr>
+<tr><th scope="row">CS</th><td>(1003,3; −1)</td><td>(1004,3351856995822; −1,0038225471215965)</td></tr>
+<tr><th scope="row">KC</th><td>(−1500,0729998699999; 4,000129999739993)</td><td>(−406,2572; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(998,0870890381881; −0,9833464727293463)</td><td>(1002,521504797187; −1,0173468430067463)</td></tr>
+<tr><th scope="row">KR</th><td>(−6,2062132567983905; 0,04890780830032321)</td><td>(−9,376151220385585; 0,14499997355948852)</td></tr>
+<tr><th scope="row">KS</th><td>(1009,7007998854929; −0,9502728175604257)</td><td>(451,56354870424957; −0,3999999999999999)</td></tr>
+<tr><th scope="row">RC</th><td>(922,6983010041552; −1,0038225471215965)</td><td>(916,7; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(−1,608297202376711; 0,10050177475653473)</td><td>(−9,42079936133551; −0,1502397485732908)</td></tr>
+<tr><th scope="row">RR</th><td>(998,0649999661813; −0,9000663055698831)</td><td>(997,9996385840917; −0,8500013303377465)</td></tr>
+<tr><th scope="row">RS</th><td>(998,4849997487188; −0,900493702579527)</td><td>(998,0063581097745; −1,05)</td></tr>
+<tr><th scope="row">SC</th><td>(975,0004975123759; −0,99)</td><td>(987,5; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(3,2804732253212023; 0)</td><td>(−9,800794071183192; −0,15224483928757243)</td></tr>
+<tr><th scope="row">SR</th><td>(988,6364505303438; −0,89)</td><td>(997,9993220731969; −0,7800020593110286)</td></tr>
+<tr><th scope="row">SS</th><td>(605; −0,5)</td><td>(585,0000000000002; −0,5000000000000002)</td></tr>
+</tbody>
+</table>
+<p>As tabelas foram transcritas de <code>src/experiment/k1000ChainExamples.js</code>. Os testes em <code>tests/currentFluxChainExamples.test.js</code> conferem o conjunto de 15 padrões e os pares entregues ao menu em cada sinal. O teste em <code>tests/rarefactionPairCandidates.test.js</code> verifica o agrupamento e a rejeição de uma inversão local ou de um aumento insuficiente.</p>
+
+<h3 id="quinze-cadeias-k-mais-menos-2000">As 15 cadeias sem CC em k=2000 e k=−2000</h3>
+<p>Os dois fluxos usam \(B_1=-1\), \(B_2=k\), \(a=0\), \(c=1\) e \(\rho=1\). A busca combinou pares transportados de \(k=1000\) com novas tentativas obtidas na forma normal. As tabelas registram os 30 pares nas coordenadas \((u,v)=(x-k,y-1)\) do preset, na precisão usada pelo gerador.</p>
+
+<h4>De RS em k=−2000 a SR em k=2000</h4>
+<p>Para completar o conjunto, a busca dirigida encontrou primeiro RS em \(k=-2000\). Em coordenadas do preset, tomou \(M=(-250;\,0{,}1)\) como estado intermediário de partida. O estado esquerdo veio da integração para trás da rarefação lenta. Para propor o choque rápido a partir de \(M\), escolheu-se um incremento vertical de \(-0{,}15\) e usou-se a raiz rápida da equação de Rankine–Hugoniot na forma normal. O construtor padrão recebeu apenas os dois estados externos e reconstruiu \(U_M\approx(-250{,}00000009;\,0{,}10000000)\).</p>
+<p>Com \(P(u,v)=(-u,v)\), vale \(F_{-k}(U)=-P F_k(PU)\). O par de RS em \(k=-2000\), com \(U_L\approx(-249{,}99995078;\,0{,}02437502)\) e \(U_R\approx(-281{,}57896612;\,-0{,}05)\), vira \((P U_R,P U_L)\) em \(k=2000\). O choque rápido à direita se torna um choque lento à esquerda, e a rarefação lenta à esquerda se torna uma rarefação rápida à direita. Assim, RS se transforma em SR. O construtor reconstruiu o novo estado intermediário em \(U_M\approx(250{,}00000009;\,0{,}10000000)\).</p>
+<p>Em RS, o leque lento cresce de aproximadamente \(-201{,}250026\) a \(-50{,}002204\) e precede o choque rápido de velocidade \(0{,}0001187499\). Em SR, o choque lento de velocidade \(-0{,}0001187499\) precede o leque rápido, que cresce de \(50{,}002204\) a \(201{,}250026\). A ordem estrita foi confirmada nas duas reconstruções.</p>
+
+<h4>Pares verificados no construtor padrão</h4>
+<p>Os 15 pares finais do sinal negativo equivalem à reflexão dos 15 pares do sinal positivo. O construtor padrão verificou os dois conjuntos separadamente e reproduziu os 30 exemplos com geometria completa. Em <strong>Experimento → 15 cadeias · fluxo atual</strong>, o gerador exibe cada par após a reconstrução no fluxo ativo.</p>
+<table>
+<caption>Pares confirmados para k=2000</caption>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(−55,35556785714289; −1)</td><td>(750,1467499275004; 1,7501449999274965)</td></tr>
+<tr><th scope="row">CR</th><td>(−1833,4; −1)</td><td>(−1845,3966020083103; −1,0038225471215965)</td></tr>
+<tr><th scope="row">CS</th><td>(−1987,5; −1)</td><td>(−1975,00066336267; −0,99)</td></tr>
+<tr><th scope="row">KC</th><td>(−3500,1474999274974; −2,500144999927493)</td><td>(−2405,00225; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(−2307,6251874615814; −1,420097476388292)</td><td>(−1917,8254799428275; −0,737692301389887)</td></tr>
+<tr><th scope="row">KR</th><td>(18,835399698368917; −0,15022644460771728)</td><td>(3,170399299082291; 0,10025116144311375)</td></tr>
+<tr><th scope="row">KS</th><td>(18,99539913377059; −0,1506514986554805)</td><td>(−3,868654103360768; 0,050000000000000044)</td></tr>
+<tr><th scope="row">RC</th><td>(−2019,6350159606845; −0,9463275290221842)</td><td>(−2010; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(18,750575610175677; 0,14499999338986444)</td><td>(12,455603276879547; 0,049456948241679156)</td></tr>
+<tr><th scope="row">RR</th><td>(−1997,9998068050513; −0,8450003465630134)</td><td>(−1998,0649999917127; −0,9000328230199156)</td></tr>
+<tr><th scope="row">RS</th><td>(−1997,9998068050513; −0,8450003465630134)</td><td>(−1945,3847318325236; −0,87)</td></tr>
+<tr><th scope="row">SC</th><td>(−2008,6703713991644; −1,0038225471215965)</td><td>(−2006,6; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(192,26978820925888; 0,08000000000000007)</td><td>(325,1260997500813; 0,5502499591972193)</td></tr>
+<tr><th scope="row">SR</th><td>(281,57896611673686; −0,04999999999999993)</td><td>(249,9999507804005; 0,024375024650846514)</td></tr>
+<tr><th scope="row">SS</th><td>(−1170,0000000000005; −0,5000000000000002)</td><td>(−1210; −0,5)</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Pares confirmados para k=−2000</caption>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(2405,00225; −1)</td><td>(3500,1474999274974; −2,500144999927493)</td></tr>
+<tr><th scope="row">CR</th><td>(2010; −1)</td><td>(2019,6350159606845; −0,9463275290221842)</td></tr>
+<tr><th scope="row">CS</th><td>(2006,6; −1)</td><td>(2008,6703713991644; −1,0038225471215965)</td></tr>
+<tr><th scope="row">KC</th><td>(−750,1467499275004; 1,7501449999274965)</td><td>(55,35556785714289; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(1917,8254799428275; −0,737692301389887)</td><td>(2307,6251874615814; −1,420097476388292)</td></tr>
+<tr><th scope="row">KR</th><td>(−12,455603276879547; 0,049456948241679156)</td><td>(−18,750575610175677; 0,14499999338986444)</td></tr>
+<tr><th scope="row">KS</th><td>(−325,1260997500813; 0,5502499591972193)</td><td>(−192,26978820925888; 0,08000000000000007)</td></tr>
+<tr><th scope="row">RC</th><td>(1845,3966020083103; −1,0038225471215965)</td><td>(1833,4; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(−3,170399299082291; 0,10025116144311375)</td><td>(−18,835399698368917; −0,15022644460771728)</td></tr>
+<tr><th scope="row">RR</th><td>(1998,0649999917127; −0,9000328230199156)</td><td>(1997,9998068050513; −0,8450003465630134)</td></tr>
+<tr><th scope="row">RS</th><td>(−249,9999507804005; 0,024375024650846514)</td><td>(−281,57896611673686; −0,04999999999999993)</td></tr>
+<tr><th scope="row">SC</th><td>(1975,00066336267; −0,99)</td><td>(1987,5; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(3,868654103360768; 0,050000000000000044)</td><td>(−18,99539913377059; −0,1506514986554805)</td></tr>
+<tr><th scope="row">SR</th><td>(1945,3847318325236; −0,87)</td><td>(1997,9998068050513; −0,8450003465630134)</td></tr>
+<tr><th scope="row">SS</th><td>(1210; −0,5)</td><td>(1170,0000000000005; −0,5000000000000002)</td></tr>
+</tbody>
+</table>
+<p>As tabelas foram transcritas de <code>src/experiment/k2000ChainExamples.js</code>. Os testes em <code>tests/currentFluxChainExamples.test.js</code> conferem os 15 padrões e os pares entregues ao menu em cada sinal.</p>
+
+<p>Implementação dos contatos: <code>src/math/solution/contactChainCandidates.js</code>. Verificação: <code>tests/contactChainCandidates.test.js</code> e <code>tests/stateSpaceChainsRendering.test.js</code>. A reprodução numérica das cadeias das tabelas anteriores deixa em aberto a seleção cinética geral e a certificação entrópica.</p>
+
+<h3 id="rk-refletida-validacao-liu">Validação de RK por reflexão de KR</h3>
+<p>O exemplo certificado de KR usa \(F(u,v)=(4{,}5u^2+0{,}5v^2,\;u(v+1)-0{,}1v^2)\) e estados externos \((0;\,-1{,}05)\) e \((1;\,0{,}25)\). Para obter RK, use \(P(u,v)=(-v,-u)\) e reflita a coordenada espacial. Se \(U\) é o perfil original, o perfil refletido é \(W(x,t)=P U(-x,t)\), com fluxo \(G(W)=-P F(PW)\). Como \(P\) é uma permutação com sinais, os coeficientes transformados são obtidos por cópias exatas com troca de sinal.</p>
+<p>\[
+G(u,v)=\bigl(-0{,}1u^2+uv-v,\;0{,}5u^2+4{,}5v^2\bigr),
+\qquad W_L=(-0{,}25;\,-1),\quad W_R=(1{,}05;\,0).
+\]</p>
+<p>A reflexão troca as famílias lenta e rápida, inverte o sinal das velocidades e troca os lados do problema de Riemann. A sequência de KR, rarefação lenta, choque sônico lento e rarefação rápida, vira uma rarefação lenta seguida de um choque sônico rápido e de uma rarefação rápida. O choque e a última rarefação formam o bloco rápido K de RK.</p>
+
+<h4>Desigualdade de Liu com o estado direito fixo</h4>
+<p>No choque de KR, denote por \(A\) o estado sônico esquerdo e por \(B\) o estado direito do salto. O certificado de KR prova \(s_F(A,V)\ge s_F(A,B)\) para todo estado \(V\) no arco de Hugoniot validado com \(A\) fixo. Pela transformação de Rankine–Hugoniot, \(s_G(PV,PA)=-s_F(A,V)\). Logo, a fibra refletida tem estado sônico direito \(PA\) fixo, e a desigualdade se torna</p>
+<p>\[
+s_G(PB,PA)\ \ge\ s_G(PV,PA)
+\qquad\text{para todo }PV\text{ no arco refletido}.
+\]</p>
+<p>Essa é a desigualdade de Liu <em>backward</em> usada pelo Espaço de Estados para o choque interno do bloco rápido. O certificado abrange o arco contínuo. A mesma reflexão transporta os limites intervalares das rarefações, do fechamento das junções e da ordem das ondas.</p>
+
+<h4>Verificação no construtor padrão</h4>
+<p>Em <strong>Experimento → Exemplos de cadeias → RK refletida · Liu</strong>, o construtor padrão recebe \(G\), \(W_L\) e \(W_R\). Ele reconstruiu RK com geometria completa e apresentou o selo <strong>Solução de Riemann validada · Liu</strong>, com a fibra backward indicada no diagnóstico. Os estados reconstruídos, arredondados, são</p>
+<table>
+<thead><tr><th scope="col">Estado</th><th scope="col">Coordenadas de RK</th></tr></thead>
+<tbody>
+<tr><th scope="row">Esquerdo</th><td>(−0,25; −1)</td></tr>
+<tr><th scope="row">Intermediário entre R e K</th><td>(−0,11312270; −0,38976313)</td></tr>
+<tr><th scope="row">Junção sônica dentro de K</th><td>(0,84597264; −0,24001989)</td></tr>
+<tr><th scope="row">Direito</th><td>(1,05; 0)</td></tr>
+</tbody>
+</table>
+<p>A velocidade exata do choque ficou encerrada em \([-0{,}487097759,\,-0{,}487094946]\), com os limites arredondados para fora. O limite inferior certificado da separação de velocidades entre R e K é maior que \(3{,}0603\). A validação reaproveita a integração intervalar de Taylor, a inclusão de Krawczyk e a fatoração algébrica do certificado de KR. O teste em <code>tests/validatedKR.test.js</code> confirma o percurso desde a reconstrução padrão até o diagnóstico de Liu. O certificado se refere aos coeficientes e estados iniciais armazenados para esse exemplo.</p>
+
+
+<h3 id="rs-sr-validacao-liu">Validação de RS e SR pelo critério de Liu</h3>
+<p>Os exemplos <strong>RS separável · Liu</strong> e <strong>SR refletida · Liu</strong> estão em <strong>Experimento → Exemplos de cadeias</strong>. A separação das duas equações permite calcular exatamente o estado intermediário e as velocidades. O certificado usa aritmética intervalar com arredondamento externo para verificar a separação das famílias, a expansão da rarefação, as desigualdades estritas de Lax e a ordem das ondas.</p>
+
+<h4>RS no fluxo separável</h4>
+<p>\[
+F(u,v)=\left(\frac{u^2}{2},\;\frac{v^2}{2}+3v\right),\qquad
+U_L=(0,1),\quad U_M=(1,1),\quad U_R=(1,0).
+\]</p>
+<p>Na faixa percorrida pelas ondas, \(u\in[0,1]\) e \(v\in[0,1]\), as velocidades características \(u\) e \(3+v\) identificam as famílias lenta e rápida, respectivamente. A rarefação lenta de \(U_L\) a \(U_M\) mantém \(v=1\) e cresce em velocidade de \(0\) a \(1\). O choque rápido de \(U_M\) a \(U_R\) mantém \(u=1\). Por Rankine–Hugoniot, sua velocidade é \(s_F(U_M,U_R)=3{,}5\), entre os autovalores rápidos \(3&lt;3{,}5&lt;4\) dos extremos. A rarefação termina antes do choque, com separação de velocidades \(3{,}5-1=2{,}5\).</p>
+<p>Para Liu, fixe o estado esquerdo do choque, \(U_M=(1,1)\). No arco de Hugoniot da família rápida, a primeira coordenada permanece fixa e os estados são \(V=(1,z)\), \(0\le z&lt;1\). A velocidade secante satisfaz</p>
+<p>\[
+s_F(U_M,V)=3+\frac{1+z}{2}
+=3{,}5+\frac{z}{2}\ \ge\ s_F(U_M,U_R)=3{,}5.
+\]</p>
+<p>A desigualdade vale ao longo de todo o arco. No extremo \(z=1\), a secante se estende pelo limite característico \(4\).</p>
+
+<h4>SR por reflexão</h4>
+<p>Com \(P(u,v)=(-v,-u)\), a reflexão espacial produz o fluxo \(G(W)=-P F(PW)\). Os novos estados esquerdo, intermediário e direito são \(P U_R\), \(P U_M\) e \(P U_L\).</p>
+<p>\[
+G(u,v)=\left(\frac{u^2}{2}-3u,\;\frac{v^2}{2}\right),\qquad
+W_L=(0,-1),\quad W_M=(-1,-1),\quad W_R=(-1,0).
+\]</p>
+<p>O choque rápido de RS vira um choque lento à esquerda com velocidade \(-3{,}5\). A rarefação lenta de RS vira uma rarefação rápida à direita, com velocidades crescentes de \(-1\) a \(0\). Como \(s_G(PV,P U_M)=-s_F(U_M,V)\), a desigualdade refletida é</p>
+<p>\[
+s_G(W_L,W_M)\ \ge\ s_G(PV,W_M),\qquad 0\le z&lt;1.
+\]</p>
+<p>Esta é a desigualdade de Liu <em>backward</em>, com o estado direito \(W_M\) do choque fixo. A reflexão mantém o fechamento das junções e a separação de \(2{,}5\) entre o choque e o início do leque.</p>
+
+<h4>Verificação no construtor padrão</h4>
+<p>O construtor padrão recebeu os fluxos e os estados externos dos dois exemplos, reconstruiu os estados intermediários \((1,1)\) e \((-1,-1)\) e reproduziu ambas as cadeias com geometria completa. No Espaço de Estados, RS recebe o selo <strong>Solução de Riemann validada · Liu</strong> com diagnóstico forward, e SR recebe o mesmo selo com diagnóstico backward. O teste <code>tests/validatedMixedLiu.test.js</code> verifica a reconstrução, os estados intermediários, o intervalo da velocidade do choque e a certificação dos dois exemplos.</p>
+
+<h3 id="rs-sr-acopladas-validacao-liu">Validação de Liu para RS e SR em fluxos acoplados</h3>
+<p>Os exemplos <strong>RS acoplada · Liu</strong> e <strong>SR acoplada refletida · Liu</strong> estão em <strong>Experimento → Exemplos de cadeias</strong>. O fluxo de RS tem um termo misto em cada componente. As duas ondas percorrem retas invariantes, nas quais suas equações se reduzem a leis escalares.</p>
+
+<h4>RS no fluxo acoplado</h4>
+<p>\[
+F(u,v)=\left(\frac{u^2}{2}+\frac{(u-1)v}{4},
+             \;\frac{v^2}{2}+3v+\frac{u(v-1)}{4}\right),
+\qquad U_L=(0,1),\quad U_M=(1,1),\quad U_R=(1,0).
+\]</p>
+<ul>
+<li><strong>Rarefação lenta na reta \(v=1\).</strong> A segunda componente \(F_2(u,1)=7/2\) é constante. Nessa reta, o jacobiano é triangular e a velocidade da rarefação é \(u+1/4\), que cresce de \(1/4\) a \(5/4\). O outro autovalor é \(4+u/4\), estritamente maior ao longo do trecho.</li>
+<li><strong>Choque rápido na reta \(u=1\).</strong> A primeira componente \(F_1(1,v)=1/2\) é constante. Os autovalores na reta são \(1+v/4\) e \(13/4+v\), na ordem lenta e rápida para \(0\le v\le1\). Rankine–Hugoniot dá \(s_F(U_M,U_R)=15/4\). As velocidades rápidas nos extremos são \(17/4\) à esquerda e \(13/4\) à direita, e os dois autovalores lentos são menores que \(15/4\). O choque é estritamente de Lax e segue a rarefação com separação de velocidades \(15/4-5/4=5/2\).</li>
+</ul>
+<p>Com o estado esquerdo \(U_M\) do choque fixo, tome \(V=(1,z)\), \(0\le z&lt;1\), no arco de Hugoniot rápido. A restrição do fluxo à reta dá a desigualdade de Liu em todo o arco, com extensão por limite no extremo característico \(z=1\).</p>
+<p>\[
+s_F(U_M,V)=\frac{13}{4}+\frac{1+z}{2}
+=\frac{15}{4}+\frac z2\ \ge\ s_F(U_M,U_R).
+\]</p>
+
+<h4>SR por reflexão</h4>
+<p>Com \(P(u,v)=(-v,-u)\), a reflexão espacial dá \(G(W)=-P F(PW)\) e troca os estados externos. Os estados de SR são \(W_L=P U_R\), \(W_M=P U_M\) e \(W_R=P U_L\).</p>
+<p>\[
+G(u,v)=\left(\frac{u^2}{2}-3u+\frac{v(u+1)}{4},
+             \;\frac{v^2}{2}+\frac{u(v+1)}{4}\right),
+\qquad W_L=(0,-1),\quad W_M=(-1,-1),\quad W_R=(-1,0).
+\]</p>
+<p>O choque lento refletido percorre \(v=-1\), onde \(G_2\) é constante, e tem velocidade \(-15/4\). A rarefação rápida percorre \(u=-1\), onde \(G_1\) é constante, e cresce em velocidade de \(-5/4\) a \(-1/4\). A reflexão inverte o sinal das velocidades secantes e transfere a desigualdade para a fibra <em>backward</em>, com \(W_M\) fixo à direita do choque.</p>
+<p>\[
+s_G(W_L,W_M)=\frac{-15}{4}
+\ \ge\ s_G(PV,W_M)=\frac{-15}{4}-\frac z2,\qquad 0\le z&lt;1.
+\]</p>
+
+<h4>Verificação no construtor padrão</h4>
+<p>O construtor padrão recebeu cada fluxo e os respectivos estados externos, reconstruiu \(U_M=(1,1)\) e \(W_M=(-1,-1)\) e completou a geometria das duas cadeias. No Espaço de Estados, os dois exemplos recebem o selo <strong>Solução de Riemann validada · Liu</strong>. O diagnóstico indica a fibra forward para RS e backward para SR. Os intervalos certificados contêm as velocidades \(3{,}75\) e \(-3{,}75\), respectivamente.</p>
+<p>O certificado em <code>src/math/solution/validatedMixedLiu.js</code> exige cancelamento exato da componente transversal nas retas e verifica por aritmética intervalar a ordem das famílias, o crescimento do leque, as desigualdades de Lax e a separação das ondas. O teste <code>tests/validatedMixedLiu.test.js</code> reproduz os dois exemplos acoplados e verifica os estados intermediários, os limites de velocidade e o resultado de admissibilidade. A prova se aplica aos fluxos em que essas condições são confirmadas.</p>
+
+<h3 id="rs-sr-curvas-validacao-liu">Validação de Liu para RS e SR com ondas curvas</h3>
+<p>O exemplo RS usa o fluxo acoplado \(F\) e os seguintes dados de Riemann.</p>
+<p>\[
+F(u,v)=\left(\frac{u^2}{2}+\frac{(u-1)v}{4}+\frac{v^2}{16},
+             \;\frac{v^2}{2}+3v+\frac{uv}{4}-\frac{3u}{16}\right),
+\qquad U_L=(0,1),\quad U_R=(1,0).
+\]</p>
+<p>A rarefação lenta parte de \(U_L\) e termina em \(U_M\). A partir de \(U_M\), o choque rápido liga a cadeia a \(U_R\). A verificação intervalar distingue este exemplo dos anteriores com retas invariantes. A inclinação da rarefação varia desde o início, e a direção característica que inicia o arco de Hugoniot difere da direção do salto final.</p>
+
+<h4>Encerramento intervalar da junção</h4>
+<p>Escreva \(DF=\begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix}\) e use \(u\) como parâmetro da rarefação lenta. A integração parte do estado esquerdo exato e resolve \(v'(u)=c/(\lambda_{\mathrm{lenta}}-d)\). A inclusão de Picard fornece um tubo para a solução em cada passo, e a aritmética intervalar de Taylor, com arredondamento externo, limita o erro dentro dos tubos. A prova verifica hiperbolicidade estrita e crescimento de \(\lambda_{\mathrm{lenta}}\) ao longo do leque. A derivada da inclinação no estado inicial fica separada de zero, o que demonstra que a rarefação é curva.</p>
+<p>Para localizar \(U_M\), avalia-se o resíduo contínuo de Rankine–Hugoniot ao longo de \(X(u)=(u,v(u))\).</p>
+<p>\[
+H(u)=\det\bigl(X(u)-U_R,\ F(X(u))-F(U_R)\bigr).
+\]</p>
+<p>O resíduo tem sinais opostos, verificados por intervalos, nos extremos de um intervalo em torno da abscissa reconstruída pelo construtor. A continuidade assegura pelo menos uma raiz nesse intervalo. Os limites arredondados para fora dão \(u_M\in[1{,}0242352927,1{,}0242354928]\) e \(v_M\in[0{,}9815726174,0{,}9815726214]\). As desigualdades de Lax e a separação entre o leque e o choque são verificadas usando esse encerramento.</p>
+
+<h4>Liu no arco de Hugoniot rápido</h4>
+<p>Fixe \(A=U_M\) e escreva um estado do arco como \(A+r(z,1)\). Se \(Q(z,1)=(Q_1,Q_2)\) é a parte quadrática homogênea de \(F\) avaliada nessa direção, Rankine–Hugoniot dá \(r=-N/D\), com \(N=z(cz+d)-(az+b)\) e \(D=zQ_2-Q_1\). A velocidade no arco é \(\sigma(z)=cz+d+rQ_2\). O certificado verifica que \(D\) tem sinal estrito em todo o intervalo de direções e que o arco permanece estritamente hiperbólico. O intervalo começa na direção própria rápida \(z_0\), termina na direção \(z_T\) do salto a \(U_R\) e exclui a outra direção própria. A separação verificada entre \(z_0\) e \(z_T\) descarta um arco retilíneo.</p>
+<p>Para \(s_*=\sigma(z_T)\), a igualdade de Rankine–Hugoniot garante que o polinômio \((\sigma(z)-s_*)D(z)\) tem o fator \(z-z_T\). Os coeficientes de Bernstein do quociente dão limites intervalares para seu sinal em todo o arco. Com o sinal de \(D\) e a orientação de \(z_0\) a \(z_T\), esses limites provam \(\sigma(z)\ge s_*\) para todos os estados do arco, com igualdade no choque final. Essa é a condição de Liu com o estado esquerdo \(U_M\) fixo.</p>
+
+<h4>Reflexão para SR</h4>
+<p>Com \(P(u,v)=(-v,-u)\), a reflexão espacial produz \(G(W)=-P F(PW)\) e troca os dois estados externos. A cadeia passa a ter um choque lento seguido de uma rarefação rápida, ambos curvos.</p>
+<p>\[
+G(u,v)=\left(\frac{u^2}{2}-3u+\frac{uv}{4}+\frac{3v}{16},
+             \;\frac{v^2}{2}+\frac{uv}{4}+\frac u4+\frac{u^2}{16}\right),
+\qquad W_L=(0,-1),\quad W_R=(-1,0).
+\]</p>
+<p>A junção refletida é \(W_M=P U_M\). Como \(s_G(PV,P U_M)=-s_F(U_M,V)\), o certificado de RS dá \(s_G(W_L,W_M)\ge s_G(PV,W_M)\) em todo o arco refletido. Em SR, essa é a desigualdade de Liu <em>backward</em> com \(W_M\) fixo à direita do choque.</p>
+
+<h4>Verificação no construtor padrão</h4>
+<p>Em <strong>Experimento → Exemplos de cadeias</strong>, os botões <strong>RS com ondas curvas · Liu</strong> e <strong>SR com ondas curvas refletida · Liu</strong> carregam os respectivos fluxos e dados externos. O construtor padrão reproduziu os dois exemplos com geometria completa e o Espaço de Estados registrou <strong>Solução de Riemann validada · Liu</strong>.</p>
+<table>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Intermediário reconstruído, aproximado</th><th scope="col">Estado direito</th><th scope="col">Intervalo certificado da velocidade do choque</th></tr></thead>
+<tbody>
+<tr><th scope="row">RS</th><td>(0; 1)</td><td>(1,02423539; 0,98157262)</td><td>(1; 0)</td><td>[3,742215653; 3,742215774]</td></tr>
+<tr><th scope="row">SR</th><td>(0; −1)</td><td>(−0,98157262; −1,02423539)</td><td>(−1; 0)</td><td>[−3,742215774; −3,742215653]</td></tr>
+</tbody>
+</table>
+<p>Os limites das velocidades na tabela foram arredondados para fora. Em ambos os casos, a separação certificada entre as ondas é maior que \(2{,}4750\). O teste <code>tests/validatedMixedLiu.test.js</code> verifica a reconstrução e os certificados forward e backward nos dois exemplos.</p>
+
+<h3 id="ks-sk-validacao-liu">Validação de Liu para KS e SK</h3>
+<p>Os exemplos <strong>KS · Liu</strong> e <strong>SK refletida · Liu</strong> estão em <strong>Experimento → Exemplos de cadeias</strong>. Cada cadeia contém uma rarefação, um choque sônico no interior de K e um choque comum. O certificado verifica os dois choques separadamente.</p>
+
+<h4>Fluxo e estados de KS</h4>
+<p>\[
+F(u,v)=\left(\frac92u^2+\frac12v^2,\;u(v+1)-\frac{v^2}{10}\right),
+\quad U_L=(0;\,-1{,}05),\quad U_R=(0{,}3272419634634345;\,0{,}08959300581975255).
+\]</p>
+<p>A rarefação lenta liga \(U_L\) à junção sônica \(U_K\). O choque sônico lento liga \(U_K\) ao estado intermediário \(U_M\), e o choque comum rápido liga \(U_M\) a \(U_R\).</p>
+
+<h4>Encerramento intervalar das junções</h4>
+<p>A integração intervalar de Taylor parte de \(U_L\), usa a coordenada \(v\) como parâmetro da rarefação lenta e limita a curva integral em tubos de Picard. A prova verifica a hiperbolicidade estrita e o crescimento da velocidade característica ao longo da rarefação. Para determinar \(U_K\) e \(U_M\), usam-se como incógnitas \(v_K\) e a direção \(z=(u_M-u_K)/(v_M-v_K)\) do salto sônico. O mapa de Hugoniot com base em \(U_K\) dá \(U_M\) e a velocidade \(s_K\). A inclusão de Krawczyk encerra uma raiz das duas equações contínuas</p>
+<p>\[
+s_K-\lambda_{\mathrm{lenta}}(U_K)=0,\qquad
+\det\bigl(U_M-U_R,\ F(U_M)-F(U_R)\bigr)=0.
+\]</p>
+<p>A primeira equação fixa o extremo sônico. A segunda impõe Rankine–Hugoniot ao choque comum na mesma junção. As desigualdades espectrais nos extremos identificam a família lenta do salto sônico e estabelecem Lax estrito para o choque rápido comum.</p>
+
+<h4>Prova de Liu nos dois arcos</h4>
+<ul>
+<li><strong>Choque sônico lento.</strong> Com \(U_K\) fixo, seja \(z_0\) a direção característica lenta e \(z_T\) a direção do salto final. A análise intervalar verifica um denominador de Hugoniot sem zeros, a hiperbolicidade estrita do arco e a exclusão da outra direção característica. A igualdade sônica dá duas raízes conhecidas no numerador de \(\sigma(z)-s_K\), uma em \(z_0\) e outra em \(z_T\). O sinal intervalar do fator restante, dividido pelo denominador, prova \(\sigma(z)\ge s_K\) de uma extremidade à outra.</li>
+<li><strong>Choque comum rápido.</strong> Com \(U_M\) fixo, o mesmo tipo de parametrização em direções delimita o arco rápido até \(U_R\). O certificado verifica Lax estrito, a regularidade do denominador e a hiperbolicidade ao longo do arco. A velocidade do salto é limitada usando o jacobiano no ponto médio, identidade exata para fluxos quadráticos. Após retirar o fator correspondente ao salto terminal do numerador de \(\sigma(z)-s_S\), os coeficientes de Bernstein do quociente encerram seu sinal em todo o intervalo de direções. Isso prova \(\sigma(z)\ge s_S\) no arco comum.</li>
+</ul>
+<p>Os limites intervalares de \(s_K\) e \(s_S\) também demonstram a ordem estrita \(s_K&lt;s_S\), com uma separação certificada maior que \(2{,}7775\).</p>
+
+<h4>Reflexão para SK</h4>
+<p>A reflexão espacial com \(P(u,v)=(-v,-u)\) dá \(G(W)=-P F(PW)\), permuta os estados externos, troca as famílias e inverte o sinal das velocidades.</p>
+<p>\[
+G(u,v)=\left(-\frac{u^2}{10}+uv-v,\;\frac12u^2+\frac92v^2\right),
+\quad W_L=(-0{,}08959300581975255;\,-0{,}3272419634634345),\quad W_R=(1{,}05;\,0).
+\]</p>
+<p>Em SK, o choque comum é lento e antecede o bloco rápido, composto pelo choque sônico e pela rarefação. Para cada um dos choques de KS, a desigualdade forward \(s_F(A,V)\ge s_F(A,B)\), com o estado esquerdo \(A\) fixo, torna-se \(s_G(PB,PA)\ge s_G(PV,PA)\). Essa é a condição backward com \(PA\) fixo à direita. No choque comum lento de SK, uma verificação intervalar independente também confirmou Liu na fibra forward.</p>
+
+<h4>Verificação no construtor padrão</h4>
+<p>O construtor padrão recebeu os estados externos e reproduziu os dois exemplos com geometria completa. A tabela usa os estados numéricos reconstruídos, arredondados, e os intervalos certificados das velocidades, arredondados para fora.</p>
+<table>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Junção sônica</th><th scope="col">Estado intermediário</th><th scope="col">Velocidade do choque lento</th><th scope="col">Velocidade do choque rápido</th></tr></thead>
+<tbody>
+<tr><th scope="row">KS</th><td>(0,24001468; −0,84597115)</td><td>(0,38975973; 0,11312152)</td><td>[0,487094906; 0,487097768]</td><td>[3,264649902; 3,264687209]</td></tr>
+<tr><th scope="row">SK</th><td>(0,84597115; −0,24001468)</td><td>(−0,11312152; −0,38975973)</td><td>[−3,264687209; −3,264649902]</td><td>[−0,487097768; −0,487094906]</td></tr>
+</tbody>
+</table>
+<p>Os dois exemplos recebem o selo <strong>Solução de Riemann validada · Liu</strong> no Espaço de Estados. O diagnóstico distingue o choque comum, com Lax estrito, do choque sônico. O teste <code>tests/validatedKR.test.js</code> reconstrói os exemplos no construtor padrão e verifica os certificados de cada choque e a correspondência de suas velocidades.</p>
+
+<h3 id="kk-validacao-liu">Validação de Liu para KK</h3>
+<p>O exemplo <strong>KK · Liu</strong>, em <strong>Experimento → Exemplos de cadeias</strong>, usa \(B_1=-1\), \(B_2=-1/2\), \(a=0\) e \(c=1\). O fluxo e os dados externos são</p>
+<p>\[
+F(u,v)=\left(\frac{v^2}{2},\;u(v+1)+\frac{v^2}{4}\right),\qquad
+U_L=(-1{,}8366279243211237;\,0{,}5384427805765732),\quad
+U_R=(-1{,}0142178277837175;\,-0{,}014065897659789203).
+\]</p>
+<p>A rarefação lenta liga \(U_L\) a \(U_{K,1}\). O choque sônico lento liga \(U_{K,1}\) a \(U_M\), e o rápido liga \(U_M\) a \(U_{K,2}\). A rarefação rápida sai de \(U_{K,2}\) e termina em \(U_R\).</p>
+
+<h4>Duas rarefações e uma junção comum</h4>
+<p>Para o bloco lento, o integrador parte de \(U_L\) e usa \(v\) como parâmetro da curva característica lenta. Para tratar o bloco rápido, aplica-se \(P(u,v)=(-v,-u)\) e usa-se o fluxo refletido \(\widehat F(W)=-P F(PW)\). O bloco original da direita torna-se um bloco lento ancorado em \(P U_R\). Assim, nos dois problemas de tiro, a mesma equação de inclinação da família lenta pode ser integrada em tubos de Picard, com aritmética intervalar de Taylor e arredondamento externo.</p>
+<p>Cada lado usa duas incógnitas, a coordenada \(v\) do ponto sônico no seu sistema e a direção do salto a partir desse ponto. Os mapas de Hugoniot produzem estados terminais \(M_1\) e \(\widehat M_2\) e velocidades \(s_1\) e \(\widehat s_2\). A inclusão de Krawczyk encerra uma raiz conjunta das quatro equações</p>
+<p>\[
+\begin{aligned}
+s_1-\lambda_{\mathrm{lenta}}^F(U_{K,1})&=0,\\
+\widehat s_2-\lambda_{\mathrm{lenta}}^{\widehat F}(P U_{K,2})&=0,\\
+M_1-P\widehat M_2&=0.
+\end{aligned}
+\]</p>
+<p>A última igualdade tem duas componentes e garante que os choques compartilham exatamente \(U_M=M_1=P\widehat M_2\). A prova verifica a hiperbolicidade estrita e o crescimento característico em todos os tubos dos dois leques, orientados no sentido da onda. Os limites inferiores verificados para os discriminantes são maiores que \(3{,}6348\) no leque lento e \(0{,}9495\) no rápido. As duas velocidades sônicas coincidem com as velocidades características nos respectivos pontos de ligação com os leques.</p>
+
+<h4>Prova de Liu em cada choque e ordem das velocidades</h4>
+<p>Em cada um dos problemas de tiro, fixa-se o estado sônico e parametriza-se o arco de Hugoniot pela direção \(z\) do salto. O denominador do mapa tem sinal estrito no arco, a outra direção característica fica fora do intervalo e a hiperbolicidade é verificada ao longo do percurso. As desigualdades espectrais nos extremos verificam Lax fraco com a igualdade no ponto sônico.</p>
+<p>Se \(z_0\) é a direção característica sônica e \(z_T\) a direção do salto final, a igualdade sônica e Rankine–Hugoniot fornecem os fatores \(z-z_0\) e \(z-z_T\) no numerador de \(\sigma(z)-s_{\mathrm{terminal}}\). Seu produto é não positivo entre as duas direções. Os limites intervalares mostram que o fator restante dividido pelo denominador é estritamente negativo nos dois arcos. Logo, \(\sigma(z)\ge s_{\mathrm{terminal}}\) em cada problema de tiro. No fluxo original, a desigualdade é <em>forward</em> para o choque lento, com \(U_{K,1}\) fixo à esquerda, e <em>backward</em> para o rápido, com \(U_{K,2}\) fixo à direita, pois a reflexão inverte o sinal das velocidades.</p>
+<p>No fluxo original, a velocidade do choque lento está em \([-1{,}794702768,\,-1{,}794702767]\), e a do rápido em \([-0{,}141896200,\,-0{,}141896199]\). Os limites foram arredondados para fora. A prova dá \(s_{\text{rápido}}-s_{\text{lento}}&gt;1{,}6528\), deixando uma faixa de estado constante \(U_M\) no perfil autossimilar.</p>
+
+<h4>Estados e verificação no construtor padrão</h4>
+<p>O construtor padrão recebeu apenas o fluxo e os estados externos. Reproduziu KK com geometria completa, e o Espaço de Estados exibiu <strong>Solução de Riemann validada · Liu</strong>. A tabela distingue os estados internos reconstruídos dos intervalos da solução certificada, arredondados para fora.</p>
+<table>
+<thead><tr><th scope="col">Estado</th><th scope="col">Coordenadas reconstruídas ou de entrada</th><th scope="col">Intervalos certificados dos estados internos</th></tr></thead>
+<tbody>
+<tr><th scope="row">Esquerdo</th><td>(−1,8366279243211237; 0,5384427805765732)</td><td>Dado exato armazenado</td></tr>
+<tr><th scope="row">Junção sônica lenta</th><td>(−1,76804881; 0,17341548)</td><td>[−1,768029170; −1,768029169] × [0,173409677; 0,173409678]</td></tr>
+<tr><th scope="row">Intermediário</th><td>(−1,81595316; −0,44946966)</td><td>[−1,815934189; −1,815934188] × [−0,449467971; −0,449467970]</td></tr>
+<tr><th scope="row">Junção sônica rápida</th><td>(−1,30669249; −0,23979143)</td><td>[−1,306684222; −1,306684221] × [−0,239791965; −0,239791964]</td></tr>
+<tr><th scope="row">Direito</th><td>(−1,0142178277837175; −0,014065897659789203)</td><td>Dado exato armazenado</td></tr>
+</tbody>
+</table>
+<p>A diferença máxima entre os estados internos exibidos e os encerramentos certificados é inferior a \(2\times10^{-5}\) por coordenada. O teste <code>tests/validatedKK.test.js</code> reconstrói o exemplo e confere as duas rarefações, os limites de velocidade, os certificados de Liu por choque e a ordem das ondas.</p>
+
+<h3 id="kc-ck-validacao-liu">Validação de Liu para KC e CK</h3>
+<p>Os exemplos <strong>KC · Liu</strong> e <strong>CK refletida · Liu</strong> estão em <strong>Experimento → Exemplos de cadeias</strong>. Em KC, a rarefação lenta liga \(U_L\) a \(U_K\), o choque sônico lento liga \(U_K\) a \(U_M\) e o contato rápido liga \(U_M\) a \(U_R\). Em CK, a ordem é contato lento, choque sônico rápido e rarefação rápida.</p>
+
+<h4>Fluxos e dados externos</h4>
+<p>Com os coeficientes da tabela, os fluxos de KC e CK são, respectivamente,</p>
+<p>\[
+\begin{aligned}
+F(u,v)&=(Auv+Bv^2+Cu+Dv,\; Euv+Hv^2+Jv),\\
+\widehat F(x,y)&=(Exy+Hx^2-Jx,\; Axy+Bx^2-Dx-Cy).
+\end{aligned}
+\]</p>
+<table>
+<thead><tr><th scope="col">Coeficiente</th><th scope="col">Valor armazenado</th><th scope="col">Coeficiente</th><th scope="col">Valor armazenado</th></tr></thead>
+<tbody>
+<tr><th scope="row">A</th><td>1,6302737798541784</td><th scope="row">E</th><td>1,339980462566018</td></tr>
+<tr><th scope="row">B</th><td>0,40768366772681475</td><th scope="row">H</th><td>−0,07627540733665228</td></tr>
+<tr><th scope="row">C</th><td>0,6012948676943779</td><th scope="row">J</th><td>−1,37812514975667</td></tr>
+<tr><th scope="row">D</th><td>−0,7160791242495179</td><td></td><td></td></tr>
+</tbody>
+</table>
+<p>Os decimais identificam os coeficientes e estados binários armazenados pelo laboratório, usados como dados exatos na prova.</p>
+<table>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo</th><th scope="col">Estado direito</th></tr></thead>
+<tbody>
+<tr><th scope="row">KC</th><td>(−0,2974425296517031; 1,3617357608822491)</td><td>(−0,9024031501270717; 0)</td></tr>
+<tr><th scope="row">CK</th><td>(0; 0,9024031501270717)</td><td>(−1,3617357608822491; 0,2974425296517031)</td></tr>
+</tbody>
+</table>
+
+<h4>Rarefação, junção sônica e contato de KC</h4>
+<p>Escreva \(DF=\left(\begin{smallmatrix}a&b\\c&d\end{smallmatrix}\right)\) e denote por \(\lambda_-\) e \(\lambda_+\) as velocidades características lenta e rápida. A rarefação lenta é integrada a partir de \(U_L\) com \(v\) decrescente, pela equação \(du/dv=b/(\lambda_--a)\). A integração intervalar de Taylor, com tubos de Picard e arredondamento externo, dá \(\Delta&gt;18{,}5564\) e \(-d\lambda_-/dv&gt;0{,}3640\) ao longo do leque. Portanto, a velocidade cresce no sentido de \(U_L\) para \(U_K\).</p>
+<p>No problema de tiro, \(v_K\) determina \(U_K\) sobre a curva característica. Para a direção \((z,1)\) e as formas quadráticas \(q_1(z)=Az+B\), \(q_2(z)=Ez+H\), Rankine–Hugoniot dá</p>
+<p>\[
+\mathcal D(z)=zq_2(z)-q_1(z),\qquad
+r=-\frac{z(cz+d)-(az+b)}{\mathcal D(z)},\qquad
+M=U_K+r(z,1),\qquad
+\sigma=cz+d+r q_2(z),
+\]</p>
+<p>com o jacobiano avaliado em \(U_K\). A inclusão de Krawczyk encerra uma raiz das equações \(\sigma-\lambda_-(U_K)=0\) e \(M_v=0\), com fator de contração menor que \(1{,}3\times10^{-9}\) na última inclusão. Assim, a extremidade do leque e o choque têm a mesma velocidade sônica, e o intermediário \(U_M=M\) pertence exatamente à reta de contato.</p>
+<p>Na reta \(v=0\), vale \(F(u,0)=(Cu,0)\), de modo que \(F(U_R)-F(U_M)=C(U_R-U_M)\). A velocidade \(C\) é característica, constante ao longo da reta e associada a \((1,0)\). A outra velocidade, \(Eu+J\), é estritamente menor em todo o segmento entre \(U_M\) e \(U_R\). Isso certifica um contato rápido não trivial com degenerescência linear ao longo do segmento.</p>
+
+<h4>Liu no choque sônico e ordem das velocidades</h4>
+<p>As desigualdades espectrais obtidas nos extremos são \(\sigma=\lambda_-(U_K)&lt;\lambda_+(U_K)\) e \(\lambda_-(U_M)&lt;\sigma&lt;\lambda_+(U_M)\). Na fibra forward com \(U_K\) fixo, o arco de Hugoniot é percorrido entre a direção característica \(z_0=(\lambda_- -d)/c\) e a direção terminal \(z_T\). O certificado delimita o arco em \(z\in[0{,}056922775;\,0{,}295213092]\), exclui zeros do denominador e da direção característica rápida, e verifica a hiperbolicidade em toda a imagem do arco.</p>
+<p>A igualdade sônica e Rankine–Hugoniot dão a fatoração \(\sigma(z)-\sigma(z_T)=(z-z_0)(z-z_T)Q(z)/\mathcal D(z)\). O produto dos dois fatores lineares é não positivo no arco, e o limite superior intervalar de \(Q/\mathcal D\) é menor que \(-3{,}7337\). Logo, \(\sigma(z)\ge \sigma(z_T)\) em todo o arco, que é a desigualdade de Liu forward.</p>
+<p>O choque de KC tem velocidade em \([-1{,}875753621;\,-1{,}875753620]\) e o contato em \([0{,}601294867;\,0{,}601294868]\). O extremo direito do leque tem exatamente a velocidade do choque, e a diferença entre a velocidade do contato e a do choque é maior que \(2{,}47704848\).</p>
+
+<h4>Reflexão e certificação de CK</h4>
+<p>Para \(P(u,v)=(-v,-u)\), a solução refletida é \(W(x,t)=P U(-x,t)\) e seu fluxo é \(\widehat F(W)=-P F(PW)\). Como \(P^2=I\), \(D\widehat F(W)=-P DF(PW)P\). As famílias se trocam e as velocidades mudam de sinal. A reta horizontal de KC passa a ser a reta vertical \(x=0\) no espaço de estados de CK, onde \(\widehat F(0,y)=(0,-Cy)\) e o contato é lento. A rarefação lenta passa a ser uma rarefação rápida, ainda com velocidade crescente no sentido da onda.</p>
+<p>O choque rápido tem \(P U_K\) fixo à direita. A mudança de sinal transforma a desigualdade de Liu forward em \(\widehat\sigma(z)\le\widehat\sigma(z_T)\) na fibra backward. O contato tem velocidade em \([-0{,}601294868;\,-0{,}601294867]\), o choque em \([1{,}875753620;\,1{,}875753621]\), e o leque rápido começa exatamente na velocidade do choque. A separação entre contato e choque tem o mesmo limite inferior de KC.</p>
+
+<h4>Estados internos e verificação no construtor padrão</h4>
+<p>O construtor padrão recebeu apenas o fluxo e os estados externos de cada exemplo e reproduziu as duas cadeias com geometria completa. A tabela distingue os estados reconstruídos dos intervalos certificados, arredondados para fora. Os zeros no contato são exatos na solução certificada.</p>
+<table>
+<thead><tr><th scope="col">Cadeia e estado</th><th scope="col">Reconstruído</th><th scope="col">Certificado</th></tr></thead>
+<tbody>
+<tr><th scope="row">KC · junção sônica</th><td>(−0,30427315; 1,17943516)</td><td>[−0,304236751; −0,304236750] × [1,179373170; 1,179373171]</td></tr>
+<tr><th scope="row">KC · intermediário</th><td>(−0,65246655; 0,00000000358)</td><td>[−0,652403151; −0,652403150] × {0}</td></tr>
+<tr><th scope="row">CK · intermediário</th><td>(0; 0,65246655)</td><td>{0} × [0,652403150; 0,652403151]</td></tr>
+<tr><th scope="row">CK · junção sônica</th><td>(−1,17943516; 0,30427315)</td><td>[−1,179373171; −1,179373170] × [0,304236750; 0,304236751]</td></tr>
+</tbody>
+</table>
+<p>O erro máximo por coordenada entre os estados internos reconstruídos e os certificados é inferior a \(6{,}34\times10^{-5}\) em ambos os exemplos. O Espaço de Estados apresenta a certificação de Liu no choque e a certificação de Rankine–Hugoniot e da velocidade característica no contato. Os testes de KC e CK em <code>tests/validatedKR.test.js</code> verificam as duas reconstruções, o crescimento do leque, o sinal do fator de Liu e a ordem das ondas.</p>
+
+<h3 id="sc-cs-validacao-liu">Validação de Liu para SC e CS</h3>
+<p>Em <strong>SC acoplada · Liu</strong>, um choque comum lento precede um contato rápido. Em <strong>CS acoplada refletida · Liu</strong>, um contato lento precede um choque comum rápido. Os dois exemplos estão em <strong>Experimento → Exemplos de cadeias</strong>.</p>
+
+<h4>Fluxos e estados</h4>
+<p>Os fluxos quadráticos de SC e CS são, respectivamente,</p>
+<p>\[
+\begin{aligned}
+F(u,v)&amp;=\left(\frac{u^2}{2}+\frac{(u-1)v}{4},\;\left(3+\frac{u}{4}\right)v\right),\\
+\widehat F(\xi,\eta)&amp;=\left(\left(\frac{\eta}{4}-3\right)\xi,\;\frac{\eta^2}{2}+\frac{(\eta+1)\xi}{4}\right).
+\end{aligned}
+\]</p>
+<table>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo \(U_L\)</th><th scope="col">Estado intermediário \(U_M\)</th><th scope="col">Estado direito \(U_R\)</th></tr></thead>
+<tbody>
+<tr><th scope="row">SC</th><td>\((2,0)\)</td><td>\((1,0)\)</td><td>\((1,1)\)</td></tr>
+<tr><th scope="row">CS</th><td>\((-1,-1)\)</td><td>\((0,-1)\)</td><td>\((0,-2)\)</td></tr>
+</tbody>
+</table>
+
+<h4>Choque comum e contato de SC</h4>
+<p>Na reta \(v=0\), \(F(u,0)=(u^2/2,0)\). Cada estado \((u,0)\), com \(1\le u&lt;2\), satisfaz Rankine–Hugoniot com o estado esquerdo fixo \((2,0)\), à velocidade</p>
+<p>\[
+\sigma(u)=\frac{u^2/2-2}{u-2}=\frac{u+2}{2}.
+\]</p>
+<p>O jacobiano é triangular nessa reta, com \(\lambda_-(u,0)=u\) e \(\lambda_+(u,0)=3+u/4\) para \(1\le u\le2\). As famílias ficam estritamente separadas em todo o segmento. O choque terminal tem velocidade \(s_S=\sigma(1)=3/2\), com \(2&gt;s_S&gt;1\) e \(s_S&lt;\lambda_+\) nos dois extremos, o que verifica Lax estrito. A desigualdade de Liu na fibra <em>forward</em> vale em todo o segmento, pois \(\sigma(u)-s_S=(u-1)/2\ge0\), incluindo \(u=2\) por continuidade.</p>
+<p>Na reta \(u=1\), \(F(1,v)=(1/2,13v/4)\). Dessa identidade segue \(F(U_R)-F(U_M)=(13/4)(U_R-U_M)\). O vetor \((0,1)\) é característico nessa reta, com velocidade constante \(s_C=13/4\). A outra velocidade é \(1+v/4\le5/4\) em \(0\le v\le1\). Isso certifica um contato rápido com degenerescência linear ao longo do segmento. A ordem \(3/2&lt;13/4\) deixa uma faixa do perfil autossimilar com estado \(U_M\), e a diferença de velocidades é \(7/4\).</p>
+
+<h4>Reflexão e certificação de CS</h4>
+<p>Com \(P(u,v)=(-v,-u)\), a transformação \(W(x,t)=P U(-x,t)\) usa o fluxo \(\widehat F(W)=-P F(PW)\) e leva \((U_L,U_M,U_R)\) a \((P U_R,P U_M,P U_L)\). Para qualquer salto, a inversão dos traços e a troca de sinal da velocidade preservam Rankine–Hugoniot. Como \(D\widehat F(W)=-P\,DF(PW)\,P\), as famílias lenta e rápida se trocam e a separação estrita se conserva.</p>
+<p>O contato refletido está em \(\eta=-1\), onde \(\widehat F(\xi,-1)=(-13\xi/4,1/2)\). É um contato lento com velocidade constante \(-13/4\). O choque rápido está em \(\xi=0\) e tem velocidade \(-3/2\). Seu estado direito \((0,-2)\) permanece fixo na fibra <em>backward</em>. Para \(-2\le\eta\le-1\), a velocidade secante é \(\widehat\sigma(\eta)=(\eta-2)/2\), com o valor no estado fixo tomado por continuidade. Assim, \(\widehat\sigma(\eta)\le\widehat\sigma(-1)=-3/2\), a desigualdade de Liu <em>backward</em>. Lax estrito segue da reflexão. A ordem \(-13/4&lt;-3/2\) mantém a diferença \(7/4\).</p>
+
+<h4>Verificação no construtor padrão</h4>
+<p>O construtor recebeu apenas cada fluxo e seu par de estados externos. Reproduziu SC e CS com geometria completa e com os intermediários da tabela. O certificado usa intervalos com arredondamento externo para verificar a separação das famílias, as desigualdades de Lax e a ordem das velocidades. No Espaço de Estados, o choque recebe a certificação de Liu e o contato recebe a certificação de Rankine–Hugoniot e da velocidade característica constante. Os dois testes em <code>tests/validatedMixedLiu.test.js</code> conferem a reconstrução, as velocidades e a direção da desigualdade de Liu.</p>
+
+<h3 id="rc-cr-validacao-admissibilidade">Validação de admissibilidade para RC e CR</h3>
+<p>Os exemplos <strong>RC acoplada · validada</strong> e <strong>CR acoplada refletida · validada</strong> estão em <strong>Experimento → Exemplos de cadeias</strong>. A admissibilidade envolve o crescimento da velocidade na rarefação, a degenerescência linear e Rankine–Hugoniot no contato, e a ordem das ondas. O critério de Liu é inaplicável a essas cadeias, que são formadas por uma rarefação e um contato.</p>
+
+<h4>Fluxos e estados</h4>
+<p>Os exemplos usam os mesmos fluxos quadráticos da <a href="#sc-cs-validacao-liu">certificação de SC e CS</a>, com outros estados externos. Para RC e CR, respectivamente, os fluxos são</p>
+<p>\[
+\begin{aligned}
+F(u,v)&amp;=\left(\frac{u^2}{2}+\frac{(u-1)v}{4},\;\left(3+\frac{u}{4}\right)v\right),\\
+\widehat F(\xi,\eta)&amp;=\left(\left(\frac{\eta}{4}-3\right)\xi,\;\frac{\eta^2}{2}+\frac{(\eta+1)\xi}{4}\right).
+\end{aligned}
+\]</p>
+<table>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Estado esquerdo \(U_L\)</th><th scope="col">Estado intermediário \(U_M\)</th><th scope="col">Estado direito \(U_R\)</th></tr></thead>
+<tbody>
+<tr><th scope="row">RC</th><td>\((0,0)\)</td><td>\((1,0)\)</td><td>\((1,1)\)</td></tr>
+<tr><th scope="row">CR</th><td>\((-1,-1)\)</td><td>\((0,-1)\)</td><td>\((0,0)\)</td></tr>
+</tbody>
+</table>
+
+<h4>Rarefação lenta e contato rápido de RC</h4>
+<p>Na reta \(v=0\), vale \(F(u,0)=(u^2/2,0)\). O vetor \((1,0)\) é característico, com velocidade \(\lambda_-=u\), enquanto a outra velocidade é \(\lambda_+=3+u/4\). Para \(0\le u\le1\), a separação entre as famílias é de pelo menos \(9/4\). Ao percorrer a reta de \(U_L\) a \(U_M\), a velocidade lenta cresce estritamente de \(0\) a \(1\). No leque autossimilar, o estado é \((x/t,0)\) para \(0\le x/t\le1\), com os extremos ligados continuamente aos estados constantes.</p>
+<p>Na reta \(u=1\), vale \(F(1,v)=(1/2,13v/4)\). Por isso, \(F(U_R)-F(U_M)=(13/4)(U_R-U_M)\). Nessa reta, \((0,1)\) é um vetor característico de velocidade constante \(13/4\), maior que a outra velocidade, \(1+v/4\le5/4\) em \(0\le v\le1\). Isso verifica Rankine–Hugoniot, a degenerescência linear ao longo do segmento e a identificação do contato como onda rápida.</p>
+<p>A última velocidade do leque é \(1&lt;13/4\). O estado \(U_M=(1,0)\) ocupa a faixa \(1&lt;x/t&lt;13/4\), entre a rarefação e o contato, com separação de velocidades igual a \(9/4\).</p>
+
+<h4>Reflexão e admissibilidade de CR</h4>
+<p>Com \(P(u,v)=(-v,-u)\), a solução refletida é \(W(x,t)=P U(-x,t)\), com fluxo \(\widehat F(W)=-P F(PW)\). Os estados passam a \((P U_R,P U_M,P U_L)\). Como \(D\widehat F(W)=-P\,DF(PW)\,P\), a reflexão troca as famílias e muda o sinal das velocidades. A inversão dos traços junto com o sinal da velocidade preserva Rankine–Hugoniot no contato.</p>
+<p>O contato lento percorre \(\eta=-1\), de \(\xi=-1\) a \(0\), com velocidade constante \(-13/4\). A rarefação rápida percorre \(\xi=0\), com velocidade \(\lambda_+=\eta\) crescente de \(-1\) a \(0\). Nessa reta, a outra velocidade é \(\eta/4-3\), estritamente menor ao longo do leque. A ordem \(-13/4&lt;-1\) deixa o estado \((0,-1)\) entre as duas ondas e preserva a separação de \(9/4\).</p>
+
+<h4>Verificação no construtor padrão</h4>
+<p>O construtor padrão recebeu apenas o fluxo e os estados externos de cada exemplo. Reproduziu RC e CR com geometria completa. O certificador verifica a compatibilidade das amostras com o leque exato sobre a reta invariante e usa intervalos com arredondamento externo para verificar a separação das famílias, o crescimento da velocidade característica, a velocidade do contato e a ordem das ondas. O Espaço de Estados apresenta o selo <strong>Solução de Riemann validada · rarefação e contato</strong>. Os dois testes em <code>tests/validatedMixedLiu.test.js</code> verificam a reconstrução, os intervalos de velocidade e os certificados das duas ondas.</p>
+
+<h3 id="rr-validacao-admissibilidade">Validação de admissibilidade para RR</h3>
+<p>O exemplo <strong>RR acoplada · validada</strong>, em <strong>Experimento → Exemplos de cadeias</strong>, usa o fluxo quadrático acoplado e os estados</p>
+<p>\[
+F(u,v)=\left(\frac{u^2}{2}+\frac{(u-1)v}{4},\;\left(3+\frac{u}{4}\right)v+\frac{v^2}{2}\right),
+\qquad U_L=(0,0),\quad U_M=(1,0),\quad U_R=(1,1).
+\]</p>
+
+<h4>Rarefações e junção exata</h4>
+<p>Na reta \(v=0\), a segunda componente de \(F\) é constante. O jacobiano é triangular e a direção horizontal \((1,0)\) é característica, com velocidade \(\lambda_-=u\). A outra velocidade é \(3+u/4\). Para \(0\le u\le1\), a diferença entre elas é de pelo menos \(9/4\). A rarefação lenta vai de \(U_L\) a \(U_M\), com velocidade estritamente crescente de \(0\) a \(1\).</p>
+<p>Na reta \(u=1\), a primeira componente de \(F\) é constante e a direção vertical \((0,1)\) é característica, com velocidade \(\lambda_+=13/4+v\). A outra velocidade é \(1+v/4\). Para \(0\le v\le1\), a diferença entre elas é de pelo menos \(9/4\). A rarefação rápida vai de \(U_M\) a \(U_R\), com velocidade estritamente crescente de \(13/4\) a \(17/4\).</p>
+<p>As duas curvas integrais ancoradas nos dados externos estão, respectivamente, em \(v=0\) e \(u=1\). Elas se cruzam exatamente em \(U_M=(1,0)\), que é o traço final do leque lento e o traço inicial do leque rápido. A ordem \(1&lt;13/4\) deixa uma faixa de largura \(9/4\) em velocidade autossimilar para o estado \(U_M\).</p>
+<p>Escrevendo \(\zeta=x/t\), no leque lento o estado é \((\zeta,0)\) para \(0\le\zeta\le1\). No leque rápido é \((1,\zeta-13/4)\) para \(13/4\le\zeta\le17/4\). As duas expressões ligam-se continuamente aos estados constantes \(U_L\), \(U_M\) e \(U_R\). Nos leques, a derivada do perfil é característica com velocidade \(\zeta\), de modo que o perfil satisfaz a lei de conservação e recupera os dados de Riemann quando \(t\) tende a zero.</p>
+
+<h4>Verificação no construtor padrão</h4>
+<p>Com apenas o fluxo e os estados externos, o construtor padrão reproduziu RR com geometria completa. O certificador verifica as duas retas invariantes nos coeficientes e confere a compatibilidade das amostras com os leques exatos. Os limites com arredondamento externo certificam o crescimento das velocidades em cada leque, a separação das famílias e a ordem das ondas. O Espaço de Estados mostra <strong>Solução de Riemann validada · duas rarefações</strong>, com o estado intermediário e os intervalos das velocidades inicial e final de cada leque.</p>
+<p>O teste de RR em <code>tests/validatedMixedLiu.test.js</code> confere as duas rarefações, a junção \((1,0)\) e a ordem das velocidades. Também verifica que alterações nas velocidades amostradas ou no estado intermediário invalidam o certificado.</p>
+
+<h3 id="auditoria-16-cadeias">Auditoria das 16 cadeias no Espaço de Estados</h3>
+<p>O construtor padrão reproduziu pelo menos um exemplo certificado de cada uma das 16 cadeias formadas por S (choque comum), R (rarefação), K (onda composta com choque sônico) e C (contato). Para cada linha, a auditoria forneceu ao construtor o fluxo e os estados externos e confirmou a cadeia pedida, a geometria completa, os traços iniciais e o relatório de certificação sem pendências. A cobertura de 16 de 16 usa exemplos de fluxos diferentes.</p>
+<h4>Como carregar um exemplo certificado</h4>
+<ol>
+<li>Abra o menu <strong>Experimento</strong> e localize o grupo <strong>16 cadeias certificadas · Espaço de Estados</strong>.</li>
+<li>Clique no botão com a sigla da cadeia, na primeira coluna da tabela. O botão <strong>SS</strong> carrega o exemplo do preset I–A.</li>
+<li>O laboratório aplica o fluxo e os estados externos do exemplo, abre o <strong>Espaço de Estados</strong> e seleciona a cadeia construída. Consulte a certificação no painel de inspeção da cadeia.</li>
+</ol>
+<table>
+<thead><tr><th scope="col">Botão no menu</th><th scope="col">Exemplo da auditoria</th><th scope="col">Critério de admissibilidade verificado</th></tr></thead>
+<tbody>
+<tr><th scope="row">SS</th><td>Preset I–A, cadeia SS</td><td>Lax estrito e Liu <em>forward</em> nos dois choques comuns.</td></tr>
+<tr><th scope="row">SR</th><td><a href="#rs-sr-validacao-liu">SR refletida · Liu</a></td><td>Lax estrito e Liu <em>backward</em> no choque comum. Rarefação com velocidade crescente.</td></tr>
+<tr><th scope="row">SK</th><td><a href="#ks-sk-validacao-liu">SK refletida · Liu</a></td><td>Lax estrito e Liu no choque comum, com verificação adicional <em>forward</em>. Liu <em>backward</em> no choque sônico e rarefação crescente no bloco K.</td></tr>
+<tr><th scope="row">SC</th><td><a href="#sc-cs-validacao-liu">SC acoplada · Liu</a></td><td>Lax estrito e Liu <em>forward</em> no choque comum. Rankine–Hugoniot e velocidade característica constante no contato.</td></tr>
+<tr><th scope="row">RS</th><td><a href="#rs-sr-validacao-liu">RS separável · Liu</a></td><td>Rarefação com velocidade crescente. Lax estrito e Liu <em>forward</em> no choque comum.</td></tr>
+<tr><th scope="row">RR</th><td><a href="#rr-validacao-admissibilidade">RR acoplada · validada</a></td><td>Crescimento estrito das velocidades nos dois leques e junção exata no estado intermediário.</td></tr>
+<tr><th scope="row">RK</th><td><a href="#rk-refletida-validacao-liu">RK refletida · Liu</a></td><td>Liu <em>backward</em> no choque sônico. Dois leques crescentes e ligação sônica validada.</td></tr>
+<tr><th scope="row">RC</th><td><a href="#rc-cr-validacao-admissibilidade">RC acoplada · validada</a></td><td>Rarefação com velocidade crescente. Rankine–Hugoniot e velocidade característica constante no contato.</td></tr>
+<tr><th scope="row">KS</th><td><a href="#ks-sk-validacao-liu">KS · Liu</a></td><td>Liu <em>forward</em> nos choques sônico e comum, com Lax estrito no comum. Rarefação crescente no bloco K.</td></tr>
+<tr><th scope="row">KR</th><td><a href="#rk-refletida-validacao-liu">KR com \(U_L=(0;-1{,}05)\) e \(U_R=(1;0{,}25)\)</a></td><td>Liu <em>forward</em> no choque sônico. Dois leques crescentes e ligação sônica validada.</td></tr>
+<tr><th scope="row">KK</th><td><a href="#kk-validacao-liu">KK · Liu</a></td><td>Liu <em>forward</em> no choque sônico lento e <em>backward</em> no rápido. Dois leques crescentes e junções sônicas validadas.</td></tr>
+<tr><th scope="row">KC</th><td><a href="#kc-ck-validacao-liu">KC · Liu</a></td><td>Liu <em>forward</em> no choque sônico e rarefação crescente no bloco K. Rankine–Hugoniot e velocidade característica constante no contato.</td></tr>
+<tr><th scope="row">CS</th><td><a href="#sc-cs-validacao-liu">CS acoplada refletida · Liu</a></td><td>Rankine–Hugoniot e velocidade característica constante no contato. Lax estrito e Liu <em>backward</em> no choque comum.</td></tr>
+<tr><th scope="row">CR</th><td><a href="#rc-cr-validacao-admissibilidade">CR acoplada refletida · validada</a></td><td>Rankine–Hugoniot e velocidade característica constante no contato. Rarefação com velocidade crescente.</td></tr>
+<tr><th scope="row">CK</th><td><a href="#kc-ck-validacao-liu">CK refletida · Liu</a></td><td>Rankine–Hugoniot e velocidade característica constante no contato. Liu <em>backward</em> no choque sônico e rarefação crescente no bloco K.</td></tr>
+<tr><th scope="row">CC</th><td><a href="#cc-quadratico">CC quadrático</a></td><td>Rankine–Hugoniot e velocidades características constantes nos dois contatos, com \(1&lt;3\).</td></tr>
+</tbody>
+</table>
+<p>A ordem das velocidades integra todos os certificados. Em RR, RC, CR e CC, o critério de Liu é inaplicável porque essas cadeias são formadas exclusivamente por rarefações ou contatos.</p>
+
+<h4 id="rotulos-certificacao-cadeias-sem-choque">Rótulos de certificação nas cadeias sem choque</h4>
+<p>O seletor de cadeias e o selo do painel de inspeção usam o mesmo critério de certificação. O navegador integrado confirmou os seguintes rótulos ao carregar os exemplos pelo menu Experimento.</p>
+<table>
+<thead><tr><th scope="col">Cadeia</th><th scope="col">Rótulo no seletor</th><th scope="col">Selo no painel de inspeção</th></tr></thead>
+<tbody>
+<tr><th scope="row">RR</th><td>Validada · duas rarefações</td><td>Solução de Riemann validada · duas rarefações</td></tr>
+<tr><th scope="row">RC</th><td>Validada · rarefação e contato</td><td>Solução de Riemann validada · rarefação e contato</td></tr>
+<tr><th scope="row">CR</th><td>Validada · rarefação e contato</td><td>Solução de Riemann validada · rarefação e contato</td></tr>
+<tr><th scope="row">CC</th><td>Validada · dois contatos</td><td>Solução de Riemann validada · dois contatos</td></tr>
+</tbody>
+</table>
+
+<h4>Correção dos traços iniciais de SS</h4>
+<p>O candidato de dois choques armazena os estados no vetor <code>states</code>, na ordem \([U_L,U_M,U_R]\). A leitura anterior consultava os campos <code>left</code> e <code>right</code>, e o relatório falhava ao conferir os extremos. Agora o relatório lê <code>states[0]</code> e <code>states[2]</code> para SS e compara esses valores com os traços externos das ondas reconstruídas. O certificado de Liu dos choques usa o mesmo cálculo intervalar.</p>
+<p>No exemplo do preset I–A, os dados externos são \((0;-1{,}05)\) e \((1;0{,}25)\). O teste em <code>tests/validatedMixedLiu.test.js</code> reconstrói SS com esses dados, exige erro zero nos dois traços iniciais e confere a certificação de Liu nos dois choques.</p>
 
 </main>
 </body>

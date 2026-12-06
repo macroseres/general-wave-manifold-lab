@@ -6,15 +6,69 @@ import { zFromZc, zcFromZ } from '../../math/charts/zChart.js'
 import { characteristicSpectrum } from '../../math/characteristic/spectrum.js'
 import { waveState } from '../../math/manifold/waveState.js'
 import { characteristicLifts, stateFiberPoint, stateFiberPointReciprocal } from '../../math/state/fibers.js'
+import { fibreDenominatorPolynomial } from '../../math/state/fibreAnalysis.js'
+import { cubicRealRoots } from '../../math/numerics/polynomialRoots.js'
 import { jacobian } from '../../math/flux/quadraticFlux.js'
 import { regularFibreInterval } from '../../math/solution/forwardLiuOnFiniteFibre.js'
 import { boundedPolynomialRoots } from './forwardSonicIntersections.js'
+import {trimShockAtLift} from './seededNonlocalShock.js'
 
 const finite = Number.isFinite
+const singularDirections=p=>cubicRealRoots(...fibreDenominatorPolynomial(p)).filter(finite)
+
+function sampleFibrePieces(a,b,n,poles,evaluate,maxCoordinate){
+  const pieces=[]
+  let current=[]
+  const flush=()=>{if(current.length>1)pieces.push(current);current=[]}
+  let previous=a
+  for(let i=0;i<n;i++){
+    const x=a+(b-a)*i/(n-1)
+    // A pole between samples splits the curve even when both samples are finite.
+    if(i>0&&poles.some(pole=>pole>=previous&&pole<=x))flush()
+    previous=x
+    const q=evaluate(x)
+    if(!q||![q.tau,q.Y,q.zc].every(finite)||Math.abs(q.tau)>maxCoordinate||Math.abs(q.Y)>maxCoordinate){
+      flush()
+      continue
+    }
+    current.push(q)
+  }
+  flush()
+  return pieces
+}
 
 /** Sample the descending prefix in each direction from a finite lift. */
 export function decreasingForwardShockArcs(U, seed, p) {
   return monotoneShockArcs(U,seed,p,"minus",-1)
+}
+
+/** Start of the native nonlocal shock, connected to the slow characteristic
+ * on the regular fixed-left fibre. The sonic report supplies its Q index. */
+export function forwardArcToNonlocalStart(U,seed,nonlocal,sonicPoints,p){
+  const end=nonlocal?.points[0]
+  if(!U||!seed||!end||!sonicPoints?.length||Math.abs(seed.zc-end.zc)<1e-8)return null
+  const sonic=sonicPoints.find(q=>Math.hypot(q.tau-end.tau,q.Y-end.Y,q.zc-end.zc)<1e-7)
+  if(!sonic||!regularFibreInterval(zFromZc(seed.zc),zFromZc(end.zc),p))return null
+  const points=Array.from({length:257},(_,i)=>{
+    const zc=i===256?end.zc:seed.zc+(end.zc-seed.zc)*i/256
+    const q=stateFiberPoint(U,zFromZc(zc),p,'minus')
+    if(q.kind!=='regular')return null
+    const point=i===0?{...seed,Y:0}:i===256?end:{...q,zc}
+    if(Math.hypot(q.tau-point.tau,q.Y-point.Y)>1e-8)return null
+    return {...point,speed:waveState(point.tau,point.Y,zFromZc(zc),p).s}
+  })
+  if(points.some(q=>!finite(q?.speed)))return null
+  return {index:sonic.index,points,maximumSpeed:Math.max(...points.map(q=>q.speed))}
+}
+
+export function localSlowShockToMiddle(U,seed,position,p){
+  if(!position)return null
+  for(const points of decreasingForwardShockArcs(U,seed,p)){
+    const arc={points,sourceState:U}
+    const trimmed=trimShockAtLift(arc,position,p)
+    if(trimmed!==arc&&trimmed.points.length>1)return trimmed.points
+  }
+  return null
 }
 
 /** Extend the displayed SS shock along its descending forward fibre. */
@@ -132,38 +186,24 @@ export function reciprocalFibrePointToDisplay(q) {
  * (eta,Upsilon,Z); drawing a chord from zc=-1 to +1 would be false geometry. */
 export function stateFibreReciprocalGeometry(U,p,side,{n=401,ZLimit=.35,ZGap=1e-4,maxCoordinate=1e6}={}){
   if(!U||!finite(U[0])||!finite(U[1]))return {negative:[],positive:[],atInfinity:null}
-  const sample=(a,b)=>{
-    const out=[]
-    for(let i=0;i<n;i++){
-      const Z=a+(b-a)*i/(n-1),q=stateFiberPointReciprocal(U,Z,p,side),d=reciprocalFibrePointToDisplay(q)
-      if(d&&[d.tau,d.Y,d.zc].every(finite)&&Math.abs(d.tau)<=maxCoordinate&&Math.abs(d.Y)<=maxCoordinate)out.push(d)
-    }
-    return out
-  }
+  const poles=singularDirections(p).filter(z=>z!==0).map(z=>1/z)
+  const sample=(a,b)=>sampleFibrePieces(a,b,n,poles,
+    Z=>reciprocalFibrePointToDisplay(stateFiberPointReciprocal(U,Z,p,side)),maxCoordinate)
   const atInfinity=stateFiberPointReciprocal(U,0,p,side)
   return {negative:sample(-ZLimit,-ZGap),positive:sample(ZGap,ZLimit),atInfinity}
 }
 
 export function stateFibreGeometry(U, p, {
-  n=1201,zcLimit=.995,maxCoordinate=1e6,
+  n=1201,zcLimit=.995,maxCoordinate=1e6,reciprocalOptions,
 }={}) {
   if(!U || !finite(U[0]) || !finite(U[1])) return {minus:[],plus:[],lifts:[]}
-  const sampleSide=side=>{
-    const segments=[]; let current=[]
-    const flush=()=>{if(current.length>1)segments.push(current);current=[]}
-    for(let i=0;i<n;i++){
-      const zc=-zcLimit+2*zcLimit*i/(n-1),z=zFromZc(zc)
-      const q=stateFiberPoint(U,z,p,side)
-      if(q.kind!=='regular'||![q.tau,q.Y].every(finite)||Math.abs(q.tau)>maxCoordinate||Math.abs(q.Y)>maxCoordinate){flush();continue}
-      const next={tau:q.tau,Y:q.Y,zc,z,side}
-      // A projective pole must split the polyline; never join opposite sides by a fake chord.
-      if(current.length){const prev=current[current.length-1],jump=Math.hypot(next.tau-prev.tau,next.Y-prev.Y);if(jump>Math.max(25,4*Math.hypot(prev.tau,prev.Y)+4)){flush()}}
-      current.push(next)
-    }
-    flush(); return segments
-  }
+  const poles=singularDirections(p).map(zcFromZ)
+  const sampleSide=side=>sampleFibrePieces(-zcLimit,zcLimit,n,poles,zc=>{
+    const z=zFromZc(zc),q=stateFiberPoint(U,z,p,side)
+    return q.kind==='regular'?{tau:q.tau,Y:q.Y,zc,z,side}:null
+  },maxCoordinate)
   const lifts=stateFibreCharacteristicIntersections(U,p)
-  const reciprocal={minus:stateFibreReciprocalGeometry(U,p,'minus'),plus:stateFibreReciprocalGeometry(U,p,'plus')}
+  const reciprocal={minus:stateFibreReciprocalGeometry(U,p,'minus',reciprocalOptions),plus:stateFibreReciprocalGeometry(U,p,'plus',reciprocalOptions)}
   return {minus:sampleSide('minus'),plus:sampleSide('plus'),reciprocal,lifts}
 }
 

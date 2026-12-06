@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_DESINGULARIZED_REGULARITY</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="regularidade-da-equacao-desingularizada-de-rankinehugoniot">Regularity of the Rankine–Hugoniot de-ingularized equation</h1>
+<p>The canonical notation of the environment application is</p>
+<p>\[\mathcal F(\bar U,X,Z,s)=X(DF(\bar U)-sI)(1,Z)^T.\]</p>
+<p>For the quadratic flow, \(\mathcal F\) The de-ingularized equation is exactly the difference of Rankine–Hugoniot. \(G=(DF(\bar U)-sI)r=0\), <strong>no</strong> a redefinition of \(\mathcal F\).</p>
+<ul>
+<li>Carta finita: \(r=(1,Z)\), amplitude \(X\).</li>
+<li>Reciprocal letter: \(r=(z,1)\), amplitude \(Y\).</li>
+<li>In the overlap: \(z=1/Z\) e \(Y=XZ\). Logo \(G_{finita}=Z G_{rec&#237;proca}\).</li>
+</ul>
+<p>The module <code>src/math/manifold/desingularizedRegularity.js</code> calculates the residue \(G\), its differential in the variables \((\bar u,\bar v,A,d,s)\), the post, and the posts increased by \(D\pi_-\) e \(D\pi_+\). Post two is only certified as regularity of zero level when the residue is within tolerance. The size of the fibers is only presented under this condition. In zero amplitude, the level \(G=0\) retains the characteristic boundary of the non-trivial component and not the entire trivial component of \(\mathcal F=0\).</p>
+<p><strong>Limitations:</strong> The rank evaluation is numerical and depends on the tolerance. The analysis does not certify geometric tangencies, admissibility, nor solves the Riemann problem. The module is available for future integration to visual diagnoses.</p>
+
+</main>
+</body>
+</html>

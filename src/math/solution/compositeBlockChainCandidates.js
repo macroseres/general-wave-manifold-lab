@@ -4,7 +4,7 @@ import {boundedSearchReport,recordSearchAttempt,finishSearchReport} from './boun
 import {quadraticSonicPartners} from './sonicPartners.js'
 import {sampledRarefactionPrefix} from './rarefactionPairCandidates.js'
 import {intersectWavePolylines} from './mixedWaveChains.js'
-import {constantContactDirections,constantContactConnection,localAxisContactDirections} from './contactChainCandidates.js'
+import {constantContactDirections,constantContactConnection,contactDirectionsAt} from './contactChainCandidates.js'
 import {classifyLaxShock} from './twoShockFamilyEvidence.js'
 import {sonicShockAdmissibility} from './sonicShockAdmissibility.js'
 import {correctForwardHugoniotPoint} from './forwardHugoniotContinuation.js'
@@ -45,6 +45,11 @@ function compositeCurves(branch,p,options,report){
   if(report){report.sonicCurves=(report.sonicCurves??0)+curves.filter(c=>c.nodes.length>=2).length
     if(curves.length>=options.maxBranchCount)report.branchLimitReached=true}
   return curves.filter(c=>c.nodes.length>=2).map(c=>({...c,points:c.nodes.map(q=>q.point)}))
+}
+
+// Discovery tools reuse the same sampled K geometry as the default constructor.
+export function sampledCompositeCurves(branch,p,options={}){
+  return compositeCurves(branch,p,{...defaults,...options})
 }
 
 function pointOn(curve,x,p,refineFans){
@@ -123,7 +128,7 @@ export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,opt
   const globalContacts=constantContactDirections(p)
   for(const side of ['left','right']){
     const anchor=states[side]
-    const models=[...globalContacts,...localAxisContactDirections(anchor,p)]
+    const models=contactDirectionsAt(anchor,p,opts,globalContacts)
     const span=1+Math.max(...allPoints.map(q=>distance(q,anchor)))
     for(const model of models){
       sides[side].push({type:'C',side,family:side==='left'?'slow':'fast',model,
@@ -133,20 +138,34 @@ export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,opt
   const result=[]
   for(const a of sides.left)for(const b of sides.right){
     if(a.type!=='K'&&b.type!=='K')continue
-    const pattern=a.type+b.type,hits=intersectWavePolylines(a.points,b.points)
+    const pattern=a.type+b.type
+    if(opts.onlyPattern&&pattern!==opts.onlyPattern)continue
+    const hits=intersectWavePolylines(a.points,b.points)
     if(!hits.length)note(pattern,'no-sampled-intersection')
     for(const hit of hits){
-      const refineFans=pattern==='KR'
-      const junctionTolerance=refineFans||a.type==='S'||b.type==='S'?Math.min(opts.stateTolerance,1e-10):opts.stateTolerance
-      const refined=refineWaveIntersection(a,b,hit,(curve,index)=>pointOn(curve,index,p,refineFans),{...opts,junctionTolerance})
+      // Keep the established sampled refinement for these blocks at large |k|,
+      // where the existing seeds were tuned against the sampled junction.
+      const refineComposite=['KC','CK','KK','KS','SK'].includes(pattern)&&
+        Math.abs(p.b02)<=5&&Math.abs(p.a20)<=5
+      const mixedFan=pattern==='KR'||pattern==='RK'||refineComposite
+      const junctionTolerance=mixedFan||a.type==='S'||b.type==='S'?Math.min(opts.stateTolerance,1e-10):opts.stateTolerance
+      const refine=refineFans=>refineWaveIntersection(a,b,hit,(curve,index)=>pointOn(curve,index,p,refineFans),{...opts,junctionTolerance})
+      const refined=refine(mixedFan)??(mixedFan?refine(false):null)
       if(!refined){note(pattern,'intersection-refinement-failed',{middle:hit.point});continue}
-      const {middle}=refined
+      // Keep the exactly reconstructed sonic partner as the shared junction
+      // when the opposing wave is a sampled fan.
+      const middle=mixedFan&&pattern!=='KK'?(a.type==='K'?refined.A.point:refined.B.point):refined.middle
       let failure=null
       const reject=status=>{failure??=status}
       const A=blockAt(a,refined.A,middle,left,p,opts,reject),B=blockAt(b,refined.B,middle,right,p,opts,reject)
       if(!A||!B){note(pattern,failure??'block-unverified',{middle});continue}
-      const gap=interval(B.segments[0])[0]-interval(A.segments.at(-1))[1]
-      if(!(gap>opts.speedTolerance*(1+Math.abs(interval(A.segments.at(-1))[1])))){note(pattern,'speed-ordering-unverified',{middle,speedGap:gap});continue}
+      const leftSegment=A.segments.at(-1),rightSegment=B.segments[0]
+      // In KK, both adjacent segments are sonic shocks. Their characteristic
+      // speeds can disagree with RH by more than the minimum ordering gap.
+      const leftSpeed=pattern==='KK'?leftSegment.weakLax.speed:interval(leftSegment)[1]
+      const rightSpeed=pattern==='KK'?rightSegment.weakLax.speed:interval(rightSegment)[0]
+      const gap=rightSpeed-leftSpeed
+      if(!(gap>opts.speedTolerance*(1+Math.abs(leftSpeed)))){note(pattern,'speed-ordering-unverified',{middle,speedGap:gap});continue}
       if(result.some(q=>q.pattern===pattern&&distance(q.middle,middle)<=opts.stateTolerance&&
         q.blocks.every((block,i)=>block.type!=='K'||distance(block.sonicJunction,[A,B][i].sonicJunction)<=opts.stateTolerance))){note(pattern,'duplicate-middle',{middle});continue}
       const segments=[...A.segments,...B.segments],fans=segments.filter(q=>q.type==='rarefaction')

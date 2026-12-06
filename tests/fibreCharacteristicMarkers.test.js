@@ -4,6 +4,24 @@ import {fibreCharacteristicMarkers,selectedHugoniotCharacteristicMarkers} from '
 import {oldWavePreset} from '../src/math/flux/quadraticFlux.js'
 import {waveState,eigenResidual} from '../src/math/manifold/waveState.js'
 import {stateFiberPoint} from '../src/math/state/fibers.js'
+import {stateFibreGeometry,stateFibreReciprocalGeometry} from '../src/geometry/state/fibreGeometry.js'
+
+test('Hugoniot polylines split at poles between samples in both charts',()=>{
+  const fixed=[.24,-.95]
+  const p=oldWavePreset({B1:-1.5,B2:.5})
+  const finite=stateFibreGeometry(fixed,p,{n:15,zcLimit:.9})
+  const poles=[(1-Math.sqrt(41))/10,(1+Math.sqrt(41))/10]
+  for(const pieces of [finite.minus,finite.plus]){
+    assert.equal(pieces.length,3)
+    for(const piece of pieces)assert.ok(!poles.some(z=>piece[0].z<z&&z<piece.at(-1).z))
+  }
+
+  const reciprocal=stateFibreReciprocalGeometry(fixed,oldWavePreset({B1:-1.5,B2:10}), 'minus',
+    {n:20,ZLimit:.35})
+  const pole=2.5/(5+Math.sqrt(27.5))
+  assert.equal(reciprocal.positive.length,2)
+  for(const piece of reciprocal.positive)assert.ok(!(piece[0].Z<pole&&pole<piece.at(-1).Z))
+})
 
 test('forward and backward markers lie on the characteristic and both projection fibres',()=>{
   const p=oldWavePreset({B2:0})

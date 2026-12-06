@@ -47,8 +47,9 @@ export function traceSeededForwardHugoniot(left,target,p,{
           const c=dot(sub(q,predicted),direction)
           const det=g[0]*direction[1]-g[1]*direction[0]
           if(!Number.isFinite(f)||!g.every(Number.isFinite)||Math.abs(det)<1e-15)break
-          if(Math.abs(f)<=incidenceTolerance*scale**3&&Math.abs(c)<=incidenceTolerance*scale){
-            if(directShockDiagnostic(left,q,p).rankineHugoniot&&norm(sub(q,current))>h*0.25)accepted=q
+          if(Math.abs(f)<=incidenceTolerance*scale**3&&Math.abs(c)<=incidenceTolerance*scale&&
+             directShockDiagnostic(left,q,p).rankineHugoniot){
+            if(norm(sub(q,current))>h*0.25)accepted=q
             break
           }
           const delta=[(f*direction[1]-g[1]*c)/det,(g[0]*c-f*direction[0])/det]

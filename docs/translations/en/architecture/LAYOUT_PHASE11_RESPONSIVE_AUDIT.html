@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAYOUT_PHASE11_RESPONSIVE_AUDIT</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="layout-etapa-11-auditoria-estrutural-responsiva">Layout — Stage 11: Responsive Structural Audit</h1>
+<h2 id="escopo">Escopo</h2>
+<p>Review of the navigation of the four environments (3D manifold, Space of states, Physical Space and Documentation), preserving the scientific content and the navigation architecture already implemented.</p>
+<h2 id="ajustes">Ajustes</h2>
+<ul>
+<li>Header with dimensions and text breaks controlled on intermediate screens.</li>
+<li>Navigation of environments with independent horizontal rolling on narrow screens, avoiding cut-offs.</li>
+<li>Maximum head height and controlled vertical roll when the controls occupy many lines.</li>
+<li>Mobile 3D panels with a height limit relative to dynamic viewport, preserving the central area.</li>
+<li>Documentation index with larger targets and visible focus.</li>
+<li>Width and overflow constraints in the workspace to reduce global horizontal rolling.</li>
+</ul>
+<h2 id="limites-da-validacao">Validation limits</h2>
+<p><code>npm test</code> The audit was static/structural; it is still necessary a visual inspection in the browser in desktop, tablet and mobile resolutions. <code>npm run check</code> must be executed on the machine with the installed dependencies to validate lint and build.</p>
+<h2 id="checklist-manual">Checklist manual</h2>
+<ol>
+<li>Desktop (&gt; = 1200 px): check if the three 3D panels do not overlap.</li>
+<li>Tablet (761–1100 px): check the breakdown of the header and menus.</li>
+<li>Cellular (&lt;= 760 px): navigate through the four tabs and confirm access to Controls and Inspection.</li>
+<li>Close cell (&lt;= 400 px): confirm horizontal navigation roll without cutting buttons.</li>
+<li>Documentation: open index links, roll large equations and use keyboard.</li>
+<li>Spaces of states and physics: confirm tables with internal roll and graphs without cut.</li>
+</ol>
+
+</main>
+</body>
+</html>

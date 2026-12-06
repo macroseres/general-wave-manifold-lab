@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Casos I e II — ordem das velocidades em KK</title></head>
+<body><main>
+<h1>Casos I e II — ordem das velocidades em KK</h1>
+<p>Para o fluxo do laboratório com a=0, c=1 e qualquer B₁&lt;0, existem dois choques sônicos que satisfazem as condições de Lax nos extremos e têm s<sub>lento</sub>&lt;s<sub>rápido</sub>. Isso vale nos casos I e II e na fronteira entre eles. A construção estabelece a ordem dos choques. Uma cadeia KK completa exige também as duas rarefações.</p>
+
+<h2>Construção dos choques sônicos ordenados</h2>
+<p>Escreva b=B₁&lt;0 e k=B₂. Use a <a href="CASO_IV_EXEMPLOS.html#kk-ordem-das-velocidades">parametrização de Rankine–Hugoniot e o filtro de Lax</a> com Q=M+t(z)(z,1), M=(u,v), D(z)=(b−1)z²+kz+1 e</p>
+<p>R(z)=2[(v+1)z²−(bu+kv)z−v],<br>
+t(z)=R(z)/D(z),<br>
+s(z)=(v+1)z+u−kv+(z−k/2)t(z),<br>
+T(z)=tr DF(Q(z))−2s(z)=bu+kv−2(v+1)z+bzt(z).</p>
+<p>Escolha a raiz r de menor módulo de D. As raízes são reais, simples e têm produto −1/(1−b). Logo r²≤1/(1−b). Defina A=1+r², d=br², E=(b−1)r²−1 e U=1+(b+1)r². Temos E&lt;0 e U&gt;0. Em particular, r−k/2=U/(2r)≠0. O fator espectral do filtro de Lax na direção r é</p>
+<p>(b+1)(r²−kr)−1=bU&lt;0.</p>
+<p>Na reta u=r(v+1/b), vale R(r)=0, de modo que o polo em r se cancela. Tome v₀=−r²/A e u₀=r(v₀+1/b). As extensões regulares nesse estado satisfazem t(r)=T(r)=0 e</p>
+<p>L=s′(r)=2br²/(AE)&gt;0.</p>
+<p>Perturbe o estado com v=v₀ e u=u₀+δε², para ε&gt;0. Como ∂R(r)/∂u=−2br, pode-se fixar δ=L D′(r)/[−2br(r−k/2)] para que o resíduo de s no polo seja exatamente Lε². Ao escrever z=r+εw, a condição s′(z)=0 toma a forma L(1−1/w²)+O(ε)=0. As raízes simples w=±1 persistem, dando z<sub>±</sub>=r±ε+O(ε²).</p>
+<p>A expansão de s nas duas raízes dá s(z<sub>+</sub>)−s(z<sub>−</sub>)=4Lε+O(ε²)&gt;0. Para classificar os extremos sônicos, a expansão de T dá T(z<sub>±</sub>)=±Cε+O(ε²), com</p>
+<p>C=2(A²+Ad+2d²)/(AEU)&lt;0.</p>
+<p>O numerador é positivo, pois A²+Ad+2d²=(A+d/2)²+7d²/4. Assim z<sub>−</sub> é a direção do choque lento Q(z<sub>−</sub>) → M e z<sub>+</sub> é a do rápido M → Q(z<sub>+</sub>).</p>
+<p>Se o termo linear de t se anular, use v=v₀+ηε e u=r(v+1/b)+δε², com η fixo, suficientemente pequeno e diferente de zero. O resíduo permanece Lε². A parte regular de t na reta de cancelamento tem ∂t(r)/∂v=2A/E≠0, permitindo escolher η para manter os dois saltos não nulos. Os sinais opostos de T e a ordem estrita das velocidades persistem. Como o fator espectral é estritamente negativo perto de r, cada velocidade fica entre os autovalores de M. Isso completa as condições de Lax para os dois choques.</p>
+
+<h2>Exemplos reproduzidos no construtor</h2>
+<p>Em <strong>Experimento → KK para B₁ &lt; 0</strong>, cada botão carrega os coeficientes fixos e os estados da tabela. Os quatro exemplos têm geometria completa e foram reproduzidos com a ordenação pelas velocidades de Rankine–Hugoniot.</p>
+<table>
+<thead><tr><th scope="col">Região</th><th scope="col">(B₁; B₂)</th><th scope="col">U_L</th><th scope="col">U_R</th><th scope="col">s<sub>rápido</sub>−s<sub>lento</sub></th></tr></thead>
+<tbody>
+<tr><th scope="row">I</th><td>(−2; 1,95)</td><td>(−1,3614045108; −0,8846076323)</td><td>(−0,7663943436; −0,2659704754)</td><td>+0,017649</td></tr>
+<tr><th scope="row">Fronteira I–II</th><td>(−2; 2)</td><td>(0,2393402636; −0,1742171215)</td><td>(0,1863538382; −0,0162844463)</td><td>+0,058390</td></tr>
+<tr><th scope="row">II</th><td>(−2; 2,05)</td><td>(0,3087832592; −0,2145160702)</td><td>(0,2335249996; −0,2263823612)</td><td>+0,210950</td></tr>
+<tr><th scope="row">II</th><td>(−0,1; 0)</td><td>(10,0147668351; −0,5020558203)</td><td>(9,9808604513; −0,4677860741)</td><td>+0,002664</td></tr>
+</tbody>
+</table>
+<p>Os quatro exemplos são candidatos numéricos com admissibilidade entrópica inconclusiva. Em (B₁;B₂)=(−0,01;0), a busca encontrou choques ordenados e deixou em aberto a construção de uma cadeia completa.</p>
+</main></body></html>

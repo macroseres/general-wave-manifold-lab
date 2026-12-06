@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COMPOSTAS_NO_ESPACO_DE_ESTADOS</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="blocos-compostos-diretamente-no-espaco-de-estados">Compound blocks directly in the state space</h1>
+<h2 id="escopo-implementado">Escopo implementado</h2>
+<p><code>compositeBlockChainCandidates.js</code> adds a limited search for RK, SK, CK, KR, KC and KK. In this version, the slow block K to the left is rarefaction-shock and the fast block K to right is shock-scattering. It is not stated that all guidelines or composites with more internal segments are covered.</p>
+<p>The sonic states are calculated by equations of the quadratic flow in the states, without coordinates of the Wave Variety. The rarefactions are still sampled, and ordinary shocks of SK/KS patterns use the Hugoniot curves provided to the searcher. The origin of these curves can continue depending on the existing projection modules.</p>
+<h2 id="parceiros-sonicos-de-amplitude-finita">Sonic partners of finite amplitude</h2>
+<p>Fix a P state, a simple family i and s=λ_i(P). Type V=P+ar, B=DF(P)−sI and H(r)=D2F[r,r]. For the quadratic flow, RH equals, outside of a = 0, a</p>
+<p>\[
+Br+\frac a2H(r)=0.
+\]</p>
+<p>When H(r) does not cancel, a necessary condition is det(Br,H(r))=0. In r=(z,1), this condition is a polynomial of degree at most three. The algebraic map r=(1,Z) covers the omitted direction; the solutions are deduplicated in the states. Once found the unit direction, recover</p>
+<p>\[
+a=-\frac{2\langle Br,H(r)\rangle}{\|H(r)\|^2}.
+\]</p>
+<p><strong>Statement.</strong> Expands F(P+ar)−F(P)=aDF(P)r+a2H(r)/2, subtracts r and divides by a. The collinearity provides the polynomial; the scalar product with H provides the amplitude. Each candidate still needs to go through the vector equation of HR, since approximate or degenerate roots may not satisfy it.</p>
+<p>The builder rejects small jumps, directions with H close to zero, insufficiently separated spectra and connections that fail in the non-strict inequalities of Lax adopted for sonic shock. Identifiable polynomials and continuous partner families are not listed. Therefore, the algorithm is not a proof of completeness.</p>
+<h2 id="curvas-de-saida-e-entrada-de-k">Output curves and K input</h2>
+<p>In the progressive slow construction, to go through the rarefaction of U_L until P and calculate the V partners, with sonic P→V shock on the left side. Each V is a candidate output of the K block. In the fast retrospective construction, go through rarefaction since U_R backward to P and calculate V, with sonic V→P shock on the right side; each V is a candidate input.</p>
+<p>The roots are accompanied by consecutive samples by limited distance, without connecting disappearances of roots. This monitoring is a numerical continuation heuristic, not a branch classification. A maximum number of samples and branches limit the search; the limits are recorded in the candidate.</p>
+<p>For each pair of blocks, intersect the output and input curves, locally refine the two parameters by Newton damped within the identified segments and reconstruct the internal segments. Check again HR, sonicity, family, monotonicity sampled, tangency and ordering. A geometric intersection alone does not produce an accepted candidate.</p>
+<p>The broker uses interpolation of the integral curves provided, not joint reintegration certified of the EDOs. Quantential or non-isolated intersections may not be resolved. Ordinary shocks remain subject to a strict Lax test; their incidence of RH is reassessed and may reject an inaccurate polygonal intersection.</p>
+<h2 id="representacao-fisica-e-distincao-de-selecao">Physical representation and selection distinction</h2>
+<p>The profile preserves the list of segments and the two blocks. An internal junction can have equal speed between fan and shock. In the exact value of the velocity of a shock, the evaluation uses the right trait, even when this value is also the edge of the anterior fan. Between the two blocks, this version requires a strictly positive velocity margin; zero margin junctions remain outside the searcher.</p>
+<p>Each fan is designed separately in the plane of states and in the physical space. A segment pointed between extremes of a plane shock is identified as a reference, not as a reconstructed Hugoniot arc. The sonic junctions are highlighted and the shocks are not interpolated through the jump in the profiles.</p>
+<p>The report keeps <code>entropyCertified: false</code>. Non-strict Lax in the sonic extremes is just a necessary test adopted in this search; Continuous Liu, diffusive–dispersive profile and kinetic relationship are not deduced from this verification.</p>
+<h2 id="casos-verificados-e-disponibilidade">Verified cases and availability</h2>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Evidence of this step</th>
+<th>Restriction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KR</td>
+<td>Quadratic case in preset B1=8, B2=0, a=0, c=1; junction (1,−1), K output close to (1,1)</td>
+<td>Numerical rarefactions and local search</td>
+</tr>
+<tr>
+<td>RK</td>
+<td>Same preset; fast junction ((1−‰71)/7.0), K input close to (−1,−1)</td>
+<td>Numerical rarefactions and local search</td>
+</tr>
+<tr>
+<td>SK, KS</td>
+<td>Quadratic cases with Hugoniot curves provided and separate verification of the two shocks</td>
+<td>They do not show coverage of the sampling used in the interface</td>
+</tr>
+<tr>
+<td>KK</td>
+<td>Composition revenue and validation implemented</td>
+<td>No positive case validated at this stage; not declaring closed scientific support</td>
+</tr>
+<tr>
+<td>CK, KC</td>
+<td>Inputs implemented</td>
+<td>Contacts restricted to the constant direction model; without positive case validated in this step</td>
+</tr>
+</tbody>
+</table>
+<p>The existence of the 16 patterns for the same flow or initial data is not concluded. The formal entries, the existence of a builder and the verification of a positive case are distinct states of availability.</p>
+<h2 id="correcao-independente-do-residuo-reciproco">Correction independent of reciprocal residue</h2>
+<p>The old search for compounds used Z2Φ=ZΦ. <code>sonic/reciprocalSonic.js</code> now evaluates directly</p>
+<p>\[
+\widehat\Phi_\pm=\Upsilon\det\widehat M\ \pm\ 2\widehat K,
+\qquad \widehat\Phi_\pm=Z\Phi_\pm\quad(Z\ne0).
+\]</p>
+<p>Here M The formula is regular in Z=0 when the letter is regular. The bisection only accepts a root if the residue reaches tolerance; shortening the interval is not enough. The regression with b20=0,3 registered in traceability, no longer certify the false root at the border.</p>
+<p>This correction improves the existing topological diagnoses, but the new construction of sonic partners does not depend on them. Both implementations keep their scopes separate.</p>
+<h2 id="reproducao">Reproduction</h2>
+<p><code>tests/compositeBlockChainCandidates.test.js</code> contains the data, the integration of the arcs and the RK/KR/SK/KS cases. <code>tests/reciprocalCompositeResidual.test.js</code> confers the transition of the sonic factor and rejects the old false certificate. <code>tests/stateSpaceChainsRendering.test.js</code> verifies the selection of KR in the view of states and the two fans in the physical component.</p>
+
+</main>
+</body>
+</html>

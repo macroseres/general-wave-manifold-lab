@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_MIXED_CHAIN_LIU</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="diagnostico-de-liu-para-cadeias-mistas">Liu diagnosis for mixed chains</h1>
+<p>Para <code>rarefaction-shock</code>, the shock <code>U_M</code> a <code>U_R</code>, com <code>U_R</code> fixed in the fiber backward; for <code>shock-rarefaction</code>, liga <code>U_L</code> a <code>U_M</code>, com <code>U_L</code> fixed on forward fiber.</p>
+<p>The state <code>U_M</code> Therefore, the Liu reports of sonic contacts should not be reused. <code>mixedChainLiu.js</code> It starts a numerical continuation of the fiber from the fixed extreme, verifies the local connection to the refined intermediate state and tests the correct sampled inequality in each orientation.</p>
+<p>The calculation is limited to the first candidates who underwent the HR, ordering and Lax tests, to contain cost in the interface. Intermediate states, ambiguous branches, flawed brokers and limits of evaluation are classified as inconclusive. The absence of violation in the samples <strong>does not certify</strong> the global condition of Liu or the entropy of the chain.</p>
+
+</main>
+</body>
+</html>

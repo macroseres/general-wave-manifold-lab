@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_LIU_PSEUDO_ARCLENGTH</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="continuacao-orientada-por-pseudo-comprimento-de-arco">Continuation guided by pseudo-length of arc</h1>
+<p>Para <code>U_L</code> fixed, the Hugoniot forward curve is represented by the scalar incidence
+<code>H(U)=det(U-U_L,F(U)-F(U_L))=0</code>. Far from the trivial point <code>U_L</code>, the predictor advances in the tangent direction <code>t</code> perpendicular to <code>∇H</code>; Newton's broker solves simultaneously <code>H(U)=0</code> e <code>(U-U_pred)·t=0</code>.</p>
+<p>The first non-trivial sample is corrected, and the stretch between the two groups is restricted to the existent polyline.
+<code>U_L</code> and this sample <strong>no</strong> is certified by the continuation. A predictor-corrector failure returns inconclusive results, with conservative fallback for the previous local broker. The method does not demonstrate the absence of additional branches or continuously checks Liu: the speed test is still being sampled and necessary, not sufficient for global admissibility.</p>
+
+</main>
+</body>
+</html>

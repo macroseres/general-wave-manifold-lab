@@ -3,6 +3,27 @@ import {characteristicLiftPolynomial,stateFiberPoint} from '../../math/state/fib
 import {zFromZc} from '../../math/charts/zChart.js'
 import {regularFibreInterval} from '../../math/solution/forwardLiuOnFiniteFibre.js'
 
+function shockIndexAtLift(arc,position,p){
+  if(!arc?.sourceState||arc.points.length<2||!position)return -1
+  const [tau,Y,zc]=position
+  const first=arc.points[0].zc,last=arc.points.at(-1).zc
+  const direction=Math.sign(last-first)
+  if(!direction||direction*(zc-first)<0||direction*(last-zc)<0)return -1
+  const z=zFromZc(zc)
+  const point=stateFiberPoint(arc.sourceState,z,p,'minus')
+  if(point.kind!=='regular'||Math.hypot(point.tau-tau,point.Y-Y)>1e-8*(1+Math.hypot(tau,Y))||
+    !regularFibreInterval(zFromZc(first),z,p))return -1
+  return arc.points.findIndex(point=>direction*(point.zc-zc)>=0)
+}
+
+/** Keep the fixed-state shock branch up to the exact lifted junction. */
+export function trimShockAtLift(arc,position,p){
+  const index=shockIndexAtLift(arc,position,p)
+  if(index<0)return arc
+  const [tau,Y,zc]=position
+  return {...arc,points:[...arc.points.slice(0,index),{tau,Y,zc}],endpoint:null}
+}
+
 /** Continue only a verified terminal composite point on the corresponding fixed-state fibre. */
 export function seededNonlocalShock(arc,ks,p,{tauMin=-Infinity,tauMax=Infinity,side="minus",speedSign=-1,family="slow"}={}){
   if(!arc?.complete||!ks?.complete||ks.points.length<2)return null

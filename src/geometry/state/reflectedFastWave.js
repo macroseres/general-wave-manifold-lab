@@ -14,7 +14,10 @@ import {refineWaveIntersection} from '../../math/solution/waveIntersectionCorrec
 import {liftHugoniotSample} from '../../math/state/hugoniotWaveLift.js'
 import {monotoneShockArcs,stateFibreCharacteristicIntersections} from './fibreGeometry.js'
 import {stateFiberPoint} from '../../math/state/fibers.js'
+import {fibreSingularDirections} from '../../math/state/fibreAnalysis.js'
 import {fibreCharacteristicMarkers} from './fibreCharacteristicMarkers.js'
+import {fastRarefactionToInflection} from './rightWaveJunctions.js'
+import {sonicShockAdmissibility} from '../../math/solution/sonicShockAdmissibility.js'
 
 /** Cut only the reflected nonlocal shock that meets the intermediate fibre. */
 export function trimReflectedNonlocalShock(arcs,matchedArc,hit,{right,p}={}){
@@ -53,6 +56,60 @@ export function trimReflectedAfterMiddle(arcs,matchedArc,hit){
     arc===matchedArc?{...arc,points:[...arc.points.slice(0,end),{tau,Y,zc}]}:arc)
 }
 
+/** Native reflected S–R continuation read from the right: follow the fan
+ * to the sonic state, then keep that state fixed on the shock fibre. */
+export function reflectedFastSonicConnection(rarefaction,hit,p){
+  return nativeSonicConnection(rarefaction,hit?.refined&&hit.position,p,'fast')
+}
+
+export function slowCompositeSonicConnection(rarefaction,hit,p){
+  return nativeSonicConnection(rarefaction,hit?.refined&&hit.slowPosition,p,'slow')
+}
+
+function nativeSonicConnection(rarefaction,endpoint,p,family){
+  if(!endpoint||rarefaction?.points.length<2)return null
+  const [tau,Y,zc]=endpoint
+  const shock=waveState(tau,Y,zFromZc(zc),p)
+  if(shock.kind!=='regular')return null
+  const fast=family==='fast'
+  if(!(fast?sonicShockAdmissibility(shock.Up,shock.Um,p,family,'plus'):
+    sonicShockAdmissibility(shock.Um,shock.Up,p,family,'minus')).passes)return null
+  const sonic=fibreCharacteristicMarkers(shock.Um,p).find(point=>point.branch===family)
+  if(!sonic)return null
+  const index=sampleIndexAtZc(rarefaction.points,sonic.zc,0)
+  if(index===null||index<=0||!regularFibreInterval(zFromZc(sonic.zc),zFromZc(zc),p))return null
+  const positions=sampleFibreArc(shock.Um,sonic.zc,zc,p,'minus')
+  if(positions.length<2)return null
+  const matches=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))<1e-7
+  if(!matches(positions[0],sonic.position)||!matches(positions.at(-1),endpoint))return null
+  const point={tau:sonic.tau,Y:0,zc:sonic.zc}
+  return {point,rarefaction:[...rarefaction.points.slice(0,Math.ceil(index)),point],
+    shock:[point,...positions.slice(1,-1).map(([tau,Y,zc])=>({tau,Y,zc})),{tau,Y,zc}]}
+}
+
+function refineTwoCompositeHit(source,arc,states,fast,hit,p){
+  const slowCurve={points:states},fastCurve={points:fast}
+  const evaluate=(curve,index)=>{
+    const slow=curve===slowCurve,points=slow?source:arc
+    const i=Math.min(Math.floor(index),points.length-2),fraction=index-i
+    const [a,b]=points.slice(i,i+2)
+    if(!a?.source||!b?.source)return null
+    const state=q=>waveState(q.tau,0,zFromZc(q.zc),p).Up
+    const family=slow?'slow':'fast'
+    const sonic=interpolateCharacteristicSegment(state(a.source),state(b.source),fraction,p,family)
+    if(!sonic)return null
+    const target=curve.points[i].map((value,j)=>value+fraction*(curve.points[i+1][j]-value))
+    const distance=q=>Math.hypot(q.point[0]-target[0],q.point[1]-target[1])
+    const partner=quadraticSonicPartners(sonic,p,family,slow?'left':'right').sort((x,y)=>distance(x)-distance(y))[0]
+    if(!partner)return null
+    const lift=liftHugoniotSample(sonic,partner.point,p)
+    return lift.kind==='regular'?{point:partner.point,index,position:[lift.tau,lift.Y,lift.zc]}:null
+  }
+  const result=refineWaveIntersection(slowCurve,fastCurve,hit,evaluate,{maxIterations:16,junctionTolerance:1e-10})
+  return result&&{middle:result.middle,position:result.B.position,slowPosition:result.A.position,
+    slowSampleIndex:result.A.index,fastSampleIndex:result.B.index,refined:true}
+}
+
 export function twoShockMiddleLift(candidate,p){
   if(candidate?.kind!=='two-shock'||candidate.status!=='sampled-candidate'||candidate.states?.length!==3)return null
   const [left,middle,right]=candidate.states
@@ -85,12 +142,31 @@ export function twoShockFibreArc(fixed,seed,endpoint,p){
   return points
 }
 
+/** Resolve an SS endpoint on the native reflected nonlocal branch. */
+export function reflectedSSNonlocalPath(right,seed,hit,p,sonicIntersections){
+  if(!right||!seed||!hit)return null
+  const arcs=fastWave(right,seed,p,sonicIntersections).map(arc=>({
+    ...arc,points:arc.points.map(q=>({...q,Y:-(q.Y??0)})),
+  }))
+  const source=arcs.find(arc=>arc.kind==='nonlocal-shock')
+  const rarefaction=arcs.find(arc=>arc.kind==='rarefaction')
+  const composite=arcs.find(arc=>arc.kind==='composite')
+  if(!source||!rarefaction||!composite)return null
+  const trimmed=trimReflectedNonlocalShock([source],null,hit,{right,p})[0]
+  const same=(a,b)=>Math.hypot(a.tau-b.tau,a.Y-b.Y,a.zc-b.zc)<=1e-7
+  if(trimmed===source||trimmed.points.length<2||
+    !same(rarefaction.points.at(-1),composite.points[0])||
+    !same(composite.points.at(-1),source.points[0])||
+    !regularFibreInterval(zFromZc(source.points[0].zc),zFromZc(hit.position[2]),p))return null
+  return {rarefaction,composite,nonlocal:trimmed}
+}
+
 export function fastWave(right,seed,p,sonicIntersections=[]){
   if(!seed)return []
   const options={side:'plus',speedSign:1,family:'fast'}
   const shocks=monotoneShockArcs(right,seed,p,'plus',1)
   // The exact finite characteristic seed can lie beyond the portrait's sampling cutoff.
-  const fan=increasingInflectionArc(seed,p,-Infinity,Infinity,{family:'fast',speedSign:-1,zcLimit:1})
+  const fan=fastRarefactionToInflection(seed,p)
   const composite=seededCompositeKs(fan,p,options)
   const nonlocal=seededNonlocalShock(fan,composite,p,options)
   return [
@@ -138,6 +214,18 @@ export function sampleIndexAtZc(points,zc,seedIndex){
   return closest
 }
 
+export function trimReflectedLocalShock(arc,hit,right,p){
+  if(!hit||!right)return arc
+  const [tau,Y,zc]=hit.position
+  const index=sampleIndexAtZc(arc.points,zc,0)
+  if(index==null||index<=0)return arc
+  const z=zFromZc(zc)
+  const point=stateFiberPoint(right,z,p,'minus')
+  if(point.kind!=='regular'||Math.hypot(point.tau-tau,point.Y-Y)>1e-7*(1+Math.hypot(tau,Y))||
+    !regularFibreInterval(zFromZc(arc.points[0].zc),z,p))return arc
+  return {...arc,points:[...arc.points.slice(0,Math.ceil(index)),{tau,Y,zc}],endsAtMiddle:true}
+}
+
 export function nonlocalShockRarefactionHits(shock,reflected,p){
   if(!shock?.sourceState||shock.points.length<2)return []
   const project=q=>waveState(q.tau,q.Y??0,zFromZc(q.zc),p).Up
@@ -173,6 +261,24 @@ export function trimSlowNonlocalShockAtMiddle(points,hit){
   return [...points.slice(0,end),{tau,Y,zc}]
 }
 
+/** Stop the matched slow branch at the intermediate junction, retaining earlier waves. */
+export function trimSlowWaveCurvesAtMiddle(curves,slowArcs,hit){
+  if(!hit?.slowPosition||!Number.isFinite(hit.slowSampleIndex))return curves
+  const matched=curves.find(curve=>curve.family==='slow'&&curve.points===slowArcs[hit.slowIndex])
+  if(!matched)return curves
+  const order=curve=>curve.kind==='nonlocal'?2:curve.kind==='composite'?1:!curve.kind?0:-1
+  const matchedOrder=order(matched)
+  if(matchedOrder<0)return curves
+  const [tau,Y,zc]=hit.slowPosition
+  const end=Math.min(Math.ceil(hit.slowSampleIndex),matched.points.length-1)
+  return curves.flatMap(curve=>{
+    if(curve.family!=='slow')return [curve]
+    if(order(curve)>matchedOrder)return []
+    if(curve!==matched)return [curve]
+    return [{...curve,points:[...curve.points.slice(0,end),{tau,Y,zc}],endpoint:null,doubleSonicPoints:[]}]
+  })
+}
+
 function refineCompositeRarefactionHit(source,arc,states,fast,hit,p){
   const slowSegment=Math.min(Math.floor(hit.aIndex),source.length-2)
   if(!source[slowSegment].source||!source[slowSegment+1].source||!arc.every(q=>!(q.Y??0)))return null
@@ -205,6 +311,42 @@ function refineCompositeRarefactionHit(source,arc,states,fast,hit,p){
     slowSampleIndex:result.A.index,fastSampleIndex:result.B.index,refined:true}
 }
 
+function refineShockCompositeHit(source,arc,states,fast,hit,p,family){
+  const i=Math.min(Math.floor(hit.bIndex),arc.length-2)
+  const j=Math.min(Math.floor(hit.aIndex),source.length-2)
+  if(source[j]?.source||source[j+1]?.source||!Number.isFinite(source[j]?.speed??source[j]?.s)||
+    !Number.isFinite(source[j+1]?.speed??source[j+1]?.s)||!arc[i]?.source||!arc[i+1]?.source)return null
+  const left=waveState(source[0].tau,source[0].Y,zFromZc(source[0].zc),p).Um
+  if(!left)return null
+  const characteristic=q=>waveState(q.tau,0,zFromZc(q.zc),p).Up
+  const [first,last]=[characteristic(arc[i].source),characteristic(arc[i+1].source)]
+  const slow={points:states},reflected={points:fast}
+  const evaluate=(curve,index)=>{
+    if(curve===slow){
+      const j=Math.min(Math.floor(index),source.length-2),a=source[j],b=source[j+1]
+      const zc=a.zc+(index-j)*(b.zc-a.zc),z=zFromZc(zc)
+      const q=stateFiberPoint(left,z,p,'minus')
+      return q.kind==='regular'?{index,point:waveState(q.tau,q.Y,z,p).Up,position:[q.tau,q.Y,zc]}:null
+    }
+    const fraction=index-i
+    const sonic=interpolateCharacteristicSegment(first,last,fraction,p,family)
+    if(!sonic)return null
+    if(fraction===0&&arc[i].Y===0)return {index,point:sonic,position:[arc[i].tau,0,arc[i].zc]}
+    const target=fast[i].map((x,j)=>x+fraction*(fast[i+1][j]-x))
+    const distance=q=>Math.hypot(q.point[0]-target[0],q.point[1]-target[1])
+    const partner=quadraticSonicPartners(sonic,p,family,family==='slow'?'left':'right').sort((a,b)=>distance(a)-distance(b))[0]
+    if(!partner)return null
+    const lift=liftHugoniotSample(sonic,partner.point,p)
+    return lift.kind==='regular'?{index,point:partner.point,position:[lift.tau,lift.Y,lift.zc]}:null
+  }
+  const result=refineWaveIntersection(slow,reflected,hit,evaluate,{maxIterations:16,junctionTolerance:1e-10})
+  if(!result)return null
+  if(family==='slow')return {middle:result.middle,position:result.A.position,slowPosition:result.B.position,
+    slowSampleIndex:result.B.index,fastSampleIndex:result.A.index,refined:true}
+  return {middle:result.middle,position:result.B.position,slowPosition:result.A.position,
+    slowSampleIndex:result.A.index,fastSampleIndex:result.B.index,refined:true}
+}
+
 /** In the common right projection, a hit belongs to the generating backward fibre. */
 export function sampledIntermediateIntersections(slowArcs,reflected,p){
   const project=arc=>arc.map(q=>waveState(q.tau,q.Y??0,zFromZc(q.zc),p).Up)
@@ -225,7 +367,10 @@ export function sampledIntermediateIntersections(slowArcs,reflected,p){
         }
       }
       for(const {point,aIndex,bIndex} of intersections){
-        const compositeHit=refineCompositeRarefactionHit(source,arc,states,fast,{aIndex,bIndex},p)
+        const compositeHit=refineTwoCompositeHit(source,arc,states,fast,{aIndex,bIndex},p)??
+          refineCompositeRarefactionHit(source,arc,states,fast,{aIndex,bIndex},p)??
+          refineShockCompositeHit(source,arc,states,fast,{aIndex,bIndex},p,'fast')??
+          refineShockCompositeHit(arc,source,fast,states,{aIndex:bIndex,bIndex:aIndex},p,'slow')
         if(compositeHit){
           if(!hits.some(q=>Math.hypot(...q.middle.map((v,i)=>v-compositeHit.middle[i]))<1e-7)){
             hits.push({slowIndex,fastIndex,...compositeHit})
@@ -289,7 +434,43 @@ export function slowCompositeForwardArc(hit,p){
 
 export function middleBackwardArc(hit,p){
   if(!hit?.slowPosition)return []
-  return sampleFibreArc(hit.middle,hit.position[2],hit.slowPosition[2],p,'plus')
+  const start=hit.position[2],end=hit.slowPosition[2]
+  if(!regularFibreInterval(zFromZc(start),zFromZc(end),p))return []
+  const points=sampleFibreArc(hit.middle,start,end,p,'plus')
+  if(points.length<2)return []
+  const matches=(point,expected)=>Math.hypot(...point.map((value,i)=>value-expected[i]))<=1e-7*(1+Math.hypot(...expected))
+  return matches(points[0],hit.position)&&matches(points.at(-1),hit.slowPosition)?points:[]
+}
+
+/** Match a native surface intersection to a selected intermediate state. */
+export function nativeMiddleConnections(slowArcs,reflectedArcs,p,target,extraHits=[],{keepSeparatedComposites=false}={}){
+  if(!target?.every(Number.isFinite))return []
+  const distance=hit=>Math.hypot(...hit.middle.map((value,i)=>value-target[i]))
+  const tolerance=1e-6*(1+Math.hypot(...target))
+  return [...sampledIntermediateIntersections(slowArcs,reflectedArcs.map(arc=>arc.points),p),...extraHits]
+    .filter(hit=>hit.slowPosition&&distance(hit)<=tolerance)
+    .flatMap(hit=>{
+      const connection=middleBackwardArc(hit,p)
+      const coincident=Math.hypot(...hit.position.map((value,i)=>value-hit.slowPosition[i]))<=1e-7
+      const reflectedArc=reflectedArcs[hit.fastIndex]
+      const separated=keepSeparatedComposites&&connection.length<2&&!coincident&&hit.refined&&
+        reflectedArc?.kind==='composite'&&separatedFibreLifts(hit,p)
+      if(connection.length<2&&!coincident&&!separated)return []
+      const sonic=reflectedArc?.kind==='composite'
+        ?reflectedFastSonicConnection(reflectedArcs.find(arc=>arc.kind==='rarefaction'),hit,p):null
+      if(reflectedArc?.kind==='composite'&&!sonic)return []
+      return [{...hit,sonic,connection,separated}]
+    })
+    .sort((a,b)=>Number(Boolean(a.separated))-Number(Boolean(b.separated))||
+      Number(Boolean(b.refined))-Number(Boolean(a.refined))||distance(a)-distance(b))
+}
+
+function separatedFibreLifts(hit,p){
+  const [min,max]=[zFromZc(hit.position[2]),zFromZc(hit.slowPosition[2])].sort((a,b)=>a-b)
+  const {finite,infinity}=fibreSingularDirections(hit.middle,p)
+  const inside=finite.some(({z})=>z>min&&z<max)
+  const outside=infinity||finite.some(({z})=>z<min||z>max)
+  return Boolean(inside&&outside)
 }
 
 /** Follow the fixed right projection from a sonic point to the nearest

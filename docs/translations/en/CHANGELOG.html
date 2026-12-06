@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHANGELOG</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h2 id="padronizacao-local-notacao">Local changes — notation standardization</h2>
+<ul>
+<li>Search of the other twelve chains in case IV fixed added SS, SR, RS, RR and KR to the Experiment menu, totaling eight examples. The five new examples were reproduced in the standard constructor and in the tab; the seven combinations with contact remain out of the model available for this flow. See <a href="traditional/CASO_IV_EXEMPLOS.en.html">procedure and limits</a>.</li>
+<li>Experiment menu includes RK, SK and KS candidates with fixed flow of case IV (B1=8, B2=0.2), confirmed in the standard builder and tab. KK was not found in the 8.681 limited evaluations; see <a href="traditional/CASO_IV_EXEMPLOS.en.html">report and search limits</a>.</li>
+<li>Individual shock, rarefaction and their events directly use their controls to show/hidden, without a global mode of exploration or dependence on a selected chain.</li>
+<li>Sidebar, legend and 3D labels share the symbols of families s/f, inflection points J and F−/F+ fibers. The shock rate uses σ and the indexes follow Q_n⁺.</li>
+<li>Notation guide available in Documentation, preserving the meaning of historical mathematical conventions and the IDs of experiments.</li>
+<li>Continuous waves, Hugoniot forward trace-point auxiliary, traced backward and point-point reference fibers.</li>
+</ul>
+<h2 id="v071">v0.7.1 — 19/11/2026</h2>
+<ul>
+<li>Simplified versioning for MAJOR.MINOR.PATCH, ending the sequence dev.24.47.*. Corrections increase PATCH, functionalities increase MINOR and incompatible changes increase MACHOR.</li>
+<li>Package, lockfile and REDME aligned at 0.7.1, preserving the previous corrections without changing the scientific algorithms.</li>
+</ul>
+<h2 id="v070-dev244794">v0.7.0-dev.24.47.94 — 19/11/2026</h2>
+<ul>
+<li>3D constructions updated with arcs, junctions, hysteresis, individual visibility controls and clippings of the shocks in the intermediate junctions.</li>
+<li>Experiments preserve arcs, points, Q+ origin and the selected chain, including restoration directly in 3D.</li>
+<li>Experiment menu includes the ten Schaeffer–Shearer cases of the wave-manifold-app.</li>
+<li>Recalculation indicator of the sonics follows the current case and the visible surfaces, without disassembly errors when navigating.</li>
+<li>Corrected selection in the feature with visual scale, triangulation near poles and display of chains in the regular 3D chart.</li>
+<li>Validation: 990 tests, lint and build approved. The scientific limits of admissibility and the regular 3D letter remain.</li>
+</ul>
+<h2 id="melhorias-locais-de-interface-3d-10112026">Local 3D interface improvements - 10/11/2026</h2>
+<ul>
+<li>Zoom of the buttons preserves the center of orbit after focusing on an out-of-source point; invalid factors do not move the camera.</li>
+<li>Experiments in schema v4 preserve the double sonic controls (DS), inflection (J) and compound fields K-/K+. V1-v3 files remain importable; when these four controls were not saved, they are restored as hidden. Other controls not yet included in the schema remain out of this scope.</li>
+<li>Automated regressions cover displaced focus, reversibility, invalid inputs, round-trip and migration of experiments. Visual inspection in the still pending browser.</li>
+</ul>
+<h2 id="c05-t01-auditoria-de-regressoes-e-limites-04112026">C05-T01 — Audit of regressions and limits (04/11/2026)</h2>
+<ul>
+<li>Auditing only reading of the classifiers, K-intervaler, physical evidence and C01–C04 tests. No algorithmic changes or additional tests execution; the last local validation remains at 949/949.</li>
+<li><strong>L1:</strong> for RS/SR, <code>necessary-tests-passed</code> em <code>physicalChainEvidence</code> can occur without Liu solved; not interpreting as Liu approval or entropic certification.</li>
+<li><strong>L2:</strong> <code>numerically-connected</code> K arcs are provenances, independent of global connectivity; the tests only demonstrate sampling and association.</li>
+<li><strong>L3:</strong> The C04-T04 integration regression tests KR forward, not RK backward by chain classification (although the isolated evaluator has backward test).</li>
+<li><strong>L4:</strong> usual builders do not provide <code>internalLiuArcs</code> automatically; internal diagnosis remains <code>not-evaluated</code> without explicit registration.</li>
+<li>C05-T01 closed as an audit; C05 remains open. <code>main</code>.</li>
+</ul>
+<h2 id="c04-encerrada-c05-iniciada-04112026">C04 closed; C05 initiated — 04/11/2026</h2>
+<ul>
+<li>Authorized formal termination of C04 (T01–T04) after reported validation <strong>949/949 testes</strong>, The coverage remains numerical and local; Liu sampled does not demonstrate global Hugoniot connectivity or entropic admissibility.</li>
+<li>C05 started with <strong>T01 reading only</strong> without authorization to modify builders, selection, interface or <code>main</code>.</li>
+</ul>
+<h2 id="c04-t04-associacao-individual-de-liu-aos-choques-internos-k-04112026">C04-T04 — Individual Association of Liu to internal shocks K (04/11/2026)</h2>
+<ul>
+<li>Uniform classification accepts evidence <code>internalLiuArcs</code> explicitly attributed to the block and segment K, with family checking, guidance and declaration <code>numerically-connected</code>; without copying the global diagnosis of the chain for internal shock.</li>
+<li>Three regressions verify absence of propagation, correct individual association and refusal of inadequate indices/provenance. <strong>949/949 testes</strong>, ESLint and built approved; WebSocket and chunks non-blocking warnings.</li>
+<li>C04-T04 is closed in the scope tested. Global connectivity has not been demonstrated; the builder does not automatically provide assigned arcs; there is no entropic certification, change of selection or change of interface. C04 is awaiting a formal decision to close; C05 not initiated.</li>
+</ul>
+<h2 id="c04-t03-liu-orientado-em-choques-internos-k-04112026">C04-T03 — K internal shock oriented Liu (04/11/2026)</h2>
+<ul>
+<li>Added isolated evaluator <code>src/math/solution/internalCompositeShockLiu.js</code>, with family verification, R–S/S–R sense, sonic junction, local shock prerequisites and correspondence of the extremes of the provided arc.</li>
+<li>Direct reading applied to the internal shock of K to the left (sonic minus); Inverse reading to the right internal K shock (sonic plus). It does not automatically reuse reports from contacts with distinct orientation.</li>
+<li>Seven tests <code>tests/internalCompositeShockLiu.test.js</code>: five rejections/inclusions and two cases of execution on arcs with intermediate samples corrected by Rankine-Hugoniot. Local correction does not certify global connectivity nor excludes other branches.</li>
+<li>Local validation communicated by the person responsible after commit <code>6b70b12</code>: ESLint aprovado, <strong>946/946 testes</strong> Non-blocking warnings of WebSocket 24678 port and large buck.</li>
+<li><strong>C04-T03 closed in the numerical scope tested; C04 remains open.</strong> No integration to the uniform classification, selection of candidates, builders or interface. The results of the study do not certify entropy; <code>entropyCertified:false</code>.</li>
+</ul>
+<h2 id="c04-t01t02-auditoria-e-regressoes-de-compostas-k-04112026">C04-T01–T02 — auditing and regressions of compound K (04/11/2026)</h2>
+<ul>
+<li><strong>C04-T01:</strong> The K block constructors were audited, the shock and sonic connection checks, the direct/inverse Liu selection and the corresponding tests. There are numerical checks of HR, weak Lax, junction and velocities, but the complete association of Liu evidence with internal shocks of RH and LX were not demonstrated <code>composite-chain</code>.</li>
+<li><strong>C04-T02:</strong> Three KR regression tests were added: positive case of sonic shock with RH and Lax weak, preservation of orientation and internal evidence and inconclusive diagnosis when Liu is not evaluated. Corrected the assertion of HR to verify the public field <code>rhResidual</code>.</li>
+<li>Local validation communicated by the responsible: <code>npm run check</code> with approved ESLint, <strong>939/939 testes</strong> WebSocket nonblocking warnings on port 24678 and chunk size.</li>
+<li>C04-T01 and C04- T02 closed in the delimited scope; C04 still in execution. No changes in constructors, selection, admissibility algorithms or 3D manifold. No global entropic certification claimed.</li>
+</ul>
+<h2 id="c03-t04-diagnostico-agregado-ss-validado-e-c03-encerrada-04112026">C03-T04 — validated SS aggregated diagnosis and C03 closed (04/11/2026)</h2>
+<ul>
+<li>Corrigido <code>physicalChainEvidence</code>: two SS shocks only receive <code>necessary-tests-passed</code> when both present <code>no-sampled-violation</code>; evidence leu absent, inconclusive or unknown maintains <code>prerequisites-unverified</code>. Violations detected have priority; <code>entropyCertified:false</code> permanece inalterado.</li>
+<li>legacy test was updated and four C03-T04 regressions were added for absence, inconclusion, independent sample compatibility and violation. The wave constructors, RH, Lax, selection or 3D manifold were not altered.</li>
+<li>Local validation sent by the responsible: <code>npm run check</code> approved, ESLint without failures, <strong>936/936 testes</strong> and built completed.</li>
+<li>C03 is closed in the scope of C03-T01–T04. No global entropic certification or completeness of the Riemann problem is claimed; C04/C05 remain unstarted.</li>
+</ul>
+<h2 id="c02-t04-indicadores-de-selecao-validados-04112026">C02-T04 — validated selection indicators (04/11/2026)</h2>
+<ul>
+<li>The list of chains presents uncertified numerical compatibility, inconclusion or incompatibility detected, keeping all options and their selectable indices; builders and selection criteria were not changed.</li>
+<li>Updating the audit and rendering tests to recognize the informational suffix. Isolated verifications approved (3/3 and 1/1); responsible confirmed approval of lint, tests and build via <code>npm run check</code> and showed captures of the SS chain.</li>
+<li>Non-blocking visual limitation: selected label can be truncated in narrow panel. C02-T04 closed; C02 not automatically closed; C03–C05 not initiated.</li>
+</ul>
+<h2 id="c02-t03-sintese-diagnostica-encerrada-04112026">C02-T03 — closed diagnostic synthesis (04/11/2026)</h2>
+<ul>
+<li>Informational screening in three states: detected incompatibility, inconclusive diagnosis and uncertified numerical compatibility; no automatic exclusion of candidates.</li>
+<li>Validation: 919/919 tests, ESLint and build approved according to report sent; capture confirms presentation of the numerical compatibility in the SS chain. The incompatible and inconclusive states were covered by automated tests, without specific visual check.</li>
+<li>C02-T03 closed; any future change in selection criteria requires separate decision.</li>
+</ul>
+<h2 id="c02-t02-legibilidade-e-validacao-automatizada-04112026">C02-T02 — automated readability and validation (04/11/2026)</h2>
+<ul>
+<li>C01 diagnoses reorganized by conservation, continuity, global and wave velocities (RH, spectrum, Lax, Liu, viscous profile), with breaks adapted to the narrow panel.</li>
+<li>Responsible confirmed the approval of the proposed methodology. <code>npm run check</code>; visual inspection of the new organization approved by capture; C02-T02 closed. No constructor or selection criteria were changed.</li>
+<li>Next decision of C02: to define separately the signaling of incompatibilities verified and inconclusive, without automatic exclusion due to absence of certification.</li>
+</ul>
+<h2 id="c02-t01-integracao-visual-validada-e-encerrada-04112026">C02-T01 — validated and closed visual integration (04/11/2026)</h2>
+<ul>
+<li>Uniform diagnosis C01 displayed in reading mode only in the main and comparative panels of the selected chain; builders and selection criteria preserved.</li>
+<li>Validation communicated by the responsible: 8/8 specific tests approved, <code>npm run check</code> approved and confirmed visual check of the SS chain (RH, spectrum, continuity, velocities, Lax, Liu and viscous profile).</li>
+<li>Visual limitation observed: very condensed text in the width of the lateral panel. Next finite C02-T02 task: improve readability, without changing maths or selection. No entropic certification claimed.</li>
+</ul>
+<h2 id="construcao-tradicional-c01-encerrada-formalmente-04112026">Traditional construction — C01 formally closed (04/11/2026)</h2>
+<ul>
+<li>Pure chain classifier: nine jump configurations, separate HR and admissibility diagnoses, sonic/degenerate treatment, speed declared in HR, state continuity and speed ordering by junction.</li>
+<li>Specific regressions: <strong>7/7 aprovadas</strong>; complete local suite: <strong>914/914 aprovados</strong>, WebSocket 24678 port warnings did not block the tests.</li>
+<li>The formal closure was authorized by the responsible person on 04/11/2026. The classification preserves candidates and reasons for inconclusion; it does not certify entropy, a weak global solution or completeness. C02–C05 not initiated; <code>main</code> inalterada.</li>
+</ul>
+<h2 id="aba-parametros-p3-encerrada-e-plano-p1p3-concluido-03112026">Parameters tab — P3 closed and plan P1–P3 completed (03/11/2026)</h2>
+<ul>
+<li><strong>P3 — Search and catalog:</strong> six finite examples with ten coefficients, geometric filter, verifiable prior and substitution of the coefficients only after explicit confirmation. Three P3 specific automated tests were approved.</li>
+<li><strong>Validation:</strong> <code>npm run check</code> approved site (ESLint, <strong>899/899 testes</strong>, build). Selection, prior, confirmed application and update of the map visually conferred and confirmed by the responsible.</li>
+<li><strong>Limits:</strong> non-exhaustive catalog, numerical diagnoses without general symbolic certification. <strong>P1, P2 and P3 closed</strong> in the approved scope; no P4 created. <code>main</code>.</li>
+</ul>
+<h2 id="aba-parametros-p1-e-p2-encerradas-03112026">Parameters tab — P1 and P2 closed (03/11/2026)</h2>
+<ul>
+<li><strong>P1 — Mathematical classification:</strong> The quadratic discriminant of the general flow, global analysis of signals and local spectral diagnosis, distinguishing coincidence computed from mere numerical proximity and preserving inconclusive results at the borders. Local validation: ESLint, 896/896 tests (15 P1 specifics) and built approved. No claim of symbolic certification or global completeness.</li>
+<li><strong>P2 — Diagnosis in the panel:</strong> Collectable sections of global and local diagnosis in Parameters → Flow, with criteria, evidence and presentation adapted to the lateral panel. Visual inspection and update when modifying coefficients/state confirmed by the responsible person; <code>npm run check</code> site approved with 896/896 tests and built.</li>
+<li><strong>Limits to the time of P2:</strong> P3 not yet started in that milestone; later closed as recorded by 03/11/2026 above. PR #2 remains unintegrated <code>main</code>. WebSocket non-blocking warnings and bundle size recorded in local validation.</li>
+</ul>
+<h2 id="divisao-do-scene.jsx-03112026">Scene.jsx division — 03/11/2026</h2>
+<ul>
+<li><code>src/components/Scene.jsx</code> (772 lines) starts to contain only the composition of the scene (<code>CameraRig</code>, <code>SceneContent</code>, <code>Scene</code>). <code>src/components/scene/</code>: <code>shared</code> (<code>Line</code>, <code>clamp</code>), <code>StateOverlays</code>, <code>SpecialLoci</code>, <code>HopfSurfaces</code>, <code>SonicSurfaces</code>, <code>Rarefaction</code>, <code>CharacteristicSurface</code> e <code>Annotations</code>.</li>
+<li>The border tests that read <code>Scene.jsx</code> as text use now <code>tests/helpers/sceneSource.js</code>, which concatenates <code>Scene.jsx</code> e <code>scene/*.jsx</code>; the patterns verified are the same.</li>
+<li>The pure functions of the space of states (<code>axisTicks</code>, <code>fittedWindow</code>, <code>robustExtent</code>, <code>validWindow</code>, <code>shockStopLabel</code> and the constants/projections of viewport) came out <code>StateSpaceDialog.jsx</code> para <code>src/geometry/state/stateSpaceView.js</code>, without React dependence, with unit tests <code>tests/stateSpaceView.test.js</code>. <code>StateMathAnnotation</code> started to have own file. <code>StatePlot</code> (~690 lines) remains intact: dividing it requires refactoring shared state between hooks and must be done with visual verification.</li>
+</ul>
+<h2 id="licenca-03112026">License — 03/11/2026</h2>
+<ul>
+<li>Added to the MIT license (<code>LICENSE</code>, holder Edwin López, 2026), with the fields <code>license</code> e <code>author</code> em <code>package.json</code> and a section in the REDME.</li>
+</ul>
+<h2 id="organizacao-do-codigo-e-da-documentacao-03112026">Code and documentation organization — 03/11/2026</h2>
+<ul>
+<li>Production code, scripts and tests <code>tests/math.test.js</code>, which covers the façade itself) start to import from the domain modules instead of <code>src/math/quadraticFlux.js</code>. The compatibility facade remains and remains tested.</li>
+<li>The 137 notes <code>FASE_*</code> (135 <code>.md</code> e 2 <code>.json</code>) were moved from <code>docs/</code> para <code>docs/fases/</code>, with one <code>README.md</code> No code, test or chapter referenced these paths.</li>
+</ul>
+<h2 id="infraestrutura-de-build-02112026">Building infrastructure — 02/11/2026</h2>
+<ul>
+<li>Adicionado <code>vite.config.js</code> aplicando <code>@vitejs/plugin-react</code> (Fast Refresh) e <code>base</code> configurable <code>VITE_BASE</code> for implantation in subpath.</li>
+<li>The 3D scene (Three.js), the physical space, the documentation and the dialogues (manual, spectral regions, local map) come to be loaded on demand with the use of the software. <code>React.lazy</code>; the initial environment (States) no longer carries Three.js. Dialogues remain assembled after the first opening, preserving the internal state.</li>
+<li>Removido <code>src/math/manifold/coincidence.js</code>, without importers; the implementation in use is <code>src/math/characteristic/coincidence.js</code>.</li>
+<li>Adicionados <code>.nvmrc</code> (Node 22) and <code>engines</code> em <code>package.json</code>, aligned with the requirement of Vite.</li>
+</ul>
+<h2 id="correcao-do-atlas-e-rastreabilidade-21102026">Atlas correction and traceability — 10/21/2026</h2>
+<ul>
+<li>Corrected the classification of exceptional linear quotients: small non-zero coordinates are no longer treated as exact axes by an absolute threshold. <code>ill-conditioned</code> without residual class; regressions cover positive scale, solved axes and the sectors of rank one. The evaluation of the residual product avoids loss of signal by subflow of the direct product.</li>
+<li>The following are recorded: scalar stratification, trace/cube pair, generic chart and global atlases in the canonical matrix, with definitions, modules, tests, symbolic checks, planned UI and validation limits. Inclusion in the compiled LaTeX and classification of waves remain pending.</li>
+</ul>
+<h2 id="documentacao-matematica-20102026">Mathematical documentation — 20/10/2026</h2>
+<ul>
+<li><p>Algebraic closure of the atlas relative to the group in order to state positive speed and reference scale: representation by trace and binary cubic, nine quadratic families, complete stabilizers and linear quotients, including the exceptions of rank one. Added global normalizer, rational diagnoses and coverage tests, reconstruction and equivalence. Wave classification and numerical certification at the borders remain separate from this result.</p>
+</li>
+<li><p>Atlas of the ten parameters: rational classifier of scalar places and homogenization; deduction of a residual normal form in the generic quadratic sector by intrinsic base and center. New pure modules and transport tests, invariance, reconstruction and exceptional sectors. The forms of exceptional sectors and the global classification of foliations remain open.</p>
+</li>
+<li><p>The editorial map of the 26 chapters was completed. Studies of degenerated compound, viscous profile B=I, reciprocal separation, exact classifications and affine transport, with fixtures, figures, localized sources and tests were added. The map distinguishes editorial closure from global scientific validation and brings together the implementation pending.</p>
+</li>
+<li><p>Exact studies of rapid rarefaction and two-shock chain were added to chapters 17 and 20, with localized sources, figures in the three spaces, fixtures and field tests, conservation, families and profile. An explicit connection that requires another local parameterization; preserved production calculations.</p>
+</li>
+<li><p>The model chapter of Hugoniot fibers was developed: primary references with section and application limits, an exact example in the three spaces, fixture, data generator, scientific figure and two mathematical tests. The renderer starts to display bibliographic links and local figures; preserved production calculations.</p>
+</li>
+<li><p>The scientific objectives with the wave manifold were recorded as the axis of research and correspondence between the three spaces.</p>
+</li>
+<li><p>Migraded all 26 sections of the reference displayed for Markdown shared between Documentation and Help; the JSX record maintains only titles and order.</p>
+</li>
+<li><p>The results of the study were: diagnosis, audit criteria, environments and reading guide. The rendering test carries the complete record; conventions, procedures and criteria use semantic grouping. The visual inspection and the literature review remain pending.</p>
+</li>
+<li><p>Detailed chains and initial trace, limits of physical interpolation and sonic junctions implemented, transport in order to data and entropies, and distinction between local spectrum, conical and parameter cuts.</p>
+</li>
+<li><p>Expanded the rarefaction block, separators and composites: regular projection, exact factor of orientation between letters and limitations of branch selection and reciprocal residue at the border.</p>
+</li>
+<li><p>Coincidence and sonic places were reviewed: uniform notation for the discriminant, distinction between complete determinants and reduced leaves, exact relationship between K and loss of genuine nonlinearity, and double sonic conventions in the characteristic.</p>
+</li>
+<li><p>Consolidated the block of the variety: distinction of the prolonged diagonal, regular domains, speed, fiber amplitude and deduction of the reciprocal change preserving states and speed.</p>
+</li>
+<li><p>Extended the deductions of speed/residue of jump and entropic production; explained the complete inequalities of Lax, the orientation of the fibers and the limits of the numerical diagnoses.</p>
+</li>
+<li><p>The hypothesis of positive derivative for the construction of the soft range of rarefaction was explained, distinguishing it from the numerical monotonicity sampled.</p>
+</li>
+<li><p>Added guide of mathematical sources, rendering limits and consolidation sequence. Tests of interpretation, grouping and mathematical rendering were included; no production equation was changed.</p>
+</li>
+</ul>
+<h2 id="diagnostico-infinitesimal-de-contato-sonico-etapa-de-pesquisa">Infinitesimal diagnosis of sonic contact (research stage)</h2>
+<ul>
+<li>Analytical shock speed drift in coincidence using quadratic Hessian and left/right autovectors.</li>
+<li>Tooltip in candidates for loss of genuine nonlinearity; four additional tests.</li>
+<li>It does not certify finite sonic contact or admissibility of composite waves.</li>
+</ul>
+<h2 id="auditoria-numerica-incremental-v0.7.0-dev.24.47.58">Incremental numerical audit — v0.7-dev.24.47.58</h2>
+<ul>
+<li>Centered the defaults of adaptive integration and event location in the field <code>NUMERICAL_POLICY.integration</code>, without changing the values.</li>
+<li>Addition of policy regression tests, RK4 adaptive, temporal orientation, events and normalization.</li>
+<li>Limitations and pending <code>docs/NUMERICAL_LAYER_AUDIT.html</code>.</li>
+</ul>
+<h2 id="certificacao-adicional-08102026">Additional certification (08/10/2026)</h2>
+<ul>
+<li>Derived the exact temporal factor <code>D Psi V_z = -z V_Z</code> among rarefaction letters.</li>
+<li>Regular overlap tests were added for three quadratic flows.</li>
+<li>Canonic LaTeX and traceability matrix were updated; no changes in the renderer or in the production equations.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.22-canonical-sonic-intersection-audit">v0.7.0-dev.24.47.22 — Canonical sonic-intersection audit</h2>
+<ul>
+<li>Adds the exact algebraic classification <code>S^- ∩ S^+ = J ∪ DS</code>, derived from the two canonical implicit sonic equations.</li>
+<li>Adds an independent numerical audit using separately extracted minus/plus meshes; mesh samples are checked against both original implicit equations and only then classified by the mathematical layer.</li>
+<li>Verifies canonical <code>J</code> and <code>DS</code> coverage without redefining either locus from mesh intersections.</li>
+<li>No change to <code>Phi_±</code>, sonic tolerances, or the renderer geometry.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.21-canonical-zero-vertex-zero-edge-resolution">v0.7.0-dev.24.47.21 — Canonical zero-vertex / zero-edge resolution</h2>
+<ul>
+<li>Starts from dev.24.47.20 and preserves its canonical shared-edge roots and exact regular Marching-Tetrahedra cases.</li>
+<li>Treats a tetrahedron with exactly one <code>Phi=0</code> grid vertex as its own affine topological case instead of silently classifying that vertex as negative.</li>
+<li>For mixed signs at the remaining three vertices, emits the unique affine triangle through the exact zero vertex and the two canonical sign-change roots.</li>
+<li>For equal signs at the remaining vertices, retains the exact zero vertex but emits no artificial surface face.</li>
+<li>Keeps the exact two-zero-vertex (zero-edge) rule: opposite signs produce the unique triangle containing the zero edge; equal signs retain only the zero edge.</li>
+<li>Adds <code>zeroVertexTetCount</code> diagnostics; no patch, triangle deletion, hole filling, or solution as <code>Y(tau,z)</code> is introduced.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.20-canonical-shared-edge-intersections">v0.7.0-dev.24.47.20 — Canonical shared-edge intersections</h2>
+<ul>
+<li>Starts directly from dev.24.47.12; diagnostic rendering from dev.24.47.13–19 is not retained.</li>
+<li>Caches every implicit root on an undirected grid edge and reuses the exact same point in every incident tetrahedron.</li>
+<li>Makes edge-root solving orientation independent by imposing a canonical endpoint order before bisection.</li>
+<li>Replaces angular polygon ordering in regular tetrahedra by the exact Marching-Tetrahedra sign cases; the 2+/2- quadrilateral has a fixed combinatorial boundary order.</li>
+<li>Keeps exact DS zero edges unchanged; no patch, hole filling, or solution of the sonic surface as Y(tau,z) is introduced.</li>
+<li>Separates remaining shared-face diagnostics into regular mismatches and exact zero-edge degeneracies.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.12-double-sonic-zero-edge-topology">v0.7.0-dev.24.47.12 — Double-sonic zero-edge topology</h2>
+<ul>
+<li>Keeps the dev.24.47.11 canonical implicit Marching Tetrahedra baseline.</li>
+<li>Treats tetrahedra containing an exact <code>Phi=0</code> edge as a distinct topological case instead of feeding duplicated zero-edge endpoints to generic polygon sorting.</li>
+<li>When the two opposite tetrahedron vertices have opposite signs, emits exactly the triangle formed by the zero edge and the certified root on the opposite edge.</li>
+<li>When the opposite vertices have the same sign, retains the exact zero edge but invents no surface face.</li>
+<li>Handles exact zero faces explicitly and refuses to invent a unique surface inside an identically-zero tetrahedron.</li>
+<li>Adds diagnostics for zero-edge, zero-face, and zero-volume tetrahedra and a regression test for the canonical DS fibres.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.11-constrained-implicit-marching-tetrahedra">v0.7.0-dev.24.47.11 — Constrained implicit Marching Tetrahedra</h2>
+<ul>
+<li>Discards the explicit regular-chart experiment from dev.24.47.10.</li>
+<li>Restores canonical implicit extraction of <code>Phi_- = 0</code> and <code>Phi_+ = 0</code>; no coordinate is solved as <code>Y(tau,z)</code>.</li>
+<li>Replaces third-party Marching Cubes with a native conforming Freudenthal Marching Tetrahedra mesh.</li>
+<li>Inserts certified double-sonic base coordinates as grid planes before tetrahedralization, so DS is a constrained grid fibre rather than an overlay or post-processing seam.</li>
+<li>Uses edge-local root refinement, global vertex welding, and consistent face orientation.</li>
+<li>Removes the <code>isosurface</code> dependency.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.9-ds-conforming-sonic-seam">v0.7.0-dev.24.47.9 — DS-conforming sonic seam</h2>
+<ul>
+<li>Starts from dev.24.47.7; dev.24.47.8 is discarded.</li>
+<li>Keeps the canonical DS calculation K=det(M)=0 and the edge-certified implicit Marching Cubes mesh.</li>
+<li>Replaces only a narrow neighborhood of each certified DS fibre by a conforming implicit seam.</li>
+<li>The seam is solved directly from Phi_±=0 without dividing by det(M); its central column is exactly the canonical DS fibre.</li>
+<li>Removes overlapping global triangles in the replaced neighborhood instead of drawing a second surface on top.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.7-canonical-double-sonic-base-points">v0.7.0-dev.24.47.7 — Canonical double-sonic base points</h2>
+<ul>
+<li>Restores dev.24.47.5 as the sonic-mesh baseline; the dev.24.47.6 DS-anchored sampling experiment is not retained.</li>
+<li>Moves the double-sonic base-point calculation into the mathematical sonic-intersection layer.</li>
+<li>Solves <code>det(M)(z)=0</code> algebraically and then <code>K(tau,z)=0</code> on each finite projective direction; DS is no longer obtained by intersecting two polygonised contour families.</li>
+<li>Certifies every rendered DS fibre against both canonical implicit sonic equations <code>Phi_-=0</code> and <code>Phi_+=0</code> at nonzero Y.</li>
+<li>Does not alter the dev.24.47.5 Marching Cubes mesh, edge certification, or sampling grid.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.5-edge-certified-sonic-mesh">v0.7.0-dev.24.47.5 — Edge-certified sonic mesh</h2>
+<ul>
+<li>Replaces unconstrained/local 3-D Newton correction of Marching-Cubes vertices with certification restricted to the original grid edge.</li>
+<li>Preserves Marching-Cubes connectivity while refining vertices directly against the canonical implicit equations <code>Phi_±=0</code>.</li>
+<li>Adds mesh diagnostics: maximum implicit residual, edge refinements, uncertified vertices, degenerate triangles and maximum edge ratio.</li>
+<li>Keeps the synchronous renderer while sonic topology is being validated; Worker/cache optimization remains deferred.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.4-topology-preserving-sonic-certification">v0.7.0-dev.24.47.4 — Topology-preserving sonic certification</h2>
+<ul>
+<li>Keeps direct synchronous Marching Cubes while geometry is validated.</li>
+<li>Constrains implicit vertex certification to the local Marching-Cubes cell neighbourhood.</li>
+<li>Adds backtracking so certification cannot jump to a remote branch of <code>Phi_±=0</code>, eliminating the giant spurious faces introduced by unconstrained Newton projection.</li>
+<li>Preserves the canonical implicit equations; no explicit <code>Y=2K/detM</code> parametrization is used.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.3-direct-sonic-render-validation">v0.7.0-dev.24.47.3 — Direct sonic render validation</h2>
+<ul>
+<li>Removes the asynchronous Worker from the sonic rendering path temporarily so a valid Marching-Cubes mesh cannot be lost by Worker lifecycle/state handling.</li>
+<li>Keeps the implicit certified Marching-Cubes extractor and canonical <code>Phi_±=0</code> mathematics unchanged.</li>
+<li>Disables frustum culling for the diagnostic sonic meshes and logs vertex/triangle counts and extraction time.</li>
+<li><code>S+</code> remains the exact <code>Y</code> reflection of the extracted <code>S-</code> sheet.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.2-sonic-worker-recovery-and-diagnostics">v0.7.0-dev.24.47.2 — Sonic worker recovery and diagnostics</h2>
+<ul>
+<li>Keeps certified implicit Marching Cubes as the sonic mesher.</li>
+<li>Detects module-worker errors, empty worker meshes, and stalled extraction instead of silently hiding <code>S^-</code>/<code>S^+</code>.</li>
+<li>Adds a certified main-thread recovery path only when the worker fails; the worker remains the default path.</li>
+<li>Carries mesh diagnostics (vertex/triangle counts, elapsed time and base evaluations) with worker results.</li>
+<li>Does not alter <code>Phi_±</code>, <code>DS</code>, <code>J</code>, tolerances, or the scientific definitions.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.1-certified-marching-cubes-vertices">v0.7.0-dev.24.47.1 — Certified Marching Cubes vertices</h2>
+<ul>
+<li>Projects every Marching Cubes vertex back onto the original implicit sonic equation <code>Phi_±=0</code> by Newton correction along the numerical gradient.</li>
+<li>Does not solve <code>Y=2K/det(M)</code> and remains defined at the double-sonic degeneracy.</li>
+<li>Restores the mesh diagnostic contract <code>rejectedDegenerate: 0</code> expected by the scientific tests; triangle non-degeneracy remains independently asserted.</li>
+<li>Keeps the Web Worker and LRU cache introduced in dev.24.47.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47-marching-cubes-sonic-extraction-worker-lru">v0.7.0-dev.24.47 — Marching Cubes sonic extraction (worker + LRU)</h2>
+<ul>
+<li>Replaces the native marching-tetrahedra extractor with <code>isosurface</code> Marching Cubes, adapted from the working <code>wave-manifold-app</code> implementation.</li>
+<li>Evaluates the canonical implicit <code>Phi_minus(tau,Y,z)</code> directly, without solving <code>Y(tau,z)</code>; <code>S^+</code> is the exact mirrored display sheet.</li>
+<li>Moves extraction into a dedicated Web Worker and adds a six-entry / 24 MiB LRU cache with transferable geometry buffers.</li>
+<li>Preserves the yellow double-sonic and magenta inflection loci as independent mathematical curves.</li>
+<li>This is a new extraction strategy requiring visual verification and the complete local <code>npm run check</code>; no claim of verified mesh residuals is made before those tests.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.46-stable-sonic-baseline-ds-styling">v0.7.0-dev.24.46 — Stable sonic baseline + DS styling</h2>
+<ul>
+<li>Restores the validated dev.24.44 implicit sonic mesher after the dev.24.45 closure heuristic fragmented the sheets.</li>
+<li>Keeps <code>S^-</code> and <code>S^+</code> extracted directly from <code>Phi_±=0</code>; in the explicit <code>Y(tau,z)</code> parametrization is introduced.</li>
+<li>Styles the double-sonic locus <code>DS</code> in yellow, thicker and above the translucent sonic sheets.</li>
+<li>Leaves the remaining local mesh holes isolated for a later mesher replacement rather than adding destructive cell-rejection heuristics.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.43.1-architecture-guardrail-fix">v0.7.0-dev.24.43.1 — Architecture guardrail fix</h2>
+<ul>
+<li>Removes the obsolete unused <code>sonicImplicit</code> import from the optimized sonic geometry.</li>
+<li>Updates the architecture guardrail to verify native implicit evaluation through <code>sonicData</code>, <code>K</code>, and <code>detM</code>, while continuing to forbid solving the sonic surface as <code>Y(tau,z)</code>.</li>
+<li>No mathematical or meshing algorithm change.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.43-fast-implicit-sonic-meshing">v0.7.0-dev.24.43 — Fast Implicit Sonic Meshing</h2>
+<ul>
+<li>Keeps <code>Phi_-=0</code> and <code>Phi_+=0</code> as the sole authority for sonic surface extraction; no solved <code>Y(tau,z)</code> graph is introduced.</li>
+<li>Caches canonical sonic data <code>K</code> and <code>det(M)</code> once per <code>(tau,zc)</code> lattice node instead of recomputing it for every <code>Y</code> sample.</li>
+<li>Preserves the certified 48-step crossing-edge refinement, but removes the expensive finite-difference <code>grad(Phi)</code> orientation pass; sonic meshes are rendered double-sided.</li>
+<li>Uses the exact identity <code>Phi_+(tau,Y,z)=-Phi_-(tau,-Y,z)</code> to extract the implicit mesh once and obtain the second renderer sheet by the exact reflection <code>Y -&gt; -Y</code>.</li>
+<li>Adds extraction timing and base-evaluation metadata for performance auditing.</li>
+<li><code>DS</code> remains independently represented by <code>K=det(M)=0</code>, so the optimization does not divide by <code>det(M)</code> or erase double-sonic fibres.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.42-sonic-intersection-geometry">v0.7.0-dev.24.42 — Sonic Intersection Geometry</h2>
+<ul>
+<li>Formalizes the sonic double as the implicit intersection outside of C: <code>K=0</code>, <code>det M=0</code>, equivalently <code>Phi_-=Phi_+=0</code> for <code>Y != 0</code>.</li>
+<li>Formalizes C-inflection <code>Y=0</code>, <code>K=0</code>.</li>
+<li>Adds independent canonical residues of the renderer and tests that certify DS simultaneously in the two sonic equations.</li>
+<li>Maintains the extraction of sonic surfaces entirely implicit; does not reintroduce <code>Y(tau,z)</code>.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.41-fully-implicit-sonic-geometry">v0.7.0-dev.24.41 — Fully Implicit Sonic Geometry</h2>
+<ul>
+<li>Audits the sonic pipeline and removes the solved graph coordinates <code>yMinus</code> / <code>yPlus</code> from the mathematical API.</li>
+<li><code>S^-</code> and <code>S^+</code> are rendered exclusively as zero sets of the canonical implicit equations <code>Phi_-=Y det(M)-2K=0</code> and <code>Phi_+=Y det(M)+2K=0</code> in the full <code>(tau,Y,zc)</code> sampling box.</li>
+<li>Restores full 3-D implicit extraction so the mesh never assumes <code>Y=Y(tau,z)</code>, including near <code>det(M)=0</code>.</li>
+<li>Double sonic <code>DS</code> remains the simultaneous degeneracy <code>K=det(M)=0</code>; its Y-fibres are not produced by division.</li>
+<li>The point inspector now reports <code>Phi_-(P)</code>, <code>Phi_+(P)</code>, <code>det(M)</code> and <code>K</code> instead of solved Y-values.</li>
+<li>Tests no longer construct sonic points from <code>Y=±2K/det(M)</code>.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.40-fast-implicit-sonic-extraction">v0.7.0-dev.24.40 — Fast Implicit Sonic Extraction</h2>
+<ul>
+<li>Preserves the canonical sonic equations <code>Phi_-=0</code> and <code>Phi_+=0</code> as the authority for geometry.</li>
+<li>Replaces volumetric <code>(tau,Y,zc)</code> marching tetrahedra by column-wise implicit root extraction, exploiting only the exact fact that <code>Phi</code> is affine in <code>Y</code>.</li>
+<li>Evaluates and certifies every emitted vertex against the original <code>sonicImplicit</code> function.</li>
+<li>Treats <code>det(M)=0</code> columns as degenerate/empty and leaves <code>DS</code> to its exact <code>K=det(M)=0</code> geometry; in arbitration <code>0/0</code> point is emitted.</li>
+<li>Prevents mesh connectivity across opposite signs of <code>det(M)</code> and clips whole cells at the finite <code>Y</code> sampling boundary.</li>
+<li>Reduces the default sampling work from a 3-D volume to a 2-D <code>(tau,zc)</code> grid while increasing the latter to 72×108.</li>
+<li>Reports <code>maxResidual</code> and rejection counts on the generated geometry for numerical auditing.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.39-native-implicit-sonic-extraction">v0.7.0-dev.24.39 — Native Implicit Sonic Extraction</h2>
+<ul>
+<li>Restores the sonic renderer to the canonical implicit level sets <code>Phi_-=0</code> and <code>Phi_+=0</code> in the full <code>(tau,Y,zc)</code> box.</li>
+<li>Removes <code>Y=±2K/det(M)</code> from sonic surface generation entirely.</li>
+<li>Uses root-refined marching tetrahedra on the actual implicit function; interpolation is refined against <code>Phi</code>, including the nonlinear visual <code>zc</code> coordinate.</li>
+<li>Treats edges lying wholly on the zero set as degenerate instead of inventing midpoint vertices.</li>
+<li>Keeps <code>DS</code> as exact separately certified fibres where <code>K=det(M)=0</code>.</li>
+<li>Welds vertices, removes degenerate faces and orients faces by <code>grad(Phi)</code>.</li>
+<li>Adds regression coverage that every emitted sonic vertex satisfies the original implicit equation.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.38.1-regular-sheet-topology-fix">v0.7.0-dev.24.38.1 — Regular-sheet topology fix</h2>
+<ul>
+<li>Keeps the sonic definition implicit: <code>Phi_-=0</code> and <code>Phi_+=0</code>.</li>
+<li>Forbids regular-sheet connectivity across <code>det(M)=0</code>.</li>
+<li>Removes three-corner clipped triangles, which created artificial spikes at asymptotes and the Y sampling boundary.</li>
+<li>Preserves <code>DS</code> separately as the exact degenerate fibres <code>K=det(M)=0</code>.</li>
+<li>Adds regression coverage requiring each emitted regular triangle to stay on one sign component of <code>det(M)</code>.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.38-structured-implicit-sonic-geometry">v0.7.0-dev.24.38 — Structured Implicit Sonic Geometry</h2>
+<ul>
+<li>Replaces generic 3D marching tetrahedra as the primary sonic renderer with a structured mesh over the <code>(tau,zc)</code> base.</li>
+<li>Keeps the canonical equations <code>Phi_-=Y det(M)-2K=0</code> and <code>Phi_+=Y det(M)+2K=0</code> as the mathematical definition.</li>
+<li>Divides by <code>det(M)</code> only on certified regular fibres separated from <code>det(M)=0</code>; degenerate fibres are never evaluated as <code>0/0</code>.</li>
+<li>Represents <code>DS</code> independently from the simultaneous conditions <code>K=0</code> and <code>det(M)=0</code>, so the double-sonic fibres are preserved rather than deleted or bridged.</li>
+<li>Clips the regular graph to the configured Y window without generating artificial caps across asymptotes or double-sonic fibres.</li>
+<li>Every emitted regular mesh vertex is regression-tested against the original implicit sonic equation.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.37-implicit-sonic-mesh-refinement">v0.7.0-dev.24.37 — Implicit Sonic Mesh Refinement</h2>
+<ul>
+<li>Keeps <code>S^-</code> and <code>S^+</code> defined exclusively by the implicit level sets <code>Phi_-=0</code> and <code>Phi_+=0</code>; in division by <code>det(M)</code> was reintroduced.</li>
+<li>Welds shared marching-tetrahedra vertices into an indexed mesh and removes degenerate faces.</li>
+<li>Orients every sonic face consistently using the numerical gradient of the corresponding implicit function before smooth vertex normals are computed.</li>
+<li>Adds independent visibility controls for the double-sonic locus <code>DS</code> and inflection locus <code>J</code>.</li>
+<li>Preserves <code>DS</code> and <code>J</code> as mathematical geometry generated outside the renderer.</li>
+<li>Adds regression coverage for indexed, welded, finite implicit sonic meshes.</li>
+</ul>
+<h3 id="v0.7.0-dev.24.27-composite-inspection">v0.7.0-dev.24.27 — Composite inspection</h3>
+<ul>
+<li>Adds certified composite branch/point diagnostics to the scientific UI without moving mathematical evaluation into the renderer.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.20-composite-definition">v0.7.0-dev.24.20 — Composite Definition</h2>
+<ul>
+<li>Opens the composite-wave block only at the definition/pure-kernel stage.</li>
+<li>Fixes <code>sat_forw(Gamma)</code> through <code>pi_-^{-1}(U_-(P))</code> and <code>sat_back(Gamma)</code> through <code>pi_+^{-1}(U_+(P))</code>.</li>
+<li>Defines <code>K_- = sat_forw(R) ∩ S^-</code> and <code>K_+ = sat_back(R) ∩ S^+</code>, using the non-trivial sonic factors.</li>
+<li>Adds pure construction metadata and sonic-membership residuals; no saturation meshing, branch continuation, or renderer logic is introduced.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.19-hugoniot-closure">v0.7.0-dev.24.19 — Hugoniot Closure</h2>
+<ul>
+<li>Consolidates the canonical fixed-state Hugoniot mathematics in <code>docs/mathematics/11-hugoniot.tex</code>.</li>
+<li>Adds the formal <code>HUGONIOT_VERIFICATION.html</code> PASS/DEFERRED closure audit and extends scientific traceability.</li>
+<li>Records explicit <code>pi_-</code> / <code>pi_+</code> state-space projection, spectral signatures, strict Lax classification, state-role distinctions and the saturation boundary.</li>
+<li>Closes the Hugoniot roadmap item without claiming Liu admissibility, composite waves, or a general Riemann solver.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.18-explicit-state-projection">v0.7.0-dev.24.18 — Explicit State Projection</h2>
+<ul>
+<li>Adds an explicit <code>pi_-</code> / <code>pi_+</code> selector to the state-space view.</li>
+<li>Under <code>pi_-</code>, <code>H^{forw}(U*)=pi_-^{-1}(U*)</code> projects to the single point <code>U*</code>, while the backward fibre projects to the variable <code>U_-</code> curve.</li>
+<li>Under <code>pi_+</code>, the backward fibre projects to <code>U*</code>, while the forward fibre projects to the variable <code>U_+</code> curve.</li>
+<li>Keeps strict-Lax metadata attached to the non-constant image; no spectral classification is recomputed in state space.</li>
+<li>Expands Help through the current scientific state: local states/projections, fixed-state Hugoniot fibres, explicit projections, spectral/Lax diagnostics, Riemann-data roles, saturation foundation, and current physical-space scope.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.16-lax-geometry">v0.7.0-dev.24.16 — Lax Geometry</h2>
+<ul>
+<li>Transfers the already validated strict-Lax classification from the mathematical layer to Hugoniot display geometry; Three.js does not define or recompute the criterion.</li>
+<li>Uses family appearance independently of projection orientation: Lax 1 / Lax 2 / non-Lax / undefined are visually distinct.</li>
+<li>Keeps <code>pi_-^{-1}(U*) = H^{forw}(U*)</code> solid and <code>pi_+^{-1}(U*) = H^{back}(U*)</code> dashed.</li>
+<li>Preserves <code>U*</code> as a generic state; no identification with global Riemann data <code>U_L,U_R</code> is introduced.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.8-canonical-characteristic-lifts">v0.7.0-dev.24.8 — Canonical Characteristic Lifts</h2>
+<ul>
+<li>Names the finite slow and fast characteristic intersections of a fixed state fibre as <code>P_s</code> and <code>P_f</code>, using spectral classification rather than geometric position.</li>
+<li>Keeps coincidence and projective-infinity lifts explicit; they are never forced into slow/fast labels.</li>
+<li>Reports the coordinates of <code>P_s</code> and <code>P_f</code> in the fibre-analysis panel without adding permanent scene markers.</li>
+<li>Adds regression tests for the classification contract.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.7-global-hugoniot-continuation">v0.7.0-dev.24.7 — Global Hugoniot Continuation</h2>
+<ul>
+<li>Continue fixed-state projection fibres in the reciprocal chart <code>(eta,Upsilon,Z)</code> near projective infinity.</li>
+<li>Validate reciprocal/finite chart agreement and avoid fake display chords across <code>Z=0</code>.</li>
+<li>Preserve exact characteristic intersections as non-rendered invariants.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.6-hugoniotcharacteristic-intersections">v0.7.0-dev.24.6 — Hugoniot/Characteristic Intersections</h2>
+<ul>
+<li>Clips rarefaction polylines to the visible <code>(u,v)</code> window instead of discarding useful visible pieces.</li>
+<li>Adds exact, display-independent validation of the common characteristic intersections of the forward/backward state fibres.</li>
+<li>Keeps the validated default windows and 3D scales unchanged.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.5-hugoniot-fibre-visibility-and-scale">v0.7.0-dev.24.5 — Hugoniot fibre visibility and scale</h2>
+<ul>
+<li>Names the fixed-state fibres as future Hugoniot curves: <code>H^{forw}(U*) = pi_-^{-1}(U*)</code> and <code>H^{back}(U*) = pi_+^{-1}(U*)</code>.</li>
+<li>Renders both fibres as thicker independent 3D curves; their intersections with <code>C</code> are represented by the curves themselves, without permanent point markers.</li>
+<li>Adjusts the default visual scale and <code>Ajustar vista 3D</code> so free fibres remain visible without allowing their far tails to flatten the sampled sonic geometry.</li>
+<li>Keeps the mathematical sampling windows unchanged (<code>tau,Y</code> default to <code>[-5,5]</code>).</li>
+</ul>
+<h2 id="v0.7.0-dev.24.4-fixed-state-space-default-window">v0.7.0-dev.24.4 — Fixed state-space default window</h2>
+<ul>
+<li>Default state-space viewport is now <code>u,v ∈ [-5,5]</code>.</li>
+<li>Manual bounds and "Adjust to geometry" remains available and affects visualization only.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.2-decoupled-state-fibres">v0.7.0-dev.24.2 — Decoupled state fibres</h2>
+<ul>
+<li>Restores the global sampling window as an independent control, with defaults τ,Y ∈ [-5,5].</li>
+<li>Fixed-state fibres are no longer clipped by the sonic-surface sampling window.</li>
+<li>Selecting U* no longer changes τ min/max or Y min/max.</li>
+<li>Keeps independent visual scales for τ, Y and z-hat; these never alter the mathematics.</li>
+<li>Splits fibre polylines across projective poles to avoid artificial chords.</li>
+</ul>
+<h2 id="v0.7.0-dev.23.1-state-fibre-ux">v0.0-dev.23.1 — State Fibre UX</h2>
+<h2 id="v0.7.0-dev.24-state-fibre-analysis">v0.7-dev.24 — State Fiber Analysis</h2>
+<ul>
+<li>Algebraic singular-direction analysis for fixed-state fibres.</li>
+<li>Connected regular branch count over the real projective direction line.</li>
+<li>Reciprocal-chart treatment of the infinity direction.</li>
+<li>Characteristic-lift classification as slow, fast, coincidence, or infinity.</li>
+<li>Explicit verification that pi-minus/pi-plus share the same (tau,z) trace and have opposite Y.</li>
+</ul>
+<h2 id="v0.7.0-dev.23.3-state-selection-separation">v0.7.0-dev.23.3 — State-selection separation</h2>
+<ul>
+<li><p>Makes <code>U*</code> the primary state-space selection; the projection of the currently inspected <code>W</code> is hidden by default.</p>
+</li>
+<li><p>Adds an explicit optional control to show <code>U_-</code>, <code>\bar U</code>, and <code>U_+</code> from the 3D inspection as secondary context.</p>
+</li>
+<li><p>Decouples <strong>Fit to Geometry</strong> from the inspected <code>W</code>: when rarefaction curves are available, the fitted <code>(u,v)</code> window uses those curves only.</p>
+</li>
+<li><p>Keeps selection of <code>U*</code>, 3D inspection of <code>W</code>, and the state-space viewport as independent operations.</p>
+</li>
+<li><p>State-space viewport controls with 1:1 scaling and "Adjust to geometry".</p>
+</li>
+<li><p>U* no longer expands the state-space viewport automatically.</p>
+</li>
+<li><p>Independent visibility controls for π₋⁻¹(U*) and π₊⁻¹(U*).</p>
+</li>
+<li><p>Preserves the distinction between state selection in 𝒰 and point inspection in 𝒲.</p>
+</li>
+</ul>
+<h2 id="v0.7.0-dev.19-adaptive-numerics">v0.7.0-dev.19 — Adaptive Numerics</h2>
+<ul>
+<li>Added adaptive RK4 step-doubling with explicit local error control, rejection/retry, minimum step and suggested next step.</li>
+<li>Migrated generic rarefaction orbits and finite/infinity separatrices from fixed-step RK4 to the shared adaptive integrator while preserving their previous step as a maximum sampling step.</li>
+<li>Added a shared bracketed scalar-event refiner and routed coincidence-crossing refinement through it.</li>
+<li>Added convergence and forced-rejection tests; existing rarefaction/separatrix regression tests remain active.</li>
+<li>Extended the reproducible numerical policy with adaptive tolerances and controller parameters.</li>
+</ul>
+<h2 id="v0.7.0-dev.18-canonical-mathematics-closure">v0.7.0-dev.18 — Canonical Mathematics Closure</h2>
+<ul>
+<li>Closed the pre-Hugoniot canonical LaTeX reference without introducing a new wave object.</li>
+<li>Added an explicit canonical-status chapter fixing notation, chart conventions, rarefaction continuity, projective-boundary interpretation, and the distinction among <code>W</code>, state space and physical space.</li>
+<li>Updated scientific traceability through dev.17 and removed stale debt markers already resolved in dev.15.</li>
+<li>Added documentation regression guards so the canonical reference includes the closure chapter and the traceability matrix cannot silently revert to the old renderer-debt state.</li>
+<li>Recorded adaptive integration and the three-space solution framework as the remaining pre-Hugoniot foundation increments.</li>
+</ul>
+<h2 id="v0.7.0-dev.14-numerical-policy-integration-ownership">v0.7.0-dev.14 — Numerical Policy &amp; Integration Ownership</h2>
+<ul>
+<li>Added a canonical, semantically grouped numerical policy; the project deliberately has no universal epsilon.</li>
+<li>Centralized rarefaction orbit/separatrix RK4 stepping in <code>src/math/numerics/integration.js</code> without changing the validated fixed-step algorithms.</li>
+<li>Centralized defaults for algebraic roots, chart regularity, spectral coincidence, sonic degeneracy, singularity classification, event refinement and rarefaction integration.</li>
+<li>Exposed a serializable numerical-policy snapshot in preparation for reproducible experiment files.</li>
+<li>Added tests that distinguish tolerances by numerical meaning and protect the canonical policy from accidental mutation.</li>
+<li>Renderer-side finite-separatrix integration remains intentionally recorded for removal in dev.15.</li>
+</ul>
+<h2 id="v0.7.0-dev.13-scientific-traceability">v0.7.0-dev.13 — Scientific Traceability</h2>
+<ul>
+<li>Added a canonical traceability matrix linking mathematical definitions to implementation, tests, geometry and UI.</li>
+<li>Added an explicit Foundation Completion audit before Hugoniot development.</li>
+<li>Identified numerical-policy debt and renderer-side scientific work without hiding it behind refactoring.</li>
+<li>Added executable architecture tests protecting <code>math</code> and <code>geometry</code> from React/Three.js dependencies.</li>
+<li>Recorded <code>Scene.jsx</code> finite-separatrix integration and sonic meshing as targets for the next Foundation increments.</li>
+</ul>
+<h2 id="v0.7.0-dev.12-math-rendering-state-view-polish">v0.7.0-dev.12 — Math Rendering &amp; State View Polish</h2>
+<ul>
+<li>KaTeX real para <code>MathLabel</code>/<code>MathBlock</code>; Help formulas use LaTeX.</li>
+<li>State space maintains 1:1 scale with fairer self-fit and better overflow/legend.</li>
+<li>Headline distinguishes finite letter <code>z</code>, reciprocal letter <code>Z=1/z</code> and compacted visual coordinate <code>z-hat</code>.</li>
+</ul>
+<h2 id="dev.8-rarefaction-visualization">0.7.0-dev.8 — Rarefaction Visualization</h2>
+<ul>
+<li>Closed the visual inspection loop for the reciprocal rarefaction chart <code>(eta,Z)</code>.</li>
+<li>Added physical-time arrows to the four infinity half-separatrices: stable branches point toward the saddle and unstable branches away from it.</li>
+<li>Added explicit branch labels <code>Ws-/Ws+</code> and <code>Wu-/Wu+</code>, saddle label <code>p∞</code>, and a labelled projective boundary <code>Z=0</code>.</li>
+<li>Preserved the rule that branches on <code>Z=0</code> are never fabricated at <code>zc=+/-1</code> in the finite chart.</li>
+<li>Added Escape-key dismissal and responsive adjustments to the local-chart dialog.</li>
+<li>Added a regression test for orientation metadata at the math-to-geometry boundary.</li>
+<li>Corrected the application version shown in the header.</li>
+</ul>
+<h2 id="dev.7-documentation-continuity-and-solution-spaces">0.7.0-dev.7 — Documentation Continuity and Solution Spaces</h2>
+<ul>
+<li>Distinguished the wave manifold, state space <code>(u,v)</code>, and physical space <code>(x,t)</code> in the canonical mathematical reference.</li>
+<li>Documented the projections <code>pi_-</code> and <code>pi_+</code>, the solution map <code>U(x,t)</code>, shock trajectories, and the self-similar variable used by future Riemann-solution work.</li>
+<li>Added an incremental user-manual source so validated procedures and interpretation rules are captured during development rather than reconstructed at the end.</li>
+<li>Documented planned ownership for state-space and physical-space modules without claiming those views are already implemented.</li>
+</ul>
+<h1 id="changelog">Changelog</h1>
+<h2 id="v0.7.0-dev.23.4-point-notation-and-inspection-marker">v0.7.0-dev.23.4 — Point notation and inspection marker</h2>
+<ul>
+<li>Uses <code>P ∈ 𝒲</code> for the currently inspected point of the wave manifold; <code>𝒲</code> remains the manifold itself.</li>
+<li>Removes the extra 3D sphere drawn at the selected point after clicking the characteristic surface; clicking still updates the inspected point <code>P</code>.</li>
+<li>Updates projection notation to <code>π₋(P)=U₋</code> and <code>π₊(P)=U₊</code> in UI/help/canonical documentation.</li>
+</ul>
+<h2 id="dev.5-rarefaction-separatrices">0.7.0-dev.5 — Rarefaction Separatrices</h2>
+<ul>
+<li>Audited all four local half-separatrices of the reciprocal-chart saddle at projective infinity.</li>
+<li>Preserved reciprocal-chart points as the canonical separatrix representation and made finite-chart projection explicit.</li>
+<li>Fixed the false finite projection of <code>Z = 0</code>: boundary branches are no longer collapsed to <code>zc = ±1</code>.</li>
+<li>Verified that the two stable branches of the regression preset lie on the projective boundary, while the unstable branches enter opposite <code>Z</code> sides.</li>
+<li>Added exact chart-transition tests for the unstable branches.</li>
+</ul>
+<h2 id="dev.4-rarefaction-singularities">0.7.0-dev.4 — Rarefaction Singularities</h2>
+<ul>
+<li>Derived the reciprocal-chart singularity condition at projective infinity.</li>
+<li>Added analytic <code>infinityRarefactionLinearData</code> for existence, location, and eigenvalues at <code>Z = 0</code>.</li>
+<li>Verified the regression preset has <code>(eta,Z)=(-1/40,0)</code> with eigenvalues <code>(-8,7)</code>, hence a saddle.</li>
+<li>Added tests separating mathematical classification from compactified rendering.</li>
+</ul>
+<p>All notable changes to this project are documented here.</p>
+<p>The project follows Semantic Versioning while recognizing that versions below 1.0.0 may evolve their public scientific/API conventions.</p>
+<h2 id="unreleased">[Unreleased]</h2>
+<h2 id="dev.22-state-fibres-and-characteristic-lifts">[0.7.0-dev.22] — State Fibres and Characteristic Lifts</h2>
+<ul>
+<li>Formalized fixed states <code>U_*</code> as points of state space whose inverse images under <code>pi_-</code> and <code>pi_+</code> are generally curves in the wave manifold.</li>
+<li>Derived pure finite- and reciprocal-chart projection-fibre formulas without introducing Hugoniot or Riemann-solver semantics.</li>
+<li>Completed the full reciprocal wave-coordinate transition with <code>Upsilon=Y/Z</code>; the earlier unchanged-<code>Y</code> notation is valid only on the characteristic where the jump vanishes.</li>
+<li>Added projective characteristic lifts of a state, including the genuine <code>Z=0</code> direction without fake finite <code>z</code>.</li>
+<li>Added regression tests for endpoint recovery, chart overlap, characteristic intersections and the projective infinity lift.</li>
+</ul>
+<h2 id="dev.21-foundation-verification">[0.7.0-dev.21] — Foundation Verification</h2>
+<ul>
+<li>Audited the seven original pre-Hugoniot foundation commitments with explicit PASS/DEFERRED/FAIL evidence.</li>
+<li>Closed stale documentation after the dev.20 three-space implementation and corrected the LaTeX inclusion of <code>09-three-spaces.tex</code>.</li>
+<li>Updated README, roadmap, traceability, architecture and user manual to the actual dev.21 state.</li>
+<li>Recorded only two non-blocking presentation deferrals: camera-pose persistence and exhaustive object-specific tooltips.</li>
+<li>Declared no blocking Foundation FAIL, conditional on the complete local <code>npm run check</code>.</li>
+</ul>
+<h2 id="dev.11-state-space-math-typography-coincidence-continuity">[0.7.0-dev.11] — State Space, Math Typography &amp; Coincidence Continuity</h2>
+<ul>
+<li>Preserved a single rarefaction orbit across the coincidence locus: slow/fast labels now apply to segments, not to the whole orbit.</li>
+<li>Added bisection refinement of slow-fast crossings and shares the same refined <code>E</code> point between adjacent rendered segments.</li>
+<li>Preserved an <code>orbitId</code> across branch changes and marked coincidence transitions in the state-space view.</li>
+<li>Made the state-space plotting area square so equal <code>(u,v)</code> spans have true 1:1 screen scale; slow/fast segments also differ by line style.</li>
+<li>Added reusable <code>MathLabel</code> and <code>MathBlock</code> UI primitives and reorganized mathematical Help with a navigable index.</li>
+<li>Corrected Help notation so <code>C</code> is the characteristic surface and <code>E</code> is coincidence, and removed the old app as a mathematical justification.</li>
+<li>Updated canonical LaTeX and the incremental user manual with orbit continuity through <code>E</code>.</li>
+</ul>
+<h2 id="dev.9-state-space">[0.7.0-dev.9] — State Space</h2>
+<ul>
+<li>Added pure canonical projections <code>pi_-</code> and <code>pi_+</code> from the wave manifold to <code>(u,v)</code>.</li>
+<li>Added a geometry-only state-plane adapter and a dedicated state-space inspection dialog.</li>
+<li>The selected <code>U_-</code>, <code>U_+</code>, and <code>Ubar</code> are shown without recomputing wave mathematics in React.</li>
+<li>Added regression tests for the projections, their coincidence on <code>C</code>, and the geometry adapter.</li>
+<li>Updated the mathematical reference, roadmap, and incremental user manual.</li>
+</ul>
+<p>— v0.7.0 Mathematical Core</p>
+<h3 id="added">Added</h3>
+<ul>
+<li>Derived the lifted rarefaction field on <code>\mathcal C</code> directly from the eigenvector equation and the finite-chart map.</li>
+<li>Added <code>characteristicSpectrum</code> to classify regular characteristic points spectrally as slow (<code>\mathcal C_s</code>), fast (<code>\mathcal C_f</code>) or coincidence (<code>\mathcal E</code>).</li>
+<li>Documented the exact cubic equation controlling finite rarefaction singular directions.</li>
+</ul>
+<h3 id="changed">Changed</h3>
+<ul>
+<li>Formalized the complete left/right sonic loci by the endpoint determinant conditions and separated their common characteristic component from the nontrivial sonic sheets <code>\mathcal S^-</code> and <code>\mathcal S^+</code>.</li>
+<li>Added exact determinant-factorization helpers so the code mirrors the documented sonic equations.</li>
+<li>Opened the v0.7.0 development cycle.</li>
+<li>Fixed the canonical notation: <code>\mathcal C</code> denotes the characteristic surface and <code>\mathcal E</code> the coincidence locus, with <code>\mathcal E\subset\mathcal C</code>.</li>
+<li>Added <code>src/math/characteristic/</code>; moved the coincidence locus there and moved the characteristic discriminant out of <code>manifold/waveState.js</code> into <code>characteristic/spectrum.js</code>.</li>
+<li>Added a dedicated LaTeX section deriving <code>\mathcal C</code> and <code>\mathcal E</code>.</li>
+<li>Formalized the ten-parameter general quadratic flux and its Jacobian in the LaTeX reference.</li>
+<li>Formalized the finite-chart wave-manifold coordinates and the exact meaning of <code>tau</code>.</li>
+<li>Derived the reciprocal-chart transition <code>eta = tau/Z^2 = tau z^2</code> from the general quadratic fiber equation.</li>
+</ul>
+<h3 id="tests">Tests</h3>
+<ul>
+<li>Strengthened chart-transition tests to verify coefficient homogenization and the exact <code>tau</code>/<code>eta</code> transition.</li>
+</ul>
+<h2 id="section">[0.6.0] - 2026-10-07</h2>
+<h3 id="added-1">Added</h3>
+<ul>
+<li>GitHub Actions CI running <code>npm run check</code>.</li>
+<li>Repository <code>.gitignore</code>.</li>
+<li>Architecture and numerical-conventions documentation.</li>
+<li>Architecture Decision Records (ADRs).</li>
+<li>LaTeX mathematical-reference skeleton for formula-by-formula migration and verification.</li>
+<li>Project roadmap and contribution workflow.</li>
+<li>Initial scientific design tokens.</li>
+<li>Independent regression tests for the extracted mathematical modules.</li>
+</ul>
+<h3 id="changed-1">Changed</h3>
+<ul>
+<li>Established an explicit scientific dependency direction: mathematics → numerics → geometry → visualization → UI.</li>
+<li>Extracted the general quadratic flux, presets, and Jacobian to <code>src/math/flux/quadraticFlux.js</code>.</li>
+<li>Extracted the finite projective chart to <code>src/math/charts/zChart.js</code>.</li>
+<li>Extracted the complementary <code>Z=1/z</code> chart to the Windows-portable module <code>src/math/charts/reciprocalChart.js</code>.</li>
+<li>Extracted wave-manifold state construction and Rankine–Hugoniot/eigenvector residuals to <code>src/math/manifold/waveState.js</code>.</li>
+<li>Extracted the coincidence locus to <code>src/math/manifold/coincidence.js</code>.</li>
+<li>Extracted sonic geometry to <code>src/math/sonic/sonic.js</code>.</li>
+<li>Extracted rarefaction field, singularity analysis, and separatrix integration to dedicated <code>src/math/rarefaction/</code> modules.</li>
+<li>Extracted polynomial-root helpers to <code>src/math/numerics/polynomialRoots.js</code>.</li>
+<li>Reduced <code>src/math/quadraticFlux.js</code> to a pure compatibility facade; existing application imports remain valid.</li>
+</ul>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li>Removed temporary <code>HelpDialog.jsx.tmp</code>.</li>
+<li>Avoided filenames distinguished only by letter case, preventing chart-module collisions on case-insensitive filesystems such as standard Windows installations.</li>
+</ul>
+<h2 id="dev.6-local-chart-geometry">0.7.0-dev.6 — Local Chart &amp; Geometry</h2>
+<ul>
+<li>Added a geometry adapter between rarefaction mathematics and rendering.</li>
+<li>Added an interactive local <code>(eta,Z)</code> chart for the projective saddle at infinity.</li>
+<li>The local chart renders all four half-separatrices directly in reciprocal coordinates.</li>
+<li>Stable branches on <code>Z=0</code> remain on the projective boundary and are never collapsed to <code>zc=±1</code>.</li>
+<li>Added tests that enforce the math → geometry boundary.</li>
+</ul>
+<h2 id="dev.10-rarefaction-in-state-space">[0.7.0-dev.10] — Rarefaction in State Space</h2>
+<ul>
+<li>Extracted reusable generic rarefaction-orbit integration from the Three.js scene into the mathematical rarefaction layer.</li>
+<li>Projected the same characteristic-surface orbits to <code>(u,v)</code> without integrating a second state-space ODE.</li>
+<li>Added slow/fast state-space segments inherited from <code>C_s</code> and <code>C_f</code>, split at coincidence/undefined points.</li>
+<li>Extended state-space geometry bounds to include projected rarefaction curves.</li>
+<li>Added regression tests for exact projection, characteristic tangency, and branch consistency.</li>
+<li>Updated the mathematical reference and incremental user manual.</li>
+</ul>
+<h2 id="v0.7.0-dev.15-geometryrenderer-boundary">v0.7.0-dev.15 — Geometry/Renderer Boundary</h2>
+<ul>
+<li>Move finite-saddle separatrix integration out of <code>Scene.jsx</code> into <code>math/rarefaction/finiteSeparatrices.js</code>.</li>
+<li>Move sonic-sheet sampling, pole guards, clipping and triangulation out of React into <code>geometry/sonic/surface.js</code>.</li>
+<li>Keep Three.js responsible for converting prepared geometry into buffers/materials and rendering it.</li>
+<li>Add regression and architecture tests for the new boundary.</li>
+</ul>
+<h2 id="v0.7.0-dev.16-reproducible-experiments">v0.7.0-dev.16 — Reproducible Experiments</h2>
+<ul>
+<li>Add versioned experiment schema <code>general-wave-manifold-lab/experiment</code> v1.</li>
+<li>Export/import flux coefficients, domain, selected point, numerical-policy snapshot, visible objects and visual scales as JSON.</li>
+<li>Separate scientific state from presentation state in the serialized format.</li>
+<li>Validate imported experiments and reject unknown schema versions or invalid domains.</li>
+<li>Detect and report numerical-policy mismatches instead of silently claiming exact reproduction.</li>
+<li>Add regression tests for round-trip serialization, validation and numerical-policy compatibility.</li>
+</ul>
+<h2 id="v0.7.0-dev.17-scientific-ui-foundation-audit">v0.7.0-dev.17 — Scientific UI / Foundation Audit</h2>
+<ul>
+<li>Rename experiment <code>scientific.domain</code> to the precise <code>scientific.samplingDomain</code>; schema v2 migrates dev.16 schema-v1 files on import.</li>
+<li>Rename the UI section from "Domain" to "Sampling window" and state explicitly that it is not the mathematical domain of <code>W</code>.</li>
+<li>Activate semantic UI tokens and provide coherent dark/light presentation themes with persisted local preference.</li>
+<li>Add keyboard focus visibility, reduced-motion handling and final responsive guards.</li>
+<li>Document the scientific UI boundary and close the pre-Hugoniot Foundation completion sequence.</li>
+</ul>
+<h2 id="v0.7.0-dev.20-three-space-solution-framework">v0.7.0-dev.20 — Three-Space Solution Framework</h2>
+<ul>
+<li>Add the physical solution space <code>X ≃ R²_(x,t)</code> as an executable view, not only documentation.</li>
+<li>Connect one already-computed rarefaction orbit across <code>W -&gt; U -&gt; X</code> without reintegrating it in downstream views.</li>
+<li>Realize a rarefaction physically only when its characteristic speed is monotone; generic/nonmonotone orbits are explicitly rejected as physical fans.</li>
+<li>Use the self-similar coordinate <code>xi=x/t=s(U)</code> for the rarefaction fan, with no claim of a general Riemann solver.</li>
+<li>Allow a physical-space ray to drive the shared wave-manifold selection back to <code>(tau,0,zc)</code>.</li>
+<li>Add pure solution and physical-geometry layers plus regression tests.</li>
+</ul>
+<h2 id="dev.23-state-fibre-visualization">0.7.0-dev.23 — State Fibre Visualization</h2>
+<ul>
+<li>Visualizes in <code>𝒲</code> the two pre-images <code>π₋⁻¹(U*)</code> e <code>π₊⁻¹(U*)</code> of a fixed state <code>𝒰</code>.</li>
+<li>Permite fixar <code>U*</code> from <code>U₋</code>, <code>Ū</code> ou <code>U₊</code> of the point currently inspected.</li>
+<li>It marks the finite characteristic lifts and classifies them as slow, fast or coincidence.</li>
+<li>The sampling and segmentation of the fibers belongs to the geometry layer; <code>Scene.jsx</code> only renders the prepared data.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.3-view-fitting">v0.7.0-dev.24.3 — View fitting</h2>
+<ul>
+<li>Make "Adjust to geometry" in state space use a robust square 1:1 viewport and include the selected <code>U*</code> without letting distant rarefaction outliers dominate the fit.</li>
+<li>Add “Ajustar vista 3D”, which changes only the visual scales <code>(s_tau,s_Y,s_zc)</code> using the sampled surfaces plus the robust state-fibre extent.</li>
+<li>Keep the mathematical sampling window and free state fibres unchanged by 3D fitting.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.9-hugoniot-branch-decomposition">v0.7.0-dev.24.9 — Hugoniot Branch Decomposition</h2>
+<ul>
+<li>Decomposes fixed-state projection fibres into connected regular branches over RP^1.</li>
+<li>Preserves continuation through Z=0 when projective infinity is regular.</li>
+<li>Associates canonical Ps/Pf characteristic lifts to their regular branches without asserting shock admissibility.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.10-hugoniot-spectral-diagnostics">v0.7.0-dev.24.10 — Hugoniot spectral diagnostics</h2>
+<ul>
+<li>Adds a pure mathematical diagnostic for the ordered endpoint spectra at <code>U_-</code> and <code>U_+</code> along a Rankine–Hugoniot state.</li>
+<li>Reports the signed gaps <code>s-lambda_i(U_-)</code> and <code>s-lambda_i(U_+)</code> without imposing any shock admissibility criterion.</li>
+<li>Exposes the diagnostic in the point-inspection panel as groundwork for a later, explicitly chosen admissibility model.</li>
+<li>Adds regression tests for eigenvalue ordering, speed gaps, and characteristic-limit consistency.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.11-hugoniot-spectral-regions">v0.7.0-dev.24.11 — Hugoniot Spectral Regions</h2>
+<ul>
+<li>Partitions each regular fixed-state Hugoniot branch by the spectral signature of the Rankine–Hugoniot speed at both endpoint states.</li>
+<li>Refines transition events to equalities <code>s = lambda_i(U_-)</code> or <code>s = lambda_i(U_+)</code>.</li>
+<li>Keeps the construction diagnostic: no Lax/Liu or other shock-admissibility criterion is imposed.</li>
+<li>Samples projective direction by angle, independently of the 3-D visualization window.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.12-spectral-region-inspection">v0.7.0-dev.24.12 — Spectral Region Inspection</h2>
+<ul>
+<li>Adds an on-demand scientific inspector for the spectral regions of the forward and backward fixed-state Hugoniot fibres.</li>
+<li>Reports each regular branch, its spectral signature at <code>U_-</code> and <code>U_+</code>, sampled <code>z</code> interval, and refined characteristic boundaries <code>s=lambda_i(U_±)</code>.</li>
+<li>Keeps spectral classification strictly diagnostic; no Lax, Liu, or other shock-admissibility criterion is inferred.</li>
+<li>Leaves the approved sampling windows and visual scales unchanged.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.15-state-roles-and-saturation-foundation">v0.7.0-dev.24.15 — State roles and saturation foundation</h2>
+<ul>
+<li>It formalizes U* as a generic state, without left/intrinsic right paper.</li>
+<li>Formaliza (UL, RH) as global data oriented from the Riemann problem.</li>
+<li>It formalizes U-(P), U+(P) as mobile local states.</li>
+<li>Introduces pure seeds sat_forw(Gamma) via pi_- e sat_back(Gamma) via pi_+; the meshing of the saturated is to the posterior numerical/geometric layer.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.21-numerical-composite-trace">v0.7.0-dev.24.21 — Numerical Composite Trace</h2>
+<ul>
+<li>Added pure finite-chart intersection of each rarefaction-generated Hugoniot leaf with the canonical non-trivial sonic sheet.</li>
+<li>Added continuation preserving the correspondence <code>P(sigma) -&gt; Q(sigma)</code>, rather than treating composite points as an unordered cloud.</li>
+<li>Projective-infinity intersections are deliberately deferred to reciprocal-chart continuation; no fake finite point is introduced.</li>
+</ul>
+<h3 id="v0.7.0-dev.24.22-projective-composite-continuation">v0.7-dev.24.22 — Projective Composition</h3>
+<ul>
+<li>Composite leaf intersections now use both the finite z chart and the reciprocal (eta,Upsilon,Z) chart.</li>
+<li>Sonic membership is evaluated directly in reciprocal coordinates at Z=0; no fake finite z/tau/Y point is created at projective infinity.</li>
+<li>Finite and reciprocal roots are deduplicated by projective direction, preserving the source-rarefaction to composite correspondence.</li>
+</ul>
+<h3 id="v0.7.0-dev.24.23-composite-branch-decomposition">v0.7.0-dev.24.23 — Composite branch decomposition</h3>
+<ul>
+<li>Decomposes the discrete composite trace into continuous projective branches.</li>
+<li>Uses one-to-one matching only between consecutive rarefaction samples; roots that disappear terminate a branch rather than creating artificial bridges.</li>
+<li>Supports finite and reciprocal-chart intersection records.</li>
+</ul>
+<h3 id="v0.7.0-dev.24.24-composite-numerical-certification">v0.7.0-dev.24.24 — Composite numerical certification</h3>
+<ul>
+<li>Certifies each traced composite point independently against the target sonic sheet and the generating Hugoniot fibre.</li>
+<li>Records separate sonic and fixed-state residuals without changing branch topology.</li>
+</ul>
+<h2 id="v0.7.0-dev.24.36-implicit-sonic-geometry">v0.7.0-dev.24.36 — Implicit Sonic Geometry</h2>
+<ul>
+<li>Replaced explicit sonic rendering <code>Y=±2K/det M</code> by direct level-set extraction of <code>Phi_-=Y det M-2K=0</code> and <code>Phi_+=Y det M+2K=0</code> using marching tetrahedra.</li>
+<li>The renderer no longer divides by <code>det M</code>; therefore the <code>K=det M=0</code> degeneracy is retained instead of cut out.</li>
+<li>Added the inflection locus <code>J: Y=0, K=0</code> and double-sonic locus <code>DS: K=0, det M=0, Y!=0</code> to sonic geometry.</li>
+<li>For the Wave Manifold preset, two double-sonic vertical lines are recovered and Newton-refined to residuals near machine precision.</li>
+<li>Composite endpoint diagnostics now test proximity to <code>DS</code>; in the current preset none of the 12 remaining root-disappearance endpoints is close to the recovered double-sonic lines, so those endpoints remain an independent issue.</li>
+</ul>
+<h2 id="dev.24.47.41">0.7.0-dev.24.47.41</h2>
+<ul>
+<li>Added offline <code>audit:sonics:upper-boundary</code> comparing the upper compactified boundary at nZ=50 and nZ=100, including mixed boundary-edge endpoints, geometric lengths, distances to domain boundary, and implicit residuals.</li>
+<li>Kept production sonic triangulation and Worker unchanged.</li>
+</ul>
+<h3 id="certificacao-matematica-adicional-dev.24.47.58-sem-mudanca-de-versao">Additional mathematical certification (dev.24.47.58, without change of version)</h3>
+<ul>
+<li>12 tests were added. <code>tests/canonicalCertification.test.js</code>, covering flow, jacobium, HR, letters, sonics and rarefaction for three sets of parameters.</li>
+<li>Expanded matrix <code>docs/MATH_CODE_TRACEABILITY.html</code> with explicit scope, tests and pending.</li>
+<li>No changes in geometry, rendering or production equations.</li>
+</ul>
+<h3 id="etapa-4-diagnosticos-do-integrador-dev.24.47.58-versao-mantida">Step 4 — diagnoses of the integrator (dev.24.47.58, maintained version)</h3>
+<ul>
+<li>Adaptive RK4 explicitly informs forced acceptance at the minimum step.</li>
+<li>Strict option <code>minimumStepPolicy: 'reject'</code> without alteration of the production pattern.</li>
+<li>Four additional tests of stoppage policy.</li>
+</ul>
+<h3 id="certificacao-numerica-complementar-desenvolvimento-v0.7.0">Complementary numerical certification (development v0.7.0)</h3>
+<ul>
+<li>Eight new tests for multiple roots, equilibria degenerations in infinity and stem continuity criteria.</li>
+<li>Documented the limitations of multiplicity, discretization and absence of global certification of bifurcations.</li>
+<li>No changes in geometric or production routines.</li>
+</ul>
+<h3 id="numerical-root-diagnostics-development">Numerical root diagnostics (development)</h3>
+<ul>
+<li>Added opt-in polynomial multiplicity/tangency diagnostics for degree &lt;= 3.</li>
+<li>Added conservative root-count event diagnostics for continuation samples.</li>
+<li>Added six tests; no production geometry or rendering changes.</li>
+</ul>
+<h3 id="auditoria-adicional-de-raizes-proximas-dev.24.47.58">Additional audit of nearby roots (dev.24.47.58)</h3>
+<ul>
+<li><p>Opt-in diagnosis of constant term disturbances and continuation samples.</p>
+</li>
+<li><p>Tests for tangency, close roots and unclassified events.</p>
+</li>
+<li><p>No changes in the solvers and production renderers.</p>
+</li>
+<li><p>v0.7-dev.24.47.58 (continuation audit): optional function
+<code>auditCompositeContinuation</code> to track changes in counting and correspondences potentially ambiguous in the composite curves, without changing the production matching; four new tests.</p>
+</li>
+<li><p>optional integration of the continuation audit to the pipeline of the composite curves, without changing the geometry.</p>
+</li>
+<li><p>Compact scientific panel for auditing K− and K+ continuation, with count of unclassified events and detailed expanded certification. Three additional tests; no changes in geometric generation.</p>
+</li>
+<li><p>Stage 5 (partial): isolated Three.js adapter from the sonic mesh in the interior of the city of São Paulo, Brazil <code>src/rendering/sonicBufferGeometry.js</code>; ver <code>docs/architecture/GEOMETRY_RENDERER_AUDIT.html</code>.</p>
+</li>
+<li><p>Step 5 (curves): pure adapter <code>src/rendering/curvePoints.js</code> for curves coordinates and replacement of manual allocations <code>BufferGeometry</code> por <code>&lt;Line&gt;</code>; four tests of architectural regression.</p>
+</li>
+<li><p>Step 5 (Worker): explicit cleaning of handlers and timers in the Sonic Worker life cycle; validation of responses by an identifier/key extracted for testable adapter.</p>
+</li>
+</ul>
+<h2 id="v0.7.0-dev.24.47.58-graphic-resource-lifecycle-audit">v0.7.0-dev.24.47.58 — Graphic resource lifecycle audit</h2>
+<ul>
+<li>Memoize and dispose characteristic boundary and coordinate axes GPU resources.</li>
+<li>Dispose the temporary source plane after generating the characteristic border edges.</li>
+<li>Centralize cleanup of geometry and axes helper; add three focused lifecycle tests.</li>
+<li>Preserve scientific geometry and existing sonic worker behavior.</li>
+</ul>
+<h3 id="etapa-5-estresse-do-ciclo-de-vida-dev.24.47.58">Stage 5 — Life cycle stress (dev.24.47.58)</h3>
+<ul>
+<li>Tests were added for 500 consecutive updates of sonic parameters and 500 cycles of disposal of geometries, materials and Workers.</li>
+<li>No changes in the equations, triangulation or production rendering.</li>
+<li>Node tests: 223/223; GPU/navigator validation still pending.</li>
+</ul>
+<h3 id="etapa-56-protocolo-de-navegador-e-tokens-de-inspecao">Step 5/6 — browser protocol and inspection tokens</h3>
+<ul>
+<li>Adicionado <code>docs/architecture/BROWSER_VALIDATION_PROTOCOL.html</code> with GPU acceptance criteria and rapid changes in parameters.</li>
+<li>Local diagrams and overlays begin to consume semantic theme tokens; no mathematical or geometric changes.</li>
+</ul>
+<h2 id="etapa-6-controles-e-responsividade-08102026">Step 6 — control and responsiveness (08/10/2026)</h2>
+<ul>
+<li><p>Introduzido <code>src/styles/scientific-ui.css</code> for controls, accessible focus, audit panel, dialogues and mobile layout.</p>
+</li>
+<li><p>Three structural regression tests of the style layer were added.</p>
+</li>
+<li><p>No changes in calculations, triangulation or scientific colors.</p>
+</li>
+<li><p>Step 6: Thematic and responsive harmonization of help windows, local charts and spectral regions; accessible titles and regression tests. No changes in scientific geometry.</p>
+</li>
+</ul>
+<h3 id="etapa-6-tipografia-matematica-e-estados-revisao-incremental">Step 6 — Mathematical typography and states (increase review)</h3>
+<ul>
+<li>Standardized the readability of the KaTeX blocks and their horizontal rolling on narrow screens.</li>
+<li>Harmonized states of expanded, invalid and disabled controls; aligned with the visibility options.</li>
+<li>No changes in scientific data, geometry, Three.js materials or trajectories colors.</li>
+</ul>
+<h3 id="etapa-6-auditoria-de-notacao-matematica">Step 6 — Mathematical notation audit</h3>
+<ul>
+<li>Mathematical labels of the main inspection converted to the existing KaTeX component <code>MathLabel</code>.</li>
+<li>Added auditing <code>docs/ui/MATH_NOTATION_AUDIT.html</code> and regression tests; no mathematical or geometric changes.</li>
+</ul>
+<h3 id="espaco-de-estados-selecao-interativa-de-dados-de-riemann">Status space: interactive selection of Riemann data</h3>
+<ul>
+<li><p>Introduz U_L e U_R independent of U* with click, drag, keyboard and numeric fields.</p>
+</li>
+<li><p>It maintains the scientific geometry and the existing solution routines unchanged.</p>
+</li>
+<li><p>Diagnosis of projective multiplicity of characteristic directions, including reciprocal letter; does not match the geometric tangency of the fiber.</p>
+</li>
+<li><p>Differential deingularized Rankine-Hugoniot analysis in the finite and reciprocal charts, with five regression tests.</p>
+</li>
+</ul>
+<h2 id="fundamentacao-antes-da-construcao-geometrica-20102026">Background before geometric construction — 20/10/2026</h2>
+<p>The editorial direction starts to require definition in the theory of origin, classical or non-classical selection when applicable, intrinsic construction, demonstration of correspondence, degenerations and physical realization before the algorithm.FUNDAMENTACAO_E_CONSTRUCAO.md. Definitions of pre-image, survey, fiber saturation and intersection to the variety chapter were added; the admissibility was separated from geometric extensions in the entropy chapters and composed. LeFloch was incorporated as a work reference with the scope of explicit consultation. The detailed reading of the book and the result review remain pending.</p>
+<h2 id="terminologia-construcao-tradicional-e-construcao-topologica-20102026">Terminology: traditional construction and topological construction — 20/10/2026</h2>
+<p>The chapters, titles of the application and notation guide are standardized: the traditional construction in conservation laws covers the classical and non-classical theories of LeFloch; the construction on the Variety of Waves is called topological. Preserved the technical meaning of classical solution for EDP regularity. The chosen admissibility must be preserved when passing between the constructions.</p>
+<h2 id="camada-tradicional-antes-da-construcao-topologica-20102026">Traditional layer before topological construction — 20/10/2026</h2>
+<p>An autonomous reference was created in docs/traditional/, with weak formulation, spectrum, rarefactions, contacts, Hugoniot, Lax, Liu, entropy, sonicity, composites, regularized profiles, kinetics and physical assembly of the Riemann problem. It includes explicit deductions and a conditional proposition for the local resolution of the intermediate state. The order of review was updated: traditional base first, topological layer later. Preserved the existing chapters. Theorem review and specific kinetic selection remain open; it is not declared global solver for the ten parameters.</p>
+<h2 id="consolidacao-das-cadeias-tradicionais-20102026">Consolidation of traditional chains — 20/10/2026</h2>
+<p>Created docs/traditional/CADEIAS_E_ADMISSIBILIDADE.html with wave recording, closing conditions, ordering, treatment of coincident interfaces, catalog of patterns and criteria matrix. It includes four exact chains of the triangular flow, Liu's test for the specified branches, contact and sonic junction, proposition of bonding and traceability of the application limits. The consolidation is documentary; it does not implement general search or determines a kinetic relationship for the general flow.</p>
+<h2 id="ampliacao-do-catalogo-de-blocos-20102026">Expansion of the block catalog — 20/10/2026</h2>
+<p>The initial list of chains was restricted: the formal matrix of the 16 pairs R, S, C and K, rules for larger chains and distinction between block decomposition and physical profile. Exact examples C–C for a linear flow belonging to the implemented family and K–K/R–K for a cubic didactic flow explicitly outside the quadratic scope of the application are included. HR and entropic productions of new shocks are confirmed; the examples do not imply solvable coverage.</p>
+<h2 id="revisao-de-resultados-e-regimes-tradicionais-20102026">Results review and traditional regimes — 20/10/2026</h2>
+<p>The reference CW-01, §6.1, for wave curves and the local classical theorem were located. Added deductions of the branches of small shocks and entropic production, table of local patterns by families and limits of degenerate regimes. The non-classic class chosen by the user is diffusion–dispersity with coefficients to be defined. Documented the general equation of profile and an explicit cubic branch with HR, profile and entropic production verified. The study does not determine a universal kinetics for the ten coefficients. New scripts and tests reproduce the identities of three parameter choices.</p>
+<h2 id="nove-tipos-de-salto-e-contrato-das-16-cadeias-20102026">Nine types of jump and contract of the 16 chains — 20/10/2026</h2>
+<p>The classification of the nine spectral interiors of the image provided was consolidated, with inequalities, orientation, number of incident characteristics, sonic exclusions and admissibility separation. The bibliographic origin of the image was not identified and is not attributed to LeFloch. Nine exact quadratic examples of HR were created, with script and tests. The contract IMPLEMENTACAO_16_CADEIAS.html defines data, constructors, equations of closure, availability by regime, results of the criteria and implementation sequence in the states. No general search or correction of production classifier was implemented in this documental stage.</p>
+<h2 id="espaco-de-estados-configuracoes-estritas-e-rr-20102026">State space: strict configurations and RR — 20/10/2026</h2>
+<p>Implemented the classifier of the nine spectral interiors, separated from the sonic borders and the admissibility. Fixed LaxClass2x2 to require full spectrum and reject coincidences and equalitys within tolerance. The direct diagnosis and spectral regions present the configuration. RR candidates were added by intersections of whole curves sampled, with two fans, physical evaluation, provenance and shared selection between environments. Comparison and clustering do not invent shocks for RR. Contacts and general composition of K remain pending; this step does not implement the 16 patterns nor certify entropy.</p>
+<h2 id="espaco-de-estados-contatos-de-direcao-constante-20102026">State space: constant direction contacts — 20/10/2026</h2>
+<p>Added CR, SC, CR, CS and CC for contact models with constant direction and speed. The criterion verifies the common core of the quadratic coefficients and the equation of the linear part, with explicit tolerances. SC/CS can be solved directly by the equation in order to achieve HR in the contact line. The candidates are shared between states and physics, with purple contacts, separate traces and no interpolation through the interfaces. The state window can now be created from Riemann data without a regular point of the variety. Variable direction contacts, null amplitudes, non-isolated incidences and K composition remain outside this expansion.</p>
+<h2 id="compostas-nos-estados-e-correcao-reciproca-20102026">Compounds in states and reciprocal correction — 20/10/2026</h2>
+<p>Added local search of pairs with K, using finite-amplitude sonic partners calculated directly in the HR quadratic equations. Slow K uses R–S and fast K uses S–R; the block intersections are refined in local parameters and all segments are reassessed. Quadratic cases RK/KR/SK/KS have positive tests; CK/KC/KK remain unvalidated. Physical representation preserves internal segments and the right trait in sonic junctions. In the plane, reference segments between extremes of shocks are not presented as Hugoniot curves.</p>
+<p>Corrected the residue of composition: direct evaluation of PhiHat, including in Z=0 regular, instead of Z2Phi and symmetric continuation. Bisections do not accept only small width. The regression of the false border certificate was reproduced and started to be rejected. There is no entropic, kinetic or global certification.</p>
+
+</main>
+</body>
+</html>

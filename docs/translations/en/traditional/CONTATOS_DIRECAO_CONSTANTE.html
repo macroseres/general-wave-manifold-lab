@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constant direction contacts and local contacts</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="contatos-de-direcao-constante-escopo-do-primeiro-construtor">Constant direction contacts and local contacts</h1>
+<p>The constructor works with straight contacts, including directions that have constant characteristic speed throughout the plane and valid directions only in a local line.</p>
+<h2 id="criterio-nos-coeficientes">Criteria in coefficients</h2>
+<p>For the quadratic flow, write DF(U)=A0+uA_u+vA_v. We seek a unit vector r and a constant c such that</p>
+<p>\[
+A_u r=A_v r=0,\qquad A_0r=cr.
+\]</p>
+<p>The matrices A_u e A_v are calculated directly from the coefficients of degree two. The code seeks a direction in the common core of its lines and verifies the proper condition of A0. If the flow is linear, it uses the two real simple directions of A0. The waste is compared with a declared tolerance; the numerical report is not a symbolic certificate of equality.</p>
+<p><strong>Proposition.</strong> In the exact equalitys above, DF(U)r=cr in all states.U_a+tr, vale F(U(t))−F(U_a)=ct r. Therefore two distinct states in this line satisfy HR with velocity c. Where c is a simple eigenvalue, the corresponding family is linearly degenerated, since this eigenvalue is constant.</p>
+<p><strong>Statement.</strong> It replaces the three equalitys in the expression in order to FD. Integrate the identity dF(U(t))/dt=cr. The derivative of the constant characteristic speed is zero.</p>
+<p>The builder demands the same simple family at both ends and rejects coincidence. The other eigenvalue is tr DF−c, in the line. If its difference to c has the same strict signal at the extremes, there is no coincidence in the segment between them. This justification is specific to the exact identity and to the degree two; the tests with tolerance maintain the qualified numerical conclusion.</p>
+<h2 id="contatos-locais">Horizontal and oblique local contacts</h2>
+<p>If Q is the homogeneous part of the flow, in the line U(t)=A+tr valley F(A+t)=F(A)+t DF(A)r+t2Q(r). A local contact direction satisfies Q(r)=0 and DF(A)r=σr. The σ velocity remains constant in the line. The constructor verifies the two components of Q(r), the condition of autovector in the state of origin and the conservation and the family in the extremes. Local directions are used for both RC, SC, CR and CS as well as for CK and KC.</p>
+<p>With a=0 and c=1, the menu <strong>Experiment</strong> offers CR, SC, CS, CK and KC in each of the two flows below. The twelve candidates were reproduced by the standard builder with complete geometry.</p>
+<table>
+<thead><tr><th scope="col">Fluxo</th><th scope="col">(B₁; B₂)</th><th scope="col">Reta</th><th scope="col">Speed</th></tr></thead>
+<tbody>
+<tr><th scope="row">Caso II</th><td>(−1; 0)</td><td>v=−1</td><td>0</td></tr>
+<tr><th scope="row">Border I–II</th><td>(−2; 2)</td><td>u−v=−1/2</td><td>1/2</td></tr>
+</tbody>
+</table>
+<h3 id="exclusao-cc">Why CC is excluded in these flows</h3>
+<p>A σ-contact curve is a common level of the two components of F(U)−σU. In these two quadratic components, a common factor of grade two would require proportionality, incompatible with the term uv present only in the second. A contact arc should therefore be in a common line to both equations.</p>
+<p>Its direction r=(x,y) must satisfy (B1+1)x2+y2=0 and y(2−B2y)=0. The horizontal direction requires B1 = −1, and the autovector condition is fixed to the line v = −1. The oblique direction requires (B1+1)B22=−4, and the autovector condition is fixed in a single line parallel to (B2/2.1). The two parameters conditions are mutually exclusive. In any of the two flows of the table, all contacts share the same line and the same speed, while CC requires σ<sub>lento</sub>&lt;σ<sub>fast</sub>. The generic example of CC with F=(u,2v) has two independent directions and different velocities.</p>
+<h2 id="construcao-dos-cinco-padroes">Construction of the five patterns</h2>
+<p><strong>CC:</strong> to cross the lines of slow contact U_L and fast U_R, check the intermediate state, HR in both jumps and c1&lt;c2. Parallel edges do not provide an isolated intermediate by this method. Blocks of amplitude zero are not yet returned by this two-wave builder.</p>
+<p><strong>CR and CR:</strong> intersect a line of contact with the sampled stretches of the integral curve of the other family. To verify anchoring, tangency, growth of the velocity in the physical sense and ordering between the contact and the fan. The search does not demonstrate completeness nor solves the intersection error of polygons by a joint broker.</p>
+<p><strong>SC and CS:</strong> The incidence of HR on the contact line can be solved directly in the states.<em>, put M(t)=A+tr, d=A−U_</em> and b=F(A)−F(U_*).</p>
+<p>\[
+\det(M(t)-U_*,F(M(t))-F(U_*))=\det(d,b)+t\bigl(c\det(d,r)+\det(r,b)\bigr).
+\]</p>
+<p><strong>Statement.</strong> By the previous proposition, F(A+tr)=F(A)+ct r. Expanding the determinant gives expression, since the quadratic term contains det(r,r)=0.</p>
+<p>When the t coefficient is not null, there is a single root in this line; the code recovers M, checks the contact and applies RH and Lax strict to the shock of the other family. This construction does not depend on a letter of variety. If the coefficient is null, the equation can be incompatible or have an entire family of solutions; it is not stated existence or uniqueness from an empty output. Hugoniot curves already available can also provide additional candidates, always submitted to the same tests.</p>
+<h2 id="perfil-e-apresentacao">Profile and presentation</h2>
+<p>Each contact remains a point velocity interface, with its own trace pair. The autosimilar profile uses the right trait exactly at the speed of the interface. The graphs u(x,t), v(x, t) are interrupted in the contacts and in the shocks; it does not interpolate through discontinuities. In physical design, contacts are purple and orange shocks.</p>
+<p>In the plane of states, the contact line is an integral curve of the model. If there is no Hugoniot arc reconstructed for a shock, do not invent a curve between its extremes. The view can display the states and the contact link while the shock arc remains unavailable.</p>
+<p>The state plan can already be opened from Riemann data, even without a regular point of the variety. The window uses the data as anchors and does not present a fictitious projection of the variety.</p>
+<h2 id="exemplos-e-evidencia">Examples and evidence</h2>
+<p>F=(u2/2.3v) provides RC and SC with rapid contact; F=(u,v2/2+3v) provides CR and CS with slow contact; F=(u,2v) provides CC. The tests include a change in its own direction not aligned with the axes, conservation/family failures, coincidence, inverted fans and rejection of a double sonic shock of the triangular flow as contact.</p>
+<h3 id="cc-quadratico">CC example with nonlinear quadratic flow</h3>
+<p>In <strong>Experiment → Examples of chains → Quadratic CC</strong>, the flow and the three states</p>
+<p>\[
+F(u,v)=\left(u+\tfrac12 uv,\;3v+\tfrac12 uv\right),
+\qquad U_L=(-1,0),\quad U_M=(0,0),\quad U_R=(0,1).
+\]</p>
+<p>Na reta horizontal \(v=0\), \(F(u,0)=(u,0)\) and the horizontal direction is an autovector \(DF(u,0)\) with eigenvalue \(1\). The other eigenvalue is \(3+u/2\), which varies from \(5/2\) a \(3\) in the stretch between \(U_L\) e \(U_M\). Therefore, the first contact is of the slow family throughout this stretch.</p>
+<p>Na reta vertical \(u=0\), \(F(0,v)=(0,3v)\) and the vertical direction is an autovector \(DF(0,v)\) with eigenvalue \(3\). The other eigenvalue is \(1+v/2\), which varies from \(1\) a \(3/2\) in the stretch between \(U_M\) e \(U_R\). Therefore, the second contact is of the fast family throughout this stretch.</p>
+<p>Rankine–Hugoniot's two equalitys are exact.</p>
+<p>\[
+\begin{aligned}
+F(U_M)-F(U_L)&=(1,0)=1\,(U_M-U_L),\\
+F(U_R)-F(U_M)&=(0,3)=3\,(U_R-U_M).
+\end{aligned}
+\]</p>
+<p>The speed of each contact is constant in its own characteristic direction throughout the segment. This verifies the linear degeneration in these segments. The spectral limits above give a separation between the families of at least \(3/2\) in each segment, so that the contacts remain in the families slow and fast, respectively.</p>
+<p>The strict order \(\sigma_{\mathrm{lento}}=1&lt;3=\sigma_{\mathrm{rápido}}\) leaves an intermediate state range in the autosimilar profile. \(t&gt;0\), the profile \(U_L\) se \(x/t&lt;1\), \(U_M\) se \(1&lt;x/t&lt;3\) e \(U_R\) se \(x/t&gt;3\). The two jumps satisfy the conservation law by Rankine-Hugoniot equalitys, and the profile recovers Riemann data when \(t\) tende a zero.</p>
+
+<h4 id="cc-validacao-admissibilidade">Verification of admissibility in the standard builder</h4>
+<p>With only the flow and the external states \(U_L\) e \(U_R\), the standard builder reproduces CC with complete geometry and recovers \(U_M=(0,0)\). The certificate verifies in the coefficients that the flow is affine in the two lines and uses intervals with external rounding to confirm the separation of the families, the speeds of the contacts and their order.</p>
+<p>The State Space <strong>Validated Riemann solution</strong> and the certification of each contact. The Liu criterion is unapplied, as the chain is formed by two contacts. The test <code>tests/validatedMixedLiu.test.js</code> verifies the reconstruction, the inclusion of velocities \(1\) e \(3\) in the certified intervals and the rejection of altered speeds.</p>
+<h3 id="criterio-geral-cc-quadratico">General criteria for quadratic CC</h3>
+<p>Escreva \(F(U)=F_0+AU+Q(U)\), com \(Q\) A straight DC chain needs two independent directions. \(r_1,r_2\) com \(Q(r_1)=Q(r_2)=0\). The two components of this work are: \(Q\) should be multiple in the same quadratic way, including the possibility of a null component. To test the coefficients, form the matrix whose lines are \((a_{20},a_{11},a_{02})\) e \((b_{20},b_{11},b_{02})\). She must have put one, and one of her non-zero lines \((A_2,B_2,C_2)\) deve satisfazer \(B_2^2-4A_2C_2&gt;0\). This is equivalent to two distinct real directions in which both components cancel each other.</p>
+<p>Use these directions as columns of an invertible matrix \(S\) and write \(U=S(x,y)^{\mathsf T}\). On the same basis for the flow values, \(S^{-1}F(S(x,y)^{\mathsf T})\) has, less than a constant, the form</p>
+<p>\[
+\widetilde F(x,y)=(ax+by+\alpha xy,\;cx+dy+\beta xy),
+\qquad (\alpha,\beta)\ne(0,0).
+\]</p>
+<table>
+<thead><tr><th scope="col">Reta na nova base</th><th scope="col">Contact condition</th><th scope="col">Speed</th></tr></thead>
+<tbody>
+<tr><th scope="row">\(y=y_0\)</th><td>\(c+\beta y_0=0\)</td><td>\(\sigma_h=a+\alpha y_0\)</td></tr>
+<tr><th scope="row">\(x=x_0\)</th><td>\(b+\alpha x_0=0\)</td><td>\(\sigma_v=d+\beta x_0\)</td></tr>
+</tbody>
+</table>
+<p>If \(\alpha\beta\ne0\), the lines cross in \((-b/\alpha,-c/\beta)\). Resta exigir \(a-\alpha c/\beta\ne d-\beta b/\alpha\). \(\alpha=0\), is necessary \(b=0\), and can be chosen \(x_0\) to obtain different velocities. \(\beta=0\), is necessary \(c=0\), and can be chosen \(y_0\) for the same purpose.</p>
+<p>The self-vector conditions in the table, combined with \(Q(r_i)=0\), give \(F(M+tr_i)-F(M)=t\sigma_i r_i\). Thus, Rankine–Hugoniot is valid in each line. \(M\) strictly hyperbolic. Choosing short enough stretches, each contact keeps its family, and the shortest line comes first. For prescribed states, it is necessary to verify this classification along the two segments. The other eigenvalue varies in a way in each line, so it is enough to verify the strict sign of the difference in velocities at the extremes.</p>
+<h4>Other examples in the Experiment menu</h4>
+<table>
+<thead><tr><th scope="col">Exemplo</th><th scope="col">\(F(u,v)\)</th><th scope="col">\(U_L\to U_M\to U_R\)</th><th scope="col">Velocidades</th></tr></thead>
+<tbody>
+<tr><th scope="row">CC deslocado</th><td>\((2u-2v+uv,-u+5v+uv)\)</td><td>\((1,1)\to(2,1)\to(2,2)\)</td><td>\(3&lt;7\)</td></tr>
+<tr><th scope="row">Oblique CC</th><td>\((2u-v+(u^2-v^2)/4,-u+2v)\)</td><td>\((-1,-1)\to(0,0)\to(1,-1)\)</td><td>\(1&lt;3\)</td></tr>
+<tr><th scope="row">CC triangular</th><td>\((u-v+uv,4v)\)</td><td>\((0,1)\to(1,1)\to(1,2)\)</td><td>\(2&lt;4\)</td></tr>
+</tbody>
+</table>
+<p>In the oblique example, the lines are \(v=u\) e \(v=-u\). The three examples were reproduced by the standard builder with complete geometry and relative Rankine–Hugoniot residues lower than the one \(10^{-12}\).</p>
+<h3 id="cc-exclui-k">Why CC excludes K in the same quadratic flow</h3>
+<p>In the classification of the 16 chains, CC requires two straight contacts that intersect with different speeds. K requires a sonic shock linked to a non-zero rarefaction of the same family. The proof considers strictly hyperbolic states in the sonic extremes.</p>
+<p>Use the intersection of the CC lines as origin and their directions as axes, applying the same base change to the flow values. By the conditions of the previous section, the quadratic part only contains mixed terms and the linear part is diagonal. Discarding the additive constant, it is obtained</p>
+<p>\[
+\widetilde F(x,y)=(ax+\alpha xy,\;dy+\beta xy),\qquad
+a\ne d,\quad(\alpha,\beta)\ne(0,0).
+\]</p>
+<p><strong>Two quadratic components.</strong> Suponha \(\alpha\beta\ne0\). Seja \(Q\) an extreme sonic, \(\sigma\) velocity and \(\Delta\) the difference of states from the other extreme to the other extreme \(Q\). Rankine-Hugoniot and the exact quadratic expansion</p>
+<p>\[
+(D\widetilde F(Q)-\sigma I)\Delta=\Delta x\,\Delta y\,(\alpha,\beta)^{\mathsf T}.
+\]</p>
+<p>If \(\Delta x\,\Delta y\ne0\), the singular matrix has image generated by \((\alpha,\beta)^{\mathsf T}\). The vector \((\beta,-\alpha)\) The product is calculated directly. \((\beta(a-\sigma),-\alpha(d-\sigma))\), which would only be null \(a=\sigma=d\). Therefore, a sonic jump can only be parallel to one of the axes. \(\Delta y=0\) e \(\Delta x\ne0\), the second Rankine–Hugoniot equation requires \(y=0\). \(\Delta x=0\) e \(\Delta y\ne0\), the first requires \(x=0\). In each axis the jump belongs to the very line of contact. The integral curve of the sonic family in this line has constant speed, making it impossible to rarefy the same family.</p>
+<p><strong>A quadratic component.</strong> By changing the axes if necessary, we can take \(\beta=0\). \(\Delta y\ne0\), the second Rankine–Hugoniot equation gives \(\sigma=d\). In a strictly hyperbolic extreme, the sonic family is then the constant eigenvalue \(d\). \(\Delta y=0\), the speed is \(\sigma=a+\alpha y\). In the sonic extreme, the corresponding family has a horizontal direction and constant velocity along the range. \(y=\text{constante}\). In both cases, the K range cannot be strictly increased.</p>
+<p>Therefore, a nonlinear quadratic flow that admits CC excludes the seven patterns with K. Nine combinations of R, S and C remain for flows that admit CC. The example below reaches this limit, and the section <a href="#maximo-quinze-cadeias">Maximum of 15 chains in a single flow</a> deals with the general limit.</p>
+<h4 id="nove-cadeias-fluxo-fixo">Nine chains in the same flow</h4>
+<p>In <strong>Experiment → Nine chains.</strong>, all the buttons use \(F(u,v)=(u+uv/2,\;3v+uv/2)\). The standard builder reproduces the nine chains with complete geometry using the coordinates below.</p>
+<table>
+<thead><tr><th scope="col">Chain</th><th scope="col">U_L</th><th scope="col">U_R</th></tr></thead>
+<tbody>
+<tr><th scope="row">SS</th><td>(0; 1)</td><td>(1; 0)</td></tr>
+<tr><th scope="row">SR</th><td>(0,38; −0,39)</td><td>(0,15; 0,43)</td></tr>
+<tr><th scope="row">RS</th><td>(0,58; 0,21)</td><td>(0,31; −0,42)</td></tr>
+<tr><th scope="row">RR</th><td>(0,313332; −0,420643)</td><td>(0,580212; 0,216331)</td></tr>
+<tr><th scope="row">RC</th><td>(1,158950; 0,321903)</td><td>(0; 1,772784)</td></tr>
+<tr><th scope="row">SC</th><td>(0,785599; −0,818526)</td><td>(0; 0,119854)</td></tr>
+<tr><th scope="row">CR</th><td>(1; 0)</td><td>(2; 1)</td></tr>
+<tr><th scope="row">CS</th><td>(2,345658; 0)</td><td>(2,257356; −0,880518)</td></tr>
+<tr><th scope="row">CC</th><td>(−1; 0)</td><td>(0; 1)</td></tr>
+</tbody>
+</table>
+<h3 id="maximo-quinze-cadeias">Maximum of 15 chains in a single flow</h3>
+<p>The 16 chains of the laboratory are the ordered pairs of the blocks R, S, C and K. If a nonlinear quadratic flow admits CC, the first one is the one with the highest number of blocks. <a href="#cc-exclui-k">Incompatibility test between CC and K</a> limits its coverage to nine pairs. If CC is excluded, there are 15. To establish that 15 is the maximum, it is enough to reproduce these 15 combinations in a single flow with fixed coefficients.</p>
+<p>The example that reaches the maximum uses \(B_1=-1\), \(B_2=0\), \(a=0\) e \(c=1\), com</p>
+<p>\[
+F(u,v)=\left(\frac{v^2}{2},\,u(v+1)\right).
+\]</p>
+<p>In this flow, the condition of straight contact \(Q(r)=0\) requires the direction to be horizontal, because the first quadratic component is \(v^2/2\). The horizontal direction is only self-vector \(v=-1\), where the corresponding eigenvalue is zero. This is the only contact line, with a single speed. CC requires two contacts with strictly ordered speeds, so it is excluded.</p>
+<p>In <strong>Experiment → 15 chains of fixed flow of Case II</strong>, selecione \(B_2=0\) to load the pairs of this table. The standard builder reproduced the 15 chains with complete geometry. Rankine–Hugoniot was verified in the jumps, and the speeds grow in the fans. In KK, the difference between Rankine–Hugoniot velocities of the fast and slow shocks is approximately \(+0{,}11558634\).</p>
+<table>
+<thead><tr><th scope="col">Chain</th><th scope="col">U_L</th><th scope="col">U_R</th></tr></thead>
+<tbody>
+<tr><th scope="row">SS</th><td>(1,20387124; 0,67986786)</td><td>(−2,72556404; −0,04098661)</td></tr>
+<tr><th scope="row">SR</th><td>(2; 0)</td><td>(1; 1)</td></tr>
+<tr><th scope="row">RS</th><td>(−0,29744253; 1,36173576)</td><td>(−0,90240315; 0)</td></tr>
+<tr><th scope="row">RR</th><td>(1; 1)</td><td>(2; 2)</td></tr>
+<tr><th scope="row">RK</th><td>(1,31167738; −0,78489776)</td><td>(1,46698077; 1,57444926)</td></tr>
+<tr><th scope="row">SK</th><td>(2,345658; 0)</td><td>(2,257356; −0,880518)</td></tr>
+<tr><th scope="row">KR</th><td>(−1,43279003; −1)</td><td>(−0,46941732; 0,55477092)</td></tr>
+<tr><th scope="row">KS</th><td>(−1,165; −1,05)</td><td>(−1,05927636; 0,16498963)</td></tr>
+<tr><th scope="row">KK</th><td>(0,90374555; −0,27250857)</td><td>(0,91311523; −0,26678984)</td></tr>
+<tr><th scope="row">RC</th><td>(−0,08184423; −1,00382255)</td><td>(−0,33; −1)</td></tr>
+<tr><th scope="row">SC</th><td>(−0,05897130; −0,99993933)</td><td>(−0,36; −1)</td></tr>
+<tr><th scope="row">CR</th><td>(0,33; −1)</td><td>(0,08184423; −1,00382255)</td></tr>
+<tr><th scope="row">CS</th><td>(0,36; −1)</td><td>(0,05897130; −0,99993933)</td></tr>
+<tr><th scope="row">CK</th><td>(1,45; −1)</td><td>(1,39134246; 0,05198838)</td></tr>
+<tr><th scope="row">KC</th><td>(−1,00130503; 0,05197835)</td><td>(−1,8; −1)</td></tr>
+</tbody>
+</table>
+<h4 id="quinze-cadeias-fronteira-i-ii">15 chains in the fixed flow of the I–II frontier</h4>
+<p>The flow of the I–II boundary also reaches a maximum of 15 chains. <strong>Experiment → 15 chains: fixed flow of the I–II border</strong>, selecione \(B_2=2\) to load the pairs of this table, with the use of the software. \(B_1=-2\), \(a=0\) e \(c=1\).</p>
+<p>\[
+F(u,v)=\left(\frac{v^2-u^2}{2},\;u(v+1)-v^2\right).
+\]</p>
+<p>The standard builder reproduced the 15 pairs below with complete geometry. Jumps satisfy Rankine–Hugoniot and the speeds increase in fans. In KK, Rankine–Hugoniot velocities are approximately \(0{,}06986406&lt;0{,}12825404\). The six patterns with contact use the only line of contact. \(u-v=-1/2\), with speed \(1/2\). <a href="#exclusao-cc">Oneness of this speed</a> exclui CC.</p>
+<table>
+<thead><tr><th scope="col">Chain</th><th scope="col">U_L</th><th scope="col">U_R</th></tr></thead>
+<tbody>
+<tr><th scope="row">SS</th><td>(0,313332; −0,420643)</td><td>(0,580212; 0,216331)</td></tr>
+<tr><th scope="row">SR</th><td>(1,158950; 0,321903)</td><td>(0; 1,772784)</td></tr>
+<tr><th scope="row">RS</th><td>(1,31167738; −0,78489776)</td><td>(1,46698077; 1,57444926)</td></tr>
+<tr><th scope="row">RR</th><td>(−0,29744253; 1,36173576)</td><td>(−0,90240315; 0)</td></tr>
+<tr><th scope="row">RK</th><td>(1; 1)</td><td>(2; 2)</td></tr>
+<tr><th scope="row">SK</th><td>(0,60797628; 0,18133113)</td><td>(0,66777374; 0,55344331)</td></tr>
+<tr><th scope="row">KR</th><td>(0,38; −0,39)</td><td>(0,15; 0,43)</td></tr>
+<tr><th scope="row">KS</th><td>(0; 1)</td><td>(1; 0)</td></tr>
+<tr><th scope="row">KK</th><td>(0,23934026; −0,17421712)</td><td>(0,18635384; −0,01628445)</td></tr>
+<tr><th scope="row">RC</th><td>(−0,52141805; 0,03078124)</td><td>(−0,73334524; −0,23334524)</td></tr>
+<tr><th scope="row">SC</th><td>(−0,53596459; −0,15324483)</td><td>(−0,73334524; −0,23334524)</td></tr>
+<tr><th scope="row">CR</th><td>(−1,27781746; −0,77781746)</td><td>(−1,10864802; −0,59493668)</td></tr>
+<tr><th scope="row">CS</th><td>(−1,27781746; −0,77781746)</td><td>(−1,06183062; −0,56268724)</td></tr>
+<tr><th scope="row">CK</th><td>(−1,77279221; −1,27279221)</td><td>(−1,07113885; −1,14101697)</td></tr>
+<tr><th scope="row">KC</th><td>(0,68340606; −0,38695141)</td><td>(−0,14644661; 0,35355339)</td></tr>
+</tbody>
+</table>
+<h3 id="persistencia-quinze-cadeias">Persistence of 15 chains for other B2 values</h3>
+<p>Para \(a=0\) e \(c=1\), the 15 chains without CC exist throughout the line \(B_1=-1\), com \(B_2\) real, and throughout the I–II frontier, with \(B_1=-1-4/B_2^2\) e \(B_2\ne0\). The demonstration is local in the states and uses the laboratory classification blocks, with strictly hyperbolic sonic extremes.</p>
+<h4>Linha B₁=−1</h4>
+<p>Escreva \(k=B_2\) and translates states by \(u=x-k\), \(v=y-1\). After removing the additive constant, the flow is</p>
+<p>\[
+G_k(x,y)=\left(\frac{y^2}{2}-y,\;xy-\frac{k}{2}y^2\right).
+\]</p>
+<p>The only line of contact is \(y=0\), The other eigenvalue is zero velocity. \(x\). For a simple eigenvalue \(\lambda\ne0\), the self-vector can be taken \((y-1,\lambda)\), and the derivative of \(\lambda\) in this direction</p>
+<p>\[
+\frac{\lambda(3y-2-k\lambda)}{2\lambda-x+ky}.
+\]</p>
+<p>In the hyperbolic interior, both families are genuinely nonlinear outside of the degeneracy places. In a generic intermediate state, local waves of each family provide SS, SR, RS and RR. In the contact line, the derivative of the other family is \(-2-kx\) para \(x\ne0\). Escolhendo \(x\) From each signal and avoiding the eventual zero of this derivative, CR, SC and CS are obtained with local stretches.</p>
+<p>For CK and KC, set a sonic velocity \(s\ne0\) and connect the extreme sonic \(Q=(x_Q,y_Q)\) a \(M=(m,0)\). Rankine-Hugoniot and the condition \(\det(DG_k(Q)-sI)=0\) ?</p>
+<p>\[
+y_Q=1+\frac{ks}{2},\qquad
+x_Q=\left(1+\frac{k^2}{4}\right)s+\frac{k}{2},
+\qquad m-s=\frac{(ks+2)^2}{8s}.
+\]</p>
+<p>In \(M\), eigenvalues \(0\) e \(m\). \(Q\), the difference between the other eigenvalue and \(s\) is \(-(1+k^2/4)s-k/2\). \(s\) Positive and sufficiently large, the rapid shock follows the slow contact. \(s\) Negative and modulus sufficiently large, slow shock precedes rapid contact. \(ks+2\ne0\). \(3y_Q-2-ks=y_Q\ne0\), a local fan of the sonic family can be attached in the corresponding sense.</p>
+<p>For RK, SK, KR and KS, move \(M\) slightly out of the contact line, keeping the sonic shock. To see that there is freedom for this displacement, it is fixed \(s\ne0\) e a coordenada \(y_Q\). Eliminando \(x\) of the two Rankine–Hugoniot equations, the vertical coordinate of the states satisfies a cubic polynomial with a double root \(y_Q\). The other root is \(y_M=2+ks-2y_Q\). \(y_M=0\), the derivative of \(x_M=m(s)\) in relation to \(s\) is \(1+k^2/8-1/(2s^2)\), which is positive for \(|s|\) big enough. Thus, intermediate states vary in an open one. In it, one can choose the other family, not genuinely linear, and attach a shock or a local rarefaction, preserving the strict order.</p>
+<p>For KK, a <a href="CASOS_I_II_KK.en.html">construction of sonic shocks ordered for \(B_1&lt;0\)</a> provides two shocks with simple sonic roots and strict order, in an open of intermediate states. \(B_1=-1\), the construction speeds are close to the non-zero value \(-r/(1+r^2)\), com \(r\) The root chosen in this test. \(s\ne0\), the place of loss of nonlinearity in the extreme sonic is \(3y_Q-2-ks=0\). Once this relationship is established, \(s\) determina \(Q\) and the other state by the remaining root of the cubic. This excludes only curves in the intermediate state plane. One can choose an open point outside of them and attach the two non-zero fans.</p>
+<h4>Transfer to border I–II</h4>
+<p>Define \(r=B_2/2\ne0\), \(A=1+r^2\) e \(\sigma_c=r/A\). \(W=(x,y)^{\mathsf T}\), ponha</p>
+<p>\[
+U=M_c+TW,\qquad M_c=\left(-\frac{2r^3}{A},-\frac{r^2}{A}\right),\qquad
+T=\frac{1}{A}\begin{pmatrix}-r^2&r\\-r&-r^2\end{pmatrix}.
+\]</p>
+<p>Direct substitution in the border flow, with \(B_1=-1-1/r^2\), gives \(T^{-1}[F(M_c+TW)-F(M_c)]-\sigma_c W=G_k(W)\), com \(k=1/r-2r=2/B_2-B_2\). The transformation is invertible and adds the same speed \(\sigma_c\) to the transported waves. Conservation, families and order of speeds are preserved. This extends the 15 constructions to the entire border. The only contact line of each flow maintains a single velocity, so that CC is excluded in both regions.</p>
+<h4>Values available in the standard builder</h4>
+<p>The selectors \(B_2\) em <strong>Experiment</strong> offer the values below. \(B_2\) in one of the groups of 15 chains and click on the pattern to load the coefficients and the corresponding pair of states. The 495 examples were executed with the original coefficients and standard sampling, including the order of KK shocks by Rankine–Hugoniot velocities.</p>
+<table>
+<thead><tr><th scope="col">Region</th><th scope="col">B2 values confirmed</th></tr></thead>
+<tbody>
+<tr><th scope="row">B₁=−1</th><td>0, ±0,25, ±0,5, ±1, ±2, ±4, ±8</td></tr>
+<tr><th scope="row">Border I–II</th><td>±0,25, ±0,5, ±1, ±√2, ±1,5, ±2, ±2,5, ±3, ±4, ±8</td></tr>
+</tbody>
+</table>
+<h3 id="equivalencia-quinze-cadeias">Normal shape and equivalence of flows with 15 chains</h3>
+<p>Consider nonlinear quadratic flows and laboratory chains, with strictly hyperbolic straight and extremes contacts. A state-oriented change uses the same basis for states and flow values. A common translation of the velocities corresponds to adding a multiple of the identity to the flow. Allowing a positive rescale of the velocities is equivalent to multiplying the flow by a positive constant. These operations preserve Rankine–Hugoniot, the characteristic families and the order of speeds.</p>
+<p>As the coverage of 15 chains includes contacts, align a line of contact with \(y=0\) The flow is constant on this line.</p>
+<p>\[
+F(x,y)=(Ay+Bxy+Cy^2,\;Ey+Dxy+Hy^2).
+\]</p>
+<p>If \(D=0\), The second equation is scalar and the flow is triangular. \(y\) has the drying speed of the second component. It only coincides with the scalar characteristic speed at an extreme when this component is linear. The other family is horizontal, with constant velocity in each line \(y=\text{constante}\). A horizontal jump also has this speed. At any strictly hyperbolic sonic extreme, the sonic family has constant velocity in its integral curve, which prevents K.</p>
+<p>Para \(D\ne0\), make the shear that replaces \(x\) por \(X+(B/D)y\) and apply the reverse change to the flow values. \(xy\) of the first component. \(X\) eliminates the term \(Ey\) of the second. \(D\) para \(1\) by a horizontal scale, write the flow</p>
+<p>\[
+F(x,y)=(ay+cy^2,\;xy+ey^2).
+\]</p>
+<ul>
+<li>If \(c=0\) e \(ae\ne0\), besides \(y=0\) There is a directional contact line \((-e,1)\), which crosses the first in \((-a/e,0)\) with speed \(-a/e\ne0\). This allows CC and <a href="#cc-exclui-k">exclui K</a>. \(a=0\), the flow is triangular after changing the coordinates. \(a\ne0\) e \(e=0\), a leap between \(M=(m,0)\) e \(Q\) outside the line \(\det(DF(Q)-sI)=-ay_Q\ne0\); therefore CK and KC are excluded.</li>
+<li>If \(c&lt;0\), A sonic jump between \(M=(m,0)\) e \(Q\) outside the line, with non-zero velocity \(s\), satisfaz \(a+2cy_Q+es=0\) e \(m-s=cy_Q^2/s\). The eigenvalues \(M\) are \(0\) e \(m\). \(s\) entre eles, exigida para CK e KC, implica \(c&gt;0\), excluding this case.</li>
+<li>If \(c&gt;0\) e \(a=0\), the flow is homogeneous and can be taken \(c=1/2\) by vertical scale. \(M=(m,n)\), elimine \(x\) of Rankine-Hugoniot with speed \(s\ne0\). The cubic equation in the vertical coordinate has a double root in the extreme sonic \(Q\), dando \(y_Q=-es-n/2\). Replacing in the equations, the possible velocities satisfy \((1+e^2/2)s^2-(m+en/2)s+n^2/8=0\). Two non-zero roots have the same signal. \(Q\) e \(s\) is \(-s-y_Q^2/s\). Slow sonic shock requires \(s&lt;0\), and the fast requires \(s&gt;0\). A zero-speed sonic jump is in the contact line.</li>
+</ul>
+<p>Resta \(c&gt;0\) e \(a\ne0\). Escale \(x=\ell X\) e \(y=mY\), com \(\ell=|a|/\sqrt{2c}\) e \(m=-a/(2c)\). At the climbing base, the flow is \(\ell G_k(X,Y)\), onde \(G_k\) is the form of <a href="#persistencia-quinze-cadeias">linha \(B_1=-1\)</a> e \(k=-2em/\ell\). The I–II boundary is reduced to the same line by the transformation shown above. Therefore, a positive rescale of the velocities is accepted, this form covers all nonlinear quadratic flows that admit the 15 chains.</p>
+<h4 id="invariante-escala-quinze-cadeias">Invariant when the speed scale is maintained</h4>
+<p>In the centered form \(F(x,y)=(Ay+Cy^2,Dxy+Hy^2)\), before normalizing \(D\), the cases with 15 chains have been studied. \(A\ne0\) e \(CD&gt;0\). The contact line and its coincidence point are unique. The transversal direction used in the centered form is also determined by the flow: for the contact direction \(r\), the non-zero image of the map \(t\mapsto D^2F(r,t)\) Thus, between two centered forms and with the velocity of the subtracted contact, the remaining affine change is a diagonal scale of the axes.</p>
+<p>When exchanging \(x=\ell X\), \(y=mY\), the coefficients \(A,C,D\) tornam-se \(Am/\ell\), \(Cm^2/\ell\), \(D\ell\). Logo</p>
+<p>\[
+\rho=\frac{A^2D}{2C}
+\]</p>
+<p>is invariant under change in order to states and common translation of velocities. \(\mu&gt;0\) multiplica \(\rho\) por \(\mu^2\). The normalized flows of the line and the border have been studied. \(\rho=1\).</p>
+<h4>15 chains in the duplicate flow</h4>
+<p>In <strong>Experiment → 15 chains</strong>, all the buttons use \(F(u,v)=(v^2,\;2u(v+1))\). It is double the reference flow of the line \(B_1=-1,\ B_2=0\) and has \(\rho=4\). Therefore, preserved the speed scale, it belongs to a distinct class. <a href="#maximo-quinze-cadeias">15 pairs of states of the reference flow</a>. The standard constructor reproduced all with complete geometry, and the difference between the Rankine–Hugoniot velocities of the two KK shocks was approximately \(+0{,}23117268\).</p>
+<h3 id="classificacao-k-rho">Complete classification by k and ρ</h3>
+<p>All nonlinear quadratic flow that admits the 15 chains of the laboratory is reduced to the centered form \(\mu G_k\), onde \(\mu=\sqrt{\rho}&gt;0\) e</p>
+<p>\[
+G_k(x,y)=\left(\frac{y^2}{2}-y,\;xy-\frac{k}{2}y^2\right).
+\]</p>
+<p>In the form prior to normalization, \(F(x,y)=(Ay+Cy^2,\;Dxy+Hy^2)\), the parameters are \(\rho=A^2D/(2C)\) e \(k=AH/(C\sqrt{\rho})\). The contact line, its coincidence point and the direction determined by the quadratic part identify the origin and the two axes. Thus, after zeroing the contact speed of the two flows, the state change between the centered forms is diagonal.</p>
+<p>Use \(x=hX\), \(y=mY\) and a common change in speeds by a signed factor \(\gamma\ne0\). \(\gamma&lt;0\) In the new base, the flow \(\mu G_k\) becomes</p>
+<p>\[
+\gamma\mu\left(\frac{m^2}{2h}Y^2-\frac{m}{h}Y,\;hXY-\frac{km}{2}Y^2\right).
+\]</p>
+<p>Equalize the coefficients to those of \(\mu'G_{k'}\) gives \(m=1\), \(h=\operatorname{sgn}\gamma\), \(\mu'=|\gamma|\mu\) e \(k'=\operatorname{sgn}\gamma\,k\). These conditions are necessary and sufficient. \(\rho'=\gamma^2\rho\).</p>
+<table>
+<thead><tr><th scope="col">Changes allowed</th><th scope="col">Equivalence criteria</th></tr></thead>
+<tbody>
+<tr><th scope="row">Affine state change and common speed translation</th><td>Mesmo \(k\) and even \(\rho\)</td></tr>
+<tr><th scope="row">Positive speeds rescaling</th><td>Mesmo \(k\)</td></tr>
+<tr><th scope="row">Also spatial reflection, with preserved scale</th><td>Mesmo \(|k|\) and even \(\rho\)</td></tr>
+<tr><th scope="row">Positive scale and spatial reflection</th><td>Mesmo \(|k|\)</td></tr>
+</tbody>
+</table>
+<h4>Correspondence between B1 = −1 and I–II</h4>
+<p>Com \(a=0\) e \(c=1\), both regions \(\rho=1\). \(B_1=-1\), vale \(k=B_2\). At the border \(B_1=-1-4/B_2^2\), vale \(k=2/B_2-B_2\), pela <a href="#persistencia-quinze-cadeias">Affine change demonstrated in the persistence test</a>. Thus, the flow of the line \(B_2=k\) corresponds to the two values \(p\ne0\) of the frontier they resolve</p>
+<p>\[
+p^2+kp-2=0,\qquad p=\frac{-k\pm\sqrt{k^2+8}}2.
+\]</p>
+<p>Na fronteira, dois valores \(p,q\ne0\) give the same \(k\) exactly when \(p=q\) ou \(pq=-2\). \(k\) opposites exactly when \(q=-p\) ou \(pq=2\).</p>
+<h4>B2 signal exchange</h4>
+<p>In the two regions, to change \(B_2\) por \(-B_2\) exchange the signal \(k\). Na forma normal, a reflexão espacial com \(P=\operatorname{diag}(-1,1)\) satisfaz \(-P G_k(PW)=G_{-k}(W)\). It exchanges the left and right states, reverses the speed signal and changes the families slowly and quickly. For example, RK becomes KR.</p>
+<p>With preserved spatial orientation, the signal exchange only gives equivalence \(k=0\). \(B_2=0\) in line and in \(B_2=\pm\sqrt2\) The two flows of the border with these values are already equivalent to each other and to the flow \(B_2=0\) of the line, with preserved orientation and scale.</p>
+<h3 id="exemplos-sonicos-k10">Construction of CK, KC and KK for k=10</h3>
+<p>Para \(\rho=1\), the normal form is \(G_{10}(x,y)=(y^2/2-y,\,xy-5y^2)\). \((u,v)=(x-10,y-1)\) leads states to preset \(B_1=-1,\ B_2=10,\ a=0,\ c=1\) without changing the speeds. <strong>Experiment → Sonic shocks</strong> carry the preset states.</p>
+
+<h4>Contact followed by composite block and composite block followed by contact</h4>
+<p>On the line \(y=0\), the contact has zero velocity and the other eigenvalue in \(M=(m,0)\) is \(m\). The Rankine–Hugoniot equations and the sonic condition in the model are presented in this work. \(Q\) give, for \(s\ne0\),</p>
+<p>\[
+y_Q=1+5s,\qquad x_Q=26s+5,\qquad m=s+\frac{y_Q^2}{2s}.
+\]</p>
+<p>The first example of CK was used \(s=0{,}22\), com \(Q=(10{,}72;\,2{,}10)\) e \(M\approx(10{,}24272727;\,0)\). Its Hugoniot arc enters an elliptical region, as confirmed by a strictly negative interval for the discriminant within the arc. The example now offered by the menu uses \(s=2\), \(Q=(57;\,11)\) e \(M=(32{,}25;\,0)\). The slow contact connects the left state to the left state. \(M\), the fast sonic shock \(M\) a \(Q\) and the rapid rarefaction of \(Q\) for the right state.</p>
+<p>In KC, the choice \(s=-0{,}22\) gives \(Q=(-0{,}72;\,-0{,}10)\) e \(M\approx(-0{,}24272727;\,0)\). The slow rarefaction reaches the limit \(Q\), slow sonic shock \(Q\) a \(M\) and the fast contact follows \(M\) In both cases, the sonic family was integrated from the beginning of the study. \(Q\) in the direction that produces increasing speeds from left to right.</p>
+
+<h4>Two sonic shocks connected by the same state</h4>
+<p>For KK, write \(M=(m,n)\). The first Rankine–Hugoniot equation is given. \(x_Q=m+(y_Q-n)(y_Q+n-2)/(2s)\). In the second equation, after eliminating \(x_Q\), the root corresponding to the sonic extreme is double. \(n\) as the other root and the sum of the three roots is \(2+10s\). Assim \(y_Q=(2+10s-n)/2\), and the sonic condition results in</p>
+<p>\[
+\frac{27}{2}s^2-\left[m-10\left(\frac12+\frac n4\right)\right]s+\frac{(n-2)^2}{8}=0.
+\]</p>
+<p>For the certified pair, it was chosen \(n=0{,}05\) e a dupla negativa ordenada \(s_-=-1{,}5\,z\), \(s_+=-z/1{,}5\), com \(z=|n-2|/\sqrt{108}\). The sum of the roots determines \(m\approx-0{,}36343600\). The sonic extremes in the normal form are: \(Q_-\approx(-2{,}40451720;\,-0{,}43229128)\) e \(Q_+\approx(1{,}55273777;\,0{,}34953721)\). From them, the slow back rarefaction and the fast forward to obtain the external states were integrated.</p>
+
+<h4>States and verification in the standard builder</h4>
+<table>
+<caption>Input pairs and intermediate states reconstructed in coordinates \((x,y)\). Round values for reading.</caption>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Reconstructed intermediate state</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(29,025; 0)</td><td>(≈32,25; ≈0)</td><td>(57,1666990887; 11,0333378737)</td></tr>
+<tr><th scope="row">KC</th><td>(−0,9602877561; −0,1478202979)</td><td>(≈−0,24272727; ≈0)</td><td>(−0,1213636364; 0)</td></tr>
+<tr><th scope="row">KK</th><td>(−2,4972440335; −0,4505117310)</td><td>(≈−0,36343600; ≈0,05)</td><td>(1,6455338470; 0,3674016303)</td></tr>
+</tbody>
+</table>
+<p>The standard builder receives the external states in the preset precision and reconstructs the blocks. The three chains were reproduced with complete geometry. For CK and KC, the refinement of the junction, the interval integration of rarefaction and the verification of hyperbolicity in the arc allow certifying the contact, the fan and Liu in the sonic shock. The certified speeds are close to \(0&lt;2\) em CK, com Liu <em>backward</em>, and \(-0{,}22&lt;0\) em KC, com Liu <em>forward</em>.</p>
+<p>In KK, the builder certifies the two fans and Liu in the two sonic arcs. <em>forward</em> for slow and <em>backward</em> The speeds are approximately \(-0{,}2814582562&lt;-0{,}1250925583\), with certified separation greater than \(0{,}156365697\). The previous pair, built from \(n=0{,}73\), was replaced after the interval verification to identify a pole between the characteristic and terminal directions in the Hugoniot map of the slow side.</p>
+<p>The pairs in the precision used by the menu are in <code>src/experiment/k10ChainExamples.js</code>. The reproduction and the order of the velocities are verified. <code>tests/currentFluxChainExamples.test.js</code>.</p>
+
+<h4 id="k10-certificacao-kc-ck">Certification of KC and the new CK in k=10</h4>
+<p>In the preset used by the builder, the flow is \(F(u,v)=(v^2/2,\;u(v+1)-5v^2)\). The table gives the external states with the precision of the menu. The internal columns show approximations of the junctions validated by the interval certificate.</p>
+<table>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Sonic Junction</th><th scope="col">Intermediate state</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">KC</th><td>(−10,960287756149311; −1,147820297867369)</td><td>(≈−10,72; ≈−1,10)</td><td>(≈−10,242727273; −1)</td><td>(−10,121363636363636; −1)</td></tr>
+<tr><th scope="row">CK</th><td>(19,025000000000002; −1)</td><td>(≈47; ≈10)</td><td>(≈22,25; −1)</td><td>(47,16669908870302; 10,03333787372306)</td></tr>
+</tbody>
+</table>
+<p>On the line \(v=-1\), The flow is constant and the eigenvalues are \(0\) e \(u+10\). The contact speed is exactly zero. \(u+10\) is negative in the entire contact segment, so that the contact is fast. \(u+10\) is positive in the whole segment, so that the contact is slow. In both, the constant flow verifies Rankine-Hugoniot and the horizontal direction is characteristic with constant velocity.</p>
+<p>In KC, the refinement of the junction and smaller steps in Taylor interval integration certify the strict growth of the slow fan velocity. Krawczyk inclusion validates the sonic junction and the exact arrival to the line \(v=-1\). The shock satisfies Liu <em>forward</em> in the entire hyperbolic arc and has velocity in the presence of a new molecule. \([-0{,}220000002;\,-0{,}219999998]\), before the zero-speed contact.</p>
+<p>For CK, the transformation \(W(x,t)=-U(-x,t)\), with flow \(\widehat F(W)=F(-W)\), keeps the horizontal direction of contact and changes the families and the sign of speeds. In the transformed system, the same interval test certifies the fan, the junction, the hyperbolicity of the arc and Liu <em>forward</em>. In the original system, the fast shock satisfies Liu <em>backward</em> and has velocity \([1{,}999999997;\,2{,}000000003]\), After zero-speed contact. Rapid rarefaction begins exactly at the shock rate. The standard builder reproduces the two examples with complete geometry, and the test in <code>tests/validatedKR.test.js</code> confirms the certificates.</p>
+
+<h4>Why the original CK arc enters the elliptical region</h4>
+<p>In the normal form, the discriminant \(DG_{10}\) is \(\Delta(x,y)=(x-10y)^2+4y(y-1)\). For the original CK with sonic velocity \(0{,}22\), the fixed nominal construction \(Q=(10{,}72;\,2{,}10)\). Writing a state of Hugoniot's arch \(Q+r(z,1)\), the jump equations</p>
+<p>\[
+r=-\frac{z\bigl(y_Q z+x_Q-10y_Q\bigr)-(y_Q-1)}
+        {z(z-5)-1/2}.
+\]</p>
+<p>The terminal direction is \(z_T=5/22\) and the characteristic direction in \(Q\) is \(z_0=5\). Among them the denominator is strictly negative. \(z=35/8\), it is obtained \(r=-3763/2070\) and the state \((229091/82800;\,292/1035)\). In this state, \(0&lt;y&lt;1\) and the negative contribution \(4y(y-1)\) surpasses the square \((x-10y)^2\).</p>
+<p>\[
+\Delta=-\frac{5533742519}{6855840000}\approx-0{,}80716&lt;0.
+\]</p>
+<p>The above calculation uses the nominal junction. For the original external states in the accuracy of the menu, the certifier also contains a strictly negative discriminant in an internal direction to the arc of the reconstructed solution. The inconclusive classification of the original CK stems from this loss of hyperbolity along the arc, although the conditions at the extremes are satisfied.</p>
+
+<h4 id="k10-certificacao-kk">Interval certification of the new KK in k=10</h4>
+<p>The standard builder reproduces the chain from the flow \(F(u,v)=(v^2/2,\;u(v+1)-5v^2)\) and of the two external states. <strong>Experiment → Sonic shocks → Sonic shocks</strong> and also appears in <strong>Current Flux</strong> when this flow is active. \((u,v)\) In the internal states, the limits were rounded out.</p>
+<table>
+<thead><tr><th scope="col">State</th><th scope="col">Certified coordinates or intervals</th></tr></thead>
+<tbody>
+<tr><th scope="row">Esquerdo \(U_L\)</th><td>(−12,49724403345423; −1,4505117310400013)</td></tr>
+<tr><th scope="row">Slow sonic junction \(Q_-\)</th><td>[−12,404517202396; −12,404517202318] × [−1,432291281158; −1,432291281142]</td></tr>
+<tr><th scope="row">Intermediate \(U_M\)</th><td>[−10,363435997285; −10,363435995683] × [−0,950000000187; −0,949999999813]</td></tr>
+<tr><th scope="row">Fast sonic junction \(Q_+\)</th><td>[−8,447262232318; −8,447262232255] × [−0,650462791628; −0,650462791616]</td></tr>
+<tr><th scope="row">Direito \(U_R\)</th><td>(−8,354466153024426; −0,6325983697428826)</td></tr>
+</tbody>
+</table>
+
+<p>To treat the two blocks as slow shooting problems, the certificate integrates from a set of steps of the system. \(U_L\) on one side and on the other side \(-U_R\) in the other, using the reflection \(W(x,t)=-U(-x,t)\) with flow \(\widehat F(W)=F(-W)\). In each block, the vertical coordinate of the sonic point and the direction of the jump determine the speed and the partner of Hugoniot. Krawczyk inclusion validates a combined root of four equations. Two impose the equality of the velocity of the shock with the characteristic speed at the sonic point. The other two impose the equality of the partners' coordinates after undoing the reflection, giving exactly the same \(U_M\). The upper limit of the contraction factor is lower than that of the other two groups. \(1{,}14\times10^{-5}\).</p>
+<p>The integration of Taylor with external rounding fully covers the two fans. \(6{,}1488\) in the slow fan and of \(2{,}8560\) In the integration orientation of each shooting problem, the derivative of the characteristic speed in relation to the oriented coordinate is above the limit of the direction. \(0{,}1568\) e \(0{,}0585\), respectively. The reflection changes the speed signal and reverses the fast fan path, preserving the growth from left to right. At each junction, the fan end has exactly the corresponding shock speed.</p>
+<p>In each arc, the certificate verifies Rankine-Hugoniot, the spectral inequalities of Lax with equality in the sonic extreme and the strict hyperbolicity along the route. \(z_0\) e \(z_T\) The characteristic and terminal directions in the shooting problem. The difference between the velocity along the arc and the terminal velocity is described as: \((z-z_0)(z-z_T)\) sometimes a rational factor. The product of linear factors is non-positive in the arc. The upper interval limits of the rational factor are lower than the other two. \(-0{,}0638\) e \(-0{,}0148\), respectively. Thus, the velocity along the arc is greater than or equal to the terminal in both shooting problems. In the original coordinates, this gives Liu <em>forward</em> in slow shock and, by signal exchange, Liu <em>backward</em> in fast.</p>
+<p>The certified velocities, rounded out, are: \(s_{\mathrm{lento}}\in[-0{,}281458257;\,-0{,}281458255]\) e \(s_{\mathrm{rápido}}\in[-0{,}125092559;\,-0{,}125092558]\). The difference calculated before this rounding is superior to the one obtained by the method. \(0{,}156365697\). Therefore, the sequence is slow fan, slow shock, constant range \(U_M\), rapid shock and rapid fan.</p>
+
+<h5>Why the original pair fails in the slow arc</h5>
+<p>In the original pair, built with nominal intermediate order \(n=0{,}73\) na forma normal, o salto lento parte de \(Q_-\approx(-0{,}320723375;\,-0{,}073793680)\). Writing the arc as \(Q_-+r(z,1)\), Rankine–Hugoniot formula has the form \(r=-N(z)/D(z)\), com \(D(z)=z(z-5)-1/2\). The terminal direction and the characteristic are, respectively, \(z_T\approx4{,}73972\) e \(z_0\approx7{,}57480\). Among them is the root \(z_*=(5+\sqrt{27})/2\approx5{,}09808\).</p>
+<p>For the original external states, the interval check confirms opposite signals \(D\) in both directions and keeps the other characteristic direction out of the range. \(N\) only cancels in the characteristic directions, then \(N(z_*)\ne0\). The parameterization goes through infinity before reaching the terminal direction, which prevents certifying Liu over a continuous finite arc between the two extremes by this map. <code>tests/validatedKK.test.js</code> confirms this failure for the original pair and the complete certification for the new pair.</p>
+
+<h3 id="exemplos-sonicos-k-mais-menos-100">Construction of CK, KC and KK for k=100 and k=−100</h3>
+<p>The two flows use \(B_1=-1\), \(B_2=k\), \(a=0\) e \(c=1\), com \(\rho=1\). The generator calculates the shocks \(G_k(x,y)=(y^2/2-y,\;xy-ky^2/2)\) and transports the states by \((u,v)=(x-k,y-1)\). With the corresponding active flow, the examples appear in <strong>Experiment → 15 chains</strong> after confirmation by the standard builder.</p>
+
+<h4>Adjustments in Hugoniot's search and continuation</h4>
+<p>For CK and KC, the search uses \(s=+2{,}2/|k|\) e \(s=-2{,}2/|k|\), respectively, in the relations \(y_Q=1+ks/2\), \(x_Q=s+ky_Q/2\) e \(M=(s+y_Q^2/(2s),0)\). The contact has zero speed. \(Q\), while the slow rarefaction of KC is integrated backward from \(Q\).</p>
+<p>For KK, the lower intermediate prioritized generator and a greater separation between the two sonic roots when \(|k|\ge75\). In both confirmed examples, it begins with the use of a new method for the development of the model. \(n=0{,}15\) and module ratio \(r=1{,}4\). Pondo \(A=1+k^2/8\) e \(z=|n-2|/\sqrt{8A}\), the modules are \(rz\) e \(z/r\). The two starting roots have an opposite sign to the one of the initial roots. \(k\). After ordering them as \(s_-&lt;s_+\), recovers \(m=k(1/2+n/4)+A(s_-+s_+)\). \(M=(m,n)\), the sonic extremes are calculated \(y_Q=(2+ks-n)/2\) e \(x_Q=m+(y_Q-n)(y_Q+n-2)/(2s)\). The search gives priority to a sample of each rarefaction near the sonic junction.</p>
+<p>In the continuation of Hugoniot, Newton's broker continues to iterate when the incidence residue is already within the tolerance, but the independent verification of Rankine-Hugoniot still fails. If the arc is not completed in both directions with the initial step, the continuation repeats the trial with half of the step. Acceptance tolerances and connection verification continue to be applied.</p>
+
+<h4>States confirmed by the standard builder</h4>
+<table>
+<caption>External states of input and intermediate state reconstructed in the preset, in coordinates \((u,v)\). Valores arredondados.</caption>
+<thead><tr><th scope="col">k</th><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Intermediate state</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><td>100</td><th scope="row">CK</th><td>(−9,77565455; −1)</td><td>(0,24927272; −1)</td><td>(5,08698700; 1,10129974)</td></tr>
+<tr><td>100</td><th scope="row">KC</th><td>(−105,08698700; −1,10129974)</td><td>(−100,24927598; −1)</td><td>(−100,22434545; −1)</td></tr>
+<tr><td>100</td><th scope="row">KK</th><td>(−117,51463263; −1,37108930)</td><td>(−95,16358904; −0,85001738)</td><td>(−88,20283023; −0,73392287)</td></tr>
+<tr><td>−100</td><th scope="row">CK</th><td>(100,22434545; −1)</td><td>(100,24927599; −1)</td><td>(105,08698700; −1,10129974)</td></tr>
+<tr><td>−100</td><th scope="row">KC</th><td>(−5,08698700; 1,10129974)</td><td>(−0,24927290; −1)</td><td>(9,77565455; −1)</td></tr>
+<tr><td>−100</td><th scope="row">KK</th><td>(88,20283023; −0,73392287)</td><td>(95,16358927; −0,85001739)</td><td>(117,51463263; −1,37108930)</td></tr>
+</tbody>
+</table>
+<p>The builder received only the external states in the generated precision. It reconstructed the intermediate state and the sonic junctions, completed the geometry in all six examples and verified Rankine-Hugoniot and Lax weak in the sonic shocks. In CK and KC, the reconstructed velocities of the shocks are close to the other two. \(+0{,}022\) e \(-0{,}022\), respectively, in the order required in relation to zero-speed contact.</p>
+
+<h4>Sonic junctions and order of speeds in KK</h4>
+<table>
+<caption>Junctions reconstructed in the preset and Rankine–Hugoniot velocities.</caption>
+<thead><tr><th scope="col">k</th><th scope="col">Slow junction</th><th scope="col">Fast junction</th><th scope="col">Slow Shock</th><th scope="col">Fast Shock</th><th scope="col">Difference</th></tr></thead>
+<tbody>
+<tr><th scope="row">100</th><td>(−117,43105881; −1,36950900)</td><td>(−88,28701996; −0,73543583)</td><td>−0,0258903538</td><td>−0,0132088905</td><td>+0,0126814633</td></tr>
+<tr><th scope="row">−100</th><td>(88,28701981; −0,73543582)</td><td>(117,43105900; −1,36950900)</td><td>0,0132088904</td><td>0,0258903539</td><td>+0,0126814636</td></tr>
+</tbody>
+</table>
+<p>In both cases, \(s_{\text{lento}}&lt;s_{\text{rápido}}\). The sign exchange \(k\) reflects the states, left and right exchange and reverses the signals of the velocities. The two sets were reconstructed separately. Entropic admissibility remains inconclusive.</p>
+<p>The test <code>tests/currentFluxChainExamples.test.js</code> reproduces the three patterns in each signal, requires complete geometry and gives the weak Lax conditions and the order of the velocities.</p>
+
+<h3 id="quinze-cadeias-k-mais-menos-100">The 15 chains without CC in k=100 and k=−100</h3>
+<p>The generator initially found 11 patterns in each signal. \(k=100\) and CR, RK, KR and SK for \(k=-100\). \(B_1=-1\), \(B_2=k\), \(a=0\) e \(c=1\). The 30 pairs below use the coordinates \((u,v)=(x-k,y-1)\) of preset and preserve the decimals of the data used by the generator. <strong>Experiment → 15 chains</strong>, the menu receives each pair after the standard builder reproduces the chain with complete geometry.</p>
+
+<h4>How did the search complete the missing patterns</h4>
+<ul>
+<li><strong>RC for \(k=100\).</strong> Escolheu-se \(M=(-1,0)\) At this point, the slow eigenvalue is \(-1\) and the contact is fast, with zero speed. \(M\) and the right state was chosen \((-1/2,0)\) The reflection of this pair was confirmed as CR in the same contact line. \(k=-100\).</li>
+<li><strong>RK for \(k=100\) e KR para \(k=-100\).</strong> In each signal, one of the K blocks of the already confirmed KK example was maintained. \(k=100\), the fast block remained on the right side and a slow rarefaction was integrated from the reconstructed intermediate state. \(k=-100\), the slow block remained to the left and a rapid rarefaction was integrated forward.</li>
+<li><strong>KR for \(k=100\) e RK para \(k=-100\).</strong> The intermediate order was fixed \(n=1{,}1\) and a sonic velocity \(s\). \(A=1+k^2/8\), recovered \(m=k(1/2+n/4)+As+(n-2)^2/(8s)\). \(k=100\), was used \(s=-0{,}035\) and a slow sonic block, followed by a rapid rarefaction from a \(M=(m,n)\). \(k=-100\), was used \(s=0{,}022\) and a fast sonic block, preceded by a slow rarefaction that ends in the presence of a fibroblast \(M\).</li>
+<li><strong>KS for \(k=100\).</strong> It started from a slow sonic block with a high degree of variation in the number of samples. \(n=1{,}3\) e \(s=0{,}012\). To propose the right state of a rapid shock, a vertical increase was chosen \(h=-0{,}05\) from \(M=(m,n)\). The Rankine–Hugoniot equations give the velocity \(w\) by the equation \(w^2-[m-k(n+h/2)]w-(n+h)(n-1+h/2)=0\), with horizontal increment \(h(n-1+h/2)/w\). The fast root was used as an attempt. \(k=-100\).</li>
+</ul>
+
+<h4>Why RK and KR needed their own pairs in k=−100</h4>
+<p>Spatial reflection exchanges the left and right states and transforms each preset state by \((u,v)\mapsto(-u,v)\). It preserves Rankine–Hugoniot equations and changes families, so that RK passes to KR and KR passes to RK. The reproduction in the constructor also depends on the curves sampled, the refinement of the intersections and the geometric validation of the arcs.</p>
+<ul>
+<li><strong>RK reflected for KR.</strong> The constructor found an intersection in the polygons near the intermediate state, but the refinement failed. No KR candidate was returned to this pair.</li>
+<li><strong>KR reflected for RK.</strong> The builder returned an RK candidate with ordered speeds. In the geometric verification of the rapid shock, the relative residue of Rankine-Hugoniot was approximately \(2{,}94\times10^{-8}\), above tolerance \(10^{-8}\) The arch was not verified and the pair did not pass the criterion of complete geometry.</li>
+</ul>
+<p>In the first search, we used pairs for RK and KR in the first search. \(k=-100\), while the remaining 13 pairs passed directly.</p>
+<p>After the refinement correction, the two pairs reflected also pass and replace the pairs themselves in the Experiment menu and in the table below. The constructor applies the characteristic interpolation to RK and KR and, if the intersection does not converge, repeats the refinement from the sampled segments. The intermediate state is the partner calculated by the sonic equations of the K block. The complete geometry was confirmed with Rankine-Hugoniot relative residues of the order of \(10^{-14}\) and the same tolerance \(10^{-8}\). 15 pairs for \(k=-100\) are now obtained by peer reflection \(k=100\) and were reproduced again by the standard builder.</p>
+
+<h4>Pairs of confirmed states</h4>
+<table>
+<caption>Pairs confirmed for k=100</caption>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(−9,775654545454543; −1)</td><td>(5,08698700390192; 1,1012997399172835)</td></tr>
+<tr><th scope="row">CR</th><td>(−91,67; −1)</td><td>(−92,26983010041552; −1,0038225471215965)</td></tr>
+<tr><th scope="row">CS</th><td>(−93,43279003; −1)</td><td>(50,569507320000014; 0,55477092)</td></tr>
+<tr><th scope="row">KC</th><td>(−105,0869870039651; −1,1012997367584558)</td><td>(−100,22434545454546; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(−117,51463262673214; −1,3710893018858086)</td><td>(−88,20283022888621; −0,7339228747460749)</td></tr>
+<tr><th scope="row">KR</th><td>(−144,6964181473918; −2,3013697510431776)</td><td>(−69,12786196907741; 0,10069469326239328)</td></tr>
+<tr><th scope="row">KS</th><td>(−1,000371137371363; −0,0564562004722111)</td><td>(1,620261072152175; 0,25)</td></tr>
+<tr><th scope="row">RC</th><td>(−100,98175079803423; −0,9463275290221842)</td><td>(−100,5; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(−95,15965425111004; −0,787644563060533)</td><td>(−88,20283022888621; −0,7339228747460749)</td></tr>
+<tr><th scope="row">RR</th><td>(−92,05339004522047; −0,9999393342181933)</td><td>(−92,36; −1)</td></tr>
+<tr><th scope="row">RS</th><td>(−98,79612876; 0,6798678599999999)</td><td>(−102,72556404; −0,040986610000000034)</td></tr>
+<tr><th scope="row">SC</th><td>(−100,43351856995822; −1,0038225471215965)</td><td>(−100,33; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(263,04428639975106; 2,771631320785074)</td><td>(125,28022918933732; 1,2877930786789342)</td></tr>
+<tr><th scope="row">SR</th><td>(−103,5; −0,5000000000000002)</td><td>(−105,5; −0,5)</td></tr>
+<tr><th scope="row">SS</th><td>(−58,50000000000002; −0,5000000000000002)</td><td>(−60,5; −0,5)</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Pairs confirmed for k=−100</caption>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(100,22434545454546; −1)</td><td>(105,0869870039651; −1,1012997367584558)</td></tr>
+<tr><th scope="row">CR</th><td>(100,5; −1)</td><td>(100,98175079803423; −0,9463275290221842)</td></tr>
+<tr><th scope="row">CS</th><td>(100,33; −1)</td><td>(100,43351856995822; −1,0038225471215965)</td></tr>
+<tr><th scope="row">KC</th><td>(−5,08698700390192; 1,1012997399172835)</td><td>(9,775654545454543; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(88,20283022888621; −0,7339228747460749)</td><td>(117,51463262673214; −1,3710893018858086)</td></tr>
+<tr><th scope="row">KR</th><td>(88,20283022888621; −0,7339228747460749)</td><td>(95,15965425111004; −0,787644563060533)</td></tr>
+<tr><th scope="row">KS</th><td>(−125,28022918933732; 1,2877930786789342)</td><td>(−263,04428639975106; 2,771631320785074)</td></tr>
+<tr><th scope="row">RC</th><td>(92,26983010041552; −1,0038225471215965)</td><td>(91,67; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(69,12786196907741; 0,10069469326239328)</td><td>(144,6964181473918; −2,3013697510431776)</td></tr>
+<tr><th scope="row">RR</th><td>(92,36; −1)</td><td>(92,05339004522047; −0,9999393342181933)</td></tr>
+<tr><th scope="row">RS</th><td>(105,5; −0,5)</td><td>(103,5; −0,5000000000000002)</td></tr>
+<tr><th scope="row">SC</th><td>(−50,569507320000014; 0,55477092)</td><td>(93,43279003; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(−1,620261072152175; 0,25)</td><td>(1,000371137371363; −0,0564562004722111)</td></tr>
+<tr><th scope="row">SR</th><td>(102,72556404; −0,040986610000000034)</td><td>(98,79612876; 0,6798678599999999)</td></tr>
+<tr><th scope="row">SS</th><td>(60,5; −0,5)</td><td>(58,50000000000002; −0,5000000000000002)</td></tr>
+</tbody>
+</table>
+<p>The pairs used by the generator are in <code>src/experiment/k100ChainExamples.js</code>. The test <code>tests/currentFluxChainExamples.test.js</code> requires that the generation returns exactly the 15 patterns in both signals.</p>
+
+<h3 id="quinze-cadeias-k-mais-menos-200">The 15 chains without CC in k=200 and k=−200</h3>
+<p>The two flows have \(B_1=-1\), \(B_2=k\), \(a=0\), \(c=1\) e \(\rho=1\). The search combined pairs of transports. \(k=100\) with new pairs obtained by connecting local waves to sonic junctions in the normal form. \((u,v)=(x-k,y-1)\) to change the signal \(k\), applies \((u,v)\mapsto(-u,v)\) The order of the blocks is also reversed.</p>
+
+<h4>A SK/KS pair that passes through the two signals</h4>
+<p>A first pair reproduced SK in \(k=200\). \(k=-200\), The constructor detected some intersections in the polygons, but the refinement of these intersections failed and no KS candidate was returned. The search for a common pair then started from KS in the first half of the 20th century. \(k=-200\).</p>
+<p>In the normal form, they were fixed \(n=1{,}1\) and slow sonic velocity \(s=-0{,}006\). \(A=1+k^2/8\), the relationship \(m=k(1/2+n/4)+As+(n-2)^2/(8s)\) gives \(M=(m,n)=(-201{,}881;\,1{,}1)\). The sonic extremity was calculated with the following parameters. \(y_Q=(2+ks-n)/2\) e \(x_Q=m+(y_Q-n)(y_Q+n-2)/(2s)\). The slow rarefaction was integrated from the back. \(Q\) to obtain the left state.</p>
+<p>To propose the rapid shock from a \(M\), the vertical increment was used \(h=-0{,}05\). The right state was calculated by the rapid root of the Rankine–Hugoniot equation \(w^2-[m-k(n+h/2)]w-(n+h)(n-1+h/2)=0\), with horizontal increment \(h(n-1+h/2)/w\). The standard constructor reproduced KS and also reproduced SK when receiving the pair reflected in the model. \(k=200\). This reflected pair replaced the first example of SK.</p>
+<p>In KS, the reconstructed velocities are approximately \(-0{,}00600008&lt;13{,}12355324\), In SK, the order is \(-13{,}12355324&lt;0{,}00600008\), with the sonic shock inside the fast block.</p>
+
+<h4>Pairs verified in the standard builder</h4>
+<p>The constructor was executed separately for the 15 pairs of each signal, with the fixed coefficients of the respective flow. It reproduced the 30 examples with complete geometry. The 15 pairs of \(k=-200\) are the reflections of the final pairs \(k=200\). The menu <strong>Experiment → 15 chains</strong> The tables record the coordinates \((u,v)\) in the precision used by the generator.</p>
+<table>
+<caption>Confirmed pairs for k=200</caption>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(81,286; −1)</td><td>(300,10499675024374; 4,000649967498213)</td></tr>
+<tr><th scope="row">CR</th><td>(−183,34; −1)</td><td>(−184,53966020083104; −1,0038225471215965)</td></tr>
+<tr><th scope="row">CS</th><td>(−186,86558006; −1)</td><td>(101,13901464000003; 0,55477092)</td></tr>
+<tr><th scope="row">KC</th><td>(−210,07599675024582; −1,1006499672928227)</td><td>(−200,41899090909092; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(−206,9301356712739; −1,0746913018874416)</td><td>(−193,83395494958881; −0,932176643278177)</td></tr>
+<tr><th scope="row">KR</th><td>(−289,2853535234834; −2,300951225699313)</td><td>(−138,21821633837678; 0,10059071855089477)</td></tr>
+<tr><th scope="row">KS</th><td>(2,0639369182689413; −0,1548304210003915)</td><td>(−0,38296958120301383; 0,050000000000000044)</td></tr>
+<tr><th scope="row">RC</th><td>(−201,96350159606845; −0,9463275290221842)</td><td>(−201; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(1,8807561073687011; 0,14499933901200976)</td><td>(1,216317596501621; 0,04497200088843799)</td></tr>
+<tr><th scope="row">RR</th><td>(−184,10678009044094; −0,9999393342181933)</td><td>(−184,72; −1)</td></tr>
+<tr><th scope="row">RS</th><td>(−197,59225752; 0,6798678599999999)</td><td>(−205,45112808; −0,040986610000000034)</td></tr>
+<tr><th scope="row">SC</th><td>(−200,86703713991645; −1,0038225471215965)</td><td>(−200,66; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(1,881285714285724; 0,050000000000000044)</td><td>(1,216317596501621; 0,04497200088843799)</td></tr>
+<tr><th scope="row">SR</th><td>(−101,00037113737136; −0,0564562004722111)</td><td>(−98,37973892784782; 0,25)</td></tr>
+<tr><th scope="row">SS</th><td>(−117,00000000000004; −0,5000000000000002)</td><td>(−121; −0,5)</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Confirmed pairs for k=−200</caption>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(200,41899090909092; −1)</td><td>(210,07599675024582; −1,1006499672928227)</td></tr>
+<tr><th scope="row">CR</th><td>(201; −1)</td><td>(201,96350159606845; −0,9463275290221842)</td></tr>
+<tr><th scope="row">CS</th><td>(200,66; −1)</td><td>(200,86703713991645; −1,0038225471215965)</td></tr>
+<tr><th scope="row">KC</th><td>(−300,10499675024374; 4,000649967498213)</td><td>(−81,286; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(193,83395494958881; −0,932176643278177)</td><td>(206,9301356712739; −1,0746913018874416)</td></tr>
+<tr><th scope="row">KR</th><td>(−1,216317596501621; 0,04497200088843799)</td><td>(−1,8807561073687011; 0,14499933901200976)</td></tr>
+<tr><th scope="row">KS</th><td>(−1,216317596501621; 0,04497200088843799)</td><td>(−1,881285714285724; 0,050000000000000044)</td></tr>
+<tr><th scope="row">RC</th><td>(184,53966020083104; −1,0038225471215965)</td><td>(183,34; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(138,21821633837678; 0,10059071855089477)</td><td>(289,2853535234834; −2,300951225699313)</td></tr>
+<tr><th scope="row">RR</th><td>(184,72; −1)</td><td>(184,10678009044094; −0,9999393342181933)</td></tr>
+<tr><th scope="row">RS</th><td>(98,37973892784782; 0,25)</td><td>(101,00037113737136; −0,0564562004722111)</td></tr>
+<tr><th scope="row">SC</th><td>(−101,13901464000003; 0,55477092)</td><td>(186,86558006; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(0,38296958120301383; 0,050000000000000044)</td><td>(−2,0639369182689413; −0,1548304210003915)</td></tr>
+<tr><th scope="row">SR</th><td>(205,45112808; −0,040986610000000034)</td><td>(197,59225752; 0,6798678599999999)</td></tr>
+<tr><th scope="row">SS</th><td>(121; −0,5)</td><td>(117,00000000000004; −0,5000000000000002)</td></tr>
+</tbody>
+</table>
+<p>The tables were transcribed from <code>src/experiment/k200ChainExamples.js</code>. The test <code>tests/currentFluxChainExamples.test.js</code> check the complete set for each signal and check if the generator returns the same pairs to the menu.</p>
+
+<h3 id="quinze-cadeias-k-mais-menos-500">The 15 chains without CC in k=500 and k=−500</h3>
+<p>The two presets \(B_1=-1\), \(B_2=k\), \(a=0\), \(c=1\) e \(\rho=1\). The flow in coordinates \((u,v)\) is \(F_k(u,v)=(v^2/2,\;u(v+1)-kv^2/2)\). \(k=500\) combined pairs of transporters \(k=200\) with pairs built from sonic junctions and local waves in the normal form. The tables record the final pairs in the precision used by the generator.</p>
+
+<h4>Pairs' reflection for k=−500</h4>
+<p>If \(P(u,v)=(-u,v)\), then \(F_{-k}(U)=-P F_k(PU)\). Spatial reflection applies \(P\) to states and exchange the sides of the Riemann problem. \((U_L,U_R)\) em \(k=500\) gera \((P U_R,P U_L)\) em \(k=-500\). The two families and the order of the blocks are reversed. \(s_1&lt;s_2\), the reflected velocities are \(-s_2&lt;-s_1\).</p>
+<p>For example, the SK pair \(k=500\) generates the pair KS \(k=-500\) exchanging the left and right states and inverting the signal of the first coordinate of both. KK keeps the name of the chain and changes the families of the two sonic shocks. The 15 pairs of the negative signal were generated by this rule.</p>
+
+<h4>Verification in the standard builder</h4>
+<p>The generator submitted each pair to the standard builder with the respective signal coefficients. In both flows, the builder returned the 15 expected patterns with complete geometry. In the menu <strong>Experiment → 15 chains</strong>, each pair is displayed after this reconstruction.</p>
+<table>
+<caption>Confirmed pairs for k=500</caption>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(203,13940000000002; −1)</td><td>(750,0809994800063; 4,000259997919916)</td></tr>
+<tr><th scope="row">CR</th><td>(−458,35; −1)</td><td>(−461,3491505020776; −1,0038225471215965)</td></tr>
+<tr><th scope="row">CS</th><td>(−467,16395015; −1)</td><td>(252,84753660000007; 0,55477092)</td></tr>
+<tr><th scope="row">KC</th><td>(−525,0693994800063; −1,100259997914632)</td><td>(−501,02668727272726; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(−517,1963883299471; −1,0743003648548182)</td><td>(−484,45569382071074; −0,9317802845678315)</td></tr>
+<tr><th scope="row">KR</th><td>(4,7340974507652325; −0,1504789825721707)</td><td>(0,8278388590890757; 0,10100127523848244)</td></tr>
+<tr><th scope="row">KS</th><td>(4,774095202322987; −0,15090309355400397)</td><td>(−1,6390714476518724; 0)</td></tr>
+<tr><th scope="row">RC</th><td>(−504,90875399017114; −0,9463275290221842)</td><td>(−502,5; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(4,689802441043335; 0,14499989423844986)</td><td>(3,082454242212179; 0,04779139394906073)</td></tr>
+<tr><th scope="row">RR</th><td>(−484,0885803558989; −0,9999393342181933)</td><td>(−484,72; −1)</td></tr>
+<tr><th scope="row">RS</th><td>(−395,18451504; 0,6798678599999999)</td><td>(−410,90225616; −0,040986610000000034)</td></tr>
+<tr><th scope="row">SC</th><td>(−502,1675928497911; −1,0038225471215965)</td><td>(−501,65; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(4,690379960696873; −0,04999999999999993)</td><td>(3,082454242212179; 0,04779139394906073)</td></tr>
+<tr><th scope="row">SR</th><td>(−252,5009278434284; −0,0564562004722111)</td><td>(−245,94934731961956; 0,25)</td></tr>
+<tr><th scope="row">SS</th><td>(−292,5000000000001; −0,5000000000000002)</td><td>(−302,5; −0,5)</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Confirmed pairs for k=−500</caption>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(501,02668727272726; −1)</td><td>(525,0693994800063; −1,100259997914632)</td></tr>
+<tr><th scope="row">CR</th><td>(502,5; −1)</td><td>(504,90875399017114; −0,9463275290221842)</td></tr>
+<tr><th scope="row">CS</th><td>(501,65; −1)</td><td>(502,1675928497911; −1,0038225471215965)</td></tr>
+<tr><th scope="row">KC</th><td>(−750,0809994800063; 4,000259997919916)</td><td>(−203,13940000000002; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(484,45569382071074; −0,9317802845678315)</td><td>(517,1963883299471; −1,0743003648548182)</td></tr>
+<tr><th scope="row">KR</th><td>(−3,082454242212179; 0,04779139394906073)</td><td>(−4,689802441043335; 0,14499989423844986)</td></tr>
+<tr><th scope="row">KS</th><td>(−3,082454242212179; 0,04779139394906073)</td><td>(−4,690379960696873; −0,04999999999999993)</td></tr>
+<tr><th scope="row">RC</th><td>(461,3491505020776; −1,0038225471215965)</td><td>(458,35; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(−0,8278388590890757; 0,10100127523848244)</td><td>(−4,7340974507652325; −0,1504789825721707)</td></tr>
+<tr><th scope="row">RR</th><td>(484,72; −1)</td><td>(484,0885803558989; −0,9999393342181933)</td></tr>
+<tr><th scope="row">RS</th><td>(245,94934731961956; 0,25)</td><td>(252,5009278434284; −0,0564562004722111)</td></tr>
+<tr><th scope="row">SC</th><td>(−252,84753660000007; 0,55477092)</td><td>(467,16395015; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(1,6390714476518724; 0)</td><td>(−4,774095202322987; −0,15090309355400397)</td></tr>
+<tr><th scope="row">SR</th><td>(410,90225616; −0,040986610000000034)</td><td>(395,18451504; 0,6798678599999999)</td></tr>
+<tr><th scope="row">SS</th><td>(302,5; −0,5)</td><td>(292,5000000000001; −0,5000000000000002)</td></tr>
+</tbody>
+</table>
+<p>The tables were transcribed from <code>src/experiment/k500ChainExamples.js</code>. <code>tests/currentFluxChainExamples.test.js</code> confirm that the generator returns the 15 patterns and the corresponding pairs in each signal.</p>
+
+<h3 id="quinze-cadeias-k-mais-menos-1000">The 15 chains without CC in k=1000 and k=−1000</h3>
+<p>The two presets \(B_1=-1\), \(B_2=k\), \(a=0\), \(c=1\) e \(\rho=1\). \(k=1000\), the search combined pairs transported from \(k=500\) The tables use the coordinates \((u,v)\) of preset, with the precision of the pairs delivered to the builder.</p>
+
+<h4>Reflection for k=−1000</h4>
+<p>Com \(P(u,v)=(-u,v)\), identity \(F_{-k}(U)=-P F_k(PU)\) allows to transform each pair \((U_L,U_R)\) em \((P U_R,P U_L)\). Reflection reverses the signals of speed and exchanges the families slowly and quickly. Therefore, the order of the blocks is reversed and CK generates KC, KC generates CK and KK generates KK. The 15 pairs of \(k=-1000\) were obtained by this rule and reconstructed separately with the negative signal coefficients.</p>
+
+<h4>Sample of rarefactions of CK and KC</h4>
+<p>In the experiments \(|k|=1000\), the first step in the integration of rarefaction could produce a speed increase of only \(8\times10^{-8}\), although the fan was strictly increasing. This increase was below the margin required by the builder among samples neighboring the profile. In CK, this affected the rapid rarefaction that follows the sonic shock. In KC, it affected the slow rarefaction that reaches the sonic shock.</p>
+<p>The constructor now verifies the strict growth, tangency and, when calculable, the signal of the derivative of the characteristic speed towards the fan in the original samples. Then, it groups consecutive intervals whose individual speed variation is small. The first and last states are maintained. Each pair still must satisfy the margin \(\Delta\lambda&gt;10^{-7}(1+\max(|\lambda_i|,|\lambda_j|))\) The string between retained samples is given with the characteristic directions of the stretch. This allows to confirm a distributed increase in several steps and continues rejecting stretches with insufficient inversion of speed or total variation. The shocks, including Rankine-Hugoniot, continue to be applied.</p>
+
+<h4>Pairs verified in the standard builder</h4>
+<p>The standard builder reproduced the 15 expected patterns with complete geometry in each signal. <strong>Experiment → 15 chains</strong>, the generator publishes each pair after confirmation in the corresponding flow.</p>
+<table>
+<caption>Pairs confirmed for k=1000</caption>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(406,2572; −1)</td><td>(1500,0729998699999; 4,000129999739993)</td></tr>
+<tr><th scope="row">CR</th><td>(−916,7; −1)</td><td>(−922,6983010041552; −1,0038225471215965)</td></tr>
+<tr><th scope="row">CS</th><td>(−987,5; −1)</td><td>(−975,0004975123759; −0,99)</td></tr>
+<tr><th scope="row">KC</th><td>(−2500,07299987; −4,000129999739989)</td><td>(−1506,2572; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(−1002,521504797187; −1,0173468430067463)</td><td>(−998,0870890381881; −0,9833464727293463)</td></tr>
+<tr><th scope="row">KR</th><td>(9,42079936133551; −0,1502397485732908)</td><td>(1,608297202376711; 0,10050177475653473)</td></tr>
+<tr><th scope="row">KS</th><td>(9,800794071183192; −0,15224483928757243)</td><td>(−3,2804732253212023; 0)</td></tr>
+<tr><th scope="row">RC</th><td>(−1009,8175079803423; −0,9463275290221842)</td><td>(−1005; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(9,376151220385585; 0,14499997355948852)</td><td>(6,2062132567983905; 0,04890780830032321)</td></tr>
+<tr><th scope="row">RR</th><td>(−997,9996385840917; −0,8500013303377465)</td><td>(−998,0649999661813; −0,9000663055698831)</td></tr>
+<tr><th scope="row">RS</th><td>(−997,9993220731969; −0,7800020593110286)</td><td>(−988,6364505303438; −0,89)</td></tr>
+<tr><th scope="row">SC</th><td>(−1004,3351856995822; −1,0038225471215965)</td><td>(−1003,3; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(−451,56354870424957; −0,3999999999999999)</td><td>(−1009,7007998854929; −0,9502728175604257)</td></tr>
+<tr><th scope="row">SR</th><td>(−998,0063581097745; −1,05)</td><td>(−998,4849997487188; −0,900493702579527)</td></tr>
+<tr><th scope="row">SS</th><td>(−585,0000000000002; −0,5000000000000002)</td><td>(−605; −0,5)</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Confirmed pairs for k=−1000</caption>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(1506,2572; −1)</td><td>(2500,07299987; −4,000129999739989)</td></tr>
+<tr><th scope="row">CR</th><td>(1005; −1)</td><td>(1009,8175079803423; −0,9463275290221842)</td></tr>
+<tr><th scope="row">CS</th><td>(1003,3; −1)</td><td>(1004,3351856995822; −1,0038225471215965)</td></tr>
+<tr><th scope="row">KC</th><td>(−1500,0729998699999; 4,000129999739993)</td><td>(−406,2572; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(998,0870890381881; −0,9833464727293463)</td><td>(1002,521504797187; −1,0173468430067463)</td></tr>
+<tr><th scope="row">KR</th><td>(−6,2062132567983905; 0,04890780830032321)</td><td>(−9,376151220385585; 0,14499997355948852)</td></tr>
+<tr><th scope="row">KS</th><td>(1009,7007998854929; −0,9502728175604257)</td><td>(451,56354870424957; −0,3999999999999999)</td></tr>
+<tr><th scope="row">RC</th><td>(922,6983010041552; −1,0038225471215965)</td><td>(916,7; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(−1,608297202376711; 0,10050177475653473)</td><td>(−9,42079936133551; −0,1502397485732908)</td></tr>
+<tr><th scope="row">RR</th><td>(998,0649999661813; −0,9000663055698831)</td><td>(997,9996385840917; −0,8500013303377465)</td></tr>
+<tr><th scope="row">RS</th><td>(998,4849997487188; −0,900493702579527)</td><td>(998,0063581097745; −1,05)</td></tr>
+<tr><th scope="row">SC</th><td>(975,0004975123759; −0,99)</td><td>(987,5; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(3,2804732253212023; 0)</td><td>(−9,800794071183192; −0,15224483928757243)</td></tr>
+<tr><th scope="row">SR</th><td>(988,6364505303438; −0,89)</td><td>(997,9993220731969; −0,7800020593110286)</td></tr>
+<tr><th scope="row">SS</th><td>(605; −0,5)</td><td>(585,0000000000002; −0,5000000000000002)</td></tr>
+</tbody>
+</table>
+<p>The tables were transcribed from <code>src/experiment/k1000ChainExamples.js</code>. <code>tests/currentFluxChainExamples.test.js</code> confer the set of 15 patterns and the pairs delivered to the menu in each signal. <code>tests/rarefactionPairCandidates.test.js</code> checks the grouping and rejection of a local inversion or an insufficient increase.</p>
+
+<h3 id="quinze-cadeias-k-mais-menos-2000">The 15 chains without CC in k=2000 and k=−2000</h3>
+<p>The two flows use \(B_1=-1\), \(B_2=k\), \(a=0\), \(c=1\) e \(\rho=1\). The search combined pairs of transports. \(k=1000\) with new attempts in the normal form. \((u,v)=(x-k,y-1)\) of preset, in the precision used by the generator.</p>
+
+<h4>From RS in k=−2000 to SR in k=2000</h4>
+<p>To complete the set, the directed search found the first RS in \(k=-2000\). Em coordenadas do preset, tomou \(M=(-250;\,0{,}1)\) as an intermediate state of departure. The left state came from the integration behind the slow rarefaction. To propose the rapid shock from a \(M\), a vertical increase of \(-0{,}15\) and the rapid root of the Rankine–Hugoniot equation was used in the normal form. The standard builder received only the two external states and reconstructed \(U_M\approx(-250{,}00000009;\,0{,}10000000)\).</p>
+<p>Com \(P(u,v)=(-u,v)\), vale \(F_{-k}(U)=-P F_k(PU)\). The pair of RS in the literature \(k=-2000\), com \(U_L\approx(-249{,}99995078;\,0{,}02437502)\) e \(U_R\approx(-281{,}57896612;\,-0{,}05)\), vira \((P U_R,P U_L)\) em \(k=2000\). The right rapid shock becomes a slow shock, and the left slow rarefaction becomes a rapid rarefaction on the right. Thus, RS becomes SR. The constructor reconstructed the new intermediate state in the state of São Paulo \(U_M\approx(250{,}00000009;\,0{,}10000000)\).</p>
+<p>In RS, the slow fan grows approximately \(-201{,}250026\) a \(-50{,}002204\) and precedes the rapid shock of speed \(0{,}0001187499\). In SR, slow velocity shock \(-0{,}0001187499\) precedes the rapid fan, which grows from the beginning to the beginning \(50{,}002204\) a \(201{,}250026\). The strict order was confirmed in both reconstructions.</p>
+
+<h4>Pairs verified in the standard builder</h4>
+<p>The final 15 pairs of the negative signal are equivalent to the reflection of the 15 pairs of positive signals. The standard builder verified the two sets separately and reproduced the 30 examples with complete geometry. In <strong>Experiment → 15 chains</strong>, the generator displays each pair after reconstruction in the active flow.</p>
+<table>
+<caption>Confirmed pairs for k=2000</caption>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(−55,35556785714289; −1)</td><td>(750,1467499275004; 1,7501449999274965)</td></tr>
+<tr><th scope="row">CR</th><td>(−1833,4; −1)</td><td>(−1845,3966020083103; −1,0038225471215965)</td></tr>
+<tr><th scope="row">CS</th><td>(−1987,5; −1)</td><td>(−1975,00066336267; −0,99)</td></tr>
+<tr><th scope="row">KC</th><td>(−3500,1474999274974; −2,500144999927493)</td><td>(−2405,00225; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(−2307,6251874615814; −1,420097476388292)</td><td>(−1917,8254799428275; −0,737692301389887)</td></tr>
+<tr><th scope="row">KR</th><td>(18,835399698368917; −0,15022644460771728)</td><td>(3,170399299082291; 0,10025116144311375)</td></tr>
+<tr><th scope="row">KS</th><td>(18,99539913377059; −0,1506514986554805)</td><td>(−3,868654103360768; 0,050000000000000044)</td></tr>
+<tr><th scope="row">RC</th><td>(−2019,6350159606845; −0,9463275290221842)</td><td>(−2010; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(18,750575610175677; 0,14499999338986444)</td><td>(12,455603276879547; 0,049456948241679156)</td></tr>
+<tr><th scope="row">RR</th><td>(−1997,9998068050513; −0,8450003465630134)</td><td>(−1998,0649999917127; −0,9000328230199156)</td></tr>
+<tr><th scope="row">RS</th><td>(−1997,9998068050513; −0,8450003465630134)</td><td>(−1945,3847318325236; −0,87)</td></tr>
+<tr><th scope="row">SC</th><td>(−2008,6703713991644; −1,0038225471215965)</td><td>(−2006,6; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(192,26978820925888; 0,08000000000000007)</td><td>(325,1260997500813; 0,5502499591972193)</td></tr>
+<tr><th scope="row">SR</th><td>(281,57896611673686; −0,04999999999999993)</td><td>(249,9999507804005; 0,024375024650846514)</td></tr>
+<tr><th scope="row">SS</th><td>(−1170,0000000000005; −0,5000000000000002)</td><td>(−1210; −0,5)</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Confirmed pairs for k=−2000</caption>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">CK</th><td>(2405,00225; −1)</td><td>(3500,1474999274974; −2,500144999927493)</td></tr>
+<tr><th scope="row">CR</th><td>(2010; −1)</td><td>(2019,6350159606845; −0,9463275290221842)</td></tr>
+<tr><th scope="row">CS</th><td>(2006,6; −1)</td><td>(2008,6703713991644; −1,0038225471215965)</td></tr>
+<tr><th scope="row">KC</th><td>(−750,1467499275004; 1,7501449999274965)</td><td>(55,35556785714289; −1)</td></tr>
+<tr><th scope="row">KK</th><td>(1917,8254799428275; −0,737692301389887)</td><td>(2307,6251874615814; −1,420097476388292)</td></tr>
+<tr><th scope="row">KR</th><td>(−12,455603276879547; 0,049456948241679156)</td><td>(−18,750575610175677; 0,14499999338986444)</td></tr>
+<tr><th scope="row">KS</th><td>(−325,1260997500813; 0,5502499591972193)</td><td>(−192,26978820925888; 0,08000000000000007)</td></tr>
+<tr><th scope="row">RC</th><td>(1845,3966020083103; −1,0038225471215965)</td><td>(1833,4; −1)</td></tr>
+<tr><th scope="row">RK</th><td>(−3,170399299082291; 0,10025116144311375)</td><td>(−18,835399698368917; −0,15022644460771728)</td></tr>
+<tr><th scope="row">RR</th><td>(1998,0649999917127; −0,9000328230199156)</td><td>(1997,9998068050513; −0,8450003465630134)</td></tr>
+<tr><th scope="row">RS</th><td>(−249,9999507804005; 0,024375024650846514)</td><td>(−281,57896611673686; −0,04999999999999993)</td></tr>
+<tr><th scope="row">SC</th><td>(1975,00066336267; −0,99)</td><td>(1987,5; −1)</td></tr>
+<tr><th scope="row">SK</th><td>(3,868654103360768; 0,050000000000000044)</td><td>(−18,99539913377059; −0,1506514986554805)</td></tr>
+<tr><th scope="row">SR</th><td>(1945,3847318325236; −0,87)</td><td>(1997,9998068050513; −0,8450003465630134)</td></tr>
+<tr><th scope="row">SS</th><td>(1210; −0,5)</td><td>(1170,0000000000005; −0,5000000000000002)</td></tr>
+</tbody>
+</table>
+<p>The tables were transcribed from <code>src/experiment/k2000ChainExamples.js</code>. <code>tests/currentFluxChainExamples.test.js</code> confer the 15 patterns and the pairs delivered to the menu in each signal.</p>
+
+<p>Implementation of contacts: <code>src/math/solution/contactChainCandidates.js</code>. Verification: <code>tests/contactChainCandidates.test.js</code> e <code>tests/stateSpaceChainsRendering.test.js</code>. The numerical reproduction of the chains of the previous tables leaves open the general kinetic selection and the entropic certification.</p>
+
+<h3 id="rk-refletida-validacao-liu">RK validation by KR reflection</h3>
+<p>The certified example of KR uses \(F(u,v)=(4{,}5u^2+0{,}5v^2,\;u(v+1)-0{,}1v^2)\) and external states \((0;\,-1{,}05)\) e \((1;\,0{,}25)\). To obtain RK, use \(P(u,v)=(-v,-u)\) and reflects the spatial coordinate. \(U\) is the original profile, the reflected profile is \(W(x,t)=P U(-x,t)\), with flow \(G(W)=-P F(PW)\). \(P\) is a permutation with signals, the transformed coefficients are obtained by exact copies with signal exchange.</p>
+<p>\[
+G(u,v)=\bigl(-0{,}1u^2+uv-v,\;0{,}5u^2+4{,}5v^2\bigr),
+\qquad W_L=(-0{,}25;\,-1),\quad W_R=(1{,}05;\,0).
+\]</p>
+<p>Reflection changes the slow and fast families, reverses the speed signal and changes the sides of the Riemann problem. The sequence of KR, slow rarefaction, slow sonic shock and rapid rarefaction becomes a slow rarefation followed by a fast sonic shock. The shock and the last rarefaction form the fast block K of RK.</p>
+
+<h4>Inequality of Liu with fixed right state</h4>
+<p>In the KR shock, denote by \(A\) the left sonic state and by \(B\) The right state of the jump. \(s_F(A,V)\ge s_F(A,B)\) for all states \(V\) in Hugoniot arc validated with \(A\) By the transformation of Rankine-Hugoniot, \(s_G(PV,PA)=-s_F(A,V)\). Therefore, the reflected fiber has been sonic right \(PA\) fixed, and the inequality becomes</p>
+<p>\[
+s_G(PB,PA)\ \ge\ s_G(PV,PA)
+\qquad\text{para todo }PV\text{ no arco refletido}.
+\]</p>
+<p>This is the inequality of Liu <em>backward</em> used by the Space of States for the internal shock of the fast block. The certificate covers the continuous arc. The same reflection carries the interval boundaries of the rarefactions, the closing of the junctions and the order of the waves.</p>
+
+<h4>Verification in the standard builder</h4>
+<p>In <strong>Experiment → Examples of chains → RK reflected</strong>, the standard builder receives \(G\), \(W_L\) e \(W_R\). It reconstructed RK with complete geometry and presented the seal <strong>Validated Riemann solution</strong>, The reconstructed states are rounded.</p>
+<table>
+<thead><tr><th scope="col">State</th><th scope="col">RK coordinates</th></tr></thead>
+<tbody>
+<tr><th scope="row">Esquerdo</th><td>(−0,25; −1)</td></tr>
+<tr><th scope="row">Intermediate between R and K</th><td>(−0,11312270; −0,38976313)</td></tr>
+<tr><th scope="row">Sonic junction within K</th><td>(0,84597264; −0,24001989)</td></tr>
+<tr><th scope="row">Direito</th><td>(1,05; 0)</td></tr>
+</tbody>
+</table>
+<p>The exact velocity of the shock was closed \([-0{,}487097759,\,-0{,}487094946]\), with the limits rounded out. The lower limit certified of the separation of speeds between R and K is greater than \(3{,}0603\). Validation reuses Taylor's interval integration, Krawczyk's inclusion and the algebraic factorization of the KR certificate. <code>tests/validatedKR.test.js</code> confirms the path from the standard reconstruction to the diagnosis of Liu. The certificate refers to the initial coefficients and states stored for this example.</p>
+
+
+<h3 id="rs-sr-validacao-liu">Validation of RS and SR by the criterion of Liu</h3>
+<p>The examples <strong>RS separable</strong> e <strong>SR refletida · Liu</strong> are in <strong>Experiment → Examples of chains</strong>. The separation of the two equations allows to calculate exactly the intermediate state and the velocities. The certificate uses interval arithmetic with external rounding to verify the separation of families, the expansion of rarefaction, the strict inequalities of Lax and the order of waves.</p>
+
+<h4>RS in the separable flow</h4>
+<p>\[
+F(u,v)=\left(\frac{u^2}{2},\;\frac{v^2}{2}+3v\right),\qquad
+U_L=(0,1),\quad U_M=(1,1),\quad U_R=(1,0).
+\]</p>
+<p>In the wave range, \(u\in[0,1]\) e \(v\in[0,1]\), the characteristic velocities \(u\) e \(3+v\) The slow rarefaction of these families is identified. \(U_L\) a \(U_M\) maintain \(v=1\) and grows at speed \(0\) a \(1\).The rapid shock of \(U_M\) a \(U_R\) maintain \(u=1\). By Rankine–Hugoniot, its velocity is \(s_F(U_M,U_R)=3{,}5\), among the fast eigenvalues \(3&lt;3{,}5&lt;4\) The rarefaction ends before the shock, with speed separation \(3{,}5-1=2{,}5\).</p>
+<p>For Liu, fix the left state of the shock, \(U_M=(1,1)\). In the fast Hugoniot arch of the family, the first coordinate remains fixed and the states are \(V=(1,z)\), \(0\le z&lt;1\). The drying speed satisfies</p>
+<p>\[
+s_F(U_M,V)=3+\frac{1+z}{2}
+=3{,}5+\frac{z}{2}\ \ge\ s_F(U_M,U_R)=3{,}5.
+\]</p>
+<p>Inequality goes through the whole arc. \(z=1\), the secant extends by the characteristic limit \(4\).</p>
+
+<h4>SR by reflection</h4>
+<p>Com \(P(u,v)=(-v,-u)\), spatial reflection produces the flow \(G(W)=-P F(PW)\). The new left, intermediate and right states are the most common ones. \(P U_R\), \(P U_M\) e \(P U_L\).</p>
+<p>\[
+G(u,v)=\left(\frac{u^2}{2}-3u,\;\frac{v^2}{2}\right),\qquad
+W_L=(0,-1),\quad W_M=(-1,-1),\quad W_R=(-1,0).
+\]</p>
+<p>The rapid shock of RS becomes a slow shock to the left with speed \(-3{,}5\). The slow rarefaction of RS becomes a rapid rarefaction to the right, with increasing velocities \(-1\) a \(0\). \(s_G(PV,P U_M)=-s_F(U_M,V)\), the inequality is reflected</p>
+<p>\[
+s_G(W_L,W_M)\ \ge\ s_G(PV,W_M),\qquad 0\le z&lt;1.
+\]</p>
+<p>This is the inequality of Liu <em>backward</em>, with the right state \(W_M\) The reflection maintains the closure of the junctions and the separation of \(2{,}5\) between the shock and the beginning of the fan.</p>
+
+<h4>Verification in the standard builder</h4>
+<p>The standard builder received the flows and the external states of the two examples, reconstructed the intermediate states \((1,1)\) e \((-1,-1)\) and reproduced both chains with complete geometry. <strong>Validated Riemann solution</strong> with forward diagnosis, and SR receives the same seal with backward diagnosis. <code>tests/validatedMixedLiu.test.js</code> verifies the reconstruction, the intermediate states, the shock speed interval and the certification of the two examples.</p>
+
+<h3 id="rs-sr-acopladas-validacao-liu">Validation of Liu for RS and SR in coupled flows</h3>
+<p>The examples <strong>RS acoplada · Liu</strong> e <strong>SR reflected</strong> are in <strong>Experiment → Examples of chains</strong>. The RS flow has a mixed term in each component. The two waves run through invariant lines, in which their equations are reduced to scalar laws.</p>
+
+<h4>RS in coupled flow</h4>
+<p>\[
+F(u,v)=\left(\frac{u^2}{2}+\frac{(u-1)v}{4},
+             \;\frac{v^2}{2}+3v+\frac{u(v-1)}{4}\right),
+\qquad U_L=(0,1),\quad U_M=(1,1),\quad U_R=(1,0).
+\]</p>
+<ul>
+<li><strong>Slow rarefaction in the line \(v=1\).</strong> The second component \(F_2(u,1)=7/2\) In this line, the jacobian is triangular and the rate of rarefaction is \(u+1/4\), which grows from \(1/4\) a \(5/4\). The other eigenvalue is \(4+u/4\), strictly larger along the stretch.</li>
+<li><strong>Rapid shock in the line \(u=1\).</strong> The first component \(F_1(1,v)=1/2\) The eigenvalues in the line are constant. \(1+v/4\) e \(13/4+v\), in the slow and fast order for \(0\le v\le1\). Rankine–Hugoniot gives \(s_F(U_M,U_R)=15/4\). The fast speeds at the extremes are: \(17/4\) on the left \(13/4\) on the right side, and the two slow eigenvalues are lower than \(15/4\). The shock is strictly Lax and follows the rarefaction with speed separation \(15/4-5/4=5/2\).</li>
+</ul>
+<p>With the left state \(U_M\) of fixed shock, take \(V=(1,z)\), \(0\le z&lt;1\), The restriction of the flow to the line gives the inequality of Liu throughout the arc, with extension by limit in the characteristic extreme \(z=1\).</p>
+<p>\[
+s_F(U_M,V)=\frac{13}{4}+\frac{1+z}{2}
+=\frac{15}{4}+\frac z2\ \ge\ s_F(U_M,U_R).
+\]</p>
+
+<h4>SR by reflection</h4>
+<p>Com \(P(u,v)=(-v,-u)\), spatial reflection \(G(W)=-P F(PW)\) and exchange the external states. \(W_L=P U_R\), \(W_M=P U_M\) e \(W_R=P U_L\).</p>
+<p>\[
+G(u,v)=\left(\frac{u^2}{2}-3u+\frac{v(u+1)}{4},
+             \;\frac{v^2}{2}+\frac{u(v+1)}{4}\right),
+\qquad W_L=(0,-1),\quad W_M=(-1,-1),\quad W_R=(-1,0).
+\]</p>
+<p>The slow reflected shock runs \(v=-1\), onde \(G_2\) is constant, and has speed \(-15/4\). The rapid rarefaction runs \(u=-1\), onde \(G_1\) is constant, and grows at speed \(-5/4\) a \(-1/4\). Reflection reverses the sign of drying speeds and transfers inequality to the fiber <em>backward</em>, com \(W_M\) fixed to the right of the shock.</p>
+<p>\[
+s_G(W_L,W_M)=\frac{-15}{4}
+\ \ge\ s_G(PV,W_M)=\frac{-15}{4}-\frac z2,\qquad 0\le z&lt;1.
+\]</p>
+
+<h4>Verification in the standard builder</h4>
+<p>The standard builder received each flow and the respective external states, reconstructed \(U_M=(1,1)\) e \(W_M=(-1,-1)\) In the Space of States, the two examples receive the seal <strong>Validated Riemann solution</strong>. The diagnosis indicates the forward fiber for RS and backward for SR. \(3{,}75\) e \(-3{,}75\), respectively.</p>
+<p>The certificate <code>src/math/solution/validatedMixedLiu.js</code> It requires exact cancellation of the transversal component in the lines and verifies by interval arithmetic the order of the families, the growth of the fan, the inequalities of Lax and the separation of the waves. <code>tests/validatedMixedLiu.test.js</code> reproduces the two coupled examples and verifies the intermediate states, the speed limits and the admissibility result. The proof applies to the flows in which these conditions are confirmed.</p>
+
+<h3 id="rs-sr-curvas-validacao-liu">Liu validation for RS and SR with curved waves</h3>
+<p>The RS example uses the coupled flow \(F\) and Riemann data.</p>
+<p>\[
+F(u,v)=\left(\frac{u^2}{2}+\frac{(u-1)v}{4}+\frac{v^2}{16},
+             \;\frac{v^2}{2}+3v+\frac{uv}{4}-\frac{3u}{16}\right),
+\qquad U_L=(0,1),\quad U_R=(1,0).
+\]</p>
+<p>The slow rarefaction \(U_L\) and ends in \(U_M\). \(U_M\), the rapid shock binds the chain to the . \(U_R\). The interval check distinguishes this example from the previous with invariant lines. The inclination of the rarefaction varies from the beginning, and the characteristic direction that starts the Hugoniot arc differs from the direction of the final jump.</p>
+
+<h4>Interval closure of the junction</h4>
+<p>Escreva \(DF=\begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix}\) and use \(u\) as a parameter of slow rarefaction. \(v'(u)=c/(\lambda_{\mathrm{lenta}}-d)\). The inclusion of Gerard provides a tube for the solution at each step, and Taylor's interval arithmetic, with external rounding, limits the error within the tubes. The test verifies strict hyperbolicity and growth of the mandibular and posterioris \(\lambda_{\mathrm{lenta}}\) The slope derivative in the initial state is separated from zero, which demonstrates that the rarefaction is curved.</p>
+<p>To locate \(U_M\), the continuous residue of Rankine-Hugoniot is evaluated over the course of the experiment. \(X(u)=(u,v(u))\).</p>
+<p>\[
+H(u)=\det\bigl(X(u)-U_R,\ F(X(u))-F(U_R)\bigr).
+\]</p>
+<p>The residue has opposite signals, verified by intervals, at the extremes of an interval around the abscissa reconstructed by the builder. The continuity ensures at least one root in this interval. The limits rounded out give \(u_M\in[1{,}0242352927,1{,}0242354928]\) e \(v_M\in[0{,}9815726174,0{,}9815726214]\). The inequalities of Lax and the separation between the fan and the shock are verified using this closure.</p>
+
+<h4>Liu in the fast Hugoniot arc</h4>
+<p>Fixe \(A=U_M\) and write a state of the arc \(A+r(z,1)\). \(Q(z,1)=(Q_1,Q_2)\) is the homogeneous quadratic part of \(F\) evaluated in this direction, Rankine-Hugoniot gives \(r=-N/D\), com \(N=z(cz+d)-(az+b)\) e \(D=zQ_2-Q_1\). The velocity in the arc is \(\sigma(z)=cz+d+rQ_2\). The certificate verifies that \(D\) has a strict signal in the entire range of directions and that the arc remains strictly hyperbolic. The interval begins in the fast direction \(z_0\), ends in the direction \(z_T\) of the jump \(U_R\) and excludes the other direction itself. \(z_0\) e \(z_T\) It discards a straight arch.</p>
+<p>Para \(s_*=\sigma(z_T)\), Rankine–Hugoniot equality ensures that the polynomial \((\sigma(z)-s_*)D(z)\) has the factor \(z-z_T\). The Bernstein coefficients of the quotient give interval limits for its signal throughout the arc. \(D\) and the orientation of \(z_0\) a \(z_T\), these limits prove \(\sigma(z)\ge s_*\) This is the condition of Liu with the left state \(U_M\) fixo.</p>
+
+<h4>Reflection for SR</h4>
+<p>Com \(P(u,v)=(-v,-u)\), the spatial reflection produces \(G(W)=-P F(PW)\) The chain starts to have a slow shock followed by a rapid rarefaction, both curved.</p>
+<p>\[
+G(u,v)=\left(\frac{u^2}{2}-3u+\frac{uv}{4}+\frac{3v}{16},
+             \;\frac{v^2}{2}+\frac{uv}{4}+\frac u4+\frac{u^2}{16}\right),
+\qquad W_L=(0,-1),\quad W_R=(-1,0).
+\]</p>
+<p>The reflected junction is \(W_M=P U_M\). \(s_G(PV,P U_M)=-s_F(U_M,V)\), the RS certificate \(s_G(W_L,W_M)\ge s_G(PV,W_M)\) In SR, this is the inequality of Liu <em>backward</em> com \(W_M\) fixed to the right of the shock.</p>
+
+<h4>Verification in the standard builder</h4>
+<p>In <strong>Experiment → Examples of chains</strong>, the buttons <strong>RS with curved waves</strong> e <strong>SR with reflected curve waves</strong> carry the respective flows and external data. The standard builder reproduced the two examples with complete geometry and the State Space recorded the results of the analysis. <strong>Validated Riemann solution</strong>.</p>
+<table>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Intermediate reconstructed, approximate</th><th scope="col">Right State</th><th scope="col">Certified shock speed interval</th></tr></thead>
+<tbody>
+<tr><th scope="row">RS</th><td>(0; 1)</td><td>(1,02423539; 0,98157262)</td><td>(1; 0)</td><td>[3,742215653; 3,742215774]</td></tr>
+<tr><th scope="row">SR</th><td>(0; −1)</td><td>(−0,98157262; −1,02423539)</td><td>(−1; 0)</td><td>[−3,742215774; −3,742215653]</td></tr>
+</tbody>
+</table>
+<p>The speed limits in the table were rounded out. In both cases, the certified separation between waves is greater than the other. \(2{,}4750\). The test <code>tests/validatedMixedLiu.test.js</code> verifies the reconstruction and the forward and backward certificates in both examples.</p>
+
+<h3 id="ks-sk-validacao-liu">Validation of Liu for KS and SK</h3>
+<p>The examples <strong>KS · Liu</strong> e <strong>SK refletida · Liu</strong> are in <strong>Experiment → Examples of chains</strong>. Each chain contains a rarefaction, a sonic shock inside K and a common shock. The certificate checks the two shocks separately.</p>
+
+<h4>Flow and KS states</h4>
+<p>\[
+F(u,v)=\left(\frac92u^2+\frac12v^2,\;u(v+1)-\frac{v^2}{10}\right),
+\quad U_L=(0;\,-1{,}05),\quad U_R=(0{,}3272419634634345;\,0{,}08959300581975255).
+\]</p>
+<p>The slow ligation \(U_L\) to the sonic junction \(U_K\). The slow sonic shock \(U_K\) to the intermediate state \(U_M\), and the common fast binder \(U_M\) a \(U_R\).</p>
+
+<h4>Interval closure of junctions</h4>
+<p>Taylor's interval integration starts with the development of a new approach to the process of integration in the field. \(U_L\), uses the coordinate \(v\) as a parameter of slow rarefaction and limits the integral curve in Pick tubes. The test verifies the strict hyperbolicity and the growth of the characteristic speed along the rarefaction. To determine \(U_K\) e \(U_M\), are used as unknowns \(v_K\) and direction \(z=(u_M-u_K)/(v_M-v_K)\) The map of Hugoniot based on \(U_K\) gives \(U_M\) and speed \(s_K\). The inclusion of Krawczyk ends a root of the two continuous equations</p>
+<p>\[
+s_K-\lambda_{\mathrm{lenta}}(U_K)=0,\qquad
+\det\bigl(U_M-U_R,\ F(U_M)-F(U_R)\bigr)=0.
+\]</p>
+<p>The first equation fix the extreme sonic. The second imposes Rankine-Hugoniot to the common shock at the same junction. The spectral inequalities in the extremes identify the slow family of the sonic jump and establish strict Lax for the common fast shock.</p>
+
+<h4>Liu's test in both arches</h4>
+<ul>
+<li><strong>Slow sonic shock.</strong> Com \(U_K\) fixo, seja \(z_0\) the slow characteristic direction and \(z_T\) The direction of the final jump. The interval analysis verifies a zero-free Hugoniot denominator, the strict hyperbolicity of the arc and the exclusion of the other characteristic direction. Sonic equality gives two known roots in the numerator of the genus \(\sigma(z)-s_K\), one in \(z_0\) and another in \(z_T\). The interval signal of the remaining factor, divided by the denominator, proves that there is a difference between the two variables. \(\sigma(z)\ge s_K\) from one end to the other.</li>
+<li><strong>Rapid common shock.</strong> Com \(U_M\) fixed, the same type of parameterization in directions delimits the fast arc to the point of view \(U_R\). The certificate verifies the strict Lax, the regularity of the denominator and the hyperbolicity along the arc. The jump velocity is limited using the jacobian at the midpoint, exact identity for quadratic flows. After removing the factor corresponding to the terminal jump of the numerator, the results showed that the results of the simulations were not satisfactory. \(\sigma(z)-s_S\), the Bernstein coefficients of the quotient close its signal in the entire range of directions. \(\sigma(z)\ge s_S\) in the common arc.</li>
+</ul>
+<p>The interval limits \(s_K\) e \(s_S\) also demonstrate the strict order \(s_K&lt;s_S\), with a certified separation greater than \(2{,}7775\).</p>
+
+<h4>Reflection for SK</h4>
+<p>The spatial reflection \(P(u,v)=(-v,-u)\) gives \(G(W)=-P F(PW)\), exchange the external states, exchange the families and reverse the speed signal.</p>
+<p>\[
+G(u,v)=\left(-\frac{u^2}{10}+uv-v,\;\frac12u^2+\frac92v^2\right),
+\quad W_L=(-0{,}08959300581975255;\,-0{,}3272419634634345),\quad W_R=(1{,}05;\,0).
+\]</p>
+<p>In SK, the common shock is slow and precedes the fast block, composed by sonic shock and rarefaction. For each of the KS shocks, forward inequality \(s_F(A,V)\ge s_F(A,B)\), with the left state \(A\) fixo, torna-se \(s_G(PB,PA)\ge s_G(PV,PA)\). This is the backward condition \(PA\) In the slow common shock of SK, an independent interval verification also confirmed Liu in the forward fiber.</p>
+
+<h4>Verification in the standard builder</h4>
+<p>The standard builder received the external states and reproduced the two examples with complete geometry. The table uses the reconstructed, rounded numerical states, and the certified speed intervals, rounded out.</p>
+<table>
+<thead><tr><th scope="col">Chain</th><th scope="col">Sonic Junction</th><th scope="col">Intermediate state</th><th scope="col">Slow shock speed</th><th scope="col">Speed of rapid shock</th></tr></thead>
+<tbody>
+<tr><th scope="row">KS</th><td>(0,24001468; −0,84597115)</td><td>(0,38975973; 0,11312152)</td><td>[0,487094906; 0,487097768]</td><td>[3,264649902; 3,264687209]</td></tr>
+<tr><th scope="row">SK</th><td>(0,84597115; −0,24001468)</td><td>(−0,11312152; −0,38975973)</td><td>[−3,264687209; −3,264649902]</td><td>[−0,487097768; −0,487094906]</td></tr>
+</tbody>
+</table>
+<p>The two examples receive the seal <strong>Validated Riemann solution</strong> The diagnosis distinguishes the common shock, with strict Lax, from the sonic shock. <code>tests/validatedKR.test.js</code> reconstructs the examples in the standard builder and verifies the certificates of each shock and the correspondence of its speeds.</p>
+
+<h3 id="kk-validacao-liu">Validation of Liu for KK</h3>
+<p>The example <strong>KK · Liu</strong>, em <strong>Experiment → Examples of chains</strong>, usa \(B_1=-1\), \(B_2=-1/2\), \(a=0\) e \(c=1\). The flow and the external data are presented in this work.</p>
+<p>\[
+F(u,v)=\left(\frac{v^2}{2},\;u(v+1)+\frac{v^2}{4}\right),\qquad
+U_L=(-1{,}8366279243211237;\,0{,}5384427805765732),\quad
+U_R=(-1{,}0142178277837175;\,-0{,}014065897659789203).
+\]</p>
+<p>The slow ligation \(U_L\) a \(U_{K,1}\). The slow sonic shock \(U_{K,1}\) a \(U_M\), and the fast alloy \(U_M\) a \(U_{K,2}\). The rapid rarefaction comes out \(U_{K,2}\) and ends in \(U_R\).</p>
+
+<h4>Two rarefactions and a common junction</h4>
+<p>For the slow block, the integrator starts with a new approach to the process. \(U_L\) and uses \(v\) As a parameter of the slow characteristic curve. \(P(u,v)=(-v,-u)\) and the reflected flow is used \(\widehat F(W)=-P F(PW)\). The original block of the right becomes a slow block anchored in the right. \(P U_R\). Thus, in the two shooting problems, the same slow-family slope equation can be integrated into Gerard tubes, with Taylor interval arithmetic and external rounding.</p>
+<p>Each side uses two unknowns, the coordinate \(v\) The sound point in its system and the direction of the jump from this point. Hugoniot maps produce terminal states \(M_1\) e \(\widehat M_2\) and speeds \(s_1\) e \(\widehat s_2\). The inclusion of Krawczyk ends a joint root of the four equations</p>
+<p>\[
+\begin{aligned}
+s_1-\lambda_{\mathrm{lenta}}^F(U_{K,1})&=0,\\
+\widehat s_2-\lambda_{\mathrm{lenta}}^{\widehat F}(P U_{K,2})&=0,\\
+M_1-P\widehat M_2&=0.
+\end{aligned}
+\]</p>
+<p>The last equality has two components and ensures that the shocks share exactly \(U_M=M_1=P\widehat M_2\). The test verifies the strict hyperbolicity and the characteristic growth in all tubes of the two fans, oriented towards the wave. The lower limits verified for the discriminants are higher than the ones found in the literature. \(3{,}6348\) in the slow fan and \(0{,}9495\) in fast. The two sonic velocities coincide with the characteristic velocities at the respective fan points.</p>
+
+<h4>Liu test in each shock and speed order</h4>
+<p>In each of the shooting problems, the sonic state is fixed and the Hugoniot arc is parameterized by the direction \(z\) of the jump. The map denominator has a strict signal in the arc, the other characteristic direction is out of the range and hyperbolicity is verified along the route. The spectral inequalities in the extremes verify Lax weak with equality in the sonic point.</p>
+<p>If \(z_0\) is the sonic characteristic direction and \(z_T\) The direction of the final jump, the sonic equality and Rankine-Hugoniot provide the factors \(z-z_0\) e \(z-z_T\) in the numerator \(\sigma(z)-s_{\mathrm{terminal}}\). Its product is not positive between the two directions. The interval limits show that the remaining factor divided by the denominator is strictly negative in both arcs. Therefore, \(\sigma(z)\ge s_{\mathrm{terminal}}\) In the original flow, the inequality is <em>forward</em> for slow shock, with \(U_{K,1}\) fixed to the left, and <em>backward</em> for the fast, with \(U_{K,2}\) fixed to the right, because the reflection reverses the sign of speeds.</p>
+<p>In the original flow, the slow shock rate is in \([-1{,}794702768,\,-1{,}794702767]\), and the fast in \([-0{,}141896200,\,-0{,}141896199]\). The limits were rounded out. \(s_{\text{rápido}}-s_{\text{lento}}&gt;1{,}6528\), leaving a constant state range \(U_M\) in the autosimilar profile.</p>
+
+<h4>States and verification in the standard builder</h4>
+<p>The standard builder received only the flow and the external states. It reproduced KK with complete geometry, and the Space of States exhibited <strong>Validated Riemann solution</strong>. The table distinguishes the internal states reconstructed from the intervals of the certified solution, rounded out.</p>
+<table>
+<thead><tr><th scope="col">State</th><th scope="col">Reconstructed or input coordinates</th><th scope="col">Certificated intervals of the internal states</th></tr></thead>
+<tbody>
+<tr><th scope="row">Esquerdo</th><td>(−1,8366279243211237; 0,5384427805765732)</td><td>Exact data stored</td></tr>
+<tr><th scope="row">Slow sonic junction</th><td>(−1,76804881; 0,17341548)</td><td>[−1,768029170; −1,768029169] × [0,173409677; 0,173409678]</td></tr>
+<tr><th scope="row">Intermediate</th><td>(−1,81595316; −0,44946966)</td><td>[−1,815934189; −1,815934188] × [−0,449467971; −0,449467970]</td></tr>
+<tr><th scope="row">Fast sonic junction</th><td>(−1,30669249; −0,23979143)</td><td>[−1,306684222; −1,306684221] × [−0,239791965; −0,239791964]</td></tr>
+<tr><th scope="row">Direito</th><td>(−1,0142178277837175; −0,014065897659789203)</td><td>Exact data stored</td></tr>
+</tbody>
+</table>
+<p>The maximum difference between the internal states displayed and the certified closures is lower than the one of the two states. \(2\times10^{-5}\) by coordinate. <code>tests/validatedKK.test.js</code> reconstructs the example and gives the two rarefactions, the speed limits, the certificates of Liu by shock and the order of the waves.</p>
+
+<h3 id="kc-ck-validacao-liu">Validation of Liu for KC and CK</h3>
+<p>The examples <strong>KC · Liu</strong> e <strong>CK refletida · Liu</strong> are in <strong>Experiment → Examples of chains</strong>. In KC, the slow binder \(U_L\) a \(U_K\), slow sonic shock \(U_K\) a \(U_M\) and the fast contact \(U_M\) a \(U_R\). In CK, the order is slow contact, rapid sonic shock and rapid rarefaction.</p>
+
+<h4>External flows and data</h4>
+<p>With the coefficients of the table, the flows of KC and CK are, respectively,</p>
+<p>\[
+\begin{aligned}
+F(u,v)&=(Auv+Bv^2+Cu+Dv,\; Euv+Hv^2+Jv),\\
+\widehat F(x,y)&=(Exy+Hx^2-Jx,\; Axy+Bx^2-Dx-Cy).
+\end{aligned}
+\]</p>
+<table>
+<thead><tr><th scope="col">Coeficiente</th><th scope="col">Valor armazenado</th><th scope="col">Coeficiente</th><th scope="col">Valor armazenado</th></tr></thead>
+<tbody>
+<tr><th scope="row">A</th><td>1,6302737798541784</td><th scope="row">E</th><td>1,339980462566018</td></tr>
+<tr><th scope="row">B</th><td>0,40768366772681475</td><th scope="row">H</th><td>−0,07627540733665228</td></tr>
+<tr><th scope="row">C</th><td>0,6012948676943779</td><th scope="row">J</th><td>−1,37812514975667</td></tr>
+<tr><th scope="row">D</th><td>−0,7160791242495179</td><td></td><td></td></tr>
+</tbody>
+</table>
+<p>The decimals identify the binary coefficients and states stored by the laboratory, used as exact data in the test.</p>
+<table>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State</th><th scope="col">Right State</th></tr></thead>
+<tbody>
+<tr><th scope="row">KC</th><td>(−0,2974425296517031; 1,3617357608822491)</td><td>(−0,9024031501270717; 0)</td></tr>
+<tr><th scope="row">CK</th><td>(0; 0,9024031501270717)</td><td>(−1,3617357608822491; 0,2974425296517031)</td></tr>
+</tbody>
+</table>
+
+<h4>Rarefaction, sonic junction and contact of KC</h4>
+<p>Escreva \(DF=\left(\begin{smallmatrix}a&b\\c&d\end{smallmatrix}\right)\) and denotation by \(\lambda_-\) e \(\lambda_+\) The slow rarefaction is integrated from a low-cost system. \(U_L\) com \(v\) decreasing, by the equation \(du/dv=b/(\lambda_--a)\). The Taylor interval integration, with the picker tubes and external rounding, gives the results of the study. \(\Delta&gt;18{,}5564\) e \(-d\lambda_-/dv&gt;0{,}3640\) Therefore, the speed grows in the sense of \(U_L\) para \(U_K\).</p>
+<p>In the problem of shooting, \(v_K\) determina \(U_K\) for the direction \((z,1)\) and quadratic forms \(q_1(z)=Az+B\), \(q_2(z)=Ez+H\), Rankine-Hugoniot</p>
+<p>\[
+\mathcal D(z)=zq_2(z)-q_1(z),\qquad
+r=-\frac{z(cz+d)-(az+b)}{\mathcal D(z)},\qquad
+M=U_K+r(z,1),\qquad
+\sigma=cz+d+r q_2(z),
+\]</p>
+<p>with the jacobial evaluated in the present study \(U_K\). The inclusion of Krawczyk ends a root of the equations \(\sigma-\lambda_-(U_K)=0\) e \(M_v=0\), with a contraction factor lower than \(1{,}3\times10^{-9}\) Thus, the fan end and the shock have the same sonic velocity, and the intermediate \(U_M=M\) belongs exactly to the contact line.</p>
+<p>On the line \(v=0\), vale \(F(u,0)=(Cu,0)\), so that \(F(U_R)-F(U_M)=C(U_R-U_M)\). Speed \(C\) is characteristic, constant along the line and associated with \((1,0)\). The other speed. \(Eu+J\), is strictly smaller in the whole segment between \(U_M\) e \(U_R\). This certifies a non-trivial fast contact with linear degeneration along the segment.</p>
+
+<h4>Liu in sonic shock and order of velocities</h4>
+<p>The spectral inequalities obtained at the extremes are: \(\sigma=\lambda_-(U_K)&lt;\lambda_+(U_K)\) e \(\lambda_-(U_M)&lt;\sigma&lt;\lambda_+(U_M)\). In forward fiber \(U_K\) fixed, the Hugoniot arc is covered between the characteristic direction \(z_0=(\lambda_- -d)/c\) and the terminal direction \(z_T\). The certificate delimits the arc \(z\in[0{,}056922775;\,0{,}295213092]\), excludes zeros from the denominator and the fast characteristic direction, and verifies the hyperbolicity in the entire image of the arc.</p>
+<p>Sonic equality and Rankine-Hugoniot give the factorization \(\sigma(z)-\sigma(z_T)=(z-z_0)(z-z_T)Q(z)/\mathcal D(z)\). The product of the two linear factors is non-positive in the arc, and the upper limit of the interval \(Q/\mathcal D\) is smaller than \(-3{,}7337\). Logo, \(\sigma(z)\ge \sigma(z_T)\) throughout the arc, which is the inequality of Liu forward.</p>
+<p>The KC shock has velocity in the range of 1 to 2 times. \([-1{,}875753621;\,-1{,}875753620]\) and the contact in \([0{,}601294867;\,0{,}601294868]\). The right end of the fan has exactly the velocity of the shock, and the difference between the velocity of contact and the velocity of shock is greater than the one of the shock. \(2{,}47704848\).</p>
+
+<h4>Reflection and certification of CK</h4>
+<p>Para \(P(u,v)=(-v,-u)\), the solution is reflected \(W(x,t)=P U(-x,t)\) and its flow is \(\widehat F(W)=-P F(PW)\). \(P^2=I\), \(D\widehat F(W)=-P DF(PW)P\). The horizontal line of KC becomes the vertical line. \(x=0\) in the CK state space, where \(\widehat F(0,y)=(0,-Cy)\) The slow rarefaction becomes a fast rarefaction, still with increasing velocity in the wave direction.</p>
+<p>The rapid shock has \(P U_K\) The change of signal transforms the inequality of Liu forward in the right. \(\widehat\sigma(z)\le\widehat\sigma(z_T)\) The contact has speed in the backward fiber. \([-0{,}601294868;\,-0{,}601294867]\), the shock in \([1{,}875753620;\,1{,}875753621]\), and the rapid fan begins exactly at the shock speed. The separation between contact and shock has the same lower limit of KC.</p>
+
+<h4>Internal states and verification in the standard builder</h4>
+<p>The standard builder received only the flow and the external states of each example and reproduced the two chains with complete geometry. The table distinguishes the reconstructed states from the certified intervals, rounded out. The zeros in the contact are exact in the certified solution.</p>
+<table>
+<thead><tr><th scope="col">Chain and state</th><th scope="col">Rebuilt</th><th scope="col">Certificado</th></tr></thead>
+<tbody>
+<tr><th scope="row">KC?</th><td>(−0,30427315; 1,17943516)</td><td>[−0,304236751; −0,304236750] × [1,179373170; 1,179373171]</td></tr>
+<tr><th scope="row">KC?</th><td>(−0,65246655; 0,00000000358)</td><td>[−0,652403151; −0,652403150] × {0}</td></tr>
+<tr><th scope="row">CK?</th><td>(0; 0,65246655)</td><td>{0} × [0,652403150; 0,652403151]</td></tr>
+<tr><th scope="row">CK?</th><td>(−1,17943516; 0,30427315)</td><td>[−1,179373171; −1,179373170] × [0,304236750; 0,304236751]</td></tr>
+</tbody>
+</table>
+<p>The maximum error per coordinate between the reconstructed internal states and the certificates is lower than the one obtained by the model. \(6{,}34\times10^{-5}\) In both examples, the Space of States presents the certification of Liu in the shock and the certification of Rankine-Hugoniot and the characteristic speed in the contact. <code>tests/validatedKR.test.js</code> check the two reconstructions, the growth of the fan, the sign of the Liu factor and the order of the waves.</p>
+
+<h3 id="sc-cs-validacao-liu">Validation of Liu for SC and CS</h3>
+<p>In <strong>SC acoplada · Liu</strong>, a slow common shock precedes a rapid contact. <strong>CS reflected</strong>, a slow contact precedes a fast common shock. <strong>Experiment → Examples of chains</strong>.</p>
+
+<h4>Flows and states</h4>
+<p>The quadratic fluxes of SC and CS are, respectively,</p>
+<p>\[
+\begin{aligned}
+F(u,v)&amp;=\left(\frac{u^2}{2}+\frac{(u-1)v}{4},\;\left(3+\frac{u}{4}\right)v\right),\\
+\widehat F(\xi,\eta)&amp;=\left(\left(\frac{\eta}{4}-3\right)\xi,\;\frac{\eta^2}{2}+\frac{(\eta+1)\xi}{4}\right).
+\end{aligned}
+\]</p>
+<table>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State \(U_L\)</th><th scope="col">Intermediate state \(U_M\)</th><th scope="col">Right State \(U_R\)</th></tr></thead>
+<tbody>
+<tr><th scope="row">SC</th><td>\((2,0)\)</td><td>\((1,0)\)</td><td>\((1,1)\)</td></tr>
+<tr><th scope="row">CS</th><td>\((-1,-1)\)</td><td>\((0,-1)\)</td><td>\((0,-2)\)</td></tr>
+</tbody>
+</table>
+
+<h4>Common shock and contact of SC</h4>
+<p>On the line \(v=0\), \(F(u,0)=(u^2/2,0)\). \((u,0)\), com \(1\le u&lt;2\), satisfies Rankine-Hugoniot with the fixed left state \((2,0)\), speed</p>
+<p>\[
+\sigma(u)=\frac{u^2/2-2}{u-2}=\frac{u+2}{2}.
+\]</p>
+<p>The jacobian is triangular in this line, with a high degree of variation in the composition of the species. \(\lambda_-(u,0)=u\) e \(\lambda_+(u,0)=3+u/4\) para \(1\le u\le2\). Families are strictly separated throughout the segment. \(s_S=\sigma(1)=3/2\), com \(2&gt;s_S&gt;1\) e \(s_S&lt;\lambda_+\) In the two extremes, which verifies the strict Lax. <em>forward</em> vale em todo o segmento, pois \(\sigma(u)-s_S=(u-1)/2\ge0\), incluindo \(u=2\) by continuity.</p>
+<p>On the line \(u=1\), \(F(1,v)=(1/2,13v/4)\). This identity follows \(F(U_R)-F(U_M)=(13/4)(U_R-U_M)\). The vector \((0,1)\) is characteristic in this line, with constant velocity \(s_C=13/4\). The other speed is \(1+v/4\le5/4\) em \(0\le v\le1\). This certifies a fast contact with linear degeneration along the segment. \(3/2&lt;13/4\) leaves a range of the autosimilar profile with state \(U_M\), and the difference in speeds is \(7/4\).</p>
+
+<h4>Reflection and certification of CS</h4>
+<p>Com \(P(u,v)=(-v,-u)\), the transformation \(W(x,t)=P U(-x,t)\) uses the flow \(\widehat F(W)=-P F(PW)\) and leve \((U_L,U_M,U_R)\) a \((P U_R,P U_M,P U_L)\). For any jump, the inversion of the tracks and the signal exchange of the speed preserve Rankine–Hugoniot. \(D\widehat F(W)=-P\,DF(PW)\,P\), the slow and fast families change and the strict separation is preserved.</p>
+<p>The reflected contact is in \(\eta=-1\), onde \(\widehat F(\xi,-1)=(-13\xi/4,1/2)\). It is a slow contact with constant speed \(-13/4\). The rapid shock is in the presence of a new type of drug. \(\xi=0\) and has speed \(-3/2\). His right state \((0,-2)\) remains fixed in the fiber <em>backward</em>. \(-2\le\eta\le-1\), the drying speed is \(\widehat\sigma(\eta)=(\eta-2)/2\), with the fixed state value taken by continuity. \(\widehat\sigma(\eta)\le\widehat\sigma(-1)=-3/2\), the inequality of Liu <em>backward</em>. The strict Lax follows from the reflection. \(-13/4&lt;-3/2\) keeps the difference \(7/4\).</p>
+
+<h4>Verification in the standard builder</h4>
+<p>The builder received only each flow and its pair of external states. It reproduced CS and CS with complete geometry and with the intermediates of the table. The certificate uses intervals with external rounding to verify the separation of families, the inequalities of Lax and the order of speeds. In the Space of States, the shock receives the certification of Liu and the contact receives the certification Rankine-Hugoniot and the constant characteristic speed. The two tests <code>tests/validatedMixedLiu.test.js</code> confers the reconstruction, speeds and direction of the inequality of Liu.</p>
+
+<h3 id="rc-cr-validacao-admissibilidade">Validation of admissibility for RC and CR</h3>
+<p>The examples <strong>RC coupled!</strong> e <strong>Reflexed CR</strong> are in <strong>Experiment → Examples of chains</strong>. The admissibility involves the growth of the velocity in the rarefaction, the linear degeneration and Rankine-Hugoniot in the contact, and the order of the waves. The criterion of Liu is unapplied to these chains, which are formed by a rarefaction and a contact.</p>
+
+<h4>Flows and states</h4>
+<p>The examples use the same quadratic flows <a href="#sc-cs-validacao-liu">SC and CS certification</a>, For RC and RC, respectively, the flows are:</p>
+<p>\[
+\begin{aligned}
+F(u,v)&amp;=\left(\frac{u^2}{2}+\frac{(u-1)v}{4},\;\left(3+\frac{u}{4}\right)v\right),\\
+\widehat F(\xi,\eta)&amp;=\left(\left(\frac{\eta}{4}-3\right)\xi,\;\frac{\eta^2}{2}+\frac{(\eta+1)\xi}{4}\right).
+\end{aligned}
+\]</p>
+<table>
+<thead><tr><th scope="col">Chain</th><th scope="col">Left State \(U_L\)</th><th scope="col">Intermediate state \(U_M\)</th><th scope="col">Right State \(U_R\)</th></tr></thead>
+<tbody>
+<tr><th scope="row">RC</th><td>\((0,0)\)</td><td>\((1,0)\)</td><td>\((1,1)\)</td></tr>
+<tr><th scope="row">CR</th><td>\((-1,-1)\)</td><td>\((0,-1)\)</td><td>\((0,0)\)</td></tr>
+</tbody>
+</table>
+
+<h4>Slow rarefaction and rapid contact of RC</h4>
+<p>On the line \(v=0\), vale \(F(u,0)=(u^2/2,0)\). The vector \((1,0)\) is characteristic, with speed \(\lambda_-=u\), while the other speed is \(\lambda_+=3+u/4\). \(0\le u\le1\), the separation between the families is at least \(9/4\). By going through the line \(U_L\) a \(U_M\), the slow speed grows strictly \(0\) a \(1\). In the autosimilar range, the state is \((x/t,0)\) para \(0\le x/t\le1\), with the extremes continuously linked to the constant states.</p>
+<p>On the line \(u=1\), vale \(F(1,v)=(1/2,13v/4)\). \(F(U_R)-F(U_M)=(13/4)(U_R-U_M)\). Nessa reta, \((0,1)\) is a characteristic vector of constant velocity \(13/4\), higher than the other speed, \(1+v/4\le5/4\) em \(0\le v\le1\). This verifies Rankine-Hugoniot, linear degeneration along the segment and identification of contact as a rapid wave.</p>
+<p>The last speed of the fan is \(1&lt;13/4\). The state \(U_M=(1,0)\) occupies the belt \(1&lt;x/t&lt;13/4\), between rarefaction and contact, with speed separation equal to \(9/4\).</p>
+
+<h4>Reflection and admissibility of CR</h4>
+<p>Com \(P(u,v)=(-v,-u)\), the solution is reflected \(W(x,t)=P U(-x,t)\), with flow \(\widehat F(W)=-P F(PW)\). \((P U_R,P U_M,P U_L)\). \(D\widehat F(W)=-P\,DF(PW)\,P\), the reflection changes the families and changes the sign of speeds. The inversion of the traces along with the velocity signal preserves Rankine–Hugoniot in the contact.</p>
+<p>Slow contact \(\eta=-1\), de \(\xi=-1\) a \(0\), with constant speed \(-13/4\). The rapid rarefaction runs \(\xi=0\), with speed \(\lambda_+=\eta\) growth \(-1\) a \(0\). In this line, the other speed is \(\eta/4-3\), The order \(-13/4&lt;-1\) leaves the state \((0,-1)\) between the two waves and preserves the separation \(9/4\).</p>
+
+<h4>Verification in the standard builder</h4>
+<p>The standard builder received only the flow and the external states of each example. It reproduced RC and CR with complete geometry. The certifier verifies the compatibility of the samples with the exact fan on the invariant line and uses intervals with external rounding to verify the separation of the families, the growth of the characteristic speed, the contact speed and the order of the waves. The State Space presents the seal <strong>Validated Riemann solution</strong>. The two tests were carried out. <code>tests/validatedMixedLiu.test.js</code> check the reconstruction, the speed intervals and the certificates of the two waves.</p>
+
+<h3 id="rr-validacao-admissibilidade">Validation of admissibility for RR</h3>
+<p>The example <strong>RR coupled!</strong>, em <strong>Experiment → Examples of chains</strong>, uses the coupled quadratic flow and states</p>
+<p>\[
+F(u,v)=\left(\frac{u^2}{2}+\frac{(u-1)v}{4},\;\left(3+\frac{u}{4}\right)v+\frac{v^2}{2}\right),
+\qquad U_L=(0,0),\quad U_M=(1,0),\quad U_R=(1,1).
+\]</p>
+
+<h4>Rarefactions and exact junction</h4>
+<p>On the line \(v=0\), the second component \(F\) is constant. \((1,0)\) is characteristic, with speed \(\lambda_-=u\). The other speed is \(3+u/4\). \(0\le u\le1\), the difference between them is at least \(9/4\). The slow rarefaction goes from a few years ago. \(U_L\) a \(U_M\), with a strictly increasing speed \(0\) a \(1\).</p>
+<p>On the line \(u=1\), the first component \(F\) is constant and the vertical direction \((0,1)\) is characteristic, with speed \(\lambda_+=13/4+v\). The other speed is \(1+v/4\). \(0\le v\le1\), the difference between them is at least \(9/4\). The rapid rarefaction goes from the first to the second. \(U_M\) a \(U_R\), with a strictly increasing speed \(13/4\) a \(17/4\).</p>
+<p>The two integral curves anchored in the external data are, respectively, in the case of the datasets. \(v=0\) e \(u=1\). They cross exactly in \(U_M=(1,0)\), which is the final trace of the slow fan and the initial trace of the fast fan. \(1&lt;13/4\) leaves a width band \(9/4\) in autosimilar velocity to the state \(U_M\).</p>
+<p>Escrevendo \(\zeta=x/t\), in the slow fan the state is \((\zeta,0)\) para \(0\le\zeta\le1\). In the fast fan is the most important one. \((1,\zeta-13/4)\) para \(13/4\le\zeta\le17/4\). The two expressions are continuously linked to the constant states \(U_L\), \(U_M\) e \(U_R\). In fans, the profile derivative is characteristic with speed \(\zeta\), so that the profile satisfies the conservation law and recovers the Riemann data when \(t\) tende a zero.</p>
+
+<h4>Verification in the standard builder</h4>
+<p>With only the flow and the external states, the standard constructor reproduced RR with complete geometry. The certifier verifies the two invariant lines in the coefficients and gives the compatibility of the samples with the exact fans. The limits with external rounding certify the growth of speeds in each fan, the separation of families and the order of waves. The State Space <strong>Riemann solution validated?</strong>, with the intermediate state and the intervals of the initial and final velocities of each fan.</p>
+<p>The RR test <code>tests/validatedMixedLiu.test.js</code> confers the two rarefactions, the junction \((1,0)\) It also verifies that changes in the speeds sampled or in the intermediate state invalidate the certificate.</p>
+
+<h3 id="auditoria-16-cadeias">Audit of 16 chains in the Space of States</h3>
+<p>The standard builder reproduced at least one certified example of each of the 16 chains formed by S (common shock), R (rareaction), K (sonic shock compound wave) and C (contact). For each line, the audit provided the builder with the flow and the external states and confirmed the requested chain, the complete geometry, the initial traces and the certification report without pending. The coverage of 16 out of 16 uses examples of different flows.</p>
+<h4>How to load a certified example</h4>
+<ol>
+<li>Open the menu <strong>Experiment</strong> and locate the group <strong>16 certified chains</strong>.</li>
+<li>Press the button with the acronym of the chain, in the first column of the table. <strong>SS</strong> carries the example of preset I–A.</li>
+<li>The laboratory applies the flow and the external states of the example, open the <strong>State Space</strong> and selects the built chain.</li>
+</ol>
+<table>
+<thead><tr><th scope="col">Menu button</th><th scope="col">An example of the audit</th><th scope="col">admissibility criterion verified</th></tr></thead>
+<tbody>
+<tr><th scope="row">SS</th><td>Preset I–A, SS chain</td><td>Strict Lax and Liu <em>forward</em> in the two common shocks.</td></tr>
+<tr><th scope="row">SR</th><td><a href="#rs-sr-validacao-liu">SR refletida · Liu</a></td><td>Strict Lax and Liu <em>backward</em> In the common shock.</td></tr>
+<tr><th scope="row">SK</th><td><a href="#ks-sk-validacao-liu">SK refletida · Liu</a></td><td>Strict Lax and Liu in the common shock, with additional verification <em>forward</em>. Liu <em>backward</em> in the sonic shock and increasing rarefaction in the K block.</td></tr>
+<tr><th scope="row">SC</th><td><a href="#sc-cs-validacao-liu">SC acoplada · Liu</a></td><td>Strict Lax and Liu <em>forward</em> Rankine-Hugoniot and constant characteristic speed in the contact.</td></tr>
+<tr><th scope="row">RS</th><td><a href="#rs-sr-validacao-liu">RS separable</a></td><td>Rarefaction with increasing speed. <em>forward</em> in the common shock.</td></tr>
+<tr><th scope="row">RR</th><td><a href="#rr-validacao-admissibilidade">RR coupled!</a></td><td>Strict growth of the velocities in the two fans and exact junction in the intermediate state.</td></tr>
+<tr><th scope="row">RK</th><td><a href="#rk-refletida-validacao-liu">RK refletida · Liu</a></td><td>Liu <em>backward</em> Two increasing fans and validated sonic bond.</td></tr>
+<tr><th scope="row">RC</th><td><a href="#rc-cr-validacao-admissibilidade">RC coupled!</a></td><td>Rankine-Hugoniot and constant characteristic speed in contact.</td></tr>
+<tr><th scope="row">KS</th><td><a href="#ks-sk-validacao-liu">KS · Liu</a></td><td>Liu <em>forward</em> in the sonic and common shocks, with strict Lax in the common.</td></tr>
+<tr><th scope="row">KR</th><td><a href="#rk-refletida-validacao-liu">KR with \(U_L=(0;-1{,}05)\) e \(U_R=(1;0{,}25)\)</a></td><td>Liu <em>forward</em> Two increasing fans and validated sonic bond.</td></tr>
+<tr><th scope="row">KK</th><td><a href="#kk-validacao-liu">KK · Liu</a></td><td>Liu <em>forward</em> in slow sonic shock <em>backward</em> Two increasing fans and sonic junctions validated.</td></tr>
+<tr><th scope="row">KC</th><td><a href="#kc-ck-validacao-liu">KC · Liu</a></td><td>Liu <em>forward</em> in the sonic shock and increasing rarefaction in the K. Rankine–Hugoniot block and constant characteristic speed in the contact.</td></tr>
+<tr><th scope="row">CS</th><td><a href="#sc-cs-validacao-liu">CS reflected</a></td><td>Rankine–Hugoniot and constant characteristic speed in contact. <em>backward</em> in the common shock.</td></tr>
+<tr><th scope="row">CR</th><td><a href="#rc-cr-validacao-admissibilidade">Reflexed CR</a></td><td>Rankine–Hugoniot and constant characteristic speed in contact.</td></tr>
+<tr><th scope="row">CK</th><td><a href="#kc-ck-validacao-liu">CK refletida · Liu</a></td><td>Rankine–Hugoniot and constant characteristic speed in contact. <em>backward</em> in the sonic shock and increasing rarefaction in the K block.</td></tr>
+<tr><th scope="row">CC</th><td><a href="#cc-quadratico">Quadratic CC</a></td><td>Rankine-Hugoniot and characteristic velocities constant in both contacts, with a high degree of variation in the number of contacts, with an increase in the number and frequency of the contacts. \(1&lt;3\).</td></tr>
+</tbody>
+</table>
+<p>The order of speeds integrates all certificates. In RR, CR, CR and CC, the Liu criterion is unapplied because these chains are formed exclusively by rarefactions or contacts.</p>
+
+<h4 id="rotulos-certificacao-cadeias-sem-choque">Certification labels in chains without shock</h4>
+<p>The chain selector and the inspection panel seal use the same certification criterion. The integrated browser confirmed the following labels when loading the examples by the Experiment menu.</p>
+<table>
+<thead><tr><th scope="col">Chain</th><th scope="col">Label in selector</th><th scope="col">Seal in the inspection panel</th></tr></thead>
+<tbody>
+<tr><th scope="row">RR</th><td>Validated?</td><td>Riemann solution validated?</td></tr>
+<tr><th scope="row">RC</th><td>Validated!</td><td>Validated Riemann solution</td></tr>
+<tr><th scope="row">CR</th><td>Validated!</td><td>Validated Riemann solution</td></tr>
+<tr><th scope="row">CC</th><td>Validated</td><td>Validated Riemann solution</td></tr>
+</tbody>
+</table>
+
+<h4>Correction of initial SS traits</h4>
+<p>The two shock candidate stores the states in the vector <code>states</code>, in order \([U_L,U_M,U_R]\). The previous reading consulted the fields <code>left</code> e <code>right</code>, and the report failed to check the extremes. <code>states[0]</code> e <code>states[2]</code> for SS and compares these values with the external traces of the reconstructed waves. The Liu certificate of the shocks uses the same interval calculation.</p>
+<p>In the example of preset I–A, the external data are \((0;-1{,}05)\) e \((1;0{,}25)\). <code>tests/validatedMixedLiu.test.js</code> reconstructs SS with these data, requires zero error in both initial traces and confers the certification of Liu in both shocks.</p>
+
+</main>
+</body>
+</html>

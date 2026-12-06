@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOTACAO</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="notacao-e-convencoes-de-comparacao">Notation and comparison conventions</h1>
+<h2 id="notacao-da-interface">Interface and chain notation</h2>
+<p>The indexes <strong>s, f</strong> The signals are slow and fast. <strong>−, +</strong> They designate the anterior and posterior extremes of the jump, not the family or the sign of the speed. <strong>†</strong> exclusively designates the reflection of the construction. Curves and complete surfaces use calligraphic letters; the selected wave arcs use R, S and K.</p>
+<table><thead><tr><th>Notation</th><th>Object and use</th></tr></thead><tbody>
+<tr><td>\(U_L,U_R,U_M\)</td><td>Left, right and intermediate physical states.</td></tr>
+<tr><td>\(\pi_-,\pi_+\)</td><td>Projections in the anterior and posterior states.</td></tr>
+<tr><td>\(\lambda_s,\lambda_f,\sigma\)</td><td>In historical formulas, s is an allies of σ.</td></tr>
+<tr><td>\(P_s,P_f\)</td><td>Characteristic points of reference of the slow and fast constructions in the variety.</td></tr>
+<tr><td>\(R_s,R_f,R_s^{\mathrm{nl}},R_f^{\mathrm{nl}}\)</td><td>Local and non-local rarefaction arches. \(R_s[P_s,J_s]\), \(R_f[P_f,J_f]\) e \(R_s^{\mathrm{nl}}[Q_{n,\mathcal C}^+,J_{s,n}^+]\). When only the origin is defined, it is used \(R_s[P_s]\) ou \(R_f[P_f]\).The complete integral curve is \(\mathcal R_s(P_s)\).</td></tr>
+<tr><td>\(S_s,S_f,S_s^{\mathrm{nl}},S_f^{\mathrm{nl}}\)</td><td>Local and non-local shock arches.</td></tr>
+<tr><td>\(K_s,K_f\) in the state plane</td><td>Composite solution blocks. In KS, \(K_s\) contains \(R_1\) and \(S_2\).</td></tr>
+<tr><td>\(\mathcal K_s(J_s),\mathcal K_f(J_f),(\mathcal K_f(J_f))^\dagger\)</td><td>Full composite curves along their computed continuation on the manifold. Parentheses identify the reference point.</td></tr>
+<tr><td>\(K_s[J_s,P_{M,s}],K_s[P_{M,s},Q_2^-]\)</td><td>In KS, the first arc generates the sonic shock and the second is the continuation beyond the cut. Brackets enclose the arc endpoints.</td></tr>
+<tr><td>\(\mathcal K_-,\mathcal K_+\)</td><td>Composite fields associated with the sonic loci on each side of the jump.</td></tr>
+<tr><td>\((R_f)^\dagger,(K_f)^\dagger,(S_f^{\mathrm{nl}})^\dagger\)</td><td>Rapid arcs reflected.</td></tr>
+<tr><td>\(\mathcal H^{\mathrm{forw}}(U),\mathcal H^{\mathrm{back}}(U)\)</td><td>Hugoniot forward and backward. If the argument is a point of variety, the reference state is its proper projection. Collets [A,B] identify a oriented arc and its extremes.</td></tr>
+<tr><td>\(\mathcal F_-(U)=\pi_-^{-1}(U),\mathcal F_+(U)=\pi_+^{-1}(U)\)</td><td>Fibers with fixed anterior or posterior state.</td></tr>
+<tr><td>\(\mathcal W,\mathcal C,\mathcal C_s,\mathcal C_f\)</td><td>Wave variation, characteristic and its slow and fast parts.</td></tr>
+<tr><td>\(\mathcal S^-,\mathcal S^+,\mathcal E,\mathcal{DS}\)</td><td>Previous and posterior sonics, coincidence and double sonic.</td></tr>
+<tr><td>\(\mathcal J_s,\mathcal J_f;\ J_s,J_f\)</td><td>Places of inflection and points of infliction reached by the constructions. \(\mathcal J\) brings together the branches.</td></tr>
+<tr><td>\(Q_n^+,Q_{n,\mathcal C}^+,J_{s,n}^+\)</td><td>Intersection with \(\mathcal S^+\), corresponding intersection with the characteristic and inflection point of this construction. The index n follows the current selection and + indicates the posterior sonic.</td></tr>
+<tr><td>\(P_{M,s},P_M\)</td><td>Intermediate endpoints on the slow and reflected fast waves. Both project to \(U_M\) under \(\pi_+\). They may coincide or lie on separate branches of the same fibre.</td></tr>
+<tr><td>\(E_s\)</td><td>Finite ending of the crescent rarefaction \(P_s\) In coincidence, it does not draw a final marker when it follows infinity.</td></tr>
+<tr><td>\(\mathcal{BT}^\pm,\mathcal H\mathrm{ys}^\pm,\mathrm{Hopf}^\pm\)</td><td>BT curves, hysteresis and Hopf surfaces associated with each extreme.</td></tr>
+<tr><td>\(\mathcal M_{\mathrm{int}}\)</td><td>Intermediate surface of active construction.</td></tr>
+</tbody></table>
+<h2 id="padroes-de-tracado">Patterns of tracing</h2>
+<ul><li>Solid rarefaction, dashed shock, and dash-dot composite generating arc on the manifold.</li><li>Dotted intermediate connection in a neutral colour. Other auxiliary fibres retain their own line patterns.</li><li>In the state plane, a composite block keeps the solid rarefaction and the dashed sonic shock.</li><li>Line patterns identify curve types. Check admissibility in the chain diagnostics.</li></ul>
+<p><a href="mathematics/20-cadeias-riemann.html#exemplo-ks">notation applied to KS and KK</a></p>
+<h2 id="convencoes-historicas">Historical conventions and comparison of references</h2>
+<p>This index consolidates the symbols used in the reference. The complete definition and its hypotheses remain in the chapters; one should not import a convention from another article just for equality of symbols.</p>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Significado</th>
+<th>Cuidado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U_L, U_R</td>
+<td>Global data from Riemann</td>
+<td>Are not automatically the extremes of each intermediate jump</td>
+</tr>
+<tr>
+<td>U_−(P), U_+(P)</td>
+<td>Local states of the point in the variety</td>
+<td>One state can be output of one jump and another</td>
+</tr>
+<tr>
+<td>Ū</td>
+<td>Mean State</td>
+<td>It is not a third projection of extreme</td>
+</tr>
+<tr>
+<td>s</td>
+<td>Shock speed; own speed selected in the feature</td>
+<td>The sign ± of a leaf does not indicate the sign of s</td>
+</tr>
+<tr>
+<td>λ₁, λ₂ ou λ_s, λ_f</td>
+<td>Ordered real eigenvalues</td>
+<td>Slow/fast labeling requires spectral distinction</td>
+</tr>
+<tr>
+<td>n_L,n_R</td>
+<td>Number of characteristic velocities strictly below s in each local extreme</td>
+<td>The nine interior table requires simple spectra and no equality</td>
+</tr>
+<tr>
+<td>R,S,C,K in chain patterns</td>
+<td>Rarefaction, shock, contact and composite block</td>
+<td>C and K are not the geometric places of the variety; K has internal segments</td>
+</tr>
+<tr>
+<td>W, C, E</td>
+<td>wave manifold, feature, coincidence raised</td>
+<td>C is not only the gross diagonal of HR; And keeps the incidence of its own</td>
+</tr>
+<tr>
+<td>π_−, π_+</td>
+<td>Left/right extreme projections</td>
+<td>They are not invertible in general</td>
+</tr>
+<tr>
+<td>P(z), Q(z), R(z)</td>
+<td>Polynomials of the projective equation</td>
+<td>P can also denote a point when used without argument; confer context</td>
+</tr>
+<tr>
+<td>N(z)=P²+Q²</td>
+<td>Finite letter denominer</td>
+<td>The D field of some card functions represents N</td>
+</tr>
+<tr>
+<td>Δ(U)</td>
+<td>Discriminante espectral</td>
+<td>Do not confuse with N or ΔU, the jump vector</td>
+</tr>
+<tr>
+<td>(τ,Y,z)</td>
+<td>Coordinates of the regular finite letter</td>
+<td>Y is normalized amplitude, non-norm jump; τ is not arc</td>
+</tr>
+<tr>
+<td>(η,Υ,Z)</td>
+<td>Reciprocal coordinates</td>
+<td>Z=1/z in the overlap;</td>
+</tr>
+<tr>
+<td>(X,Z) in a jump representation</td>
+<td>Two components of the jump</td>
+<td>This Z is not automatically the reciprocal coordinate</td>
+</tr>
+<tr>
+<td>z_c</td>
+<td>Design compaction</td>
+<td>It is not a third analytical letter</td>
+</tr>
+<tr>
+<td>σ, α</td>
+<td>Curves or fields parameters</td>
+<td>They are not automatically t or</td>
+</tr>
+<tr>
+<td>ξ=x/t</td>
+<td>Similarity coordinated, t&gt;0</td>
+<td>Leques occupy</td>
+</tr>
+<tr>
+<td>ζ=(x−st)/ε</td>
+<td>Viscous coordinated profile</td>
+<td>Do not confuse with Ψ; ε is the viscous scale</td>
+</tr>
+<tr>
+<td>M, K, Φ_±</td>
+<td>Directional matrix, mixed scalar and reduced sonic factors</td>
+<td>Complete Determinant also has factor Y</td>
+</tr>
+<tr>
+<td>S<sup>−, S</sup>+</td>
+<td>Sonic reduced leaves of the extremes − and +</td>
+<td>Σ^± was used in chapter 15 only to distinguish the complete zeros</td>
+</tr>
+<tr>
+<td>J</td>
+<td>Algebraic place of inflection</td>
+<td>Equivalence with the traditional definition requires simple eigenvalue; it may not be a regular curve</td>
+</tr>
+<tr>
+<td>DS</td>
+<td>Non-trivial sonic double in utterances</td>
+<td>Some reports use algebraic extension that includes null jump</td>
+</tr>
+<tr>
+<td>K_−, K_+</td>
+<td>Oriented saturation and sonic sheet constructions</td>
+<td>They are not universal labels of slow/fast family or physical admissibility</td>
+</tr>
+<tr>
+<td>A</td>
+<td>Linear change of states in similar chapters</td>
+<td>In sonic deductions, A=DF(</td>
+</tr>
+</tbody>
+</table>
+<p>In comparison with WM-01, first translate the order of states and the direction of the jump. Then compare the reconstructed states, the speeds and the incidences, instead of requiring equality of the longitudinal coordinate or the drawings. Sources and restrictions are in <a href="BIBLIOGRAPHY.en.html">BIBLIOGRAPHY.html</a>.</p>
+
+</main>
+</body>
+</html>

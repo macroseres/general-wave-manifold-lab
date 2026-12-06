@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_LIU_SONIC_ENDPOINT</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="fechamento-local-do-arco-de-liu-no-contato-sonico">Local closure of Liu's arc in sonic contact</h1>
+<p>The module <code>src/math/solution/seededContactEndpoint.js</code> validates the addition of refined sonic contact state to Hugoniot forward arch obtained by direct continuation from characteristic seeds.</p>
+<p>For the fixed state <code>left</code> and contact <code>target</code>, it is required that the non-trivial jump satisfy Rankine-Hugoniot with small relative residue. The final end of the trajectory must be close to the contact, and the displacement between both must have a non-negative projection in the tangent oriented by the last segment of the continuation. The transverse displacement is limited. The tangent of Hugoniot in the contact is calculated from the gradient of the incidence equation and must be compatible with the tangent of the trajectory. Single gradients are not accepted.</p>
+<p>After these verifications, the contact is added to the oriented arc and the contact is also shown. <code>liuSpeedAlongFibre</code> test, in the samples, the necessary condition of Liu <code>s(left,target) &lt;= s(left,U)</code> for each intermediate state.</p>
+<p><strong>Limitations:</strong> The test does not prove that the arc does not have another branch or return point between samples, does not certify the condition of Liu in the continuum, does not determine viscous admissibility and is not a complete solver of the Riemann problem. <code>passes: false</code>, fornece <code>sampledLiuPasses</code> and a state <code>preliminary-*</code>. Closure is rejected when local orientation and compatibility are not confirmed.</p>
+
+</main>
+</body>
+</html>

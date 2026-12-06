@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_CHARACTERISTIC_HUGONIOT_SEEDS</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="sementes-caracteristicas-da-hugoniot-forward">Seeds characteristic of Hugoniot forward</h1>
+<p>Para U_L fixed, the scalar incidence H(U)=det(U-U_L,F(U)-F(U_L)) is degenerated in U=U_L. In strict hyperbolicity, the nontrivial branches close to the fixed state are tangent to the autovectors r_s e r_f of DF(U_L). <code>characteristicForwardHugoniotSeeds</code> creates displacements ±εr_i and corrects them numerically in H = requiring also Rankine–Hugoniot residue.</p>
+<p><code>selectCharacteristicForwardSeed</code> compares the first segment of the sampled guide with these four directions and requires sufficient alignment and non-ambiguous identification. <code>pseudoArcForwardHugoniot</code> It incorporates this selection; when the spectrum is coincident or not strictly hyperbolic, it preserves the previous guided method without declaring family. If a guide is incompatible with all directions, the continuation is inconclusive.</p>
+<p><strong>Limits:</strong> The seeds do not prove global existence or admissibility; the continuation remains conditioned to the sampled guide. Local identification does not replace global topological selection of branches, continuous Liu condition or viscous profiles.</p>
+
+</main>
+</body>
+</html>

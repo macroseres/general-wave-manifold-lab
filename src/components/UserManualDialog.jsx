@@ -1,21 +1,36 @@
 const instructions = [
-  ['Navegação principal', 'Use as abas Variedade 3D, Espaço de estados, Espaço físico e Documentação. Cada aba ocupa a área central; não é uma janela flutuante. O ambiente selecionado permanece indicado no cabeçalho.'],
-  ['Variedade 3D — configuração', 'Abra Fluxo geral para editar os dez coeficientes. Janela de amostragem limita o recorte computacional; Escala visual altera apenas a apresentação. Os controles de superfícies ativam ou ocultam objetos geométricos.'],
-  ['Variedade 3D — inspeção', 'Clique na geometria para inspecionar o ponto da variedade. No painel direito, expanda Inspeção, Espectro, Sônicas, Rarefação ou Singularidades conforme necessário. Em telas estreitas, use os botões Controles e Inspeção para abrir os painéis.'],
+  ['Navegação principal', 'Use as abas Estados, Variedade, Físico, Parâmetros e Documentação. O ambiente selecionado fica indicado no cabeçalho.'],
+  ['Variedade 3D — configuração', 'Abra Parâmetros para editar os dez coeficientes do fluxo. Na Variedade, use Superfícies para controlar a visibilidade das folhas geométricas e Vista para ajustar a janela. A escala visual só altera a apresentação.'],
+  ['Variedade 3D — inspeção', 'Ative Inspeção na barra do gráfico e clique em uma curva ou um ponto. O painel mostra as coordenadas, os estados projetados e os diagnósticos disponíveis. Arraste o marcador para percorrer a curva.'],
   ['Espaço de estados — dados de Riemann', 'Defina U_L e U_R usando os controles de seleção e o plano (u,v). Não confunda esses estados globais com o ponto genérico U* de exploração ou com os estados móveis U₋ e U₊ da variedade.'],
   ['Espaço de estados — construção', 'Examine as curvas de Hugoniot e os ramos de rarefação, escolha uma cadeia candidata e confira o estado intermediário U_M. Use as seções expansíveis para ver admissibilidade, proveniência e diagnósticos numéricos.'],
+  ['Da cadeia 2D ao percurso 3D', 'Em Variedade → Ondas, confira a ligação intermediária e use Enquadrar cadeia 3D. Na KS, os controles separam a solução, os geradores e as continuações. A rarefação é contínua, o choque é tracejado, o gerador composto é traço-ponto e a ligação intermediária é pontilhada.'],
   ['Espaço físico — perfis', 'Selecione uma cadeia candidata e ajuste o tempo para visualizar o diagrama (x,t) e os perfis u(x,t), v(x,t). Choques aparecem como saltos; os leques são amostrados. A seleção é compartilhada com o Espaço de estados.'],
   ['Como interpretar os diagnósticos', 'Verifique separadamente Rankine–Hugoniot, hiperbolicidade, Lax e Liu quando disponível. Um candidato numérico não é uma solução entrópica certificada. Valores ausentes ou inconclusivos não significam zero nem aprovação.'],
-  ['Experimentos', 'No menu Experimento, exporte ou importe configurações JSON e restaure o preset. Antes de alterar muitos parâmetros, exporte a configuração para permitir a reprodução da exploração.'],
+  ['Experimentos', 'Em Experimento → Importar e exportar, guarde o JSON ou importe um experimento. Confira os estados e a cadeia selecionada em Estados e o percurso em Ondas.'],
   ['Documentação matemática', 'Abra Documentação na navegação central. Use o índice para localizar definições, equações, cadeias candidatas e limitações numéricas. A Documentação não substitui o Manual operacional.']
 ]
 
-export default function UserManualDialog({open,onClose}) {
+const englishInstructions = [
+  ['Main navigation', 'Use the Manifold, States, Physical Space, Parameters, and Documentation tabs. The current workspace is highlighted in the header.'],
+  ['3D manifold setup', 'Open Parameters to edit the ten coefficients of the general quadratic flux. The sampling window limits the computed domain. The visual scale changes how the geometry is displayed. Use the surface controls to show or hide geometric objects.'],
+  ['3D manifold inspection', 'Turn on Inspection, then click a point or curve in the scene. The panel shows the selected coordinates, projected states, and available diagnostics. Drag the inspection marker to follow a curve.'],
+  ['State space and Riemann data', 'Place U_L and U_R using the state controls and the (u,v) plane. These are the initial states of the Riemann problem. U₋ and U₊ are the projections of the selected point on the manifold.'],
+  ['State space and wave chains', 'Examine the Hugoniot and rarefaction branches, select a candidate chain, and check its intermediate state U_M. Expand the corresponding sections to see admissibility, wave origins, and numerical diagnostics.'],
+  ['From the 2D chain to the 3D path', 'In Manifold → Waves, check the intermediate connection and fit the chain in the 3D view. For KS, separate controls show the solution, generators, and continuations. Rarefactions are solid, shocks dashed, composite generators dash-dot, and the intermediate connection dotted.'],
+  ['Physical space and profiles', 'Select a candidate chain and adjust the time to view the (x,t) diagram and the profiles u(x,t) and v(x,t). Shocks appear as jumps, and rarefaction fans are sampled. The chain selection is shared with the States workspace.'],
+  ['Reading numerical diagnostics', 'Check Rankine–Hugoniot, hyperbolicity, Lax, and Liu individually when available. Numerical candidates need further evidence for an entropy certificate. Missing or inconclusive values do not indicate zero or a passed check.'],
+  ['Experiments', 'Use the Experiment menu to export or import JSON configurations and load presets. Export the current configuration before changing several parameters if you want to reproduce the same setup later.'],
+  ['Mathematical documentation', 'Open Documentation and use the contents or search to find definitions, equations, candidate chains, and numerical limitations. Use this manual for operating instructions.'],
+]
+
+export default function UserManualDialog({open,onClose,language='pt'}) {
   if (!open) return null
+  const english=language==='en'
   return <div className="helpBackdrop" onMouseDown={onClose}>
-    <section className="helpDialog manualDialog" role="dialog" aria-modal="true" aria-labelledby="manual-title" onMouseDown={event=>event.stopPropagation()}>
-      <header className="helpHeader"><div><h2 id="manual-title">Manual do usuário</h2><p>Guia operacional dos quatro ambientes científicos</p></div><button type="button" onClick={onClose}>Fechar</button></header>
-      <div className="helpBody">{instructions.map(([title,description],i)=><section key={title}><h3>{i+1}. {title}</h3><p>{description}</p></section>)}</div>
+    <section className="helpDialog manualDialog" role="dialog" aria-modal="true" aria-labelledby="manual-title" translate="no" onMouseDown={event=>event.stopPropagation()}>
+      <header className="helpHeader"><div><h2 id="manual-title">{english?'User Manual':'Manual do usuário'}</h2><p>{english?'Operating guide to the scientific workspaces':'Guia operacional dos ambientes científicos'}</p></div><button type="button" onClick={onClose}>{english?'Close':'Fechar'}</button></header>
+      <div className="helpBody">{(english?englishInstructions:instructions).map(([title,description],i)=><section key={title}><h3>{i+1}. {title}</h3><p>{description}</p></section>)}</div>
     </section>
   </div>
 }

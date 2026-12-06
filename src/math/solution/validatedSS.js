@@ -10,7 +10,7 @@ const evaluate=(coefficients,z)=>coefficients.reduceRight((acc,x)=>add(x,mul(z,a
 function fluxRow(u,v,a,b,d,e,f){
   return sum([scale(mul(u,u),a),scale(mul(u,v),b),scale(mul(v,v),d),scale(u,e),scale(v,f)])
 }
-const flux=([u,v],p)=>[
+export const intervalFlux=([u,v],p)=>[
   fluxRow(u,v,p.a20,p.a11,p.a02,p.a10,p.a01),
   fluxRow(u,v,p.b20,p.b11,p.b02,p.b10,p.b01),
 ]
@@ -20,10 +20,10 @@ const jacobian=([u,v],p)=>[
 ]
 
 function encloseMiddle(left,seed,right,p){
-  const fl=flux(left,p),fr=flux(right,p)
+  const fl=intervalFlux(left,p),fr=intervalFlux(right,p)
   // Reversing the second jump keeps its determinant equation unchanged.
   const equations=middle=>{
-    const fm=flux(middle,p),J=jacobian(middle,p)
+    const fm=intervalFlux(middle,p),J=jacobian(middle,p)
     const jumps=[difference(middle,left),difference(middle,right)]
     const fluxJumps=[difference(fm,fl),difference(fm,fr)]
     return {residual:jumps.map((d,i)=>cross(d,fluxJumps[i])),
@@ -49,17 +49,26 @@ function encloseMiddle(left,seed,right,p){
   return box
 }
 
-function spectrum([[a,b],[d,e]]){
+function discriminant([[a,b],[d,e]]){
   const difference=sub(a,e)
-  const gap=I.sqrt(add(mul(difference,difference),scale(mul(b,d),4)))
+  return add(mul(difference,difference),scale(mul(b,d),4))
+}
+
+function spectrum(J){
+  const [[a],[,e]]=J
+  const gap=I.sqrt(discriminant(J))
   const trace=add(a,e)
   return [scale(sub(trace,gap),.5),scale(add(trace,gap),.5)]
 }
 
-function checkShock(left,right,family,p){
+export function validatedForwardShockSpeed(left,right,family,p,{checkArcHyperbolicity=false}={}){
   const jump=difference(right,left)
   const end=div(jump[0],jump[1])
-  const speed=div(sub(flux(right,p)[1],flux(left,p)[1]),jump[1])
+  // For a quadratic flux the jump is exactly DF at the midpoint times
+  // the state difference. Choose a component with a resolved denominator.
+  const [[am,bm],[dm,em]]=jacobian(left.map((x,i)=>scale(add(x,right[i]),.5)),p)
+  const speed=excludesZero(jump[0])&&I.magnitude(jump[0])>I.magnitude(jump[1])?
+    add(am,mul(bm,div(jump[1],jump[0]))):add(em,mul(dm,end))
   const J=jacobian(left,p),L=spectrum(J),R=spectrum(jacobian(right,p))
   const other=1-family
   const transverse=family===0?[sub(L[other],speed),sub(R[other],speed)]:
@@ -67,12 +76,26 @@ function checkShock(left,right,family,p){
   if([sub(L[family],speed),sub(speed,R[family]),...transverse].some(x=>x[0]<=0))return null
 
   const [[a,b],[d,e]]=J
-  const start=div(sub(L[family],e),d)
-  const otherRoot=div(sub(L[other],e),d)
+  const directionOf=lambda=>{
+    const firstRow=sub(lambda,a)
+    return excludesZero(firstRow)?div(b,firstRow):div(sub(lambda,e),d)
+  }
+  const start=directionOf(L[family])
+  const otherRoot=directionOf(L[other])
   const range=I.hull(start,end)
   const direction=sub(start,end)
   if(!excludesZero(direction)||!(otherRoot[1]<range[0]||otherRoot[0]>range[1]))return null
   const denominator=[c(-p.a02),sub(c(p.b02),c(p.a11)),sub(c(p.b11),c(p.a20)),c(p.b20)]
+  const hyperbolicOn=(slice,depth)=>{
+    const N=sub(mul(slice,add(mul(d,slice),e)),add(mul(a,slice),b))
+    const amplitude=div(I.neg(N),evaluate(denominator,slice))
+    const state=[add(left[0],mul(amplitude,slice)),add(left[1],amplitude)]
+    const delta=discriminant(jacobian(state,p))
+    if(delta[0]>0)return true
+    if(delta[1]<=0||depth===0)return false
+    const mid=I.midpoint(slice)
+    return hyperbolicOn([slice[0],mid],depth-1)&&hyperbolicOn([mid,slice[1]],depth-1)
+  }
   // Bound the denominator throughout the chart, including its endpoints.
   let denominatorSign
   for(let i=0;i<32;i++){
@@ -80,6 +103,7 @@ function checkShock(left,right,family,p){
     const value=evaluate(denominator,slice)
     if(!excludesZero(value)||denominatorSign&&Math.sign(value[0])!==denominatorSign)return null
     denominatorSign=Math.sign(value[0])
+    if(checkArcHyperbolicity&&!hyperbolicOn(slice,7))return null
   }
   // RH makes the numerator of sigma(z)-speed vanish exactly at z=end.
   const A=sub(a,speed),E=sub(e,speed)
@@ -92,7 +116,14 @@ function checkShock(left,right,family,p){
   // The three Bernstein coefficients enclose the quadratic on [start,end].
   const inner=add(atStart,scale(mul(sub(end,start),add(q1,scale(mul(cubic,start),2))),.5))
   const sign=Math.sign(direction[0])*denominatorSign
-  if([atStart,inner,atEnd].some(value=>scale(value,sign)[0]<=0))return null
+  const positiveBernstein=(a,b,c,depth)=>{
+    if(a[0]>0&&b[0]>0&&c[0]>0)return true
+    if(a[0]<=0||c[0]<=0||depth===0)return false
+    const ab=scale(add(a,b),.5),bc=scale(add(b,c),.5)
+    const midpoint=scale(add(ab,bc),.5)
+    return positiveBernstein(a,ab,midpoint,depth-1)&&positiveBernstein(midpoint,bc,c,depth-1)
+  }
+  if(!positiveBernstein(...[atStart,inner,atEnd].map(value=>scale(value,sign)),8))return null
   return speed
 }
 
@@ -104,7 +135,7 @@ export function validatedSS(candidate,p){
     const [left,,right]=candidate.states.map(state=>state.map(x=>c(x)))
     const middleState=encloseMiddle(left,candidate.states[1],right,p)
     if(!middleState)return null
-    const slow=checkShock(left,middleState,0,p),fast=checkShock(middleState,right,1,p)
+    const slow=validatedForwardShockSpeed(left,middleState,0,p),fast=validatedForwardShockSpeed(middleState,right,1,p)
     if(!slow||!fast)return null
     const gap=sub(fast,slow)
     if(gap[0]<=0)return null

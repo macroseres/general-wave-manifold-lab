@@ -2,6 +2,12 @@ import {sonicData,sonicImplicit} from '../../math/sonic/sonic.js'
 import {stateFiberPoint} from '../../math/state/fibers.js'
 import {zFromZc} from '../../math/charts/zChart.js'
 import {characteristicSpectrum} from '../../math/characteristic/spectrum.js'
+import {increasingInflectionArc} from '../../math/rarefaction/increasingInflectionArc.js'
+import {NUMERICAL_POLICY} from '../../math/numerics/policy.js'
+
+const {orbitStep,orbitMaxSteps}=NUMERICAL_POLICY.rarefaction
+export const fastRarefactionToInflection=(seed,p)=>increasingInflectionArc(seed,p,-Infinity,Infinity,
+  {family:'fast',speedSign:-1,zcLimit:1,step:orbitStep/4,maxSteps:orbitMaxSteps*4})
 
 function roots(samples,evaluate){
   const result=[]
@@ -38,5 +44,7 @@ export function rightWaveJunctions(fastCurve,U,p){
     const value=sonicImplicit(q.tau,q.Y,z,p,'minus')
     return Number.isFinite(value)?{tau:q.tau,Y:q.Y,zc,value}:null
   }):[]
-  return {fastInflection,backwardMinus}
+  const fan=fastCurve?.seed&&fastRarefactionToInflection(fastCurve.seed,p)
+  const endpoint=fan?.complete||fan?.status==='seed-on-inflection'?fan.points.at(-1):null
+  return {fastInflection,backwardMinus,fastInflectionEnd:endpoint?{...endpoint,Y:0}:null}
 }

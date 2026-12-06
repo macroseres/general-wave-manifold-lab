@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_HUGONIOT_COEFFICIENT_SENSITIVITY</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="sensibilidade-local-das-raizes-de-hugoniot-aos-coeficientes">Local sensitivity of Hugoniot roots to the coefficients</h1>
+<p>For a fixed segment <code>q(t)=a+t(b-a)</code> and reference state <code>fixed</code>, the algorithm locates the root of the Rankine–Hugoniot determinant. Then, individually, it disturbs the ten quadratic coefficients by <code>±1e-5 max(1,|p_j|)</code> and search for a root close to the selected one, in the same segment.</p>
+<p>The result <code>coefficientSensitivity</code> contains <code>trials</code> with parameter displacements <code>t</code> and central derivatives when both sides are identifiable; <code>maximumParameterShift</code>; <code>missingPerturbedRoots</code>; e <code>status</code> (<code>locally-tracked</code> ou <code>unresolved-perturbation</code>). <code>analyzeSensitivity:false</code>.</p>
+<p><strong>Limitations:</strong> The experiment does not recompose the whole Hugoniot curve after disturbing the coefficients, nor does it prove continuity, bifurcation or entropic admissibility. Close roots can be indistinguishable under local tolerance; untraced cases are declared inconclusive. The displacements are related to the segment parameter and depend on the parameterization.</p>
+
+</main>
+</body>
+</html>

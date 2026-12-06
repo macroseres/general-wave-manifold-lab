@@ -2,6 +2,7 @@ import {useFrame, useThree} from '@react-three/fiber'
 import {useMemo, useRef} from 'react'
 import * as THREE from 'three'
 import {Line} from './shared.jsx'
+import {ScreenPoint} from '../ScientificPoint3D.jsx'
 
 // All axis labels use the same KaTeX/HTML renderer, with anchors
 // derived from their corresponding axis segments.
@@ -13,6 +14,14 @@ function AxisScreenAnchors({tauMax,YMax,axisScale,onPositions}) {
   const lastUpdate=useRef(-Infinity)
   const projected=useMemo(()=>new THREE.Vector3(),[])
   const originVector=useMemo(()=>new THREE.Vector3(),[])
+  const axes=useMemo(()=>[
+    {id:'tau',end:[Math.max(0,tauMax)*axisScale.tau,0,0]},
+    {id:'Y',end:[0,Math.max(0,YMax)*axisScale.Y,0]},
+    {id:'zcPlus',end:[0,0,axisScale.zc]},
+    {id:'zcMinus',end:[0,0,-axisScale.zc]},
+  ],[tauMax,YMax,axisScale.tau,axisScale.Y,axisScale.zc])
+  const projection=useMemo(()=>new THREE.Matrix4(),[])
+  const lastProjection=useRef(null)
   useFrame(({clock})=>{
     // Axis labels live in React DOM: updating them on every WebGL frame
     // forces unnecessary React reconciliation while OrbitControls rotates.
@@ -20,15 +29,13 @@ function AxisScreenAnchors({tauMax,YMax,axisScale,onPositions}) {
     const now=clock.elapsedTime
     if(now-lastUpdate.current<0.05)return
     lastUpdate.current=now
+    projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    const last=lastProjection.current
+    if(last?.axes===axes&&last.width===size.width&&last.height===size.height&&last.matrix.equals(projection))return
+    lastProjection.current={axes,width:size.width,height:size.height,matrix:projection.clone()}
     const origin=originVector.set(0,0,0).project(camera)
     const ox=(origin.x+1)*size.width/2
     const oy=(1-origin.y)*size.height/2
-    const axes=[
-      {id:'tau',end:[Math.max(0,tauMax)*axisScale.tau,0,0]},
-      {id:'Y',end:[0,Math.max(0,YMax)*axisScale.Y,0]},
-      {id:'zcPlus',end:[0,0,axisScale.zc]},
-      {id:'zcMinus',end:[0,0,-axisScale.zc]},
-    ]
     const next={}
     for(const axis of axes){
       const [ex,ey,ez]=axis.end
@@ -51,7 +58,7 @@ function AxisScreenAnchors({tauMax,YMax,axisScale,onPositions}) {
       const uy=distance>2?dy/distance:(axis.id==='Y'?-1:0)
       next[axis.id]={
         x:THREE.MathUtils.clamp(found.x+16*ux,32,size.width-32),
-        y:THREE.MathUtils.clamp(found.y+16*uy,26,size.height-26),
+        y:THREE.MathUtils.clamp(found.y+16*uy,72,size.height-56),
       }
     }
     const old=previous.current
@@ -64,18 +71,31 @@ function AxisScreenAnchors({tauMax,YMax,axisScale,onPositions}) {
   return null
 }
 
-export function Axes({tauMin,tauMax,YMin,YMax,axisScale,onAxisPositions}) {
+export function Axes({tauMin,tauMax,YMin,YMax,axisScale,onAxisPositions,lightTheme}) {
   const axisLines=[
-    {id:'tau',from:[tauMin,0,0],to:[tauMax,0,0],color:'#698b9c'},
-    {id:'Y',from:[0,YMin,0],to:[0,YMax,0],color:'#718d7a'},
-    {id:'zc',from:[0,0,-1],to:[0,0,1],color:'#8e829b'},
+    {id:'tau',from:[tauMin,0,0],to:[tauMax,0,0],dimension:0,rotation:[0,0,-Math.PI/2]},
+    {id:'Y',from:[0,YMin,0],to:[0,YMax,0],dimension:1,rotation:[0,0,0]},
+    {id:'zc',from:[0,0,-1],to:[0,0,1],dimension:2,rotation:[Math.PI/2,0,0]},
   ]
   const scale=[axisScale.tau,axisScale.Y,axisScale.zc]
   const worldPoint=point=>point.map((value,i)=>value*scale[i])
+  const color=lightTheme?'#334a5f':'#d4e2ed'
   return <group>
-    {axisLines.map(axis=><Line contrast={false} key={axis.id} points={[worldPoint(axis.from),worldPoint(axis.to)]}
-      color={axis.color} lineWidth={1} transparent opacity={0.55}
-      depthTest={false} renderOrder={1}/>)}
+    {axisLines.map(({id,from,to,dimension,rotation})=>{
+      const start=worldPoint(from),end=worldPoint(to)
+      return <group key={id}>
+        <Line points={[start,end]} color={color} lineWidth={1.2} opacity={0.78}
+          depthTest={false} renderOrder={1}/>
+        {end[dimension]>start[dimension]&&<group position={end} rotation={rotation}>
+          <ScreenPoint radius={1} pixelRadius={7} showCursor={false}>
+            <mesh position={[0,.5,0]} renderOrder={1} raycast={()=>null}>
+              <coneGeometry args={[.28,1,12]}/>
+              <meshBasicMaterial color={color} transparent opacity={0.78} depthTest={false} depthWrite={false}/>
+            </mesh>
+          </ScreenPoint>
+        </group>}
+      </group>
+    })}
     <AxisScreenAnchors {...{tauMin,tauMax,YMin,YMax,axisScale}} onPositions={onAxisPositions}/>
   </group>
 }

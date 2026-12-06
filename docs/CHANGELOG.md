@@ -1,3 +1,12 @@
+## Alterações locais — padronização de notação
+
+- Busca das outras doze cadeias no caso IV fixo acrescentou SS, SR, RS, RR e KR ao menu Experimento, totalizando oito exemplos. Os cinco novos exemplos foram reproduzidos no construtor padrão e na aba; as sete combinações com contato permanecem fora do modelo disponível para esse fluxo. Procedimento e limites documentados em `docs/traditional/CASO_IV_EXEMPLOS.html`.
+- Adicionados ao menu Experimento os candidatos RK, SK e KS com o fluxo do caso IV fixo (B₁=8, B₂=0,2), confirmados pelo construtor padrão e na aba. Busca limitada de 8.681 avaliações não encontrou KK; relatório e reprodução documentados em `docs/traditional/CASO_IV_EXEMPLOS.html`.
+- Removido o modo global de exploração dos ramos individuais. Choques, rarefações e seus eventos são controlados diretamente pelos respectivos botões de mostrar/ocultar, independentemente da seleção de uma cadeia.
+- Sidebar, legenda e rótulos 3D usam R_s/R_f, K_s/K_f, J_{s,n}⁺, E_s, fibras F₋/F₊ e σ para velocidade de choque. O índice da construção acompanha Q_n⁺ sem alterar os IDs salvos nos experimentos.
+- Guia de notação acessível na Documentação, com glossário e tradução das convenções históricas. Os campos geométricos K₋/K₊ preservam suas definições.
+- Ondas contínuas, Hugoniot forward auxiliares em traço-ponto, backward tracejadas e fibras de referência em traço-ponto-ponto.
+
 ## v0.7.1 — 19/11/2026
 
 - Simplificado o versionamento para MAJOR.MINOR.PATCH, encerrando a sequência dev.24.47.*. Correções incrementam PATCH, funcionalidades incrementam MINOR e mudanças incompatíveis incrementam MAJOR.

@@ -1,3 +1,5 @@
+import {btMinusPaths} from './btLocusPaths.js'
+import {partitionSonicMesh} from './spectralPartition.js'
 import { sonicSurfaceTriangles } from './surface.js'
 import { flipSonicEdgesExperimental } from './edgeFlipExperimental.js'
 
@@ -17,8 +19,8 @@ function remember(cacheKey,mesh){
   cache.set(cacheKey,mesh);used+=size
 }
 self.onmessage=event=>{
-  const {id,key,p,tauMin,tauMax,YMin,YMax,sonicMeshMode='original'}=event.data
-  const cacheKey=key ?? JSON.stringify([p,tauMin,tauMax,YMin,YMax])
+  const {id,key,p,tauMin,tauMax,YMin,YMax,sonicMeshMode='original',btCurveMode}=event.data
+  const cacheKey=key ?? JSON.stringify([p,tauMin,tauMax,YMin,YMax,sonicMeshMode])
   try{
     let mesh=cache.get(cacheKey)
     if(mesh){cache.delete(cacheKey);cache.set(cacheKey,mesh)}
@@ -27,6 +29,15 @@ self.onmessage=event=>{
       const result=sonicMeshMode==='edge-flip'?flipSonicEdgesExperimental(raw,p,'minus'):raw
       mesh={positions:Float32Array.from(result.positions),indices:Uint32Array.from(result.indices),diagnostics:{triangleCount:result.triangleCount,vertexCount:result.vertexCount,elapsedMs:result.elapsedMs,baseEvaluationCount:result.baseEvaluationCount,method:result.method}}
       remember(cacheKey,mesh)
+    }
+    if(btCurveMode){
+      mesh.btByMode??=new Map()
+      if(!mesh.btByMode.has(btCurveMode)){
+        const seeds=partitionSonicMesh(mesh,p,'minus').bt
+        mesh.btByMode.set(btCurveMode,btMinusPaths(seeds,p,{tauMin,tauMax,YMin,YMax},btCurveMode))
+      }
+      self.postMessage({id,key:cacheKey,bt:mesh.btByMode.get(btCurveMode)})
+      return
     }
     // Copy only on transfer: cached buffers must remain owned by the worker.
     const positions=mesh.positions.slice(),indices=mesh.indices.slice()

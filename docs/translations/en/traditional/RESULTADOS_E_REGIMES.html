@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RESULTADOS_E_REGIMES</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="resultados-locais-regimes-e-selecao-por-difusaodispersao">Local results, regimes and diffusion–dispersion selection</h1>
+<p>This chapter complements the <a href="CONSTRUCAO_TRADICIONAL.en.html">texto-base</a> and <a href="CADEIAS_E_ADMISSIBILIDADE.en.html">catalog of chains</a>. The modeling direction chosen by the user is diffusion and dispersion, with coefficients still to be defined. This is the case of the study class, not a universal kinetic relationship.</p>
+<h2 id="teoria-classica-local-fonte-e-escopo">1. Local classical theory: source and scope</h2>
+<p>Chen e Wang, <em>The Cauchy Problem for the Euler Equations for Compressible Fluids</em>, preprint of 2002, §6.1, pp. 20–22 printed: propositions 6.1–6.3 (elemental waves), theorem 6.1 (wave curves), theorem 6.2 (local Riemann problem). <a href="https://www.math.ntnu.no/conservation/2002/001.pdf#page=22">PDF consulted, printed page 22</a>.</p>
+<p>The 6.2 theorem organizes the small-varying autosimilar solution for near states, under strict hyperbolicity and genuinely nonlinear or linearly degenerate families. The uniqueness must be understood in the selected local class of admissible waves; not among all weak solutions. The normalization of the fields used by the authors needs to be translated when using velocity derivatives.</p>
+<p>For the project, adopt F of class C3 and work in a neighborhood of U_* where the spectral gap is positive and each family satisfies one of the two hypotheses in the entire neighborhood. It is not enough to test the gap or the nonlinearity only in the central state. This reference is not a theorem for arbitrary amplitudes or regions of mixed type.</p>
+<h2 id="deducao-local-dos-ramos-de-hugoniot">2. Local deduction of Hugoniot branches</h2>
+<p>Fixe U_<em>, a simple eigenvalue λ_i and right eigenvectors r_i and left l_i, normalized by l_i r_i=1.</em>+a r(a), with l_i r(a)</p>
+<p>\[
+\mathcal A(a,r)=\int_0^1 DF(U_*+\theta a r)\,d\theta.
+\]</p>
+<p>Solving RH for a∞0 is equivalent to solving (A(a,r)−sI)r=0.r_i and s=λ_i. The differential in (r,s), with the normalization condition, sends (δr,δs) in ((DF(U_*)−λ_iI)δs r_i,ℓ_iδr).</p>
+<p><strong>Invertibility test.</strong> If this image is zero, multiplying the first component by l_i gives δs=0. r_i; the second component gives δr=0. As domain and counterdomain have the same dimension, the differential is invertible. The implicit function theorem provides a local branch r(a), s(a), therefore S(a), satisfying RH.</p>
+<p>Derivating the equation in a=0 and multiplying by l_i, it is obtained</p>
+<p>\[
+s&#39;(0)=\frac12\ell_i D^2F(U_*)[r_i,r_i]=\frac12\nabla\lambda_i(U_*)\cdot r_i.
+\]</p>
+<p>The last identity continues to differentiate DF r_i=λ_i r_i in the direction r_i and multiply by l_i. The derivative uses the normalization of amplitude above; not transporting the numerical value to another parameter.</p>
+<p>Se γ_i=∇λ_i·r_i&gt;0, then, for a&lt;0 small enough, λ_i(S)(a)&lt;s(a)&lt;λ_i (U_<em>): the expansions are λ_i(S(a))=λ_i (U_</em>)+γ_i a+o(a) and s(a)=λ_i(U_*)+γ_I a/2+o(A). The gap between families preserves the other inequalities of Lax by reducing the neighborhood. If γ_i&lt;0, invert the orientation of the field. In γ_i, this argument does not select the branch.</p>
+<h2 id="entropia-dos-pequenos-choques-selecionados">3. Entropy of selected small shocks</h2>
+<p>Consider the anterior branch and a compatible pair (η,q), with convex η in a convex ball that contains the states and their segments.<em>)−s(a)(η(S(a))−η(U_</em>)).Differencing HR provides (DF(S)−sI)S'=s'(S−U_*).</p>
+<p>\[
+E&#39;(a)=s&#39;(a)\bigl(D\eta(S(a))(S(a)-U_*)-\eta(S(a))+\eta(U_*)\bigr).
+\]</p>
+<p>The term between parentheses is non-negative due to the convexity applied in S(a). If γ_i&gt;0, we have s'(a)&gt;0 in a small interval. As E(0) = integrate from the origin to &lt;0 gives E(a)≤0. Thus, the local compressive branch satisfies each convex pair compatible with the stated conditions. This is a direct deduction, not the extrapolation of a numerical test or a statement of existence of convex entropies for all flow.</p>
+<p>For a linearly degenerated field contact, the integration along the integral curve gives E = as demonstrated in the base text. For soft fans, compatibility gives entropy equality. The bonding of these segments preserves the inequalities chosen.</p>
+<h2 id="padroes-permitidos-no-regime-classico-local">4. Patterns allowed in the local classical regime</h2>
+<table>
+<thead>
+<tr>
+<th>Types of families in the neighborhood</th>
+<th>Family block 1</th>
+<th>Family block 2</th>
+<th>Selected local patterns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Both genuinely nonlinear</td>
+<td>R1 or S1</td>
+<td>R₂ ou S₂</td>
+<td>R–R, R–S, S–R, S–S</td>
+</tr>
+<tr>
+<td>Genuinely nonlinear family 1; linearly degenerated family 2</td>
+<td>R1 or S1</td>
+<td>C₂</td>
+<td>R–C, S–C</td>
+</tr>
+<tr>
+<td>Family 1 linearly degenerated; family 2 genuinely nonlinear</td>
+<td>C₁</td>
+<td>R₂ ou S₂</td>
+<td>C–R, C–S</td>
+</tr>
+<tr>
+<td>Both linearly degenerated</td>
+<td>C₁</td>
+<td>C₂</td>
+<td>C–C</td>
+</tr>
+</tbody>
+</table>
+<p>Null amplitudes remove the corresponding block. This list describes the local solver in these hypotheses; K is not necessary in this regime. Compounds may appear when these hypotheses cease to hold, for example in families with inflections. The 16 pair formal matrix is not a list of patterns necessarily feasible in this local solver.</p>
+<h2 id="regimes-fora-do-teorema-local">5. Regimes outside the local theorem</h2>
+<table>
+<thead>
+<tr>
+<th>Regime</th>
+<th>What remains available</th>
+<th>What requires further analysis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Δ&gt;0, γ_i com zeros</td>
+<td>RH, integral curves in the simple stretches, jump tests</td>
+<td>Geometry of inflections, composites, branch selection and coverage</td>
+</tr>
+<tr>
+<td>Δ=0</td>
+<td>Conservation equations and jacobian algebra</td>
+<td>Jordan structure, family loss and continuation theory</td>
+</tr>
+<tr>
+<td>Δ&lt;0</td>
+<td>Weak formulation and HR as algebraic relationships</td>
+<td>Mixed-type Cauchy problem; absence of solver by two real families</td>
+</tr>
+<tr>
+<td>Grandes amplitudes</td>
+<td>Verification of an explicitly constructed chain</td>
+<td>Existence of global branches, multiple intermediates, limits and singularities</td>
+</tr>
+<tr>
+<td>Diffusion-dispersion</td>
+<td>Profile equation after choosing coefficients</td>
+<td>Heteroclinics, admissibility, kinetic relationship and corresponding solver</td>
+</tr>
+</tbody>
+</table>
+<p>These cases are not eliminated by adding a combination of symbols to the table. They need their own hypotheses and results. A chain demonstrated in these regimes is a result of specific existence, without implying completeness or global uniqueness.</p>
+<h2 id="modelo-de-difusaodispersao-a-parametrizar">6. Diffusion-dispersity model to parameterize</h2>
+<p>As a starting point for research, write</p>
+<p>\[
+U_t+F(U)_x=\varepsilon\partial_x(B(U)U_x)+\varepsilon^2\partial_x(C(U)U_{xx}).
+\]</p>
+<p>In this convention, B and C are real matrices 2×2; intensity factors can be absorbed in them. The term "dispersive" is exactly the one displayed: other C positions or products derivatives define other models when C depends on the state. Do not assume that any choice is physically admissible or has dissipative energy.</p>
+<p>With ζ=(x−st)/ε, sufficient limits and decay, the integration of the profile provides</p>
+<p>\[
+C(V)V&#39;&#39;+B(V)V&#39;=F(V)-F(U_-)-s(V-U_-).
+\]</p>
+<p>If C is invertible in the domain, a first order system can be written for (V,W), with V'=W and W'=C(V)−1(F(V) −F(U_-)−s(V−U_-)−B(V)W). U_-; a connection requires an orbit with the two limits and decay conditions.</p>
+<p>Before selecting non-classical shocks, fix B, C, domain, pair of entropy, energy conditions and orientation. Then study the heteroclinics and establish when the correspondence between states is univocal, multivalued or empty. An isolated profile calculation does not prove the convergence of any regularized solution or the existence of a global solver.</p>
+<h2 id="exemplo-nao-classico-exato-perfil-difusivodispersivo">7. Exact non-classical example: diffusive–dispersive profile</h2>
+<p>This cubic scalar example is didactic and does not belong to the quadratic flow of the application. It demonstrates how additional coefficients enter the selection, by direct substitution, without assigning a universal law to the model of the project.</p>
+<p>Considere w_t+(w3)_x=ενw_xx+ε2δw_xxx, with ν&gt;0 and δ&gt;0. Tone k=1/∆(2δ), c=2ν/(3‰(2δ)), choice A&gt;2c and define B=c−A. The HR velocity is s=A2+AB+B2. The integrated equation is</p>
+<p>\[
+\delta w&#39;&#39;+\nu w&#39;=(w-A)(w-B)(w+A+B).
+\]</p>
+<p>The profile</p>
+<p>\[
+w(\zeta)=\frac{A+B}{2}-\frac{A-B}{2}\tanh\left(\frac{k(A-B)}2\zeta\right)
+\]</p>
+<p>goes from A to B. In fact, w'=k(w−A)(w−B) and w'= k2(2w−A−B)(w−B). As 2δk2=1 andνk=3(A+B)/2, the substitution gives exactly the integrated EDO.</p>
+<p>Both characteristic velocities exceed s: 3A2−s&gt;0 and 3B2−s=(2A−c)(A−2c)&gt;0. Therefore, the shock is subcompressive in the scalar count. For η=w2/2, q=3w4/4, the production is (A+B)(B−A)3/4&lt;0. Thus, there is a compatible entropic profile and inequality for this connection.</p>
+<p>The family of explicit profiles satisfies B=c−A, which exhibits dependence on ν/‰δ. This verifies a branch candidate to the kinetic relationship; it does not demonstrate that all heteroclinics are these, nor existence and uniqueness of the whole non-classical solver. The general results require their own reference and hypotheses. LeFloch, review of 2010, §§2.2 and 5, presents the selection framework by kinetic relations and profiles. <a href="https://arxiv.org/html/1002.2950v1">Conceptual source</a>.</p>
+<h2 id="criterio-de-fechamento-e-pendencias-concretas">8. Closure criteria and concrete pending</h2>
+<p>The classical local reference now has identified source, local construction of small shocks and deduction of entropic inequality. The pattern table starts to separate local classical regime from formal combinations and special examples. A global classification of the ten coefficients is not declared.</p>
+<p>In the non-classical front, the diffusion–dispersion class is chosen; B, C and the physical conditions remain undefined. The cubic example closes an explicit study, but does not provide the kinetics of the general quadratic flow. The next decision is to select a quadratic preset and B,C coefficients for the study of profiles. This decision depends on the physical or geometrical objective of the investigation, not on the need to fill a section.</p>
+<p>The elementary calculations of this chapter can be reproduced by <code>node scripts/verify-traditional-reference.mjs</code>. The numerical verification of the identities complements the above statements; it does not convert the global tokens into proven results.</p>
+
+</main>
+</body>
+</html>

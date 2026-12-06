@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Caso IV — exemplos de cadeias</title></head>
+<body><main>
+<h1>Caso IV — exemplos de cadeias</h1>
+<p>Busca realizada com o fluxo Schaeffer–Shearer IV fixo: B₁=8, B₂=0,2, a=0 e c=1. Nenhum coeficiente foi ajustado para obter os exemplos. No laboratório, abra <strong>Experimento → Caso IV · cadeias encontradas</strong>. Cada botão define os dois estados, reconstrói os candidatos e seleciona o padrão correspondente.</p>
+<table><thead><tr><th>Padrão</th><th>U_L</th><th>U_R</th></tr></thead><tbody>
+<tr><td>SS</td><td>(0.38, −0.39)</td><td>(0.15, 0.43)</td></tr>
+<tr><td>SR</td><td>(0.313332, −0.420643)</td><td>(0.580212, 0.216331)</td></tr>
+<tr><td>RS</td><td>(0.58, 0.21)</td><td>(0.31, −0.42)</td></tr>
+<tr><td>RR</td><td>(0, 1)</td><td>(1, 0)</td></tr>
+<tr><td>RK</td><td>(−2.3770859856158495, 0.20751368193887165)</td><td>(−0.5045992797240615, −0.39648241861723355)</td></tr>
+<tr><td>SK</td><td>(1.2038712445646524, 0.6798678619321434)</td><td>(−2.7255640430375934, −0.040986610716208904)</td></tr>
+<tr><td>KR</td><td>(0, −1.05)</td><td>(1, 0.25)</td></tr>
+<tr><td>KS</td><td>(−0.7580747567117214, −1.6818710532505066)</td><td>(0.3312693675979972, 0.8842883728910238)</td></tr>
+</tbody></table>
+<section id="kk-ordem-das-velocidades">
+<h2>Exclusão de KK em todo o Caso IV</h2>
+<p>Para o fluxo do laboratório com a=0 e c=1, a região do Caso IV é <strong>B₂² &lt; 4(B₁−1)</strong>. Em toda essa região, se um choque sônico lento chega ao estado intermediário e um choque sônico rápido sai dele, as condições de Lax nos extremos implicam s<sub>rápido</sub> &lt; s<sub>lento</sub>. Isso impede a ordem estrita de velocidades exigida para ligar a composta lenta rarefação–choque à composta rápida choque–rarefação. O argumento de sinal abaixo vale para B₁≥1 e qualquer B₂. <a href="https://repositorio.ufmg.br/server/api/core/bitstreams/1aa1c69e-a67f-4f53-9fcc-0961ca2832b3/content">Classificação na parametrização de B₁ e B₂</a>.</p>
+
+<h3>Raízes sônicas e classificação de Lax</h3>
+<p>Escreva b=B₁ e k=B₂. Fixe o estado intermediário estritamente hiperbólico M=(u,v) e escreva o outro extremo de um salto não horizontal como Q(z)=M+t(z)(z,1). Mantemos c simbólico para a eliminação algébrica e usamos c=1 no preset. O fluxo é F(u,v)=((b+1)u²/2+v²/2, u(v+c)−kv²/2). Rankine–Hugoniot dá</p>
+<p>D(z)=(b−1)z²+kz+1,<br>
+t(z)=2[(v+c)z²−(bu+kv)z−v]/D(z),<br>
+s(z)=N(z)/D(z),<br>
+N(z)=(b+1)(v+c)z³−(b+1)(u+kv)z²+[(b+1)ku+c−v]z+u.</p>
+<p>Para justificar a divisão por D, considere primeiro qualquer salto sônico elegível. O determinante det(DF(M+τ(z,1))−sI) é quadrático em τ e se anula no ponto médio τ=t/2 por Rankine–Hugoniot e no extremo τ=t por sonicidade. Seu coeficiente quadrático é (b+1)(z²−kz)−1. Logo</p>
+<p>det(DF(M)−sI)=t²[(b+1)(z²−kz)−1]/2.</p>
+<p>Como Lax exige que s esteja entre os autovalores de M, segue kz≥z²−1/(b+1)≥−1/(b+1). Em particular, D(z)≥bz²+b/(b+1)&gt;0 para toda direção elegível com b≥1. Na direção horizontal (1,0), o mesmo argumento dá det(DF(M)−sI)=(b+1)t²/2&gt;0 para t≠0, excluindo essa direção.</p>
+<p>Derivando Rankine–Hugoniot em z, obtém-se det(DF(Q)−sI)=−tD s′/2. Para t≠0 e D&gt;0, a sonicidade em Q equivale a H(z)=N′D−ND′=0. Numa raiz sônica, T(z)=tr DF(Q(z))−2s(z) é o outro autovalor em Q menos s(z).</p>
+<ul>
+<li>Choque lento Q → M quando T&gt;0 e λ<sub>s</sub>(M) ≤ s &lt; λ<sub>f</sub>(M).</li>
+<li>Choque rápido M → Q quando T&lt;0 e λ<sub>s</sub>(M) &lt; s ≤ λ<sub>f</sub>(M).</li>
+</ul>
+<p>Esse filtro é aplicado a cada raiz real com t≠0, inclusive quando H tem quatro pontos críticos candidatos. A posição da raiz na sequência de pontos críticos não entra na classificação.</p>
+
+<h3>Comparação de quaisquer duas raízes elegíveis</h3>
+<p>Sejam x a direção lenta e y a rápida. Elas são distintas porque T(x)&gt;0&gt;T(y). Escreva [L] para o vetor de coeficientes de uma forma linear L em (u,v,c), e tome C=[H(x)]×[H(y)]. A expansão algébrica dá</p>
+<p>[s(y)−s(x)]·C=b(b+1)(x−y)⁴[(b+1)k²+4],<br>
+[T(x)−T(y)]·C=−2b(x−y)²P(x,y),</p>
+<p>onde</p>
+<p>P(x,y)=b(b²−1)k(x²y+xy²)+2b(b+1)(x²+y²)−8xy<br>
+ +(b+1)k²[b(x+y)²−2xy]<br>
+ +[(b+1)k²+b²+3b+4]k(x+y)+2(b+1)k²+4(b+2).</p>
+<p>A primeira igualdade garante C≠0. Como H(x)=H(y)=0, o vetor (u,v,c) é proporcional a C. Dividindo os produtos escalares, obtemos</p>
+<p>s(y)−s(x)=−(b+1)[(b+1)k²+4](x−y)²[T(x)−T(y)]/[2P(x,y)].</p>
+<p>Para ver que o denominador é positivo, use kx,ky≥−1/(b+1) nos termos cúbicos e lineares, −8xy≥−4(x²+y²), e b(x+y)²−2xy≥0 para b≥1. Isso dá</p>
+<p>P(x,y) ≥ (b−1)(b+4)(x²+y²)+2bk²+2b(b+3)/(b+1) &gt; 0.</p>
+<p>Portanto s(y)−s(x)&lt;0 para qualquer par elegível. A obstrução a KK vale em todo o Caso IV tanto na seção simétrica B₂=0 quanto para B₂≠0, e ocorre antes da reconstrução das rarefações.</p>
+</section>
+<h2>Procedimento e resultado da busca</h2>
+<p>A busca das outras doze combinações incluiu SS, SR, RS, RR, RC, SC, CR, CS, CC, KR, CK e KC. Foram encontrados e salvos cinco exemplos adicionais: <strong>SS, SR, RS, RR e KR</strong>. Todos foram confirmados pelo construtor padrão, com continuação completa dos choques no espaço de estados, e carregados pelo menu na aba. O caso IV passa a oferecer oito exemplos, contando RK, SK e KS já existentes.</p>
+<p>Nesta notação, R é rarefação, S é choque, K é composta e C é contato. As sete combinações RC, SC, CR, CS, CC, CK e KC não produziram exemplos: o fluxo IV não tem o modelo de autovalor e autovetor constantes suportado pelo construtor de contatos. As condições para seus modelos locais horizontal e vertical também falham, pois a20=4,5 e a02=0,5. Isso é uma limitação explícita da cobertura atual para contatos, não uma prova geral sobre famílias linearmente degeneradas curvas.</p>
+<p>O script <code>node scripts/search-case-iv-remaining.mjs</code> reavalia os dezesseis exemplos genéricos com o fluxo IV fixo e os três exemplos IV anteriores, faz 600 perturbações e mais 1.200 avaliações locais e globais em caixas com semilarguras 1, 3 e 8: <strong>1.819 avaliações</strong> nesta passagem. A semente inicial é 19112026. O relatório é gravado em <code>.cache/case-iv-remaining-search.json</code>. Nenhum coeficiente ou tolerância de aceitação foi alterado.</p>
+<p>Foram feitas 8.681 avaliações de pares de estados, incluindo repetições entre as passagens. A busca combinou perturbações locais dos exemplos existentes, amostragem pseudoaleatória com u entre −3 e 3 e v entre −1,7 e 1,7, e uma grade de 41×41 estados direitos com um estado esquerdo que produz uma composta lenta. A semente inicial do gerador foi 7141901.</p>
+<p>Os construtores, tolerâncias e testes de aceitação do app foram preservados. Os exemplos foram confirmados com a amostragem padrão da interface e com os eventos de não linearidade genuína refinados. Cada exemplo expõe uma cadeia selecionável, uma geometria completa nos estados, choques que satisfazem Rankine–Hugoniot numericamente e velocidades crescentes nas rarefações amostradas.</p>
+<h2>Reprodução e limites</h2>
+<p>Na busca ampliada específica por KK, foram amostrados 3.606 estados de origem, alternando os lados esquerdo e direito. As regiões foram u∈[−3,3], v∈[−2,2]; u∈[−6,6], v∈[−4,4]; e u∈[−12,12], v∈[−8,8], incluindo faixas próximas de v=0 e v=−1. A semente foi 190711995, com B₁=8 e B₂=0,2 fixos.</p>
+<p>Foram comparados 1.681.168 pares de curvas compostas, dos quais 172.320 tinham caixas delimitadoras sobrepostas e 5.275 apresentaram interseções amostradas. Nenhum produziu uma cadeia KK aceita pelo construtor. As tentativas foram rejeitadas por falha de refinamento, ordenação das velocidades ou verificação do choque sônico. Oito pares com falha de refinamento também foram reavaliados com até 256 amostras de origem e 32 iterações, sem candidato aceito. Esses limites numéricos impedem interpretar o resultado como prova de inexistência.</p>
+<p>Para repetir a busca ampliada, execute <code>node scripts/search-case-iv-kk.mjs</code>. O relatório fica em <code>.cache/case-iv-kk-search.json</code>. A busca usa a mesma construção de curvas compostas do app e exige confirmação pela amostragem padrão da interface antes de registrar um resultado. Nenhum exemplo KK foi acrescentado ao menu.</p>
+<h2>Busca pelo estado intermediário</h2>
+<p>Com B₁=8 e B₂=0,2 fixos, a busca partiu de estados intermediários e procurou um choque sônico lento chegando ao estado e um choque sônico rápido saindo dele. Foram avaliados 809.605 estados amostrados, contando repetições, em grades, caixas de amostragem pseudoaleatória, faixas próximas de v=0 e v=−1 e perturbações locais. Em 111.112 avaliações foram obtidos choques dos dois tipos que passaram nas verificações de Rankine–Hugoniot e Lax fraca nos extremos. Nenhum par atingiu a separação de velocidades exigida pelo construtor, de modo que nenhum avançou para reconstrução das rarefações. O resultado vale para a amostragem e o método empregados.</p>
+<p>Para reproduzir, execute <code>node scripts/search-case-kk-by-middle.mjs iv --expanded</code>. O relatório fica em <code>.cache/case-iv-kk-middle-expanded.json</code>.</p>
+<p>As coordenadas são mantidas em <code>src/experiment/caseIvChainExamples.js</code>. O script <code>node scripts/search-case-iv-chains.mjs</code> executa uma nova busca e grava o relatório em <code>.cache/case-iv-chain-search.json</code>. A opção <code>--resume</code> inicia outra passagem preservando os candidatos e o contador do relatório anterior.</p>
+<p>Os exemplos são <strong>candidatos numéricos</strong>. A classificação permanece inconclusiva quanto à admissibilidade entrópica; não há certificado de Liu, completude da busca ou unicidade da solução. O fluxo do caso IV deve ser distinguido dos exemplos genéricos de RK, SK, KS e KK que já existiam no menu e usam outros coeficientes.</p>
+</main></body></html>

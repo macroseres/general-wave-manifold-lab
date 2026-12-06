@@ -1,10 +1,9 @@
 // Layout exclusivamente visual: não modifica os estados matemáticos.
-export function chooseStateLabelPosition(point, neighbours, preferred=0, bounds={width:800,height:600}, {occupied=[],labelWidth=50}={}) {
+export function chooseStateLabelPosition(point, neighbours, preferred=0, bounds={width:800,height:600}, {occupied=[],labelWidth=50,intersectsCurve=()=>false}={}) {
   const candidates=[[10,-5],[10,20],[-10,-5],[-10,20],[13,7],[-13,7],[10,-18],[-10,-18]]
-  const order=candidates.map((_,i)=>(i+preferred)%candidates.length)
+  const order=candidates.map((_,i)=>candidates[(i+preferred)%candidates.length])
   let best=null
-  for(const i of order){
-    const [dx,dy]=candidates[i]
+  for(const [dx,dy] of [...order,...order.map(([dx,dy])=>[dx*2,dy*1.65])]){
     const x=point.x+dx, y=point.y+dy
     const box={left:dx<0?x-labelWidth:x,right:dx<0?x:x+labelWidth,top:y-17,bottom:y+8}
     let penalty=0
@@ -17,7 +16,8 @@ export function chooseStateLabelPosition(point, neighbours, preferred=0, bounds=
       const dist=Math.hypot(n.x-nearX,n.y-nearY)
       if(dist<12)penalty+=(12-dist)**2
     }
-    if(box.left<8||box.right>bounds.width-8||box.top<8||box.bottom>bounds.height-8)penalty+=1000
+    if(box.left<(bounds.left??8)||box.right>(bounds.right??bounds.width-8)||box.top<(bounds.top??8)||box.bottom>(bounds.bottom??bounds.height-8))penalty+=1000
+    if(intersectsCurve(box))penalty+=120
     const candidate={x,y,textAnchor:dx<0?'end':'start',penalty}
     if(!best||candidate.penalty<best.penalty)best=candidate
     if(penalty===0)break

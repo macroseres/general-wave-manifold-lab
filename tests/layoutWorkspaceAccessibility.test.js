@@ -9,15 +9,16 @@ test('link de salto aponta para a região central identificada', () => {
   assert.match(app, /<WorkspaceLayout as="main"[^>]*id="scientific-workspace" tabIndex=\{-1\}/)
   assert.match(css, /\.skipToWorkspace:focus-visible\{transform:translateY\(0\)\}/)
 })
-test('botões de painéis móveis expõem relação e estado para tecnologias assistivas', () => {
-  for (const [name,id] of [['controls','three-d-controls'],['inspection','three-d-inspection']]) {
-    assert.ok(app.includes(`aria-expanded={mobile3dPanel==='${name}'}`))
-    assert.ok(app.includes(`aria-controls="${id}"`))
-    assert.ok(app.includes(`<aside id="${id}"`)||app.includes(`<WorkspaceDrawer as="aside" id="${id}"`))
-  }
+test('a Variedade usa a navegação compartilhada para abrir e fechar o painel', () => {
+  const rail = readFileSync(new URL('../src/components/WorkspaceRail.jsx', import.meta.url), 'utf8')
+  const heading = readFileSync(new URL('../src/components/WorkspacePanelHeader.jsx', import.meta.url), 'utf8')
+  assert.match(app, /id="three-d-controls"[^>]*><WorkspaceRail/)
+  assert.match(rail, /aria-expanded=\{expanded\}/)
+  assert.match(heading, /workspaceRailCollapse/)
+  assert.match(heading, /toggle\?\.focus\(\)/)
 })
 test('manual e documentação permanecem em superfícies distintas', () => {
   // The documentation workspace is lazy-loaded, so it sits inside a Suspense boundary.
-  assert.match(app, /activeWorkspace==='docs'&&<Suspense[\s\S]{0,60}?<DocumentationWorkspace\/>/)
-  assert.match(app, /<UserManualDialog open=\{manualOpen\}/)
+  assert.match(app, /activeWorkspace==='docs'&&<Suspense\b[^}]*\}><DocumentationWorkspace\b[^>]*\/>/)
+  assert.match(app, /<UserManualDialog\b[^>]*\bopen=\{manualOpen\}/)
 })

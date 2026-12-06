@@ -1,0 +1,108 @@
+import {candidateSegments} from '../geometry/state/candidateStateGeometry.js'
+import {MathLabel} from './math/MathLabel.jsx'
+
+const diagnostics={
+  'ordered-state-connections':'Conexões ordenadas',
+  'state-sonic-equations-and-sampled-curves':'Equações sônicas e curvas amostradas',
+  'corrected-characteristic-intersection':'Interseção característica refinada',
+  'sampled-intersection':'Interseção amostrada',
+  'strict-lax-endpoints':'Lax estrito nos extremos',
+  'strict-endpoint-configuration':'Configuração estrita nos extremos',
+  'weak-lax-at-sonic-shocks':'Lax fraco nos choques sônicos',
+  'sampled-speed-and-tangent-compatible':'Velocidades e tangentes compatíveis',
+  'not-applicable':'Não se aplica',
+  'not-evaluated':'Não avaliado',
+  'not-established':'Não estabelecido',
+  'liu-violation-detected':'Violação de Liu detectada',
+  'numerical-candidate':'Candidato numérico',
+  'rh-unverified':'Rankine–Hugoniot não verificado',
+  'unordered-speeds':'Velocidades fora de ordem',
+  'invalid-profile':'Perfil inválido',
+}
+const readable=value=>diagnostics[value]??(value?'Resultado inconclusivo':'Não avaliado')
+const waveNames={shock:'Choque',contact:'Contato',rarefaction:'Rarefação'}
+const number=(value,digits=6)=>Number.isFinite(value)?Number(value.toPrecision(digits)).toString():'—'
+const coordinates=state=>state?.every(Number.isFinite)?'('+state.map(value=>number(value)).join(', ')+')':'—'
+const speeds=values=>values?.map(value=>number(value)).join(' / ')||'—'
+
+export function PhysicalChainOverview({candidate}){
+  const segments=candidateSegments(candidate)
+  const states=[
+    ['U_L','Estado esquerdo',segments[0]?.from??candidate.left],
+    ['U_M','Estado intermediário',candidate.middle??candidate.states?.[1]],
+    ['U_R','Estado direito',segments.at(-1)?.to??candidate.right],
+  ]
+  return <section className="physicalCard physicalChainOverview" aria-label="Estados e ondas da cadeia">
+    <h3>Estados e ondas da cadeia</h3>
+    <dl className="physicalMetricGrid">{states.map(([tex,label,value])=><div key={tex}>
+      <dt><span>{label}</span> <MathLabel>{tex}</MathLabel></dt>
+      <dd>{coordinates(value)}</dd>
+    </div>)}</dl>
+    {segments.length>0&&<ol className="physicalWaveSequence" aria-label="Ondas em ordem de propagação">
+      {segments.map((segment,index)=>{
+        const position=index+1
+        const isFan=segment.type==='rarefaction'
+        const tex=isFan?'[\\lambda_{'+position+'}^-,\\lambda_{'+position+'}^+]':'\\sigma_{'+position+'}'
+        const speed=isFan?'['+number(segment.speeds?.[0])+', '+number(segment.speeds?.at(-1))+']':number(segment.speed)
+        return <li key={index} data-kind={segment.type}>
+          <span>{segment.sonicSide?'Choque sônico':waveNames[segment.type]} {position}</span>
+          <div><MathLabel>{tex}</MathLabel><strong>{speed}</strong></div>
+        </li>
+      })}
+    </ol>}
+  </section>
+}
+
+export function PhysicalEvidence({evidence,validation}){
+  const certified=validation?.status==='validated'
+  const liu=certified&&(validation.criterion==='Liu'||validation.pattern==='SS')
+  const status=certified?(liu?'Solução validada pelo critério de Liu.':'Solução validada.'):
+    evidence?.status==='liu-violation-detected'?'Violação numérica de Liu detectada.':
+    evidence?.status==='necessary-tests-passed'?'Condições necessárias verificadas nas amostras.':'Verificações numéricas incompletas.'
+  const facts=[
+    ['Geometria',readable(evidence?.geometry)],
+    ['Lax',readable(evidence?.lax)],
+    ['Leque',readable(evidence?.fan)],
+    ['Liu',liu?'Validado':readable(evidence?.liu)],
+  ]
+  return <section className="physicalCard physicalEvidence" aria-label="Admissibilidade e evidências">
+    <h3>Admissibilidade e evidências</h3>
+    <p className="physicalEvidenceStatus" data-validated={certified}>{status}</p>
+    <dl className="physicalMetricGrid">{facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+  </section>
+}
+
+export function PhysicalComparison({rows,groups,selected,onSelect}){
+  const measures=row=>[
+    ['Choques',speeds(row.shockSpeeds)],['Contatos',speeds(row.contactSpeeds)],
+    [<>Margem <MathLabel>{'\\xi'}</MathLabel></>,number(row.speedGap)],
+    ['Resíduo RH relativo máx.',row.maxRelativeShockResidual?.toExponential(2)??'—'],
+  ]
+  if(rows.length===1)return <dl className="physicalMetricGrid">
+    {measures(rows[0]).map(([label,value],index)=><div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}
+  </dl>
+  return <>
+    <div className="physicalComparisonTable" tabIndex={0} role="region" aria-label="Valores da comparação">
+      <table>
+        <thead><tr>
+          <th scope="col">Cadeia</th><th scope="col">Grupo</th><th scope="col"><MathLabel>U_M</MathLabel></th>
+          {measures({}).map(([label],index)=><th key={index} scope="col">{label}</th>)}
+          <th scope="col">Diagnóstico numérico</th>
+        </tr></thead>
+        <tbody>{rows.map(row=><tr key={row.index} data-selected={row.index===selected}>
+          <th scope="row"><button className="physicalComparisonSelect" type="button" onClick={()=>onSelect?.(row.index)}
+            aria-pressed={row.index===selected} aria-label={'Visualizar cadeia '+(row.index+1)}>
+            {row.index+1}{row.pattern?' · '+row.pattern:''}</button></th>
+          <td title={groups[row.index]?.possibleDuplicate?'Possível duplicação numérica':'Candidato distinto nos critérios examinados'}>
+            {groups[row.index]?'G'+groups[row.index].groupId:'—'}
+            {groups[row.index]?.possibleDuplicate?' · '+groups[row.index].groupSize+' similares':''}</td>
+          <td>{coordinates(row.middle)}</td>
+          {measures(row).map(([,value],index)=><td key={index}>{value}</td>)}
+          <td>{readable(row.status)}<small>Lax: {readable(row.lax)} · Liu: {readable(row.liu)}</small></td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <small>A margem <MathLabel>{'\\xi'}</MathLabel> compara velocidades adjacentes. Os grupos indicam possíveis duplicações numéricas.</small>
+  </>
+}
+

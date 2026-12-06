@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAYOUT_PHASE13_FINAL_AUDIT</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="layout-etapa-13-auditoria-de-navegacao-e-acessibilidade">Layout — step 1: navigation and accessibility audit</h1>
+<h2 id="escopo-verificado">Escopo verificado</h2>
+<ul>
+<li>The four main environments use the same central region (<code>main#scientific-workspace</code>): 3D manifold, Space of states, Physical Space and Documentation.</li>
+<li>The lateral controls and inspection are exclusive to the 3D environment; in narrow screens are accessed by the Controls and Inspection buttons.</li>
+<li>Mobile buttons explicitly declare the controlled panel (<code>aria-controls</code>) and its state (<code>aria-expanded</code>).</li>
+<li>A jump link, visible when receiving focus on the keyboard, allows you to reach the scientific area without going through all the commands of the header.</li>
+<li>The Manual remains auxiliary; Documentation is a central environment.</li>
+</ul>
+<h2 id="limites-da-auditoria">Limits of audit</h2>
+<p>Automated tests do not replace a visual inspection on real browsers and devices. Manually check, in resolutions of 390 px, 768 px and 1440 px: focus by Tab, header roll, access to the two mobile panels, behavior of 3D canvas and navigation of the mathematical index. No changes were made in the equations or numerical algorithms.</p>
+
+</main>
+</body>
+</html>

@@ -42,7 +42,11 @@ export function hugoniotLaxSegments(segments,U,p,side){
 export function hugoniotLaxGeometry(fibre,U,p){
   const finiteMinus=hugoniotLaxSegments(fibre?.minus,U,p,'minus')
   const finitePlus=hugoniotLaxSegments(fibre?.plus,U,p,'plus')
-  const reciprocalMinus=hugoniotLaxSegments(fibre?.reciprocal?[fibre.reciprocal.minus.negative,fibre.reciprocal.minus.positive]:[],U,p,'minus')
-  const reciprocalPlus=hugoniotLaxSegments(fibre?.reciprocal?[fibre.reciprocal.plus.negative,fibre.reciprocal.plus.positive]:[],U,p,'plus')
+  const reciprocalPieces=side=>{
+    const chart=fibre?.reciprocal?.[side]
+    return chart?[...chart.negative,...chart.positive]:[]
+  }
+  const reciprocalMinus=hugoniotLaxSegments(reciprocalPieces('minus'),U,p,'minus')
+  const reciprocalPlus=hugoniotLaxSegments(reciprocalPieces('plus'),U,p,'plus')
   return {minus:[...finiteMinus,...reciprocalMinus],plus:[...finitePlus,...reciprocalPlus]}
 }

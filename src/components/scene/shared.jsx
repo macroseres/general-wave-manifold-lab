@@ -6,13 +6,16 @@ import {finiteLinePaths} from '../../rendering/finiteLinePaths.js'
 
 // No invalid coordinates are allowed to enter three-stdlib LineGeometry.
 // Split at non-finite vertices instead of drawing a false connecting chord.
-export function Line({points,segments=false,contrast,lineWidth=1,dashScale=1,...props}) {
-  const outlined=contrast??(props.depthTest===false)
-  const paths = finiteLinePaths(points,{segments})
-  return <group>{paths.map((path,i)=><group key={i}>
-    {outlined&&<DreiLine points={path} {...props} color="#0b1018" transparent depthTest={false} lineWidth={Math.max(1,lineWidth*.7)+1.2} dashScale={dashScale*2.4} raycast={()=>null} onClick={undefined} depthWrite={false} renderOrder={(props.renderOrder??0)-.1}/>}
-    <DreiLine points={path} {...props} transparent={outlined||props.transparent} depthWrite={outlined?false:props.depthWrite} lineWidth={Math.max(1,lineWidth*.7)} dashScale={dashScale*2.4}/>
-  </group>)}</group>
+export function Line({points,segments=false,lineWidth=1,dashScale=1,...props}) {
+  const overlay=props.depthTest===false
+  const inspectionCurve=props.onClick?.inspectionCurve
+  const userData=inspectionCurve?{...props.userData,inspectionCurve}:props.userData
+  const validated = finiteLinePaths(points,{segments})
+  const paths = segments&&validated.length?[validated.flat()]:validated
+  return <group>{paths.map((path,i)=>
+    <DreiLine key={i} points={path} {...props} userData={userData} transparent={overlay||props.transparent}
+      depthWrite={overlay?false:props.depthWrite} lineWidth={Math.max(1,lineWidth*.7)} dashScale={dashScale*2.4}/>
+  )}</group>
 }
 
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
@@ -26,26 +29,27 @@ const dotVertexShader=`
 `
 const dotFragmentShader=`
   uniform vec3 ink;
+  uniform float opacity;
   void main() {
     float radius = length(gl_PointCoord - vec2(0.5));
     float alpha = 1.0 - smoothstep(0.32, 0.5, radius);
-    gl_FragColor = vec4(ink, alpha);
+    gl_FragColor = vec4(ink, alpha * opacity);
     #include <colorspace_fragment>
   }
 `
 
-function RoundDots({positions,color,renderOrder}) {
+function RoundDots({positions,color,renderOrder,opacity,diameter=3.5}) {
   const dpr=useThree(state=>state.viewport.dpr)
   return <points renderOrder={renderOrder} raycast={()=>null}>
     <bufferGeometry>
       <bufferAttribute attach="attributes-position" args={[new Float32Array(positions),3]}/>
     </bufferGeometry>
     <shaderMaterial vertexShader={dotVertexShader} fragmentShader={dotFragmentShader}
-      uniforms={{ink:{value:new Color(color)},diameter:{value:3.5*dpr}}} transparent depthTest={false} depthWrite={false}/>
+      uniforms={{ink:{value:new Color(color)},diameter:{value:diameter*dpr},opacity:{value:opacity}}} transparent depthTest={false} depthWrite={false}/>
   </points>
 }
 
-export function DashDotLine({points,color,lineWidth,renderOrder,dotCount=1}) {
+export function DashDotLine({points,color,lineWidth,renderOrder,dotCount=1,opacity=1,onClick,userData,raycast}) {
   const group=useRef(null)
   const lastProjection=useRef(null)
   const lastRefresh=useRef(-Infinity)
@@ -107,7 +111,9 @@ export function DashDotLine({points,color,lineWidth,renderOrder,dotCount=1}) {
     setMarks({dashes,dots})
   })
   return <group ref={group}>
-    {marks.dashes.length>0&&<DreiLine points={marks.dashes} segments color={color} lineWidth={Math.max(1,lineWidth*.7)} depthTest={false} depthWrite={false} transparent renderOrder={renderOrder}/>}
-    {marks.dots.length>0&&<RoundDots positions={marks.dots} color={color} renderOrder={renderOrder}/>}
+    {marks.dashes.length>0&&<DreiLine points={marks.dashes} onClick={onClick} raycast={raycast}
+      userData={{...userData,inspectionPaths:userData?.inspectionPaths??paths,inspectionCurve:onClick?.inspectionCurve}}
+      segments color={color} lineWidth={Math.max(1,lineWidth*.7)} depthTest={false} depthWrite={false} transparent opacity={opacity} renderOrder={renderOrder}/>}
+    {marks.dots.length>0&&<RoundDots positions={marks.dots} color={color} renderOrder={renderOrder} opacity={opacity}/>}
   </group>
 }

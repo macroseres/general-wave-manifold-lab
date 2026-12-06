@@ -1,0 +1,214 @@
+import {useState} from 'react'
+import {MathBlock, MathLabel} from './math/MathLabel.jsx'
+import {schaefferShearerExamples, symmetricSchaefferShearerExamples} from '../experiment/schaefferShearerExamples.js'
+import {
+  normalizeSchaefferShearer, schaefferShearerFlux, schaefferShearerRegion, schaefferShearerUpperBoundary,
+} from '../math/flux/schaefferShearerNormalization.js'
+
+const presets = [...schaefferShearerExamples, ...symmetricSchaefferShearerExamples]
+  .map(preset => ({...preset, chart:normalizeSchaefferShearer({...preset.coefficients,b10:0})}))
+  .filter(preset => preset.chart.status === 'ready')
+const colors = {I:'#749be0', II:'#49ae93', III:'#e5ac5c', IV:'#b797df'}
+const curveNames = ['U','V','W']
+const boundaryValues = b => [.75*b*b,1+b*b,schaefferShearerUpperBoundary(b)]
+const messages = {
+  center:'Não foi possível calcular o centro pela primeira normalização.',
+  linear:'O Jacobiano do fluxo de origem no centro não é escalar.',
+  elliptic:'O discriminante é negativo em alguma direção. O fluxo tem um setor elíptico.',
+  degenerate:'A positividade estrita do discriminante é inconclusiva na tolerância numérica ou falha por degenerescência.',
+  conversion:'O teste de umbílico isolado passou, mas a conversão ficou numericamente inconclusiva.',
+}
+const fmt = value => String(Number(value.toPrecision(5)))
+const mathNumber = value => fmt(value).replace(/e([+-]?\d+)/, (_, exponent) => String.raw`\times10^{${Number(exponent)}}`)
+const name = preset => preset.label+(preset.id.endsWith('-symmetric')?' simétrico':'')
+const regionLabel = region => ({
+  umbilic:'Fronteira II–III · Coincidência em uma reta', 'I–II':'Fronteira I–II', 'III–IV':'Fronteira III–IV',
+}[region] ?? 'Caso '+region)
+
+function SchaefferShearerMap({current, selected, onSelect}) {
+  const points = [current,selected].filter(Boolean)
+  const aMin = Math.min(-3, ...points.map(point => Math.floor(point.a-.2)))
+  const aMax = Math.max(10, ...points.map(point => Math.ceil(point.a+.2)))
+  const bMax = Math.max(1.5, ...points.map(point => Math.ceil(Math.abs(point.b)+.1)))
+  const width = 556, height = 260
+  const x = a => (a-aMin)/(aMax-aMin)*width
+  const y = b => (bMax-b)/(2*bMax)*height
+  const levels = Array.from({length:241}, (_,i) => {
+    const level = 1-i/120
+    const b = bMax*level*Math.abs(level)
+    return {b, edges:[aMin,...boundaryValues(b),aMax].map(a=>Math.min(a,aMax))}
+  })
+  const edge = (i, rows) => rows.map(({b,edges}) => [x(edges[i]),y(b)].join(',')).join(' ')
+  const chooseAtPointer = event => {
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const a = aMin+(event.clientX-bounds.left)/bounds.width*(aMax-aMin)
+    const b = bMax*(1-2*(event.clientY-bounds.top)/bounds.height)
+    const screenX = value => bounds.left+x(value)*bounds.width/width
+    const screenY = value => bounds.top+y(value)*bounds.height/height
+    let nearest = null
+    let distance = 6
+    for(let i=1;i<levels.length;i++){
+      const first=levels[i-1], last=levels[i]
+      const y0=screenY(first.b), dy=screenY(last.b)-y0
+      for(let curve=0;curve<curveNames.length;curve++){
+        const a0=first.edges[curve+1], a1=last.edges[curve+1]
+        if(a0===aMax&&a1===aMax)continue
+        const x0=screenX(a0), dx=screenX(a1)-x0
+        const t=Math.max(0,Math.min(1,((event.clientX-x0)*dx+(event.clientY-y0)*dy)/(dx*dx+dy*dy)))
+        const gap=Math.hypot(event.clientX-x0-t*dx,event.clientY-y0-t*dy)
+        if(gap<distance){
+          const boundaryB=first.b+t*(last.b-first.b)
+          nearest={a:boundaryValues(boundaryB)[curve],b:boundaryB}
+          distance=gap
+        }
+      }
+    }
+    if(nearest&&nearest.a<=aMax){
+      onSelect(nearest)
+      return
+    }
+    onSelect({a:Number(a.toFixed(4)), b:Number(b.toFixed(4))})
+  }
+  return <svg className="schaefferShearerMap" viewBox="0 0 620 316" role="group" aria-label="Mapa a × b dos casos de Schaeffer–Shearer">
+    <g transform="translate(42 13)">
+      <svg width={width} height={height} aria-hidden="true">
+        {Object.entries(colors).map(([region,color],i) => <polygon key={region}
+          points={edge(i,levels)+' '+edge(i+1,levels.toReversed())} fill={color} fillOpacity=".40"/>)}
+        <path d={`M0 ${y(0)}H${width} M${x(0)} 0V${height}`} stroke="currentColor" opacity=".4"/>
+        {[1,2,3].map(i => <polyline key={i} data-curve={curveNames[i-1]} points={edge(i,levels)} fill="none" stroke="currentColor"
+          strokeWidth={i===2?1.7:1} strokeDasharray={i===2?'5 3':undefined}/>)}
+      </svg>
+      <rect width={width} height={height} fill="transparent" stroke="currentColor" className="schaefferMapTarget"
+        onClick={chooseAtPointer} aria-hidden="true"/>
+      {Array.from({length:7}, (_,i) => {
+        const a = aMin+(aMax-aMin)*i/6
+        return <text key={i} x={x(a)} y={height+18} textAnchor="middle">{fmt(a)}</text>
+      })}
+      {[bMax,bMax/2,0,-bMax/2,-bMax].map(b => <text key={b} x="-9" y={y(b)} textAnchor="end" dominantBaseline="middle">{fmt(b)}</text>)}
+      <text x={width/2} y={height+36} textAnchor="middle" className="schaefferAxis">a</text>
+      <text x="-33" y={height/2} textAnchor="middle" className="schaefferAxis">b</text>
+      {presets.map(preset => {
+        const {id,chart} = preset
+        const description = `${name(preset)} (${fmt(chart.a)}, ${fmt(chart.b)}) · ${regionLabel(chart.region)}`
+        return <circle key={id} cx={x(chart.a)} cy={y(chart.b)} r="5" className="schaefferPresetMarker"
+          role="button" tabIndex={0} aria-label={description} fill={colors[chart.region]}
+          onClick={() => onSelect(chart)} onKeyDown={event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              onSelect(chart)
+            }
+          }}><title>{description}</title></circle>
+      })}
+      {current&&<circle cx={x(current.a)} cy={y(current.b)} r="9" className="schaefferCurrentMarker"><title>Fluxo atual</title></circle>}
+      {selected&&<circle cx={x(selected.a)} cy={y(selected.b)} r="8" className="schaefferSelectedMarker"><title>Ponto inspecionado</title></circle>}
+    </g>
+  </svg>
+}
+
+export function SchaefferShearerControls({diagnosis}) {
+  return <details className="workspaceDisclosure" open>
+    <summary>Teste de umbílico isolado</summary>
+    <div className="statePanelSectionBody">
+      <p role="status">{diagnosis.status==='ready'?'O fluxo atual tem um umbílico hiperbólico isolado.':messages[diagnosis.status]}</p>
+      <details className="workspaceSubsection">
+        <summary>Condições do teste</summary>
+        <div className="workspaceSubsectionBody">
+          <dl className="parametersDiagnosticList">
+            <div><dt>Jacobiano escalar no centro</dt><dd><MathLabel>{String.raw`DF(U_0)=dI`}</MathLabel></dd></div>
+            <div><dt>Em toda direção não nula</dt><dd><MathLabel>{String.raw`\Delta(u,v)>0`}</MathLabel></dd></div>
+          </dl>
+        </div>
+      </details>
+    </div>
+  </details>
+}
+
+export default function SchaefferShearerParameters({diagnosis, setP}) {
+  const [selection, setSelection] = useState(null)
+  const [a, setA] = useState('')
+  const [b, setB] = useState('')
+  const current = diagnosis.status === 'ready' ? diagnosis : null
+  const selected = a!==''&&b!==''&&Number.isFinite(Number(a))&&Number.isFinite(Number(b))
+    ? {a:Number(a),b:Number(b)} : null
+  const region = selected && schaefferShearerRegion(selected.a,selected.b)
+  const select = point => {
+    setSelection(point)
+    setA(String(point.a))
+    setB(String(point.b))
+  }
+  const clear = () => {
+    setSelection(null)
+    setA('')
+    setB('')
+  }
+  return <>
+    <section className="parametersPanel parametersDiagramPanel schaefferMapPanel">
+      <h2>Mapa <MathLabel>{String.raw`a\times b`}</MathLabel></h2>
+      <p className="schaefferCurrentSummary">{current ? <>Fluxo atual · {regionLabel(current.region)} · <MathLabel>{`(a,b)=(${mathNumber(current.a)},${mathNumber(current.b)})`}</MathLabel></> : 'Fluxo atual sem representação canônica no mapa. Veja o teste de umbílico.'}</p>
+      <div className="parameterDiagramLegend" aria-label="Regiões do mapa">
+        {Object.entries(colors).map(([key,color]) => <span key={key}><i style={{background:color}}/>Caso {key}</span>)}
+      </div>
+      <SchaefferShearerMap current={current} selected={selected} onSelect={select}/>
+      <div className="parametersPointLegend" aria-label="Identificação dos pontos">
+        <span><i className="parametersPointLegendCurrent"/>Fluxo atual</span>
+        <span><i className="parametersPointLegendInspected"/>Prévia</span>
+        <span><i className="schaefferPresetKey"/>Referências quadráticas</span>
+      </div>
+      <details className="workspaceSubsection"><summary>Equações das fronteiras U, V e W</summary>
+      <div className="workspaceSubsectionBody"><dl className="schaefferBoundaryLegend">
+        <div><dt><MathLabel>U</MathLabel> · I–II</dt><dd><MathLabel>{String.raw`a=\tfrac34b^2`}</MathLabel></dd></div>
+        <div><dt><i className="schaefferBoundaryDash"/><MathLabel>V</MathLabel> · II–III</dt><dd><MathLabel>a=1+b^2</MathLabel></dd></div>
+        <div><dt><MathLabel>W</MathLabel> · III–IV</dt><dd><MathLabel>{String.raw`\begin{aligned}
+            &-32b^4+b^2\bigl[27+36(a-2)\\
+            &\qquad-4(a-2)^2\bigr]+4(a-2)^3=0
+          \end{aligned}`}</MathLabel></dd></div>
+      </dl></div>
+      </details>
+      <details className="workspaceSubsection"><summary>Forma de Schaeffer–Shearer</summary>
+        <div className="workspaceSubsectionBody">
+          <MathBlock>{String.raw`F(u,v)=\tfrac12\begin{pmatrix}au^2+2buv+v^2\\bu^2+2uv\end{pmatrix}`}</MathBlock>
+          <h3>Correspondência com os coeficientes do fluxo</h3>
+          <MathBlock>{String.raw`\begin{aligned}
+            a_{20}&=a/2, & b_{20}&=b/2\\
+            a_{11}&=b, & b_{11}&=1\\
+            a_{02}&=1/2, & b_{02}&=0\\
+            a_{10}&=0, & b_{10}&=0\\
+            a_{01}&=0, & b_{01}&=0
+          \end{aligned}`}</MathBlock>
+          <p>As igualdades valem nas coordenadas canônicas.</p>
+        </div>
+      </details>
+    </section>
+    <section className="parametersPanel parametersInspectionPanel schaefferSelection">
+      <h2>Prévia do fluxo canônico</h2>
+      {current&&<button type="button" onClick={() => select(current)}>Usar a conversão do fluxo atual</button>}
+      <label>Experimento de referência<select aria-describedby="schaefferReferenceNote" value={presets.find(preset => preset.chart===selection)?.id??''}
+        onChange={event => {const preset=presets.find(item => item.id===event.target.value);if(preset)select(preset.chart)}}>
+        <option value="">Escolher preset</option>
+        {Object.keys(colors).map(caseId => <optgroup key={caseId} label={regionLabel(caseId)}>
+          {presets.filter(preset => preset.chart.region===caseId).map(preset =>
+            <option key={preset.id} value={preset.id}>{name(preset)}</option>)}
+        </optgroup>)}
+      </select></label>
+      <p id="schaefferReferenceNote" className="schaefferReferenceNote">A referência usa a parte quadrática do experimento. As letras A, B e C identificam os subcasos de origem em Palmeiras.</p>
+      <div className="schaefferInputs">
+        <label><MathLabel>a</MathLabel><input aria-label="a" type="number" step="any" value={a} onChange={event => {setSelection(null);setA(event.target.value)}}/></label>
+        <label><MathLabel>b</MathLabel><input aria-label="b" type="number" step="any" value={b} onChange={event => {setSelection(null);setB(event.target.value)}}/></label>
+      </div>
+      <output aria-live="polite">{selected ? <>Prévia · {regionLabel(region)} · <MathLabel>{`(a,b)=(${mathNumber(selected.a)},${mathNumber(selected.b)})`}</MathLabel></> : 'Escolha uma referência, clique no mapa ou informe a e b.'}</output>
+      {region==='umbilic'&&<small>A curva V tem coincidência em uma reta. A aplicação exige um umbílico isolado.</small>}
+      {selection?.matrix&&<details className="workspaceSubsection"><summary>Mudança de coordenadas</summary>
+        <div className="workspaceSubsectionBody">
+          <MathBlock>{String.raw`U=AV+U_0,\quad x'=x-dt`}</MathBlock>
+          <MathBlock>{String.raw`A=\begin{pmatrix}${selection.matrix.map(row => row.map(mathNumber).join(' & ')).join(String.raw`\\`)}\end{pmatrix}`}</MathBlock>
+          <MathBlock>{String.raw`U_0=\begin{pmatrix}${selection.center.map(mathNumber).join(String.raw`\\`)}\end{pmatrix},\quad d=${mathNumber(selection.speed)}`}</MathBlock>
+        </div>
+      </details>}
+      <div className="parametersInspectionActions">
+        <button type="button" className="parametersPrimaryAction" disabled={!selected||region==='umbilic'}
+          onClick={() => setP(schaefferShearerFlux(selected.a,selected.b))}>Aplicar fluxo canônico</button>
+        {(a!==''||b!=='')&&<button type="button" onClick={clear}>Limpar prévia</button>}
+      </div>
+    </section>
+  </>
+}

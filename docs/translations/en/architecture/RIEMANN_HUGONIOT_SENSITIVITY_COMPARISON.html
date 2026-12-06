@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_HUGONIOT_SENSITIVITY_COMPARISON</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="comparacao-local-de-sensibilidades-de-hugoniot">Local comparison of sensitivities of Hugoniot</h1>
+<p>The interface compares two candidate chains, preserving their branch metadata and the chosen projection. <code>compareHugoniotSensitivity</code> uses only central derivatives identified in both chains and does not replace inconclusive results by zero.</p>
+<p><strong>Limitation:</strong> <code>dt/dp</code> is the derivative of the local parameter of the sampled segment in relation to a flow coefficient. Different segments may have different scales and orientations. Therefore, the difference of these derivatives is not an invariant geometric amount and does not measure directly the sensitivity of the intermediate state <code>U_M</code>. The comparison does not certify entropic admissibility.</p>
+<p>The sensitivity calculations of the second candidate are performed only when it is explicitly chosen, avoiding evaluating all candidates at once.</p>
+
+</main>
+</body>
+</html>

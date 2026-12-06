@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>27-atlas-parameters-waves</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="atlas-da-variedade-de-ondas-para-o-fluxo-quadratico-geral-de-dez-parametros">Atlas of the wave manifold for the general quadratic flow of ten parameters</h1>
+<p>Status: research project started in 10/2026 and reformulated to start from the ten free coefficients. This document deduces an exact stratification by the possibility of homogenization and partial standardization by letters. It does not affirm a complete classification nor does it modify the existing classifiers. The subfamily of two parameters appears only as validation.</p>
+<h2 id="problema-e-referencia">1. Problem and reference</h2>
+<p>The initial space is Theta=R^10, without imposing symmetry, homogeneity, hyperbolicity or existence of umbilicity.</p>
+<p>\[
+F_\theta(u,v)=\begin{pmatrix}
+a_{20}u^2+a_{11}uv+a_{02}v^2+a_{10}u+a_{01}v\\
+b_{20}u^2+b_{11}uv+b_{02}v^2+b_{10}u+b_{01}v
+\end{pmatrix}.
+\]</p>
+<p>Constant terms do not integrate Theta: adding a constant vector to the flow does not change the law, the Jacobian or Rankine-Hugoniot. We also admit the strata in which the degree falls to one or zero; they should not disappear into a division by a quadratic coefficient.</p>
+<p>For each theta, classify the organization of the wave manifold W_theta, its distinguished structures and their projections in the states. The type of the spectral conic is only one layer, and not the starting point that replaces the flow.</p>
+<p>Reference: Isaacson, Marchesin, Palmeira and Plohr, <em>A Global Formalism for Nonlinear Waves in Conservation Laws</em>, The results of the study were compared to the results of the results of a study conducted in the city of São Paulo, Brazil. The introduction, pp. 508–509, organizes characteristic, coincidence, inflection, sonic, bifurcations and foliations; section 8 deals with compound waves; section 9 relates bifurcation to admissibility and transversality. The classification proposed here is not a theorem of this article. The quadratic example at the end of section 8 leaves the structure of the foliation composed by determining in that work.</p>
+<p>To separate three bases of variation: theta flow parameters; point of the wave manifold; Riemann data (U_L,U_R). A bifurcation when varying the fixed state of a fiber is not automatically a boundary between classes of flows.</p>
+<h2 id="objeto-e-equivalencia-propostos">2. Object and equivalence proposed</h2>
+<p>In the parameters in which W_theta is a three-dimensional regular variety, studying the marked object</p>
+<p>\[
+\mathfrak W_\theta=(\mathcal W,\mathcal C,\mathcal E,\mathcal I,
+\mathcal S_-,\mathcal S_+,\mathcal{DS},\mathcal B_-,\mathcal B_+,
+\mathcal H_-,\mathcal H_+,\mathscr R,\mathscr F_-,\mathscr F_+,
+\mathscr T_-,\mathscr T_+,\pi_-,\pi_+,s)_\theta.
+\]</p>
+<p>It denotes coincidence; I, inflection; B, secondary bifurcation; H, hysteresis; R, thinning of rarefactions; F, shock sheets; T, composite veneers. pi_- e pi_+ are projections in the left and right states. The laboratory uses J for inflection. The -/+ signals refer to the extremes, not to the slow/fast family. It is necessary to check the correspondence with L/R of the article in each formula, without translating only by name.</p>
+<p>Geometric equivalence proposal: stratified homeomorphism among the marked objects, smooth in the regular strata, which preserves distinguished sets and light leaves. Require compatibility with projections: pi'<em>± compound with h = the compound with pi</em>±, with the same admissible change of states for both extremes. Preserving the ordering of speeds by a common growing transformation. This definition is a target; existence of complete invariants remains open.</p>
+<p>Maintain two distinct relationships: algebraic equivalence by flow transformations and qualitative equivalence of marked geometry. Algebrically non-equivalent models may belong to the same qualitative class.</p>
+<p>When W fails to be regular, register a unique sector of its own; do not automatically apply the theorems formulated for soft varieties.</p>
+<h2 id="normalizacao-conservadora-inicial">3. Initial conservative normalization</h2>
+<p>Initially admit U=AV+U0, x=alpha<em>xi+beta</em>tau, t=gamma*tau, with A invertible, alpha&gt;0 and gamma&gt;0. The temporal orientation and the spatial order are fixed. The transformed flow, even additive constant, is</p>
+<p>\[
+\widetilde F(V)=k A^{-1}[F(AV+U_0)-F(U_0)]-dV,
+\qquad k=\gamma/\alpha&gt;0,\quad d=\beta/\alpha.
+\]</p>
+<p>By the rule of the chain,</p>
+<p>\[
+D\widetilde F=kA^{-1}DF A-dI,\quad
+\widetilde s=ks-d,\quad \widetilde\Delta(V)=k^2\Delta(AV+U_0).
+\]</p>
+<p>Rankine–Hugoniot, spectral signals, sonic equalitys and order of speeds are transported. Also transform data, projective directions and physical domain. The transformQuadraticFlux implementation already covers the change in order to state; physical and referential scales are an additional step, not implemented by this method.</p>
+<p>Do not call this complete quotient Schaeffer–Shearer: larger groups can identify additional models. Each comparison must declare which group was used. The classical symmetric form does not automatically cover all the mixed flows of the laboratory.</p>
+<p>It does not eliminate a general matrix term by a change of reference, since it only subtracts dI. A translation only produces a homogeneous flow if there is U0 with DF(U0)=lambda I; in this case the reference removes lambda I. If there is no such state, keep the terms linear and use another normalization letter. All normalization must return to transformation, its domain and the denominators that cannot be nullified.</p>
+<p>If there is viscosity B, transport it too: B_tilde=(gamma/alpha<sup>2) A</sup>{-1} B A. Euclidean symmetry is not preserved by general A. Fixing identity after transforming can change the problem of admissibility.</p>
+<h2 id="decomposicao-geral-e-acao-nos-dez-coeficientes">4. General decomposition and action in the ten coefficients</h2>
+<p>Escreva \(F(U)=LU+\tfrac12H(U,U)\), where L is a matrix 2 by 2 and H a symmetrical bilinear tensor with values in R2:</p>
+<p>\[
+L=\begin{pmatrix}a_{10}&amp;a_{01}\\b_{10}&amp;b_{01}\end{pmatrix},\quad
+H_1=\begin{pmatrix}2a_{20}&amp;a_{11}\\a_{11}&amp;2a_{02}\end{pmatrix},\quad
+H_2=\begin{pmatrix}2b_{20}&amp;b_{11}\\b_{11}&amp;2b_{02}\end{pmatrix}.
+\]</p>
+<p>H(X,Y)=(X<sup>T H_1 Y,X</sup>T H_2 Y. The transformation of section 3 gives exactly,</p>
+<p>\[
+\widetilde H(X,Y)=kA^{-1}H(AX,AY),\qquad
+\widetilde L=kA^{-1}\bigl(L+H(U_0,\cdot)\bigr)A-dI.
+\]</p>
+<p>This is the action to use before choosing normal forms. The transformed quadratic coefficients are half of the diagonal inputs of the two components H_tilde and the respective mixed inputs; the four linear ones are the inputs of the data. L_tilde. Thus, all ten coordinates remain present and can be reconstructed. There is no justification to fix eight of them to preset values.</p>
+<h2 id="estratificacao-exata-pela-existencia-de-estados-escalares">5. Exact stratification by the existence of scalar states</h2>
+<p>A state is scalar when DF(U0)=lambda I. The three independent conditions are a linear system in both states:</p>
+<p>\[
+M_\theta U_0+\ell_\theta=0,\qquad
+M_\theta=\begin{pmatrix}
+a_{11}&amp;2a_{02}\\
+2b_{20}&amp;b_{11}\\
+2a_{20}-b_{11}&amp;a_{11}-2b_{02}
+\end{pmatrix},\quad
+\ell_\theta=\begin{pmatrix}a_{01}\\b_{10}\\a_{10}-b_{01}\end{pmatrix}.
+\]</p>
+<p>The lines express f_v=0, g_u=0 e f_u-g_v=0. Defina r=rank(M) e q=rank([M|ell]). Então:</p>
+<table>
+<thead>
+<tr>
+<th>Exact condition</th>
+<th>Scalar states</th>
+<th>Homogenization by the chosen group</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>\(q&gt;r\)</td>
+<td>nenhum</td>
+<td>impossible</td>
+</tr>
+<tr>
+<td>\(q=r=2\)</td>
+<td>a single state</td>
+<td>possible, with a single center</td>
+</tr>
+<tr>
+<td>\(q=r=1\)</td>
+<td>a straight line</td>
+<td>possible, with freedom of center in the line</td>
+</tr>
+<tr>
+<td>\(q=r=0\)</td>
+<td>The whole plan</td>
+<td>Linear scalar flow, including zero flow</td>
+</tr>
+</tbody>
+</table>
+<p>Proof: the compatibility criterion of the linear system provides existence; when compatible, the set of solutions has 2-r dimension. In the last case M=0, it imposes that all six quadratic coefficients annul each other, and ell=0 imposes L=lambda I.</p>
+<p>If the system is compatible, choose a center U0 and lambda=tr(DF(U0))/2. With A=I, k=1 and d=lambda, the transformed flow is exactly H(V)/2. L_tilde=0 implies DF(U0)=(d/k)I, so the system is compatible. This demonstrates the need and sufficiency under the declared group, including any invertible A.</p>
+<p>The r and q positions are invariant of this group: the parts without DF trace are transformed by conjugation and invertible scale, with translation of the argument; the dimension of the linear image and the dimension of its linear envelope remain equal. The identification of a state as scalar is also preserved. These strata are not yet complete classes of waves.</p>
+<p>In the r=2 sector, q=3 we have a genuine obstruction to homogenization. Not replacing this sector with the homogeneous normal form of Schaeffer–Shearer. Even in the homogeneous sector, the existence of single scalar center does not guarantee hyperbolicity outside the center; the hypotheses of the classical form must be verified separately.</p>
+<h2 id="normalizacao-parcial-por-cartas-no-setor-de-posto-dois">6. Partial standardization by letters in the rank sector</h2>
+<p>Choosing two lines of M whose lowest 2 by 2 is invertible.</p>
+<p>\[
+U_I=-M_I^{-1}\ell_I.
+\]</p>
+<p>The two selected components of the untraited part of the jacobian are null in this center.</p>
+<p>\[
+\rho_I=\ell_j+M_jU_I.
+\]</p>
+<p>Drop the average speed lambda_I=tr(DF(U_I)/2 per d=lambda_I. This gives a representative with zero linear trace and two of the three components without zero trace. rho_I=0, the whole linear part disappears; if rho_I different from zero, it must be maintained.</p>
+<p>Pode-se ainda escolher A=I e k=1/|rho_I|, d=k*lambda_I, normalizing the residue to +1 or -1. This step also multiplies all quadratic coefficients by k. Value and signal rho_I are coordinates of the letter, non-invariant absolutes under the whole group. Do not assume that the two signals define different classes before examining residual equivalences.</p>
+<p>This construction covers the entire sector r=2 with three candidate letters, one for each pair of lines. It does not yet normalize the residual action of GL(2), nor provides unique representatives of the orbits. At the limit rho_I=0, abandon the division by rho_I.When the chosen minor cancels, change letters or enter the r&lt;2 sector.</p>
+<p>For r=1, solving an independent equation without dividing by minors of order two and transporting freedom in the direction of the nucleus; if \(q&gt;r\), keep the remaining obstruction. For r=0, M=0 implies H=0: the L matrix is classified by similarity, positive scale and scalar addition. This linear stratum requires proper treatment and can violate the hypotheses of regularity of the wave variety.</p>
+<h2 id="camada-espectral-derivada-dos-dez-parametros">7. Spectral layer derived from ten parameters</h2>
+<p>Define the vectors of three components, in the homogeneous coordinates (u,v,1):</p>
+<p>\[
+p=(2a_{20}-b_{11},a_{11}-2b_{02},a_{10}-b_{01}),\quad
+q=(a_{11},2a_{02},a_{01}),\quad
+r=(2b_{20},b_{11},b_{10}).
+\]</p>
+<p>Here q and r are auxiliary vectors, distinct from the stations of section 5.</p>
+<p>\[
+\Delta(U)=(p\cdot w)^2+4(q\cdot w)(r\cdot w)
+=w^T C_\Delta w,\quad
+C_\Delta=pp^T+2(qr^T+rq^T),\quad w=(u,v,1)^T.
+\]</p>
+<p>This derives from the conic of the ten coefficients, without introducing fictitious independent parameters. Analyze the real set of zeros, the signals in the regions and the scalar states of the previous system. Do not confuse ellipse/hiperbole/conic palisade with elliptic/hyperbolic/coincidence type of jacobian. In the coincidence, separating the scalar matrix from the non-scalar Jordan matrix. The Delta=0 equation is not enough to distinguish these fibers.</p>
+<p>Under the transformation of section 3, C_Delta_tilde=k² T^T C_Delta T, with T=[A,U0],[0,0]. Congruence is a consequence of the transformation in order to the states, but an arbitrary change that normalizes a conical does not necessarily normalize the flow to a prescribed form. Preserve the ten coefficients and the other structures when doing this operation.</p>
+<h2 id="subfamilia-de-validacao-sem-reducao-da-familia-geral">8. Validation subfamily, without general family reduction</h2>
+<p>Only to check the general formulas, consider the cut already documented in the laboratory, B2 = 0 and a = 0:</p>
+<p>\[
+F_{B,c}(u,v)=((B+1)u^2/2+v^2/2,\ uv+cu).
+\]</p>
+<p>In the coefficients of the code: a20=(B+1)/2, a02=1/2, b11=1, b10=c, other zero coefficients. Using oldWavePreset({B1:B2:0,a:0,c}) explicitly; the standard preset has B2 different from zero.</p>
+<p>Derivating the jacobian, we obtain exactly</p>
+<p>\[
+\Delta=B^2u^2+4v(v+c)=B^2u^2+4(v+c/2)^2-c^2.
+\]</p>
+<table>
+<thead>
+<tr>
+<th>Estrato espectral</th>
+<th>Coincidence</th>
+<th>States and own fibers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B different from 0, c different from 0</td>
+<td>elipse</td>
+<td>elliptic interior, hyperbolic exterior; non-scalar jacobial at the border</td>
+</tr>
+<tr>
+<td>B different from 0, c=0</td>
+<td>ponto (0,0)</td>
+<td>Hyperbolic out of origin; scalar jacobium in origin, with all its own directions</td>
+</tr>
+<tr>
+<td>B = 0, c different from 0</td>
+<td>lines v=0 and v=-c</td>
+<td>band between elliptic lines, hyperbolic exterior; non-scalar jacobian in the lines</td>
+</tr>
+<tr>
+<td>B=0, c=0</td>
+<td>double line v=0</td>
+<td>hyperbolic out of the line; scalar jacobian in the entire line</td>
+</tr>
+</tbody>
+</table>
+<p>Proof: completing squares provides zeros and signals. The entries outside the diagonal of the jacobian are v and v+c; both only cancel if c=0 and v=0. Additional diagonal equality is Bu=0. This distinguishes scalar points from other coincidence points.</p>
+<p>These four strata are not four complete classes of waves. The B signal, invisible in Delta, remains in the flow and can distinguish geometries. It is still necessary to test whether an acceptable equivalence eliminates it. Use seeds (B,c)=(2,1),(-2,1),(2,0),(-2.0),(0,1), (0,0) and negative to verify residual transport.</p>
+<p>For c different from zero, U= ⁇ c ⁇ V followed by k=1/ ⁇ c ⁇  normalizes c to sign(c), maintaining B. The change A=diag(1,-1) identifies c and -c in this family: A^{-1}F_{B,c}(AV)=F_{ B,-c}(V). Therefore, c=1 can be chosen in the non-zero sector. This transport is unique when c tends to zero; stratum c = 0 requires separate treatment. B remains a parameter to be investigated.</p>
+<p>In this cut, M has lines (0,1), (B,0), and ell = (0,c,0). For B different from zero, r=2; for B=0, r=1. The system is only compatible when c=0. Thus, the four cases of the table verify the general strata of compatibility, without replacing the analysis of the ten parameters.</p>
+<h2 id="primeiros-invariantes-adicionais">9. Additional invariants</h2>
+<p>For each general flow and normalized representative, raise C and its projection, locate scalar and non-scalar points, singularities of the rarefaction and its local type when there is justified classification. Select samples in the strata (r,q), and not only in the preset. Calculate I/J and the two sonics, with rank analysis. In the regular chart of the laboratory,</p>
+<p>\[
+\Phi_-=Y\det M-2K,\quad \Phi_+=Y\det M+2K,
+\quad \mathcal J_{cand}=\{Y=0,K=0\},
+\quad\mathcal{DS}=\{Y\ne0,K=0,\det M=0\}.
+\]</p>
+<p>\(M=D^2F[r,\cdot]\) e \(K=\operatorname{tr}(\operatorname{adj}(DF(\bar U)-sI)M)\). These formulas are already deduced in 16-double-sonic.html. \(Y=0\) The interpretation of J as spectral inflection requires the conditions of regularity and simplicity already documented.</p>
+<p>Register components, dimensions, stations, incidences, tangencies, local types of singularities and connections of separatrixes. Counts and incidence graphs are candidates, non-invariant complete. Comparing finite and reciprocal letters: infinite projective direction is not the same as infinite state.</p>
+<h2 id="fronteiras-candidatas-no-espaco-de-parametros">10. Candidate borders in the parameter space</h2>
+<p>For a set defined by G_theta(w) = seek loss of the expected position D_w G; for contact of a sheet X with g = 0, impose g = 0 and dg (X) = 0, together with the equations of the variety. The relevance as a frontier needs local analysis and transversality of the family.</p>
+<p>Eliminating w by Gröbner's results or bases generates algebraic candidates, not an automatically correct list: filtering real solutions, trivial components, letter denominators and roots in infinity. Global connections and asymptotic changes can escape a list of local discriminants.</p>
+<p>The absence of detected degenerations in a window does not prove global stability. A proof between parameters requires controlling strata, foliations and projections; isotopy of sets defined by equations alone does not classify the leaves. In infinity, using compactification with verified extension or explicitly delimiting a classification relative to a compact domain.</p>
+<h2 id="registro-reproduzivel">11. Reproductive record</h2>
+<p>Each sample must keep: original coefficients; parameters and conventions; normalizing and inverse transformation; domain/letters; calculated structures; residues and tolerances; stations and conditioning; incidences; edge behavior; code version and level of evidence.</p>
+<p>Levels: exact demonstrated; numerical with convergence verification; candidate; not investigated. Equality of sampled signatures does not correspond to an equivalence demonstration. Empty list does not certify nonexistence. The classification of all Riemann problems requires connections, speed ordering and admissibility.</p>
+<h2 id="integracao-e-proximos-entregaveis">12. Integration and next delivery</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Base existente</th>
+<th>Conclusion criteria</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Stratification of the ten parameters</td>
+<td>new pure diagnoses from M and ell</td>
+<td>compatibility, scalar place dimension and cases of fall of degree, with a numerical diagnosis separated from the exact</td>
+</tr>
+<tr>
+<td>B. Normalization Atlas</td>
+<td>flux/affineClassification.js as a basis</td>
+<td>rank cards two, smaller rank sectors, inverse transportation and residual equivalences</td>
+</tr>
+<tr>
+<td>C. General spectral layer</td>
+<td>flux/conicClassification.js e C_Delta</td>
+<td>conic, signs, scalar and non-scalar fibers; samples in the various strata</td>
+</tr>
+<tr>
+<td>D. Characteristic and sonic signature</td>
+<td>characteristic/; rarefaction/; sonic/</td>
+<td>singularities, incidences, J and DS, and reciprocal letters audited</td>
+</tr>
+<tr>
+<td>E. Atlas of candidate geometries</td>
+<td>parameterDiagram.js as an interface reference</td>
+<td>Map distinguishing spectral type, geometric signature and level of evidence</td>
+</tr>
+<tr>
+<td>F. Composite waves and admissibility</td>
+<td>state/compositeTrace.js and solution modules</td>
+<td>declared selection rules; viscosity included if used</td>
+</tr>
+</tbody>
+</table>
+<p>Current delivery: explicit starting in R^10, exact action of transformations in the quadratic tensor and linear matrix, necessary and sufficient criterion of homogenization, strata by rank, partial normalization by letters and general discriminant. They are mathematical deductions in this document; the new diagnoses and normalizers are not yet integrated into the application. Complete normal forms, wave signatures, geometric map, correspondence with cases I–IV and completeness theorems remain unconstructed. Do not reuse the colors of the current conic diagram as wave class labels.</p>
+<p>Implementation update: the pure module <code>src/math/flux/scalarStratification.js</code> now it classifies exactly the scalar place and the linear sector, and returns a homogeneous representative when possible. Its visual integration and residual normalizations remain pending.</p>
+<p>Residual advancement: <a href="28-forma-normal-generica.en.html">Chapter 28</a> The implementation is based on a normal form of orbits in the generic quadratic sector, with two continuous parameters and a residual linear signal. <code>genericNormalForm.js</code>. The exceptional sectors of the tree of this chapter still require their own normal forms; the global classification of waves remains open.</p>
+<p>Subsequent closure of the flow atlas: o <a href="29-atlas-global-fluxos.en.html">Chapter 29</a> covers the exceptional sectors by the binary trace/cube pair and solves the linear quotients of two, one and zero stations. The normal forms of the data recorded above and in section 14.3 describe the previous stage; they are replaced by chapter 29. The classification of global wave structures, W regularity and admissibility remain open. <code>globalFluxAtlas.js</code> implements the numerical coverage and <code>quadraticAtlasData</code> provides the exact input algebraic tests.</p>
+<h2 id="verificacao-reproduzivel-da-reformulacao">13. Reproducible verification of the reformulation</h2>
+<p>Executar <code>node scripts/verify-parameter-atlas.mjs</code>. The script compares the expressions of M and ell with the entries of the jacobian, the matrix form of the conic with the discriminant of the nucleus, the tensor transformation with the direct evaluation of the flow and the identity Delta_tilde=k2 Delta with the transformed flow. The audit uses 24 flows of ten free coefficients, three invertible base changes and three states per flow, totaling 72 state comparisons. Result in 10/2026: all passed. This gives the numerical consistency of the formulas; it does not replace the proofs nor verifies the completeness of the future classification.</p>
+<h2 id="camadas-com-classificacao-completa-e-limites-do-resultado">14. Layers with complete classification and results limits</h2>
+<h3 id="os-seis-estratos-de-homogeneizacao">14.1. The six homogenization strata</h3>
+<p>For all ten coefficients, there are exactly six pairs of possible positions:</p>
+<table>
+<thead>
+<tr>
+<th>r</th>
+<th>q</th>
+<th>Lugar escalar</th>
+<th>Homogenizable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>plano</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>vazio</td>
+<td>no</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>reta afim</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>1</td>
+<td>2</td>
+<td>vazio</td>
+<td>no</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2</td>
+<td>ponto</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>2</td>
+<td>3</td>
+<td>vazio</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<p>Completeness of this layer: M has two columns, so 0&lt;=r&lt;=2; adding a column increases the rank by zero or one. Section 5 determines the scalar place in all these cases. The tests give examples of all pairs, so none of the six is only formal. This completeness is as to this invariant, not as to the orbits or the geometry of waves.</p>
+<p><code>classifyScalarStratum</code> returns the stations, the origin and a base of directions of the scalar place, in addition to the matrix and the defining vector. If compatible, the translation U0 returns the lambda scalar velocity and the ten coefficients of F(U0+V)-F(U0)-lambda V. This does not eliminate the freedom of residual linear change.</p>
+<p>Internal arithmetic is rational with BigInt integers, without station tolerance. It accepts finite numbers, decimal strings, scientific notation and integer fractions. A JavaScript number is interpreted by the decimal representation String(value); coefficients from rounded calculations continue to represent rounded data. For mathematically exact coefficients such as 1/3, provide the string <code>1/3</code>. This contract distinguishes algebraic accuracy from approximate data certification data.</p>
+<h3 id="as-quatro-classes-completas-do-setor-linear">The four complete classes of the linear sector</h3>
+<p>If the six quadratic coefficients are zero, F(U)=LU. Under real similarity, positive scale k and scalar displacement dI, there are four classes:</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Jacobian representative</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L escalar</td>
+<td>matriz zero</td>
+<td>scalar</td>
+</tr>
+<tr>
+<td>Delta&gt;0</td>
+<td>diag(1,-1)</td>
+<td>real-distinct</td>
+</tr>
+<tr>
+<td>Delta&lt;0</td>
+<td>[[0,-1],[1,0]]</td>
+<td>complex-pair</td>
+</tr>
+<tr>
+<td>Delta=0 and L not scalar</td>
+<td>[[0,1],[0,0]]</td>
+<td>jordan</td>
+</tr>
+</tbody>
+</table>
+<p>Demonstration: removing tr(L)/2 eliminates the scalar part. In the distinct real case, diagonalization and scale normalize the eigenvalues at ±1. In the complex case, Jordan's real form and a positive scale normalize the imaginary part; a reflection identifies the two orientations. In the case of non-scalar double eigenvalue, a non-zero nilpotent block remains, whose coefficient and signal are normalized by similarity. Type of eigenvalues and property of being scalar distinguishes the four classes. Here the classification is complete for the linear flows under the declared group; it does not affirm the regularity of the construction of W in all these cases.</p>
+<h3 id="o-que-impede-declarar-a-classificacao-geral-encerrada">14.3. Which prevents the conclusion of the general classification</h3>
+<p>In the genuinely quadratic sectors, the residual orbits and stabilizers of the pair (H,L) are missing, which cover the singular and complete invariant sectors of the marked foliations. Also lacks global control in infinity, connections of separatrizes, singularities of the compounds and admissibility according to a declared rule. They are additional mathematical problems; tests and discretizations do not replace their demonstrations.</p>
+<p>Therefore, a complete classification of the wave variety of the ten parameters is not declared. The two layers above are closed; the spectral layer has the already existing conicals numerical classifier; the global wave layer remains a research program. A list of colors or signs does not fill this gap.</p>
+<p>Verification: <code>node --test tests/scalarStratification.test.js tests/affineClassification.test.js tests/conicClassification.test.js</code> passed in 25 tests, including all six pairs of stations, arbitrarily small obstructions, transport of the homogeneous representative, similar transformations and the four linear classes.</p>
+
+</main>
+</body>
+</html>

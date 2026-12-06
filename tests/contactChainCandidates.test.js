@@ -6,12 +6,39 @@ import {candidatePhysicalGeometry,candidatePhysicalProfiles} from '../src/geomet
 import {compareRiemannCandidates} from '../src/math/solution/riemannCandidateComparison.js'
 import {groupRiemannCandidates} from '../src/math/solution/riemannCandidateGroups.js'
 import {riemannMonotoneRarefactions} from '../src/math/rarefaction/monotoneBranches.js'
+import {chainExamples} from '../src/experiment/chainExamples.js'
+import {stateConstructionSearch} from '../src/math/solution/stateConstructionSearch.js'
+import {candidateStateGeometry} from '../src/geometry/state/candidateStateGeometry.js'
 
 const zero={a20:0,a11:0,a02:0,a10:0,a01:0,b20:0,b11:0,b02:0,b10:0,b01:0}
 const fastContact={...zero,a20:.5,b01:3}
 const slowContact={...zero,a10:1,b02:.5,b01:3}
 const linear={...zero,a10:1,b01:2}
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`)
+
+for(const [label,middle,speeds,coverage] of [
+  ['CC quadrático',[0,0],[1,3],['horizontal-line','vertical-line']],
+  ['CC deslocado',[2,1],[3,7],['horizontal-line','vertical-line']],
+  ['CC oblíquo',[0,0],[1,3],['oblique-line','oblique-line']],
+  ['CC triangular',[1,1],[2,4],['horizontal-line','vertical-line']],
+]){
+  test(`${label} is reproduced by the state constructor`,()=>{
+    const {states,coefficients}=chainExamples.find(example=>example.label===label)
+    assert.ok(['a20','a11','a02','b20','b11','b02'].some(key=>coefficients[key]!==0))
+    const result=stateConstructionSearch(states,riemannMonotoneRarefactions(states,coefficients),
+      {left:[],right:[]},coefficients,true)
+    const candidate=result.allProfiles.find(profile=>profile.pattern==='CC')
+    assert.ok(candidate)
+    candidate.middle.forEach((value,index)=>close(value,middle[index]))
+    assert.deepEqual(candidate.contacts.map(contact=>contact.family),['slow','fast'])
+    assert.deepEqual(candidate.contacts.map(contact=>contact.model.coverage),coverage)
+    candidate.contacts.forEach((contact,index)=>{
+      close(contact.speed,speeds[index])
+      assert.ok(contact.relativeResidual<1e-12)
+    })
+    assert.equal(candidateStateGeometry(candidate,coefficients).complete,true)
+  })
+}
 
 test('constant contact model is checked in the quadratic coefficients',()=>{
   const models=constantContactDirections(fastContact)

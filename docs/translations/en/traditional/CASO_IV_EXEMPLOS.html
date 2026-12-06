@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Case IV — examples of chains</title></head>
+<body><main>
+<h1>Case IV — examples of chains</h1>
+<p>Search performed with the fixed Schaeffer–Shearer IV flow: B1=8, B2=0,2, a=0 and c=1. No coefficient was adjusted to obtain the examples. <strong>Experiment → Case IV?</strong>. Each button defines the two states, reconstructs the candidates and selects the corresponding pattern.</p>
+<table><thead><tr><th>Pattern</th><th>U_L</th><th>U_R</th></tr></thead><tbody>
+<tr><td>SS</td><td>(0.38, −0.39)</td><td>(0.15, 0.43)</td></tr>
+<tr><td>SR</td><td>(0.313332, −0.420643)</td><td>(0.580212, 0.216331)</td></tr>
+<tr><td>RS</td><td>(0.58, 0.21)</td><td>(0.31, −0.42)</td></tr>
+<tr><td>RR</td><td>(0, 1)</td><td>(1, 0)</td></tr>
+<tr><td>RK</td><td>(−2.3770859856158495, 0.20751368193887165)</td><td>(−0.5045992797240615, −0.39648241861723355)</td></tr>
+<tr><td>SK</td><td>(1.2038712445646524, 0.6798678619321434)</td><td>(−2.7255640430375934, −0.040986610716208904)</td></tr>
+<tr><td>KR</td><td>(0, −1.05)</td><td>(1, 0.25)</td></tr>
+<tr><td>KS</td><td>(−0.7580747567117214, −1.6818710532505066)</td><td>(0.3312693675979972, 0.8842883728910238)</td></tr>
+</tbody></table>
+<section id="kk-ordem-das-velocidades">
+<h2>Exclusion of KK in all Case IV</h2>
+<p>For the flow of the laboratory with a=0 and c=1, the region of Case IV is <strong>B₂² &lt; 4(B₁−1)</strong>.In this region, if a slow sonic shock reaches the intermediate state and a rapid sonic shock comes out of it, the Lax conditions at the extremes imply that there is a significant increase in the number of cases in which the sonic shock occurs.<sub>fast</sub> &lt; s<sub>lento</sub>. This prevents the strict order of speed required to bind the slow compound rarefaction-shock to the fast compound shock-rareaction. The argument below is for B1≥1 and any B2. <a href="https://repositorio.ufmg.br/server/api/core/bitstreams/1aa1c69e-a67f-4f53-9fcc-0961ca2832b3/content">Classification in B1 and B2 parameterization</a>.</p>
+
+<h3>Sonic roots and Lax classification</h3>
+<p>Type b=B1 and k=B2. Fix the strictly hyperbolic intermediate state M=(u,v) and write the other end of a non-horizontal jump as Q(z)=M+t(z)(z,1). We maintain c symbolic for algebraic elimination and use c=1 in preset. The flow is F(u,v)=(b+1)u2/2+v2/2, u(v+c)−kv2/2). Rankine-Hugoniot gives</p>
+<p>D(z)=(b−1)z²+kz+1,<br>
+t(z)=2[(v+c)z²−(bu+kv)z−v]/D(z),<br>
+s(z)=N(z)/D(z),<br>
+N(z)=(b+1)(v+c)z³−(b+1)(u+kv)z²+[(b+1)ku+c−v]z+u.</p>
+<p>To justify the division by D, consider first any eligible sonic jump. The det(M+τ(z,1)−sI) is quadratic in τ and cancels in the midpoint τ=t/2 by Rankine–Hugoniot and in the extreme τ= t by sonicity. Its quadratic coefficient is (b+1)(z2−kz)−1. Therefore</p>
+<p>det(DF(M)−sI)=t²[(b+1)(z²−kz)−1]/2.</p>
+<p>As Lax requires that it is among the eigenvalues of M, it follows kz≥z2−1/(b+1)≥1/(b +1). In particular, D(z)≥bz2+b/(b+1)&gt;0 for all eligible directions with b≥1. In the horizontal direction (1.0), the same argument gives det(DF(M)−sI)=(b+1)t2/2&gt;0 to t.</p>
+<p>Derivative Rankine–Hugoniot in z, det(DF(Q)−sI)=−tD s′/2. For t In a sonic root, T(z)=t DF(Q(z)−2s(z) is the other eigenvalue in Q minus s(z).</p>
+<ul>
+<li>Slow shock Q → M when T&gt;0 and λ<sub>s</sub>(M) ≤ s &lt; λ<sub>f</sub>(M).</li>
+<li>Rapid shock M → Q when T&lt;0 and λ<sub>s</sub>(M) &lt; s ≤ λ<sub>f</sub>(M).</li>
+</ul>
+<p>This filter is applied to each real root with t The root position in the sequence of critical points does not enter the classification.</p>
+
+<h3>Comparison of any two eligible roots</h3>
+<p>Let x be the slow and y to fast direction. They are distinct because T(x)&gt;0&gt;T(y). Type [L] for the coefficient vector in a linear form L in (u,v,c), and take C=[H(x)]×[H(y)]. The algebraic expansion gives</p>
+<p>[s(y)−s(x)]·C=b(b+1)(x−y)⁴[(b+1)k²+4],<br>
+[T(x)−T(y)]·C=−2b(x−y)²P(x,y),</p>
+<p>onde</p>
+<p>P(x,y)=b(b²−1)k(x²y+xy²)+2b(b+1)(x²+y²)−8xy<br>
+ +(b+1)k²[b(x+y)²−2xy]<br>
+ +[(b+1)k²+b²+3b+4]k(x+y)+2(b+1)k²+4(b+2).</p>
+<p>As H(x)=H(y) = 0, the vector (u,v,c) is proportional to C. Dividing the scalar products, we obtain a set of parameters for the analysis of the results.</p>
+<p>s(y)−s(x)=−(b+1)[(b+1)k²+4](x−y)²[T(x)−T(y)]/[2P(x,y)].</p>
+<p>To see that the denominator is positive, use kx,ky≥−1/(b+1) in cubic and linear terms, −8xy≥4(x2+y2), and b(x+y)2−2xy≥0 for b≥1.</p>
+<p>P(x,y) ≥ (b−1)(b+4)(x²+y²)+2bk²+2b(b+3)/(b+1) &gt; 0.</p>
+<p>Therefore s(y)−s(x)&lt;0 for any eligible pair. KK obstruction is valid throughout Case IV in both symmetrical section B2=0 and B2˂0, and occurs before reconstruction of rarefactions.</p>
+</section>
+<h2>Procedure and search result</h2>
+<p>The search for the other twelve combinations included SS, SR, RS, RR, SC, CR, CS, CC, KR, CK and KC. Five additional examples were found and saved: <strong>SS, SR, RS, RR and KR</strong>. All were confirmed by the standard builder, with complete continuation of the shocks in the state space, and loaded by the menu in the tab. Case IV starts to offer eight examples, counting RK, SK and KS already existing.</p>
+<p>In this notation, R is rarefaction, S is shock, K is composed and C is contact. The seven combinations CR, SC, CS, CC, CK and KC did not produce examples: the flow IV does not have the eigenvalue and eigenvector model supported by the contacts constructor. The conditions for their horizontal and vertical local models also fail, as a20=4.5 and a02=0.5. This is an explicit limitation of current coverage for contacts, not a general proof of linearly degenerated families.</p>
+<p>The script <code>node scripts/search-case-iv-remaining.mjs</code> Reevaluates the sixteen generic examples with fixed flow IV and the three previous examples IV, makes 600 perturbations and more 1,200 local and global evaluations in boxes with semiwidths 1, 3 and 8: <strong>1,819 evaluations</strong> The initial seed is 19112026. <code>.cache/case-iv-remaining-search.json</code>. No coefficient or tolerance of acceptance was changed.</p>
+<p>8,681 evaluations of pairs of states were made, including repetitions between the passages. The search combined local perturbations of the existing examples, pseudorandom sampling with u between −3 and 3 and v between −1.7 and 1.7, and a grid of 41×41 states with a left state that produces a slow compound. The initial seed of the generator was 7141901.</p>
+<p>The constructors, tolerances and acceptance tests of the app were preserved. The examples were confirmed with the standard sampling of the interface and with the refined nonlinearity events. Each example exposes a selectable chain, a complete geometry in the states, shocks that satisfy Rankine-Hugoniot numerically and increasing speeds in the sampled rarefactions.</p>
+<h2>Reproduction and limits</h2>
+<p>In the KK-specific amplified search, 3,606 states of origin were sampled, alternating the left and right sides. The regions were u∞[−3,3], v∈[−2,2], u∈[−6,6], v∞[−4,4], and u The seed was 190711995, with B1=8 and B2=0,2 fixed.</p>
+<p>1,681,168 pairs of composite curves were compared, of which 172,320 had overlapping delimiting boxes and 5,275 presented sampled intersections. None produced a KK chain accepted by the builder. The attempts were rejected by failure of refinement, ordering of speeds or verification of sonic shock. Eight pairs with refinement failure were also reevaluated with up to 256 samples of origin and 32 iterations, without accepted candidate. These numerical limits prevent interpreting the result as proof of nonexistence.</p>
+<p>To repeat the expanded search, execute <code>node scripts/search-case-iv-kk.mjs</code>.The report is in <code>.cache/case-iv-kk-search.json</code>. The search uses the same construction of composite curves of the app and requires confirmation by the standard sampling of the interface before registering a result.</p>
+<h2>Search for the intermediate state</h2>
+<p>With B1=8 and B2=0,2 fixed, the search started from intermediate states and sought a slow sonic shock reaching the state and a fast sonic shock leaving it. Eighty-nine,605 states were evaluated, counting repetitions in grids, pseudorandom sampling boxes, ranges close to v=0 and v=−1 and local disturbances. In 111.112 evaluations, shocks of the two types were obtained that passed in the Rankine–Hugoniot and Lax checks at the extremes. No pair reached the speed separation required by the builder, so that none advanced to reconstruct the rarefactions. The result is for the sampling and the method used.</p>
+<p>To reproduce, execute <code>node scripts/search-case-kk-by-middle.mjs iv --expanded</code>.The report is in <code>.cache/case-iv-kk-middle-expanded.json</code>.</p>
+<p>The coordinates are kept in the same way. <code>src/experiment/caseIvChainExamples.js</code>. The script <code>node scripts/search-case-iv-chains.mjs</code> executes a new search and records the report <code>.cache/case-iv-chain-search.json</code>. The option <code>--resume</code> It begins another passage preserving the candidates and the accountant of the previous report.</p>
+<p>The examples are <strong>numerical candidates</strong>. The classification remains inconclusive regarding the entropic admissibility; there is no certificate of Liu, completeness of the search or uniqueness of the solution. The flow of case IV must be distinguished from the generic examples of RK, SK, KS and KK that already existed in the menu and use other coefficients.</p>
+</main></body></html>

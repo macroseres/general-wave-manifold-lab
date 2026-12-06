@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_LIU_SEEDED_CONTINUATION</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="continuacao-forward-diretamente-das-sementes-caracteristicas">Forward continuation of characteristic seeds</h1>
+<p><code>traceSeededForwardHugoniot(U_L, target, p)</code> initializes the four local branches in the two simple real families, from the corrected seeds
+<code>characteristicForwardHugoniotSeeds</code>. Each step employs tangent prediction and Newton correction for the incidence of Rankine-Hugoniot, with a pseudo-length of arc condition. The construction is independent of the already rendered Hugoniot mesh.</p>
+<p>The procedure tries to achieve one <strong>neighborhood</strong> of the indicated contact. The approach does not prove that the trajectory reaches exactly the contact or that there is a globally unique arc. In the absence of approximation, or when two branches are equally plausible, connection is not declared. The function
+<code>seededLiuAtForwardContact</code> applies Liu to the samples obtained, but always returns
+<code>passes: false</code>, reservando <code>sampledLiuPasses</code> to the exploratory diagnosis.</p>
+<p>Next steps: correct the final point on the same component, control adaptive steps and verify the inequality of Liu with guarantees between samples. None of these conditions is certified in this stage.</p>
+
+</main>
+</body>
+</html>

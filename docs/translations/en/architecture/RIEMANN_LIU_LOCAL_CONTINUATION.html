@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_LIU_LOCAL_CONTINUATION</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="continuacao-local-da-hugoniot-forward-para-o-diagnostico-de-liu">Local continuation of Hugoniot forward for the diagnosis of Liu</h1>
+<p>For the fixed left state U_L, definimos</p>
+<p>H(U)=det(U-U_L,F(U)-F(U_L)).</p>
+<p>The corrector applies Newton in the normal direction at the H level = with damping and displacement limit. The vertices of a previously selected arc are corrected, and long edges are corrected.</p>
+<p><strong>Limits:</strong> H=0 includes the trivial root U=U_L and can have multiple branches. The algorithm does not cross this point by automatic continuation, does not prove the global topology of the arc and does not certify the Liu condition between samples. Correction failures are reported as inconclusive, never as approval.</p>
+<p>The sampled verification continues using s(U_L,U_fim) &lt;= s(U_L, The criterion does not replace global entropic admissibility or viscous profiles.</p>
+
+</main>
+</body>
+</html>

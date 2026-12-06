@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cases I and II — order of speeds in KK</title></head>
+<body><main>
+<h1>Cases I and II — order of speeds in KK</h1>
+<p>For the flow of the laboratory with a = 0, c = 1 and any B1 &lt; 0, there are two sonic shocks that satisfy the conditions of Lax at the extremes and have a significant impact on the performance of the samples.<sub>lento</sub>&lt;s<sub>fast</sub>. This is true in cases I and II and in the border between them. The construction establishes the order of shocks. A complete KK chain also requires the two rarefactions.</p>
+
+<h2>Construction of ordered sonic shocks</h2>
+<p>Type b=B1&lt;0 and k=B2. <a href="CASO_IV_EXEMPLOS.en.html#kk-ordem-das-velocidades">Rankine–Hugoniot parameterization and Lax filter</a> com Q=M+t(z)(z,1), M=(u,v), D(z)=(b−1)z²+kz+1 e</p>
+<p>R(z)=2[(v+1)z²−(bu+kv)z−v],<br>
+t(z)=R(z)/D(z),<br>
+s(z)=(v+1)z+u−kv+(z−k/2)t(z),<br>
+T(z)=tr DF(Q(z))−2s(z)=bu+kv−2(v+1)z+bzt(z).</p>
+<p>Select the root r of the lowest D module. The roots are real, simple and have a product −1/(1−b). Therefore r2≤1/(1−b). Define A=1+r2, d=br2, E=(b−1)r2−1 and U=1+(b+1)r2. We have E&lt;0 and U&gt;0. In particular, r−k/2=U/(2r) The spectral factor of the Lax filter in the r direction is</p>
+<p>(b+1)(r²−kr)−1=bU&lt;0.</p>
+<p>In the line u=r(v+1/b), R(r) = 0 is worth, so that the pole in r is canceled. Take v0 = −r2/A and u0 = r(v0 + 1/b). Regular extensions in this state satisfy t(r)=T(r)=0 and</p>
+<p>L=s′(r)=2br²/(AE)&gt;0.</p>
+<p>It disturbs the state with v=v0 and u=u0+δε2, for ε&gt;0. As When writing z=r+εw, the condition s′(z)=0 takes the form L(1−1/w2)+O(ε)=0. The simple roots w=±1 persist, giving z<sub>±</sub>=r±ε+O(ε2).</p>
+<p>The expansion of s in the two roots gives s(z)<sub>+</sub>)−s(z<sub>−</sub>)=4Lε+O(ε2)&gt;0.<sub>±</sub>)=±Cε+O(ε²), com</p>
+<p>C=2(A²+Ad+2d²)/(AEU)&lt;0.</p>
+<p>The numerator is positive because A2+Ad+2d2=(A+d/2)2+7d2/4.<sub>−</sub> is the direction of slow shock Q(z)<sub>−</sub>) → M e z<sub>+</sub> is the fast M → Q(z)<sub>+</sub>).</p>
+<p>If the linear term of t is null, use v=v0+ηε and u=r(v+1/b)+δε2, with η fixed, sufficiently small and different from zero. The residue remains Lε2. The regular part of t in the cancellation line has The opposite signs of T and the strict order of the velocities persist. As the spectral factor is strictly negative near r, each velocity is between the eigenvalues of M. This completes the conditions of Lax for both shocks.</p>
+
+<h2>Examples reproduced in the construction company</h2>
+<p>In <strong>Experiment → KK for B1 &lt; 0</strong>, Each button carries the fixed coefficients and the states of the table. The four examples have complete geometry and were reproduced with the ordering by Rankine–Hugoniot speeds.</p>
+<table>
+<thead><tr><th scope="col">Region</th><th scope="col">(B₁; B₂)</th><th scope="col">U_L</th><th scope="col">U_R</th><th scope="col">s<sub>fast</sub>−s<sub>lento</sub></th></tr></thead>
+<tbody>
+<tr><th scope="row">I</th><td>(−2; 1,95)</td><td>(−1,3614045108; −0,8846076323)</td><td>(−0,7663943436; −0,2659704754)</td><td>+0,017649</td></tr>
+<tr><th scope="row">Border I–II</th><td>(−2; 2)</td><td>(0,2393402636; −0,1742171215)</td><td>(0,1863538382; −0,0162844463)</td><td>+0,058390</td></tr>
+<tr><th scope="row">II</th><td>(−2; 2,05)</td><td>(0,3087832592; −0,2145160702)</td><td>(0,2335249996; −0,2263823612)</td><td>+0,210950</td></tr>
+<tr><th scope="row">II</th><td>(−0,1; 0)</td><td>(10,0147668351; −0,5020558203)</td><td>(9,9808604513; −0,4677860741)</td><td>+0,002664</td></tr>
+</tbody>
+</table>
+<p>The four examples are numerical candidates with inconclusive entropic admissibility. In (B1;B2)=(−0.01;0), the search found ordered shocks and left open the construction of a complete chain.</p>
+</main></body></html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLASSIFICACAO_DOS_SALTOS</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="classificacao-caracteristica-dos-nove-tipos-de-salto">Characteristic classification of the nine types of jump</h1>
+<p>This classification precedes the assembly of chains. A type of jump describes a single interface; a chain pattern describes a sequence of waves or blocks. In particular, the English name <em>two-shock</em> in this table does not mean two consecutive shocks.</p>
+<h2 id="hipoteses-e-orientacao">1. Hypothesis and orientation</h2>
+<p>Consider a non-zero jump U_L→U_R The results showed that the results of the experiments were positive for the results of a linear regression. In this section, L and R are the local extremes of this jump. Require distinct real eigenvalues λ1(U)&lt;λ2(U) at both extremes and exclude s=λ_i(U_L) or s=λ_i(U_R). The classification is of extremes; it does not presuppose hyperbolicity in the entire straight segment between them.</p>
+<p>In the x=st interface, the relative velocity of a feature is λ_i−s. On the left side, λ_i&gt;s means input to the interface; on the right side, σ_i&lt;s means input. Define</p>
+<p>\[
+n_L=\#\{i:\lambda_i(U_L)&lt;s\},\qquad n_R=\#\{i:\lambda_i(U_R)&lt;s\}.
+\]</p>
+<p>Each extreme admits three open positions for s: below the two velocities (n = 0), between them (n = 1) or above both (n = 2). There are, therefore, nine mutually exclusive and exhaustive pairs under these hypotheses.</p>
+<h2 id="tabela-correspondente-a-imagem-fornecida">2. Table corresponding to the image provided</h2>
+<p>The names of the image are maintained in English to allow direct comparison. The derivation of signatures uses the inequalities displayed, without assigning to the image a admissibility theorem.</p>
+<table>
+<thead>
+<tr>
+<th>Image name</th>
+<th>Left state inequalities</th>
+<th>Inequalitys in the right state</th>
+<th>(n_L,n_R)</th>
+<th>Incidental characteristics</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One-shock</td>
+<td>s&lt;λ₁(U_L)</td>
+<td>λ₁(U_R)&lt;s&lt;λ₂(U_R)</td>
+<td>(0,1)</td>
+<td>3</td>
+</tr>
+<tr>
+<td>One-expansive</td>
+<td>λ₁(U_L)&lt;s&lt;λ₂(U_L)</td>
+<td>s&lt;λ₁(U_R)</td>
+<td>(1,0)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Two-shock</td>
+<td>λ₁(U_L)&lt;s&lt;λ₂(U_L)</td>
+<td>λ₂(U_R)&lt;s</td>
+<td>(1,2)</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Two-expansive</td>
+<td>λ₂(U_L)&lt;s</td>
+<td>λ₁(U_R)&lt;s&lt;λ₂(U_R)</td>
+<td>(2,1)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Compressive</td>
+<td>s&lt;λ₁(U_L)</td>
+<td>λ₂(U_R)&lt;s</td>
+<td>(0,2)</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Expansive</td>
+<td>λ₂(U_L)&lt;s</td>
+<td>s&lt;λ₁(U_R)</td>
+<td>(2,0)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Crossing</td>
+<td>λ₁(U_L)&lt;s&lt;λ₂(U_L)</td>
+<td>λ₁(U_R)&lt;s&lt;λ₂(U_R)</td>
+<td>(1,1)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Right transport</td>
+<td>s&lt;λ₁(U_L)</td>
+<td>s&lt;λ₁(U_R)</td>
+<td>(0,0)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Left transport</td>
+<td>λ₂(U_L)&lt;s</td>
+<td>λ₂(U_R)&lt;s</td>
+<td>(2,2)</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Proposition.</strong> The number of incident characteristics is N_in=2−n_L+n_R. The one-shock and two-shock cases are equivalent, respectively, to the strict inequalities of Lax in families 1 and 2.</p>
+<p><strong>Statement.</strong> There are 2−n_L characteristics with λ_i&gt;s on the left side and n_R with λ_i&lt;s in the right. Adding them provides the formula. Substitute (0.1) and (1.2) reproduces Lax inequalities, using strict ordering at each extreme.</p>
+<p>In the convention of counting the text-base, N_in= 4 is overcompressive, N_in=3 corresponde a Lax e N_in&lt;3 has a deficit of incident characteristics. These labels do not automatically identify the family or select admissible non-classical shocks. Right/left transport refers to the direction relative to the interface, not to the absolute sign of s.</p>
+<h2 id="fronteiras-e-estados-excluidos">3. Borders and excluded states</h2>
+<table>
+<thead>
+<tr>
+<th>Evento</th>
+<th>Compulsory registration</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Salto nulo</td>
+<td>Constant state and amplitude zero</td>
+<td>Do not classify as shock</td>
+</tr>
+<tr>
+<td>Δ&lt;0 at an extreme</td>
+<td>Non-real spectrum</td>
+<td>Out of the nine hyperbolic types</td>
+</tr>
+<tr>
+<td>Δ=0 in an extreme</td>
+<td>Coincidence; check own structure</td>
+<td>Out of strict classification</td>
+</tr>
+<tr>
+<td>s=λ_i on the L or R side</td>
+<td>Side and family of equality</td>
+<td>Sonic frontier; not round to one of the nine interiors</td>
+</tr>
+<tr>
+<td>Equality on both sides</td>
+<td>All families in equality</td>
+<td>Double sonicity does not determine contact or admissibility</td>
+</tr>
+<tr>
+<td>Value close to zero by tolerance</td>
+<td>Scale, tolerance and inconclusive state</td>
+<td>Do not treat approximation as exact equality or proven inequality</td>
+</tr>
+</tbody>
+</table>
+<p>A linearly degenerate contact is characteristic in both extremes and belongs to the borders, not to the nine interiors. Expandive is not synonymous with a rarefaction range. A compound must be deployed to classify each jump and record its sonic junctions.</p>
+<h2 id="relacao-com-admissibilidade">4. Relationship with admissibility</h2>
+<p>The classification is a geometric diagnosis. RH establishes conservation; the nine types describe the s position; Lax selects two interiors under its hypotheses; Liu uses a Hugoniot arc; entropy uses compatible pairs; a kinetic relationship belongs to the chosen additional model.</p>
+<p>One can show a connection that does not satisfy the selection chosen for exploration purposes, but the result must be identified as a conservative connection or candidate and accompanied by the violation or pending.</p>
+<h2 id="os-nove-casos-sao-realizaveis-como-rh-no-modelo-quadratico">5. The nine cases are feasible as HR in the quadratic model</h2>
+<p>An algebraic construction provides examples of all nine interiors, without stating admissibility. U_L=(0,0), U_R= (1,0), s = 0. The spectra of each extremity are selected (1.2), (−1.1) and (−2.1) corresponding to n = 0.12. Describe its traits T_L,T_R and products by D_L,D_R.In the flow of ten coefficients, put</p>
+<p>\[
+\begin{aligned}
+a_{20}&amp;=b_{20}=1, &amp;a_{10}&amp;=b_{10}=-1,\\
+a_{01}&amp;=D_L+T_L+1, &amp;a_{11}&amp;=T_R-1-D_R-a_{01},\\
+b_{01}&amp;=T_L+1, &amp;b_{11}&amp;=T_R-T_L-2,\\
+a_{02}&amp;=b_{02}=0.
+\end{aligned}
+\]</p>
+<p><strong>Verification.</strong> F(U_L)=F(U_R) = 0, so RH is worth with s = 0.</p>
+<p>\[
+DF(U_L)=\begin{pmatrix}-1&amp;D_L+T_L+1\\-1&amp;T_L+1\end{pmatrix},\qquad
+DF(U_R)=\begin{pmatrix}1&amp;T_R-1-D_R\\1&amp;T_R-1\end{pmatrix}.
+\]</p>
+<p>Its traits and determinants are prescribed, so the spectra are chosen. The nine pairs generate the nine types. The construction does not guarantee entropy, regularized profile or hyperbolicity in the intermediate states. Each pair can use a different flow: the existence of the nine cases in the same preset is not stated.</p>
+<p>The coefficients and verifications are in <code>scripts/traditional-shock-signatures.mjs</code> e <code>tests/traditionalShockSignatures.test.js</code>.</p>
+<h2 id="procedencia-e-compatibilidade-com-o-codigo">6. Origin and compatibility with the code</h2>
+<p>The table was transcribed from the inequalities of the image provided by the user in this conversation and derived from the above count. The work, editing and source page of the image were not identified; not assigning the table to LeFloch without this identification. The equations and algebraic proof can be verified independently of this origin.</p>
+<p><code>src/math/state/hugoniotSpectrum.js</code> calculates the spectral positions. <code>shockConfiguration.js</code> implements the nine interiors separated from selection and border events. <code>laxClass2x2</code>, em <code>hugoniotSpectralRegions.js</code>, now requires full spectrum and rejects coincidences and numerical equalitys before issuing Lax. The correction is registered in traceability and has regression tests. The classification does not verify HR; the direct diagnosis records separately the conservation.</p>
+
+</main>
+</body>
+</html>

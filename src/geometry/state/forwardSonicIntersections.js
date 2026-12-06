@@ -4,24 +4,24 @@ import {stateFiberPoint,stateFiberPointReciprocal} from '../../math/state/fibers
 import {sonicData} from '../../math/sonic/sonic.js'
 import {zcFromZ} from '../../math/charts/zChart.js'
 
-function add(a,b){
+export function add(a,b){
   const result=new Array(Math.max(a.length,b.length))
   for(let i=0;i<result.length;i++)result[i]=(a[i]??0)+(b[i]??0)
   return result
 }
-const scale=(a,k)=>a.map(x=>x*k)
-function mul(a,b){
+export const scale=(a,k)=>a.map(x=>x*k)
+export function mul(a,b){
   const result=new Array(a.length+b.length-1).fill(0)
   for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)result[i+j]+=a[i]*b[j]
   return result
 }
-const sub=(a,b)=>add(a,scale(b,-1))
-function value(coefficients,x){
+export const sub=(a,b)=>add(a,scale(b,-1))
+export function value(coefficients,x){
   let result=0
   for(let i=coefficients.length-1;i>=0;i--)result=result*x+coefficients[i]
   return result
 }
-const derivative=a=>a.slice(1).map((x,i)=>x*(i+1))
+export const derivative=a=>a.slice(1).map((x,i)=>x*(i+1))
 
 /** Isolate monotone polynomial intervals using derivative roots. Repeated roots
  * are tested at the critical points, so tangencies need no sign change. */
@@ -103,4 +103,21 @@ export function forwardSonicIntersections(U,p,sonicSide='minus',preparedPolynomi
   }
   points.sort((a,b)=>a.zc-b.zc)
   return {points:points.map((q,i)=>({...q,id:`forward-${sonicSide==='plus'?'plus-':''}sonic-${i+1}`,index:i+1})),status:'finite-roots-verified',infinityCount,sonicSide}
+}
+
+// Dagger swaps the fixed endpoints and preserves zc. In reflected
+// coordinates the backward fibre of U_R therefore fixes pi-minus.
+export function reflectedBackwardSonicIntersections(U,p,side){
+  const report=forwardSonicIntersections(U,p,side)
+  return {...report,points:report.points.map(point=>({...point,id:`reflected-${point.id}`}))}
+}
+
+export function sonicIntersectionTex(point,side,reflected=false){
+  const tex=`Q_{${point.index}}^${side==='plus'?'+':'-'}`
+  return reflected?`(${tex})^\\dagger`:tex
+}
+
+export function reflectedSonicJunctionTex(point,report,fallback){
+  const match=point&&report?.points.find(q=>Math.hypot(q.tau-point.tau,q.Y-point.Y,q.zc-point.zc)<1e-6)
+  return match?sonicIntersectionTex(match,report.sonicSide,true):fallback
 }

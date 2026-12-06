@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IMPLEMENTACAO_16_CADEIAS</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="contrato-para-implementar-as-16-combinacoes-no-espaco-de-estados">Contract to implement the 16 combinations in the state space</h1>
+<p>This document closes the initial specification of the catalog, not the global investigation of all solutions. It is the starting point of the next step of the code. The implementation must depend on the flow, equations in the states and the selection model; the future topological layer will be an additional representation.</p>
+<h2 id="o-que-significa-implementar-o-catalogo">1. What does it mean to implement the catalog</h2>
+<p>To provide the 16 formal pairs of blocks R, S, C and K, with availability determined by the hypotheses of the problem. To build candidates where the builders are available, check the segments and present qualified conclusions. An interface option does not guarantee a solution for the inserted data.</p>
+<p>Register family, orientation, domain, amplitude and internal branches in each block. C is a linearly degenerate family contact; K is composed of explicit segments and sonic junctions. Do not use K as a generic name of two arbitrary segments. Null amplitudes are identities; the result normalization removes empty blocks and compares equivalent profiles.</p>
+<h2 id="construcao-e-equacoes-de-fechamento">2. Construction and closing equations</h2>
+<p>For each block A and U state, the builder returns branches A(α;U), output state, segments and speed range. The vector α may have more than one component. A compound should not be forced to have a scalar parameter without justifying its parameterization.</p>
+<p>For A–B, solving the exit condition</p>
+<p>\[
+B(\beta;A(\alpha;U_L))=U_R,
+\]</p>
+<p>including the internal equations of each block. When the progressive curves of A and retrospective curves of B are available, it is possible to solve A(α;U_L)=B_back(β;U_R). Retrospective construction should preserve the physical orientation of each wave and its criterion, not inverting an inequality of admissibility without deduction.</p>
+<p>If the number of unknowns exceeds the number of independent restrictions, register a family of candidates or add conditions to the model; do not select an arbitrary root as a single solution. Singularities of the jacobian require continuation or inconclusive state, not silent exclusion of the branch.</p>
+<h2 id="registro-das-16-entradas">3. Registration of 16 entries</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Construtor esquerdo</th>
+<th>Construtor direito</th>
+<th>Additional condition to highlight</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RR</td>
+<td>R</td>
+<td>R</td>
+<td>Continuous monotonicity or evidence sampled from the two fans</td>
+</tr>
+<tr>
+<td>RS</td>
+<td>R</td>
+<td>S</td>
+<td>The final edge of the fan does not overcome</td>
+</tr>
+<tr>
+<td>RC</td>
+<td>R</td>
+<td>C</td>
+<td>Verify linear degenerescence of the contact family</td>
+</tr>
+<tr>
+<td>RK</td>
+<td>R</td>
+<td>K</td>
+<td>Check the fan and all segments of the compound</td>
+</tr>
+<tr>
+<td>SR</td>
+<td>S</td>
+<td>R</td>
+<td>s does not exceed the initial edge of the fan</td>
+</tr>
+<tr>
+<td>SS</td>
+<td>S</td>
+<td>S</td>
+<td>Positive Patamar s_esquerdo&lt;s_direito</td>
+</tr>
+<tr>
+<td>SC</td>
+<td>S</td>
+<td>C</td>
+<td>Choke selection and contact curve identified</td>
+</tr>
+<tr>
+<td>SK</td>
+<td>S</td>
+<td>K</td>
+<td>Selection of shock and each jump within K</td>
+</tr>
+<tr>
+<td>CR</td>
+<td>C</td>
+<td>R</td>
+<td>Contact oriented before the beginning of the fan</td>
+</tr>
+<tr>
+<td>CS</td>
+<td>C</td>
+<td>S</td>
+<td>Contact and selection of separated shocks</td>
+</tr>
+<tr>
+<td>CC</td>
+<td>C</td>
+<td>C</td>
+<td>Same speed requires examining fusion; distinct families can separate</td>
+</tr>
+<tr>
+<td>CK</td>
+<td>C</td>
+<td>K</td>
+<td>Contact and internal states of K verified</td>
+</tr>
+<tr>
+<td>KR</td>
+<td>K</td>
+<td>R</td>
+<td>Last K speed does not exceed the initial R edge</td>
+</tr>
+<tr>
+<td>KS</td>
+<td>K</td>
+<td>S</td>
+<td>Last speed of K does not exceed s</td>
+</tr>
+<tr>
+<td>KC</td>
+<td>K</td>
+<td>C</td>
+<td>Last speed of K does not exceed that of contact</td>
+</tr>
+<tr>
+<td>KK</td>
+<td>K</td>
+<td>K</td>
+<td>Two internal structures verified and closure by the intermediate state</td>
+</tr>
+</tbody>
+</table>
+<p>In all lines, demand b_A≤a_B In the local classic solver, families and hypotheses reduce the patterns to those described in the literature. <code>RESULTADOS_E_REGIMES.html</code>; the other entries should explain their unavailability in this regime.</p>
+<h2 id="dados-de-entrada-e-saida">4. Input and output data</h2>
+<p><strong>Entrada:</strong> flow coefficients, U_L,U_R, state domain, requested catalog, family of each block, amplitude and search limits, qualified branches, selection criteria, tolerances with scales and numerical budget. For profiles, include exact diffusion–dispersion model and its coefficients. For entropy, include verifiable functions or representation of pairs and convexity domain.</p>
+<p><strong>Outcome by candidate:</strong> identification of the pattern and branches, external/intermediate/internal states, elementary segments, speeds, residues, spectra, types of the nine interiors or borders, results of each criterion, search limits and physical profile when built. Preserve the stopping conditions and the unexplored stretches.</p>
+<p><strong>Outcome without a candidate:</strong> distinguish incompatible hypothesis, unimplemented constructor, absence demonstrated in delimited scope, no candidate found in the limited search and numerical failure.</p>
+<h2 id="resultados-dos-criterios">5. Results of criteria</h2>
+<p>Use separate records for conservation, hyperbolicity, jump classification, fan growth, Lax, Liu, entropy, profile, kinetics, ordering and closing. Each record must contain state, foundation, domain, tolerance and motive.</p>
+<p>Minimum states: <code>not-applicable</code>, <code>not-evaluated</code>, <code>inconclusive</code>, <code>violation-detected</code>, <code>numerically-compatible</code>, <code>proved-in-scope</code>. These names are a proposed contract, not an already existing API. The results of the study were obtained from the results of the analysis of the results of this study.</p>
+<p>The admissibility summary is an aggregation of the criteria required by the model. A required violation rejects the candidate according to this model; an inconclusive requirement maintains the inconclusion selection. The optional criteria absent do not reject a solution according to another stated model. <code>not-applicable</code> is never synonymous with approved.</p>
+<h2 id="ordem-de-desenvolvimento-e-correcoes-previas">6. Development order and previous corrections</h2>
+<ol>
+<li>Classification of corrected Lax boundaries and nine interiors implemented with tests; keeping the sonic events separated by expanding the solver.</li>
+<li>Consolidate R, S and C builders in the state space and their domain contracts. Cover first RR, RS, SR, SS, SC, CR, CS and CC where the hypotheses allow.</li>
+<li>Solving intermediate states by branches and adding ordering, physical profile and deduplication by the normalized chain.</li>
+<li>Consolidate K by its traditional equations, without relying on a regularized residue that is artificially nullized at the letter boundary; cover RK, SK, KR, KS, KC and KK.</li>
+<li>Add profiles and kinetics only for the parameterized and studied model. The current choice is diffusion–dispersion; the specific coefficients remain to be defined.</li>
+</ol>
+<p>This sequence does not require finishing the topological layer before searching the states. The discrepancy of the reciprocal residue and the classification of boundaries recorded in the traceability were corrected in this sequence and received regression tests. Preserve these checks by expanding the chains.</p>
+<h2 id="verificacao-necessaria-para-declarar-suporte">7. Verification required to declare support</h2>
+<p>Each ID has an independent state of availability: specified, available builder, calculated candidates or verified in delimited cases. Add negative examples: out-of-order waves, inverted fan, contact without linear degeneration, improperly labeled equality such as Lax, disconnected branches, non-conservative jump and absent kinetic requirement.</p>
+<p>The existing triangular examples cover cases of RR, RS, SR and SS; the linear flow F=(u,2v) provides CC and the flow F=(2,3v) provides RC. The cubic examples of KK and RK verify the concept, but are not support tests of the quadratic model. For the patterns without quadratic case demonstrated, record the absence of fixture and search examples; do not invent a result to complete the 16 indicators.</p>
+<p>The classification checks <code>traditional-shock-signatures.mjs</code> are quadratic examples of individual jumps and non-fixtures of the 16 chains. Test the classification separately from the search and admissibility.</p>
+<h2 id="condicao-de-passagem-para-implementacao">8. Transition condition for implementation</h2>
+<p>O <a href="../DOCUMENTATION_COVERAGE.html#blocos-compostos-na-implementacao">implementation status</a> records the beginning of this sequence: nine interiors and the Lax strict barrier implemented; Numerical RR integrated to the views, along with RS, SR and SS. CR, SC, CS and CC were added to constant direction and velocity contacts; variable direction fields remain pending. A limited search of K in two orientations was added, with RK/KR/SK/KS verified and CK/KC/KK without positive cases validated. RR uses polygonal intersections only as seeds for the joint corrector of the reintegrated curves, with reconstructed fans and convergence studies in curved flows. The RR report preserves reasons for failure or inconclusive result, limits and pairs not examined, including without candidates; the limit of candidates is explicitly recorded. This delivery does not certify continuous monotonicity, entropy or overall completeness.</p>
+<p>The nomenclature, the closing equations, the selection conditions and the inconclusive results are defined. It is possible to initiate an incremental and revising implementation. Specific scientific research remains: quadratic flow kinetics, wide amplitude coverage and global classification. They must be included in the availability and reports of the application, without preventing the construction of cases that already have a mathematical basis.</p>
+
+</main>
+</body>
+</html>

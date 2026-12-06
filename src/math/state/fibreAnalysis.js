@@ -94,7 +94,7 @@ export function regularFibreBranches(U,p,eps=NUMERICAL_POLICY.algebra.regularity
       else if(lift.kind==='infinity'||lift.classification==='characteristic-at-infinity')branch.namedLifts.push('infinity')
     }
   }
-  return {kind:'regular-branch-decomposition',count,infinitySingular,singularDirections:singular,branches}
+  return {kind:'regular-branch-decomposition',count,infinitySingular,singularDirections:singular,branches,branchIdForFiniteZ}
 }
 
 /**

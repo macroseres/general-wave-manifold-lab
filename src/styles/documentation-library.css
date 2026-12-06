@@ -7,6 +7,17 @@
   --panel: #191e25;
   --accent: #73cdb0;
 }
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --paper: #fff;
+    --ink: #162126;
+    --muted: #52656d;
+    --rule: #ccd5d9;
+    --panel: #f1f5f7;
+    --accent: #21684b;
+  }
+}
 body {
   box-sizing: border-box;
   margin: 0 auto;
@@ -30,6 +41,10 @@ th, td {padding: .45em .7em; border: 1px solid var(--rule); text-align: left}
 th, pre, blockquote {background: var(--panel)}
 pre, blockquote {padding: .75rem 1rem; border: 1px solid var(--rule); border-radius: 6px}
 blockquote {margin-inline: 0; color: var(--muted)}
+/* Older chapters ship their own equation backgrounds in the page head. */
+:is(.libraryEquation,.mathBlock,.mathLabel,.katex,.katex-display,mjx-container) {
+  background: transparent;
+}
 .libraryEquation, .mathBlock, mjx-container[display=true] {
   box-sizing: border-box;
   max-width: 100%;
@@ -37,9 +52,6 @@ blockquote {margin-inline: 0; color: var(--muted)}
   overflow-y: hidden;
   margin: 1.2rem 0;
   padding: 12px clamp(8px,2vw,20px);
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
   font-size: clamp(14px, 2vw, 17px);
 }
 :is(.libraryEquation,.mathBlock) .katex-display {margin: 0; width: max-content; min-width: 100%}

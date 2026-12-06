@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CONSTRUCAO_TRADICIONAL</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="construcao-tradicional-estados-ondas-e-solucao-de-riemann">Traditional construction: states, waves and Riemann solution</h1>
+<p>To apply this base to wave patterns and record the conclusions of each criterion, consult <a href="CADEIAS_E_ADMISSIBILIDADE.en.html">Chains and admissibility</a>.</p>
+<h2 id="dados-hipoteses-e-ambito">1. Data, hypotheses and scope</h2>
+<p>Let Ω be an open of R2, F:Ω→R2 of class C3 and U_L,U_RThe problem is</p>
+<p>\[
+U_t+F(U)_x=0,\qquad U(x,0)=U_0(x)=\begin{cases}U_L,&amp;x&lt;0,\\U_R,&amp;x&gt;0.\end{cases}
+\]</p>
+<p>The local calculations below require only the indicated regularity in each construction. The application specialization is F=(f,g), with f=a20u2+a11uv+a02v2+a10u+a01v and g=b20u2 +b11uv+b02v2 +b10u+b01v. The choice of the ten coefficients does not guarantee hyperbolity, convex entropy or existence of global solver.</p>
+<p>Traditional construction covers classical and non-classical theories of admissibility. Classical solution, when it means differentiable solution from EDP, describes regularity. The topological construction is not used in this text.</p>
+<h2 id="solucao-fraca-traco-inicial-e-similaridade">2. Weak solution, initial trait and similarity</h2>
+<p>A limited U function, with values in a compact of Ω, is a weak solution with U0 if, for every vector test function φ∆C_c¹(R×[0,∞);R²),</p>
+<p>\[
+\int_0^\infty\!\int_{\mathbb R}\bigl(U\cdot\varphi_t+F(U)\cdot\varphi_x\bigr)\,dx\,dt+\int_{\mathbb R}U_0(x)\cdot\varphi(x,0)\,dx=0.
+\]</p>
+<p>Also requiring the trace U(!,t)→U0 in local L1 is an explicit way to record the initial condition. The invariance of the data by dilatations motivates searching for U(x,t)=W(.</p>
+<p><strong>Deduction.</strong> Em trechos C¹, U_t=−ΨW'/t and F(U)_x=DF(W)W'/ t, so (DF(W)( Non-constant threads need to follow their own direction with a velocity equal to.</p>
+<h2 id="espectro-e-familias-caracteristicas">3. Spectrum and characteristic families</h2>
+<p>Type A(U)=DF(U), T=tr A, D=det A and Δ=T2−4D. In the region Δ&gt;0, λ1=(T−Δ)/2&lt;λ2=(T+Δ)/2 are real and simple. Non-zero fields are chosen r_i, with r_i=λ_i r_i. A change in normalization changes the curve parameter, not its image.</p>
+<p>The i family is genuinely nonlinear in a domain if γ_i=r_i never cancels itself there. It is linearly degenerated if γ_i is identically zero in the domain. Anular γ_i in a single state does not establish linear degeneration. We call the family's place of inflection the set γ_i=0 within the region of simple eigenvalue; its regularity requires additional conditions.</p>
+<p>In Δ=0, verify separately if A is scalar or has only one direction. In Δ&lt;0 there are no two real families: the hyperbolic construction by two waves cannot be applied. The spectral classification is not a complete classification of Riemann solutions.</p>
+<h2 id="curvas-integrais-e-rarefacoes">4. Integral curves and rarefactions</h2>
+<p>An integral curve of family i satisfies dR/dαr_i(R). For field C1, the initial problem has a unique local solution. U_a para U_b requires that h(α)=λ_i(R(α)) grow in the direction covered.</p>
+<p>\[
+W(\xi)=\begin{cases}U_a,&amp;\xi\leq\lambda_i(U_a),\\R(h^{-1}(\xi)),&amp;\lambda_i(U_a)&lt;\xi&lt;\lambda_i(U_b),\\U_b,&amp;\xi\geq\lambda_i(U_b).\end{cases}
+\]</p>
+<p><strong>Statement.</strong> The inverse is C1 by the reverse function theorem.r_i/h' and (DF(W)− The edges are continuous, so they do not produce jump terms in the weak formulation. An integral curve with decreasing speeds does not produce this expansive range. If h'=0, it is necessary to analyze by excerpts; strict monotonicity alone does not guarantee inverse C1.</p>
+<h2 id="contatos-e-campos-linearmente-degenerados">5. Linearly degenerate contacts and fields</h2>
+<p>If γ_i U_a,U_b in the same stretch,</p>
+<p>\[
+F(U_b)-F(U_a)=\int_a^b DF(R)R&#39;\,d\alpha=s\int_a^b R&#39;\,d\alpha=s(U_b-U_a).
+\]</p>
+<p>Thus, the discontinuity that separates them in x=st is a characteristic conservative connection in both extremes, called contact of this family. This construction requires constancy along the stretch, not just equality of two speeds at the extremes. For any pair of compatible entropy, the same integration gives [q]−s[η]=0 throughout this contact. This does not provide a global selection theory for arbitrary contacts.</p>
+<h2 id="hugoniot-choques-e-tangencia-local">6. Hugoniot, shocks and local tangency</h2>
+<p>Fixado U_a, Hugoniot's place is the set of U_b≠U_a for which there is such that F(U_b)−F(U_a)=s(U_b−U_aThe velocity is unique for nonzero jump.U_b−U_a e b=F(U_b)−F(U_a), s=(d?b)/(d?d) satisfies the relationship exactly if b−sd = 0. A candidate shock is the interface with these states and speed; selection still needs to be imposed.</p>
+<p><strong>Tangence required.</strong> Consider a differentiable branch U_b(a)=U_a+a r+o(a), r˂0, with s(a)→s0.U_a)r=s0r. Therefore, a branch of small shocks must go through a characteristic direction. This argument does not prove the existence of the branch alone.</p>
+<p>For the quadratic flow, it is worth the exact identity</p>
+<p>\[
+F(U_b)-F(U_a)=DF\left(\frac{U_a+U_b}{2}\right)(U_b-U_a).
+\]</p>
+<p><strong>Deduction.</strong> It integrates DF along the segment. As DF is affine, its average in the segment is the value at the midpoint. This identity is an algebraic simplification of grade two and not a rule for general flow.</p>
+<h2 id="criterios-classicos-lax-e-liu">7. Classical criteria: Lax and Liu</h2>
+<p>In strictly hyperbolic states, a shock of family 1 is strictly Lax se λ1(U_b)&lt;s&lt;λ₁(U_a) and s&lt;λ2(U_b).U_b)&lt;s&lt;λ₂(U_a) e λ₁(U_a)&lt;s. Equalitys are characteristic cases and require separate treatment.</p>
+<p>To define the Liu condition used here, set the left state U_a and a continuous branch of Hugoniot S_i(a), with S_i(0)=U_a and speed s_i(a). Once the parameter segment goes from 0 to the final point a*, the condition is</p>
+<p>\[
+s_i(a_*)\leq s_i(a)\quad\text{para todo }a\text{ no segmento entre }0\text{ e }a_*.
+\]</p>
+<p>The branch and the direction of the path are part of the data. No points of distinct branches are automatically compared. Fixing the right state or inverting the states requires reformulating the orientation, not copying the inequality. Finite sampling can detect violations, but does not prove inequality throughout the arc. No global equivalence between Lax, Liu, entropy and viscous profiles is stated.</p>
+<h2 id="entropia-conservacao-e-compressividade">8. Entropy, conservation and compression</h2>
+<p>A class C2 pair is compatible with Dq=Dη DF. The convexity of η needs to be verified in the domain; strict convexness is an additional hypothesis. For soft solutions, the chain rule gives η(U)_t+q(U) _x=0. For the entropic selection, η(U)_t+q(U)/x≤0 is required in the distributional sense, for the pair or class of pairs specified.</p>
+<p><strong>Jump production.</strong> In an interface x=st, writing U as two states separated by a step shows that the concentrated production is ([q]−s[η])δ(x−st). Therefore, the criterion in this shock is [q]−s[η]≤0. This does not imply uniqueness for a general system.</p>
+<p>Without characteristic velocities equal to s, the number of features entering the interface is</p>
+<p>\[
+N_{\rm in}=\#\{j:\lambda_j(U_a)&gt;s\}+\#\{j:\lambda_j(U_b)&lt;s\}.
+\]</p>
+<p>No sistema 2×2, N_in=3 is the count of the strict shocks of Lax; N_in&lt;3 e N_in&gt;3 designate, respectively, subcompressive and overcompressive counts in this convention. The count does not prove admissibility; with equal characteristics these labels require further analysis.</p>
+<p>The chapter <a href="CLASSIFICACAO_DOS_SALTOS.en.html">Classification of jumps</a> It explains the nine interiors defined by the spectral positions at both extremes, distinguishes their boundaries and provides examples of HR in the quadratic flow. This classification is prior to selection and assembly of chains.</p>
+<h2 id="sonicidade-dupla-sonicidade-e-compostas">9. Sonicity, double sonicity and composites</h2>
+<p>A shock connection is sonic on the left or right side when s is eigenvalue of DF in the respective state. It is doubly sonic when both conditions are worth, keeping no jump. This does not determine, by itself, the family or admissibility.</p>
+<p>A compound wave is a concatenation of elementary waves of the family under study, such as shock and rarefaction united by a sonic border. It requires compatible states, ordered speeds and selection of each segment. An isolated sonic connection does not yet define a physical compound.</p>
+<p>To build a family of sonic connections, be it R'=r_i(R), s=λ_i(R) and search for V such that F(V)−F(R)=s(V−R). The physical orientation R→V or V→R must be declared separately. Differentiating,</p>
+<p>\[
+(DF(V)-sI)V&#39;=s&#39;(V-R),\qquad s&#39;=\nabla\lambda_i(R)\cdot r_i(R).
+\]</p>
+<p>This is a traditional implicit ODE. If DF(V)−sI is invertible, it determines V'. If it is unique, it cannot be reversed; compatibility and existence of continuation need to be analyzed. The EDO preserves the Rankine-Hugoniot residue, because its derivative is zero, but it is necessary to impose zero initial residue. The physical bonding allows equality between the shock speed and the fan edge, without requiring a constant positive width interval between them.</p>
+<h2 id="regularizacao-e-perfis-viajantes">10. Regularization and traveler profiles</h2>
+<p>Selecting explicitly the regularization U_t+F(U)_x=ε(B(U)U_x)_x. For U(x,t)=V(ζ), ζ=(x−st)/ε, assuming the limits and decay required to integrate from −</p>
+<p>\[
+B(V)V&#39;=F(V)-F(U_a)-s(V-U_a),\qquad V(-\infty)=U_a,\quad V(+\infty)=U_b.
+\]</p>
+<p><strong>Deduction.</strong> Substitute the ansatz gives −sV'+(F(V))'=(B(V)V')'. The integration fixed the constant by the left state and asymptotic derivative null. The right limit imposes Rankine–Hugoniot. B singular requires implicit treatment.</p>
+<p>If the profile is sufficiently regular and D2η(V)B(V) has a non-negative quadratic shape, multiply the second order differential equation by Dη and integrate it provides a new model for the model.</p>
+<p>\[
+[q]-s[\eta]=-\int_{\mathbb R}V&#39;^T D^2\eta(V)B(V)V&#39;\,d\zeta\leq0,
+\]</p>
+<p>This demonstrates the inequality for this profile and this pair; it does not show convergence of the Cauchy problem when ε→0.</p>
+<p>For constant B and constant dispersion δC, the regularization with term δ ε2 C U_xxx leads to the integrated equation δC V'+B V'=F(V)−F(U_a)−s(V−U_a). Selection may depend on δ, B and C. The purely viscous dissipative identity is not automatically transferred to this model.</p>
+<h2 id="relacao-cinetica-e-construcao-nao-classica">11. Kinetic relationship and non-classical construction</h2>
+<p>For the selected model, declare state domain, entropy pair, regularization, profile class, orientation and kinetic relationship.U_a,U_b,s) = to be combined with Rankine-Hugoniot and the entropic inequality. When demonstrated univocal, the relationship can be expressed by a kinetic function in appropriate coordinates. For systems, a global map is not assumed U_b=φ(U_a) that describes all connections.</p>
+<p>The non-classical construction consists of selecting the branches allowed by these data and concatenating them with the other waves, respecting the speeds. A nucleation rule may be required in the chosen model. A shock that fails in Lax does not automatically become non-classical.</p>
+<p><strong>Localized source.</strong> LeFloch, a 2010 review, §§2.1–2.3, discusses entropic selection and kinetic relations; §4.4 distinguishes the case of systems; §§5.1 and 5.3 relate selection to traveler profiles. These excerpts guide the necessary data. The scalar formulas of a concave-convex model do not provide a kinetic relationship for the general quadratic flow. <a href="https://arxiv.org/html/1002.2950v1">Texto consultado</a>.</p>
+<p>There is no general kinetic relationship determined in this reference. Its choice cannot be replaced by graphical convenience or deduced only from the ten flow coefficients without specifying the additional physical theory.</p>
+<h2 id="curvas-de-ondas-e-estado-intermediario">12. Wave curves and intermediate state</h2>
+<p>Fixed a model of admissibility A, a wave curve T_i(a;U) should designate the oriented construction of family i from U, and may gather rarefaction, shock, contact or compound sections in the domains in which they were defined. It is not Hugoniot's complete place and does not exist globally by definition.</p>
+<p>In a local construction by two families, it is sought</p>
+<p>\[
+U_M=T_1(a;U_L),\qquad U_R=T_2(b;U_M).
+\]</p>
+<p><strong>Conditional proposition of local resolution.</strong> Suponha T_i C1 close to (0, U_<em>), T_i(0;U)=U and<em>aT_i(0;U)=r_i(U). Se U</em></em> é estritamente hiperbólico, o mapa (a,b)↦T₂(b;T₁(a;U_*)) é localmente invertível.</p>
+<p><strong>Statement.</strong> Its differential in origin has columns r1(U_<em>) and r2(U_</em>), independent by the simplicity of eigenvalues. The inverse function theorem is applied. This demonstrates the local intermediate state under the assumptions assumed; it does not prove the existence of admissible curves, their physical ordering or uniqueness among all weak solutions. These requirements must be established before calling the result local solver.</p>
+<h2 id="colagem-no-espaco-fisico-e-traco-inicial">13. Collage in physical space and initial trait</h2>
+<p>Consider a finite chain of shocks, contacts and fans C1, with compatible states, values in a compact of Ω and limited speeds. Order the supports in Sonic junctions can share the same edge if the jump and the traces are compatible.</p>
+<p><strong>Proposition.</strong> If each smooth stretch satisfies the similarity equation, each discontinuity satisfies Rankine-Hugoniot and the other edges are continuous, the U(x,t)=W(x/t) bonding is weak solution within t&gt;0.U_L e U_R outside a finite velocity interval, it has the Riemann trace in local L1. If, additionally, all jumps satisfy the inequality for each pair of entropy chosen, the chain satisfies these inequalities.</p>
+<p><strong>Statement.</strong> It integrates parts in each region. The terms of volume are nullified by EDP and the terms of interface by Rankine-Hugoniot or continuity. For the trace, the difference in relation to the initial step is contained in  ⁇ x ⁇ ≤Mt and is uniformly limited; its local integral is O(t). For entropy, repeat the integration: the only concentrated terms are the non-positive productions of the jumps. The argument does not demonstrate uniqueness or admissibility by a kinetic relationship not verified.</p>
+<h2 id="exemplos-de-controle-e-classificacao-por-parametros">14. Examples of control and classification by parameters</h2>
+<p>For F=(u2/2,v2/2+3u/4), DF has eigenvalues u and v. In the u&gt;v region, the fast family has λ2=u. The curve R(α)=(α,α−3/4) has R'=(1,1), DF(R)R'=αR' and increasing velocity. For 0≤α≤1, it produces the W(.</p>
+<p>The connection (2,0)→(0,−1), s=1, has jump (−2,−1), difference of fluxes (−2, −1) and spectra (0.2) and (−1.0). Therefore, it is strictly Lax 2. Preceded by (2,1)→(2,0), s=1/2, strictly Lax 1, forms a chain of two ordered shocks. This verifies conservation and Lax at the extremes, without declaring general entropic certification.</p>
+<p>Contact, rarefactions, shocks and composites need to be classified by parameters from these definitions. Spectral type separation in each state, γ_i cancellation, sets of sonic connections, admissible branches and Riemann patterns. A two-dimensional cut of the coefficient space is not global classification.</p>
+<p>Os <a href="../examples/README.md">reproduction studies</a> contain data, reports and tests of these cases and a sonic shock-rareaction junction. First use the accounts in the states and the physical profile; the figures in the variety belong to the second layer.</p>
+<h2 id="procedencia-e-limites-desta-base">15. Origin and limits of this base</h2>
+<p>The proofs of similarity, contact, tangency, quadratic identity, composite ODE, profile equation, conditional local composition and collage were exposed above as deductions, without claiming originality. <a href="../BIBLIOGRAPHY.en.html">bibliographic map</a> identifies the references consulted and the limits of the consultation. The 2002 LeFloch book remains a reference for work; numbers of theorems not yet conferred are not attributed to it.</p>
+<p>The complement <a href="RESULTADOS_E_REGIMES.en.html">Local results and regimes</a> It locates the wave curves and local classical solver theorems, deduces branches of small shocks and their entropic inequality and incorporates the chosen diffusion–dispersion class. The definition of the coefficients of the regularization and the kinetic relationship for each non-classical regime of the studied quadratic flow are still necessary. Coincidence, elliptical regions, large amplitudes and multiple branches require specific theory. The global theory for all parameters is not stated.</p>
+
+</main>
+</body>
+</html>

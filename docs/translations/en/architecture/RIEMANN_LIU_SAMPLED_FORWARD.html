@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_LIU_SAMPLED_FORWARD</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="ordenacao-de-liu-em-uma-fibra-forward-diagnostico-amostrado">Liu ordering in a forward fiber — sampled diagnosis</h1>
+<p>For an arc <strong>orientado</strong> of Hugoniot forward fiber of a fixed state
+\(U_L\), ligando \(U_L\) a \(U_+\), the necessary condition of Liu is
+\[
+ s(U_L,U_+)\le s(U_L,U)\quad\text{para cada estado intermedi&#225;rio }U
+\]
+in the relevant arc. <code>liuSpeedAlongFibre</code> verifies the inequality <strong>somente</strong>
+In the intermediate states provided, it requires Rankine-Hugoniot numerically in each one of them and verifies that the arc begins in \(U_L\).</p>
+<p>The routine <strong>no</strong> The fiber backward with the fiber is not possible to find the correct arc, does not solve its return points, does not guarantee that the whole fiber was covered, nor does it certify the whole fiber. \(U_R\) fixed should not receive the same inequality automatically: the condition above presupposes the fixed left state. The integration with compound wave candidates depends on a reliable continuation of oriented fibers and remains as a posterior step.</p>
+
+</main>
+</body>
+</html>

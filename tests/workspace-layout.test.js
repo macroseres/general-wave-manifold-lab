@@ -22,7 +22,7 @@ test('legacy state styles do not set workspace grid geometry', () => {
 
 test('the shared layout owns the rail and drawer dimensions', () => {
   assert.match(layout, /--workspace-rail:\s*68px/)
-  assert.match(layout, /--workspace-drawer:\s*calc\(232px\s*\*\s*4\s*\/\s*3\)/)
+  assert.match(layout, /--workspace-drawer:\s*309\.333px/)
   assert.match(layout, /grid-template-columns:\s*var\(--workspace-rail\)\s+var\(--workspace-drawer\)/)
 })
 
@@ -35,9 +35,13 @@ test('inline States layout is selected by the mounted workspace, not by a missin
 })
 
 
-test('physical workspace retains its two-column grid and a visible collapsed rail', () => {
-  assert.doesNotMatch(legacy, /:has\(#physical-title\) \.physicalLayoutBody\{display:flex/)
-  assert.doesNotMatch(legacy, /\.physicalSidebarCollapsed \.physicalSidebar\{visibility:hidden/)
-  assert.match(layout, /\.workspaceLayout--physical > \.physicalMain \{grid-column:2/)
-  assert.match(layout, /\.workspaceLayout--physical\[data-panel-expanded="false"\] \.physicalSidebar \{visibility:visible/)
+test('physical workspace uses the shared vertical rail without a drawer', () => {
+  const physical = read('../src/styles/physical-workspace.css')
+  const component = read('../src/components/PhysicalSpaceDialog.jsx')
+  assert.match(layout, /\.workspaceLayout--physical\.physicalLayoutBody\s*\{[^}]*grid-template-columns:\s*var\(--workspace-rail\)[^}]*padding:\s*var\(--workspace-pad\)/)
+  assert.match(component, /<WorkspaceRail/)
+  assert.match(component, /<WorkspaceDrawer as="section" className="physicalTop"/)
+  assert.doesNotMatch(component, /<ContinuousSidebarPanel/)
+  assert.match(physical, /\.physicalContent\s*\{[^}]*overflow:\s*auto/)
+  assert.match(physical, /@container \(max-width: 700px\)\s*\{\s*\.physicalPlots\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/)
 })

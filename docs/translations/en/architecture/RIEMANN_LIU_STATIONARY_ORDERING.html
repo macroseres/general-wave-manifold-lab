@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_LIU_STATIONARY_ORDERING</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="comparacao-da-condicao-de-liu-nos-extremos-tangenciais">Comparison of Liu's condition in tangential extremes</h1>
+<p>Towards a forward fiber oriented from U_L, the necessary inequality of Liu is
+<code>s(U_L,U_target) &lt;= s(U_L,U)</code> for all intermediate state U in the arc.</p>
+<p><code>liuStationaryOrdering</code> compares the speed in contact with the speeds of the refined stationary candidates (<code>refined-candidate</code>) identified by
+<code>refineLiuTangentialExtrema</code>. A stationary value lower than the final speed provides a numerical violation. <code>near-zero-sample</code> are not treated as refined roots; unresolved intervals remain inconclusive.</p>
+<p>The absence of violations in candidates is not certification of inequality in the entire arc: undetectable extremes, topology of the branch and continuation errors still require control. <code>passes</code> permanece <code>false</code>.</p>
+<p>The result is available in <code>refinedLiuInterior(...).stationaryOrdering</code> and, for the continuation from the seeds, in the fields <code>stationaryLiuStatus</code>,
+<code>stationaryLiuChecked</code> e <code>stationaryLiuViolations</code>.</p>
+
+</main>
+</body>
+</html>

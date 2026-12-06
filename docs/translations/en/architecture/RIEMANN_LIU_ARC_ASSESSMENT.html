@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_LIU_ARC_ASSESSMENT</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="consolidacao-numerica-dos-testes-de-liu-no-arco-forward">Numerical consolidation of Liu tests in forward arc</h1>
+<p>For a fixed left state <code>U_L</code>, Liu's forward condition requires
+<code>s(U_L,U_target) &lt;= s(U_L,U)</code> em <strong>todo</strong> intermediate state <code>U</code> of the Oriented Hugoniot Arc. A strict inequality in the opposite direction at any point of the arc is sufficient to detect a violation.</p>
+<p>The module <code>liuArcAssessment.js</code> brings together three necessary checks:</p>
+<ol>
+<li>original samples of the oriented arc (<code>liuSpeedAlongFibre</code>);</li>
+<li>Intermediate samples corrected by Rankine-Hugoniot (<code>refinedLiuInterior</code>);</li>
+<li>refined tangential extremities (<code>liuStationaryOrdering</code>).</li>
+</ol>
+<p>A detected violation has precedence over any inconclusive test. <code>no-liu-violation-detected</code> It means that the three finite diagnoses did not find any violation and that there are no stationary brackets unsolved. It is not a continuous, global certification of Liu, Lax or viscous profile.</p>
+<p>The state space panel displays this classification separately for forward contacts with direct continuation by characteristic seeds. The diagnosis does not classify the backward contacts nor replaces the admissibility analysis of composite waves.</p>
+
+</main>
+</body>
+</html>

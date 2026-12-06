@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_CANDIDATE_PROVENANCE</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="origem-geometrica-de-uma-cadeia-candidata">Geometric origin of a candidate chain</h1>
+<p>The module <code>riemannCandidateProvenance.js</code> associates with each profile sampled the geometric metadata used in its construction. The origin is recorded separately for slow and fast waves:</p>
+<ul>
+<li>Two shocks: the first connects <code>U_L</code> a <code>U_M</code> from the Hugoniot forward fixed in <code>U_L</code>; the second connects <code>U_M</code> a <code>U_R</code> from the Hugoniot backward fixed in <code>U_R</code>.</li>
+<li>Rarefaction-shock: the range starts with <code>U_L</code> in a characteristic branch sampled; the shock is associated with Hugoniot backward <code>U_R</code>.</li>
+<li>Shock-rareaction: the shock is associated with Hugoniot forward <code>U_L</code>; the fan ends in <code>U_R</code> in a characteristic branch sampled.</li>
+</ul>
+<p>The segment identifier refers to internal sampling, not to a canonically identified global branch. The geometric origin, the numerical refinement, Rankine-Hugoniot and the Lax/Lius diagnoses are distinct evidences. The module does not certify entropic admissibility, does not remove candidates and does not change the solver.</p>
+
+</main>
+</body>
+</html>

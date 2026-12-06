@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIEMANN_TWO_SHOCK_CHAINS</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="cadeias-de-duas-ondas-de-choque-diagnostico-necessario">Two-wave shock chains — a necessary diagnosis</h1>
+<p>Given an intermediate candidate <code>U_M</code> from the intersection of Hugoniot forward fiber projections <code>U_L</code> and backward <code>U_R</code>, we independently verify the jumps <code>U_L -&gt; U_M</code> e <code>U_M -&gt; U_R</code> by Rankine–Hugoniot equation.</p>
+<p>For two separate shocks to appear in the autosimilar solution with the first to the left of the second, their speeds must satisfy <code>s_1 &lt; s_2</code>. The module <code>riemannWaveChains.js</code> verifies these conditions with tolerances and classifies the candidate as <code>ordered-rh-candidate</code>, <code>speed-ordering-unverified</code>, <code>rankine-hugoniot-unverified</code>, <code>degenerate-jump</code> ou <code>missing-states</code>.</p>
+<p>This verification is <strong>necessary, but not enough</strong>: does not identify the families characteristic of the shocks, does not check Liu or viscous profiles and does not build the complete solution. The intermediate states continue to come from intersections of sampled polylines, so they may contain projection errors.</p>
+
+</main>
+</body>
+</html>

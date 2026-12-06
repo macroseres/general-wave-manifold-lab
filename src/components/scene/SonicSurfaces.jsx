@@ -1,15 +1,25 @@
+import {createSonicWorkerClient} from '../../rendering/sonicWorkerClient.js'
 import {partitionSonicMesh} from '../../geometry/sonic/spectralPartition.js'
 import {btMinusPaths,reflectBtPaths} from '../../geometry/sonic/btLocusPaths.js'
+import {btRealPolesManifoldPaths,isBtRealPolesFlow} from '../../geometry/sonic/btDiskProjection.js'
 import {waveColors} from '../../config/waveColors.js'
 import {scientificCurveStyle} from '../../config/scientificCurveRules.js'
 import {useEffect, useMemo, useRef, useState} from 'react'
 import * as THREE from 'three'
+import {acceleratedRaycast, MeshBVH} from 'three-mesh-bvh'
 import {sonicSurfaceTriangles} from '../../geometry/sonic/surface'
 import {flipSonicEdgesExperimental} from '../../geometry/sonic/edgeFlipExperimental.js'
 import {makeSonicBufferGeometry} from '../../rendering/sonicBufferGeometry.js'
 import {isCurrentSonicResponse, disposeSonicWorker} from '../../rendering/sonicWorkerLifecycle.js'
 import {disposeGeometry} from '../../rendering/graphicsLifecycle.js'
 import {Line} from './shared.jsx'
+
+function pickableSonicGeometry(data){
+  const geometry=makeSonicBufferGeometry(data)
+  // Both reflected meshes share these indices and the same spatial tree.
+  if(geometry.index?.count)geometry.boundsTree=new MeshBVH(geometry,{indirect:true})
+  return geometry
+}
 
 function sonicMaterialOptions(mode,surfaceOpacity){
   const transparent=['transparent','front-only','back-only'].includes(mode)
@@ -32,7 +42,7 @@ function cacheSonicMesh(key, mesh) {
   }
 }
 
-export function SonicSurfaces({p,tauMin,tauMax,YMin,YMax,showBTMinus=true,showBTPlus=true,showMinus=true,showPlus=true,showSurfaceMinus=true,showSurfacePlus=true,sonicMeshMode='original',btCurveMode='continuation',sonicRenderMode='transparent',surfaceOpacity=0.15,onInspectSonic,onStatusChange}){
+export function SonicSurfaces({pickCurve,p,tauMin,tauMax,YMin,YMax,showBTMinus=true,showBTPlus=true,showMinus=true,showPlus=true,showSurfaceMinus=true,showSurfacePlus=true,sonicMeshMode='original',btCurveMode='continuation',sonicRenderMode='transparent',surfaceOpacity=0.15,onInspectSonic,onStatusChange}){
   const key=JSON.stringify([p,tauMin,tauMax,YMin,YMax,sonicMeshMode])
   const [result,setResult]=useState(()=>sonicMeshCache.has(key)?{key,mesh:sonicMeshCache.get(key)}:null)
   const [status,setStatus]=useState('calculando')
@@ -72,7 +82,7 @@ export function SonicSurfaces({p,tauMin,tauMax,YMin,YMax,showBTMinus=true,showBT
       fallbackTimers.add(timer)
     }
     try{
-      const worker=new Worker(new URL('../../geometry/sonic/sonic.worker.js',import.meta.url),{type:'module'})
+      const worker=createSonicWorkerClient()
       workerRef.current=worker
       worker.onmessage=({data})=>{
         if(!mounted||!isCurrentSonicResponse(data,requestRef.current,currentKeyRef.current))return
@@ -120,14 +130,21 @@ export function SonicSurfaces({p,tauMin,tauMax,YMin,YMax,showBTMinus=true,showBT
     onStatusChange?.({key,state:data?'ready':status==='erro no cálculo local'?'error':'loading'})
   },[key,data,status,onStatusChange])
   const splitMinus=useMemo(()=>data&&(showMinus||showPlus)?partitionSonicMesh(data,p,'minus'):null,[data,p,showMinus,showPlus])
+  const analyticBt=isBtRealPolesFlow(p)
+  const analyticBtPlus=useMemo(()=>analyticBt&&showBTPlus
+    ?btRealPolesManifoldPaths(p,{tauMin,tauMax,YMin,YMax},'plus'):null,
+  [analyticBt,showBTPlus,p,tauMin,tauMax,YMin,YMax])
   const btPaths=useMemo(()=>{
+    if(analyticBt)return showBTMinus?btRealPolesManifoldPaths(p,{tauMin,tauMax,YMin,YMax}):[]
     if(!splitMinus||( !showBTMinus&&!showBTPlus))return []
-    return btMinusPaths(splitMinus.bt,p,{tauMin,tauMax,YMin,YMax},btCurveMode)
-  },[splitMinus,p,showBTMinus,showBTPlus,tauMin,tauMax,YMin,YMax,btCurveMode])
+    // The sonic mesh supplies seeds. Its vertical bounds belong to the
+    // surfaces, so they must not stop the continuation of either BT curve.
+    return btMinusPaths(splitMinus.bt,p,{tauMin,tauMax,YMin:-Infinity,YMax:Infinity},btCurveMode)
+  },[analyticBt,splitMinus,p,showBTMinus,showBTPlus,tauMin,tauMax,YMin,YMax,btCurveMode])
   // Apply dagger to BT vertices explicitly: Line2 does not rely on a negative parent scale.
-  const btPlusPaths=useMemo(()=>showBTPlus?reflectBtPaths(btPaths):[],[btPaths,showBTPlus])
-  const minusSlow=useMemo(()=>splitMinus?makeSonicBufferGeometry(splitMinus.slow):null,[splitMinus])
-  const minusFast=useMemo(()=>splitMinus?makeSonicBufferGeometry(splitMinus.fast):null,[splitMinus])
+  const btPlusPaths=useMemo(()=>analyticBtPlus??(showBTPlus?reflectBtPaths(btPaths):[]),[analyticBtPlus,btPaths,showBTPlus])
+  const minusSlow=useMemo(()=>splitMinus?pickableSonicGeometry(splitMinus.slow):null,[splitMinus])
+  const minusFast=useMemo(()=>splitMinus?pickableSonicGeometry(splitMinus.fast):null,[splitMinus])
   // Dagger is a scene transformation: positive geometry is never remeshed.
   useEffect(()=>()=>{disposeGeometry(minusSlow);disposeGeometry(minusFast)},[minusSlow,minusFast])
   const pickSonic=(side,event)=>{
@@ -139,14 +156,14 @@ export function SonicSurfaces({p,tauMin,tauMax,YMin,YMax,showBTMinus=true,showBT
     onInspectSonic?.({side,tau:local.x,Y:side==='plus'?-local.y:local.y,zc:local.z})
   }
   return <group>
-    {showSurfaceMinus&&showMinus&&minusSlow&&<mesh onClick={event=>pickSonic('minus',event)} geometry={minusSlow} frustumCulled={false} renderOrder={1}><meshStandardMaterial color={waveColors.sonicLeftSlow} emissive={waveColors.sonicLeftSlow} emissiveIntensity={.26} {...sonicMaterialOptions(sonicRenderMode,surfaceOpacity)}/></mesh>}
-    {showSurfaceMinus&&showMinus&&minusFast&&<mesh onClick={event=>pickSonic('minus',event)} geometry={minusFast} frustumCulled={false} renderOrder={1}><meshStandardMaterial color={waveColors.sonicLeftFast} emissive={waveColors.sonicLeftFast} emissiveIntensity={.24} {...sonicMaterialOptions(sonicRenderMode,surfaceOpacity)}/></mesh>}
+    {showSurfaceMinus&&showMinus&&minusSlow&&<mesh raycast={acceleratedRaycast} userData={{inspectionSurface:true}} onClick={event=>pickSonic('minus',event)} geometry={minusSlow} frustumCulled={false} renderOrder={1}><meshStandardMaterial color={waveColors.sonicLeftSlow} emissive={waveColors.sonicLeftSlow} emissiveIntensity={.26} {...sonicMaterialOptions(sonicRenderMode,surfaceOpacity)}/></mesh>}
+    {showSurfaceMinus&&showMinus&&minusFast&&<mesh raycast={acceleratedRaycast} userData={{inspectionSurface:true}} onClick={event=>pickSonic('minus',event)} geometry={minusFast} frustumCulled={false} renderOrder={1}><meshStandardMaterial color={waveColors.sonicLeftFast} emissive={waveColors.sonicLeftFast} emissiveIntensity={.24} {...sonicMaterialOptions(sonicRenderMode,surfaceOpacity)}/></mesh>}
     <group scale={[1,-1,1]}>
-      {showSurfacePlus&&showPlus&&minusSlow&&<mesh onClick={event=>pickSonic('plus',event)} geometry={minusSlow} frustumCulled={false} renderOrder={2}><meshStandardMaterial color={waveColors.sonicRight} emissive={waveColors.sonicRight} emissiveIntensity={.23} {...sonicMaterialOptions(sonicRenderMode,surfaceOpacity)}/></mesh>}
-      {showSurfacePlus&&showPlus&&minusFast&&<mesh onClick={event=>pickSonic('plus',event)} geometry={minusFast} frustumCulled={false} renderOrder={2}><meshStandardMaterial color={waveColors.sonicRightFast} emissive={waveColors.sonicRightFast} emissiveIntensity={.22} {...sonicMaterialOptions(sonicRenderMode,surfaceOpacity)}/></mesh>}
+      {showSurfacePlus&&showPlus&&minusSlow&&<mesh raycast={acceleratedRaycast} userData={{inspectionSurface:true}} onClick={event=>pickSonic('plus',event)} geometry={minusSlow} frustumCulled={false} renderOrder={2}><meshStandardMaterial color={waveColors.sonicRight} emissive={waveColors.sonicRight} emissiveIntensity={.23} {...sonicMaterialOptions(sonicRenderMode,surfaceOpacity)}/></mesh>}
+      {showSurfacePlus&&showPlus&&minusFast&&<mesh raycast={acceleratedRaycast} userData={{inspectionSurface:true}} onClick={event=>pickSonic('plus',event)} geometry={minusFast} frustumCulled={false} renderOrder={2}><meshStandardMaterial color={waveColors.sonicRightFast} emissive={waveColors.sonicRightFast} emissiveIntensity={.22} {...sonicMaterialOptions(sonicRenderMode,surfaceOpacity)}/></mesh>}
     </group>
-    {showBTMinus&&showMinus&&btPaths.map((seg,i)=><Line key={`bt-minus-${i}`} points={seg} color="#f59e0b" {...scientificCurveStyle('specialLocus','3d')} depthTest={false} renderOrder={11}/>)}
-    {showBTPlus&&showPlus&&btPlusPaths.map((seg,i)=><Line key={`bt-plus-${i}`} points={seg} color="#e879f9" {...scientificCurveStyle('specialLocus','3d')} depthTest={false} renderOrder={11}/>)}
+    {showBTMinus&&showMinus&&btPaths.map((seg,i)=><Line key={`bt-minus-${i}`} {...pickCurve?.('Bogdanov–Takens à esquerda')} points={seg} color="#f59e0b" {...scientificCurveStyle('specialLocus','3d')} depthTest={false} renderOrder={11}/>)}
+    {showBTPlus&&showPlus&&btPlusPaths.map((seg,i)=><Line key={`bt-plus-${i}`} {...pickCurve?.('Bogdanov–Takens à direita')} points={seg} color="#e879f9" {...scientificCurveStyle('specialLocus','3d')} depthTest={false} renderOrder={11}/>)}
 
   </group>
 }

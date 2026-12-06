@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Case III — KK exclusion</title></head>
+<body><main>
+<h1>Case III — KK exclusion</h1>
+<p>For the flow of the laboratory with a=0 and c=1, every pair of sonic shocks that satisfies the required Lax conditions the KK has a significant reduction in the temperature of the samples.<sub>fast</sub> &lt; s<sub>lento</sub> if B1&gt;0, for any B2. The chain requires that the velocity increases from the slow-composite to the fast-compositant. The conclusion covers all the <strong>Caso III, 0 &lt; B₁ &lt; 1+B₂²/4</strong>, Case IV and the boundary between them. <a href="https://mat.unb.br/matcont/22_8.pdf">Classification in B1 and B2 parameterization</a>.</p>
+<table>
+<thead><tr><th scope="col">Subcaso</th><th scope="col">B₁</th><th scope="col">B₂</th><th scope="col">Demonstration</th></tr></thead>
+<tbody>
+<tr><th scope="row">III-A</th><td>4</td><td>4</td><td>General argument for B1≥1</td></tr>
+<tr><th scope="row">III-B</th><td>2</td><td>4</td><td>General argument for B1≥1</td></tr>
+<tr><th scope="row">III-C</th><td>0,5</td><td>1</td><td>Specific estimation below</td></tr>
+</tbody></table>
+<p>The general comparison between sonic roots and Lax classification are in the section <a href="CASO_IV_EXEMPLOS.en.html#kk-ordem-das-velocidades">Exclusion of KK in all Case IV</a>. The signal argument of this section covers III-A and III-B because both have B1≥1.</p>
+
+<h2 id="prova-b1-positivo">Test for all B1&gt;0</h2>
+<p>Type b=B1 and k=B2. Fix a strictly hyperbolic intermediate state M. Let x and y be the directions of the slow sonic shocks Q(x) → M and fast M → Q(y). By the Lax filter, each direction z satisfies (b+1)(z2−kz)≤1, so that kz≥z2−1/(b+1). The horizontal directions are excluded by the spectral determinant in the intermediate state.</p>
+<p>Define T(z)=t DF(Q(z)−2s(z). The Lax classification gives T(x)&gt;0&gt;T(y), so x The identity obtained by the elimination of the two conditions of sonicity is</p>
+<p>s(y)−s(x)=−(b+1)[(b+1)k²+4](x−y)²[T(x)−T(y)]/[2P(x,y)].</p>
+<p>For b≥1, a <a href="CASO_IV_EXEMPLOS.en.html#kk-ordem-das-velocidades">Estimate of the Case IV test</a> For 0&lt;b&lt;1, write p=x+y and q=xy.</p>
+<p>b(b²−1)kp−4b(b+1)−2(b+1)k²−8.</p>
+<p>As kp≥−2/(b+1) and b(b2−1)&lt;0, this coefficient is at most −6b2−2b−2(b+1)k2−8&lt;0. Thus q≤p2/4 implies P(x,y)≥P(z,z), with z=p/2. The direction range allowed by Lax is convex, so the mean direction z also satisfies kz≥z2−1/(b+1).</p>
+<p>Na diagonal, a expressão se fatora em</p>
+<p>P(z,z)=D(z)[2b(b+1)kz+2(b+1)k²+4b+8],<br>
+D(z)=(b−1)z²+kz+1.</p>
+<p>The inequality over kz gives D(z)≥bz2+b/(b+1)&gt;0 and limits the second factor by 2(b+1)k2+2b+8&gt;0. Therefore, P&gt;0 also when 0&lt;b&lt;1, and identity strength s(y)−s(x)&lt;0. The argument compares any eligible root pair, including when there are four critical points.</p>
+
+<h2>Explicit estimation for III-C</h2>
+<p>Fix a strictly hyperbolic intermediate state M and consider the slow Q(x) → M and fast M → Q(y) sonic shocks. The horizontal jump is already excluded by the spectral filter, because B1+1&gt;0. For a non-horizontal direction, the Rankine–Hugoniot determinant in the intermediate state requires 3z2−3z−2≤0. Therefore x,y ∈ [−1/2,3/2]. The parameterization of the Hugoniot curve is also positive in all eligible directions, as D(z)≥z2/2+1/3.</p>
+<p>Writing p=x+y and q=xy.</p>
+<p>P=9p²/4+29p/4+13−(14+3p/8)q.</p>
+<p>Using q≤p2/4, we obtain the following parameters: p ∆ [−1.3], therefore 14+3p/8&gt;0.</p>
+<p>P ≥ f(p)=13+29p/4−5p²/4−3p³/32.</p>
+<p>As f′(p)=−5/2−9p/16&lt;0 in [−1.3], the minimum occurs at an extreme. The values are f(−1)=147/32 and f(3)=671/32. Thus P≥147/32&gt;0.</p>
+<p>Define T(z)=t DF(Q(z)−2s(z).</p>
+<p>s<sub>fast</sub>−s<sub>lento</sub>=−33(x−y)²[T(x)−T(y)]/(8P)&lt;0.</p>
+<p>The inequality is valid for any eligible pair, including when the speed over the Hugoniot curve has four critical points. The KK exclusion occurs in both shocks, before the reconstruction of rarefactions.</p>
+</main></body></html>

@@ -29,7 +29,7 @@ export default function ParameterClassification({classification,context='Fluxo a
       <span>Postos do sistema escalar: <MathLabel>{String.raw`\operatorname{rank}M=${scalar.rank},\quad\operatorname{rank}[M\mid\ell]=${scalar.augmentedRank}`}</MathLabel>.</span>
       <span>Discriminante do cúbico: <MathLabel>{String.raw`\operatorname{Disc}(\Psi)=${rationalTex(directions.discriminant)}`}</MathLabel>.</span>
       <small>Álgebra racional exata dos decimais fornecidos. Coeficientes arredondados podem pertencer a outro estrato; isso não certifica dados aproximados nas fronteiras.</small>
-      <small>A geometria de Δ = 0 é calculada separadamente em ponto flutuante. Estas camadas não classificam conexões globais nem certificam entropia.</small>
+      <small>A geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel> é calculada separadamente em ponto flutuante. Estas camadas não classificam conexões globais nem certificam entropia.</small>
     </div></details>
   </section>
 }

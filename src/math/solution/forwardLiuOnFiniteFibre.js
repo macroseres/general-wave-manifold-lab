@@ -5,6 +5,21 @@ import {waveState} from '../manifold/waveState.js'
 import {stateCharacteristicDirection} from '../rarefaction/stateIntegralCurves.js'
 import {liftHugoniotSample} from '../state/hugoniotWaveLift.js'
 import {stateFiberPoint} from '../state/fibers.js'
+import {regularFibreBranches} from '../state/fibreAnalysis.js'
+
+/** A jump on a component with no zero-jump seed cannot satisfy branchwise Liu. */
+export function hugoniotComponentDetached(from,to,p){
+  const lift=liftHugoniotSample(from,to,p)
+  if(lift.kind!=='regular'||!Number.isFinite(lift.z))return false
+  const fibre=regularFibreBranches(from,p)
+  const {finite,infinity}=fibre.singularDirections
+  // Exceptional directions can carry whole fibres. Keep those cases inconclusive.
+  if(finite.some(q=>q.type!=='no-finite-point')||
+    (infinity&&infinity.type!=='no-reciprocal-point'))return false
+  const branch=fibre.branches[fibre.branchIdForFiniteZ(lift.z)]
+  return Boolean(branch&&!branch.characteristicLifts.length&&
+    fibre.branches.some(q=>q.characteristicLifts.length))
+}
 
 export function regularFibreInterval(start,end,p){
   const critical=quadraticRoots(6*p.b20,4*(p.b11-p.a20),2*(p.b02-p.a11))

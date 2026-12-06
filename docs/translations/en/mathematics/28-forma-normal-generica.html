@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>28-forma-normal-generica</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<main>
+<h1 id="forma-normal-residual-no-setor-quadratico-generico">Residual normal shape in the generic quadratic sector</h1>
+<p>The results were deduced in 10/2026. It starts with the general flow of ten parameters in chapter 27. The classification of this chapter is based on orbits of flows under the declared group, in an explicit open sector; it is not classification of the foliations or conclusion on the exceptional sectors. The proof below is algebraic; the implementation uses floating point and returns conditioning diagnoses.</p>
+<h2 id="grupo-e-objetivo">1. Group and objective</h2>
+<p>Escreva \(F(U)=LU+\tfrac12H(U,U)\), with symmetrical bilinear H. We admit \(U=AV+U_0\), The real invertible, speed scale \(k&gt;0\) and real reference:</p>
+<p>\[
+\widetilde F(V)=k A^{-1}[F(AV+U_0)-F(U_0)]-dV.
+\]</p>
+<p>The goal is to build an intrinsic base and center, eliminating the coordinates choices. We do not assume that the four linear terms may disappear.</p>
+<h2 id="base-intrinseca-da-parte-quadratica">2. Intrinsic basis of the quadratic part</h2>
+<p>For x \(\mathbb R^2\), defina \(H_x=H(x,\cdot)\), the covariate \(t(x)=\operatorname{tr}(H_x)\) and the symmetric bilinear form \(B(x,y)=\operatorname{tr}(H_xH_y)\). Under a linear transformation and scale,</p>
+<p>\[
+\widetilde t(x)=k\,t(Ax),\qquad
+\widetilde B(x,y)=k^2B(Ax,Ay).
+\]</p>
+<p>Invertible B and t(B^{-1}t) were not found. In the B^{-1}t expression we use the dual vector of t by B, without identifying forms and vectors by an additional metric. Define</p>
+<p>\[
+v=B^{-1}t,\qquad e_1=\frac{v}{t(v)},\qquad
+a=t(H(e_1,e_1)),\qquad e_2=H(e_1,e_1)-ae_1.
+\]</p>
+<p>It also requires that \(e_1\) e \(e_2\) The matrix \(C=[e_1,e_2]\) satisfies, under the group,</p>
+<p>\[
+\widetilde C=k^{-1}A^{-1}C.
+\]</p>
+<p>Statement: v_tilde=k^{-1}A^{-1}v, t_tilde(v_tilde)=t(v), and a is preserved. \(e_2\) then it has the same covariance \(e_1\). The conditions are intrinsic and preserved by all the admitted transformations.</p>
+<p>At base C, t=(1,0) and H(\(e_1\),\(e_1\))=ae1+\(e_2\). Escreva H(\(e_1\),\(e_2\))=be1+(1-a)\(e_2\), usando tr(H_e1)=1; and H(\(e_2\),\(e_2\))=ce1-be2, using tr(H_e2)=0.\(e_1\),\(e_2\)) = 0 by the definition of \(e_1\), and this trace product is ab+c, we have c=-ab.</p>
+<p>\[
+Q_{a,b}(x,y)=\frac12\begin{pmatrix}
+ax^2+2bxy-ab y^2\\
+x^2+2(1-a)xy-by^2
+\end{pmatrix}.
+\]</p>
+<p>There are two continuous parameters, obtained from the general quadratic part, without imposing a preset or jacobian symmetry. They are not automatically the parameters a,b of the classical form of Schaeffer–Shearer.</p>
+<h2 id="centro-intrinseco-para-a-parte-linear">3. Intrinsic center for the linear part</h2>
+<p>Define S_x=H_x-t(x)I/2, L0=L-tr(L)I/2 and G(x,y)=tr(S_x S_y)=B(x,y)-t(x)t(y)/2. \(U_0\) and</p>
+<p>\[
+G(U_0,x)=-\operatorname{tr}(L_0S_x)\quad\text{para todo }x.
+\]</p>
+<p>Choosing this center and removing lambda=tr(L+H_U0)/2, the remaining linear matrix, in the C base, is</p>
+<p>\[
+N=C^{-1}\bigl(L+H_{U_0}-\lambda I\bigr)C.
+\]</p>
+<p>It is untraited and orthogonal to all S_x under complete transformations, the center corresponds to U0_tilde=A^{-1}(U0_original-U_translação), e \(\widetilde N=kN\). S_tilde_x=k A^{-1}S_Ax A in the equations of the center and using the invariance of the trace by conjugation. Therefore, the positive scale of N is the only freedom left in this letter.</p>
+<h2 id="parte-linear-residual-e-representante-final">4. Residual linear part and final representative</h2>
+<p>At the canonical base,</p>
+<p>\[
+H_1=\begin{pmatrix}a&amp;b\\1&amp;1-a\end{pmatrix},\qquad
+H_2=\begin{pmatrix}b&amp;-ab\\1-a&amp;-b\end{pmatrix}.
+\]</p>
+<p>Escreva \(N=\begin{pmatrix}x&amp;y\\z&amp;-x\end{pmatrix}\). As duas condições de ortogonalidade são</p>
+<p>\[
+(2a-1)x+y+bz=0,\qquad 2bx+(1-a)y-abz=0.
+\]</p>
+<p>Its core is one-dimensional, because G is invertible.</p>
+<p>\[
+n=\bigl(b,\ -b(2b+2a^2-a),\ 2b+2a^2-3a+1\bigr).
+\]</p>
+<p>Choice j as the first component of n of maximum modulus, in the order x,y,z. \(N_*\) as the matrix without trace associated with the n/ vectorn_j. This choice sets its component j at +1. \(N_*\). A positive scale reduces the multiple sigma by {-1,0,+1}.</p>
+<p>The final representative is</p>
+<p>\[
+F_{a,b,\sigma}(V)=Q_{a,b}(V)+\sigma N_\star(a,b)V.
+\]</p>
+<p>Sigma=0 corresponds to homogenization. For sigma different from zero, normalize k=1/m and A=mC, with m the modulus of the component j of N; remove the reference d=k lambda. For sigma = use k = 1 and A = C. Flow constants are subtracted as in section 1.</p>
+<p>The boundaries of the maximum pivot are seams of this normalization, not physical bifurcations. The normalization has letters with fixed j and changes of positive representative between them.</p>
+<h2 id="dominio-explicito-e-unicidade">5. Explicit domain and uniqueness</h2>
+<p>In canonical form, B and G are diagonal:</p>
+<p>\[
+B=\operatorname{diag}(T,R),\quad
+G=\operatorname{diag}(T-1/2,R),\quad
+T=2a^2-2a+1+2b,\quad R=2b(b+a^2-a).
+\]</p>
+<p>The canonical domain is T<em>R</em>(T-1/2) different from zero. In this domain, the construction of the base applied to Q returns C=I. For an original flow to enter this letter, it must satisfy all the hypotheses of sections 2–3; it is not enough to calculate parameters a,b outside them. Exclusions are algebraic after eliminating denominators, and the domain is open. It is not empty: a=4/5 and b=1/5 give T=27/25, R=2/125 and T-1/2/2/29/50. Therefore, the conditions define a dense open generic sector in the space of the quadratic parts: the product of polynomial conditions is not identically zero, as this example is verified.</p>
+<p>Restricted theorem: in this sector, two flows are equivalent by the group of section 1 if, and only if, they have the same a,b,sigma, with the same pivot rule.</p>
+<p>Demonstration: a,b are invariant by the covariance of the base. For C=I representatives, this covariance is A=k^{-1}I. The unitity of the center forces the residual translation to zero, and the withdrawal of the trace sets the residual reference. Thus N→kN remains, with positive k. The two independent equations leave a single possible direction for N; its multiple has only three classes per positive scale, identified by sigma. The reciprocal is followed because the same parameters produce the same representative. This proves the classification of orbits in this sector, not equivalence or distinction of the foliations of models in different orbits.</p>
+<p>In this sector, invertible G implies rank(M)=2 in chapter 27: S_x Therefore, ranks-2-2 and rank-2-3 are treated within the generic domain, including linear obstruction that cannot be eliminated by changing the reference.</p>
+<h2 id="arvore-de-setores-excepcionais-ainda-por-normalizar">6. Tree of exceptional sectors still to be normalized</h2>
+<p>The following faults must be treated in their own letters, in the order indicated to avoid overlap:</p>
+<table>
+<thead>
+<tr>
+<th>First condition that fails</th>
+<th>Residual issue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>t=0</td>
+<td>normalize H without trace covariate</td>
+</tr>
+<tr>
+<td>B singular</td>
+<td>build another base or classify the degeneration of B</td>
+</tr>
+<tr>
+<td>t(B^-1 t)=0</td>
+<td>isotropic sector of covariate</td>
+</tr>
+<tr>
+<td>\(e_1\),\(e_2\) dependentes</td>
+<td>alternative basis for H(\(e_1\),\(e_1\)) radial</td>
+</tr>
+<tr>
+<td>G singular</td>
+<td>Non-single center or obstruction to orthogonal centralization</td>
+</tr>
+</tbody>
+</table>
+<p>This tree covers the complement of the above domain by exact tests, but does not constitute normal forms of these sectors. Some of them contain flows of particular interest; density of the treated sector does not allow to discard them. The linear sector and scalar stratification already have their own classifiers.</p>
+<p>Update <a href="29-atlas-global-fluxos.en.html">Global atlas of chapter 29</a> provides an alternative construction that covers all these sectors by the pair (t,P), explains the stabilizers and solves the residual linear part. The tree above remains as a description of the limits of this generic letter, not as a gap in the current algebraic coverage. The parameterizations of chapter 29 and this letter are different and should be related by the transformation of the flow, not by the equality of the names a,b.</p>
+<h2 id="implementacao-e-evidencias">7. Implementation and evidence</h2>
+<p><code>src/math/flux/genericNormalForm.js</code> implements the construction and returns coefficients, transformation, inverse transformation of the states, a,b, signal/linear pivot and residues. Only ten finite numbers are accepted. Conditioning doors distinguish normalized results from the ones that are not considered suitable for the use of the same system <code>outside-chart-or-ill-conditioned</code>; the latter does not certify that the point belongs exactly to an exceptional sector. Near an exclusion, using exact arithmetic or greater precision before deciding the stratum.</p>
+<p>The homogenization decision uses the rational classifier of chapter 27 on the decimals provided. A previous transformation calculated with rounding can produce a small artificial obstruction; in this case the procedure must report insufficient resolution, and not silently normalize this noise.</p>
+<p><code>tests/genericNormalForm.test.js</code> checks the canonical relations, invariance under non-orthogonal base changes, translation, positive scale and reference; reconstructs the flow and discriminant by the return transformation; tests the homogeneous sector, idempotency and explicit rejection of entries outside the letter. Numerical tests audit the code; the demonstration of the previous sections is the justification of the continuous result.</p>
+<p><code>node scripts/verify-generic-normal-form.mjs</code> The results show that the two equations of the generator vector n. It does not use floating point nor depends on an external algebra system. The identities passed on 10/2026.</p>
+
+</main>
+</body>
+</html>

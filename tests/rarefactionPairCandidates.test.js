@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {rarefactionPairCandidates,searchRarefactionPairs} from '../src/math/solution/rarefactionPairCandidates.js'
+import {rarefactionPairCandidates,searchRarefactionPairs,sampledRarefactionPrefix} from '../src/math/solution/rarefactionPairCandidates.js'
 import {riemannMonotoneRarefactions} from '../src/math/rarefaction/monotoneBranches.js'
 import {evaluateSelfSimilarCandidate} from '../src/math/solution/riemannSelfSimilarCandidate.js'
 import {candidatePhysicalGeometry,candidatePhysicalProfiles} from '../src/geometry/physical/riemannCandidatePhysical.js'
@@ -14,6 +14,17 @@ const branches=[
   {side:'right',family:'fast',sign:-1,points:[[1,.25],[.5,-.25],[-.5,-1.25]]},
 ]
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`)
+
+test('a fan can retain a resolved speed increase across several strictly increasing samples',()=>{
+  const options={stateTolerance:1e-9,speedTolerance:.01,tangentTolerance:.15}
+  const points=[[0,-1],[0,-.99],[0,-.97],[0,-.96]]
+  const branch={...branches[0],points}
+  const accepted=sampledRarefactionPrefix(branch,3,points[3],p,false,options)
+  assert.deepEqual(accepted?.states,[points[0],points[3]])
+  const reversedLocally={...branch,points:[points[0],points[2],points[1],points[3]]}
+  assert.equal(sampledRarefactionPrefix(reversedLocally,3,points[3],p,false,options),null)
+  assert.equal(sampledRarefactionPrefix(branch,1,points[1],p,false,options),null)
+})
 
 test('RR constructs two oriented fans and the shared triangular intermediate state',()=>{
   const [q]=rarefactionPairCandidates(states,branches,p)

@@ -1,9 +1,25 @@
 /** Geometric hit-testing in SVG coordinates; identities remain explicit. */
-export function pointSegmentDistance(point, a, b) {
+function segmentFraction(point,a,b){
   const dx=b[0]-a[0], dy=b[1]-a[1]
   const denom=dx*dx+dy*dy
-  const t=denom>0?Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dy)/denom)):0
-  return Math.hypot(point[0]-a[0]-t*dx,point[1]-a[1]-t*dy)
+  return denom>0?Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dy)/denom)):0
+}
+export function pointSegmentDistance(point, a, b) {
+  const t=segmentFraction(point,a,b)
+  return Math.hypot(point[0]-a[0]-t*(b[0]-a[0]),point[1]-a[1]-t*(b[1]-a[1]))
+}
+export function closestPointOnProjectedCurve(pointer,curve){
+  let best=null
+  for(let i=1;i<curve.screenPoints.length;i++){
+    const a=curve.screenPoints[i-1],b=curve.screenPoints[i]
+    const t=segmentFraction(pointer,a,b)
+    const x=a[0]+t*(b[0]-a[0]),y=a[1]+t*(b[1]-a[1])
+    const distance=Math.hypot(pointer[0]-x,pointer[1]-y)
+    if(best&&distance>=best.distance)continue
+    const from=curve.points[i-1],to=curve.points[i]
+    best={x,y,distance,state:[from.u+t*(to.u-from.u),from.v+t*(to.v-from.v)]}
+  }
+  return best
 }
 export function curveDistance(point,points){
   if(!points?.length)return Infinity

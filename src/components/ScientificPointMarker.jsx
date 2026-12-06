@@ -1,9 +1,10 @@
 import {scientificPointStyle} from '../config/scientificMarkerRules.js'
 
 /** SVG semantic marker. Does not infer a reference state from the active projection. */
-export default function ScientificPointMarker({x, y, referenceState = null, pointType, verificationStatus = 'candidate', title}) {
+export default function ScientificPointMarker({x, y, referenceState = null, pointType, verificationStatus = 'candidate', title, color: markerColor}) {
   const style = scientificPointStyle({referenceState, pointType, verificationStatus})
-  const {radius:r,color,shape,filled,dash} = style
+  const {radius:r,shape,filled,dash} = style
+  const color = markerColor ?? style.color
   const common = {fill: filled ? color : '#0b1016', stroke: color, strokeWidth: 1.8, ...(dash ? {strokeDasharray: dash} : {})}
   return <g pointerEvents="visiblePainted" aria-label={title}>
     {shape === 'diamond'

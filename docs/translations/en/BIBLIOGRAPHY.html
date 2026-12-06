@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIBLIOGRAPHY</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+</style>
+
+</head>
+<body>
+<main>
+<h1 id="bibliografia-e-mapa-de-procedencia">Bibliography and origin map</h1>
+<p>This index records primary sources consulted for the wave and dynamic blocks. <a href="DOCUMENTATION_COVERAGE.en.html">map of the 26 chapters</a> separates these sources from the algebraic deductions exposed in the project and from the editorial contracts. A cited source does not automatically validate an implementation or a generalization of its result; the exhaustive bibliographic review by result remains open.</p>
+<h2 id="wm-01-variedade-e-fibras-de-hugoniot">WM-01 — Variety and Hugoniot fibers</h2>
+<p>Cesar S. Eschenazi, Wanderson J. Lambert, Marlon M. López-Flores, Dan Marchesin, Carlos F. B. Palmeira and Bradley J. Plohr. <em>Solving Riemann Problems with a Topological Tool (Extended version)</em>. arXiv:2312.17377, <strong>version 2, 13/09/2024</strong>. <a href="https://arxiv.org/html/2312.17377v2">Texto consultado</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Location</th>
+<th>Use in this project</th>
+<th>Restriction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>§2.1, equations 2.1–2.2</td>
+<td>Identification of the model</td>
+<td>Symmetric case IV specified by the authors; it does not automatically cover the ten parameters</td>
+</tr>
+<tr>
+<td>§2.2, equations 2.3–2.8</td>
+<td>Jump ratio, blow-up and fixed states</td>
+<td>Translate jump orientation and coordinate conventions</td>
+</tr>
+<tr>
+<td>§2.4, 2.14 and 2.18 equations</td>
+<td>Adaptive parameterization example</td>
+<td>The longitudinal coordinate of the app uses another base/tangent; compare reconstructed states</td>
+</tr>
+<tr>
+<td>§4.1, equations 4.1 and 4.3–4.5, definition 4.1</td>
+<td>Construction by its own directions, survey and choice of monotonous arches</td>
+<td>Not import the specific EDO or its global classification for another flow</td>
+</tr>
+<tr>
+<td>§4.4, definition and equations 4.17–4.18</td>
+<td>Relationship of compounds with raised rarefactions</td>
+<td>Transport of notation and orientation; the specific formulas were not copied to the triangular example</td>
+</tr>
+</tbody>
+</table>
+<p>The use in this chapter is conceptual and localized. The triangular example, its accounts and tests were built for the project documentation and are not presented as an example extracted from this article. Scientific originality of the example is not claimed.</p>
+<h2 id="rp-01-lugar-de-hugoniot-no-espaco-de-estados">RP-01 — Place of Hugoniot in the space of states</h2>
+<p>David I. Ketcheson, Randall J. LeVeque and Mauricio J. del Razo. <em>Riemann Problems and Jupyter Solutions: Theory and Approximate Solvers for Hyperbolic PDEs</em>. SIAM, 2020. <a href="https://www.clawpack.org/riemann_book/">Authors' page</a>. <a href="https://www.clawpack.org/riemann_book/html/Shallow_water.html">Shallow water</a>, subsections <strong>Shock waves</strong>, <strong>All-shock Riemann solutions</strong> e <strong>The entropy condition</strong>.</p>
+<p>Use: didactic reference for Hugoniot's place, jump conditions and distinction between conservative connections and wave selection. The model is shallow water; its formulas were not transferred to the quadratic flow of the app. The HTML edition is consulted as a resource of the authors; a page number of the printed edition is not assigned.</p>
+<p>For the rarefaction chapter, the subsection was also consulted <strong>Rarefaction waves / Integral curves</strong>; for the chain, <strong>All-shock Riemann solutions</strong>. They support the conceptual comparison between connections in the states. The exact formulas of the triangular fan and the chain were deduced in the documentation, without copying the specific solutions of shallow water.</p>
+<h2 id="procedencia-das-partes-do-capitulo-modelo">Origin of the parts of the model-chapter</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Origin</th>
+<th>Evidence and limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fiber as a pre-image of a state</td>
+<td>WM-01 §2.2, in the explicit agreement of the project</td>
+<td>Correspondence of definitions; no matter the overall classification of the article</td>
+</tr>
+<tr>
+<td>General formula via P,Q,R</td>
+<td>Deduction exposed in the project reference</td>
+<td>Conference <code>src/math/state/fibers.js</code></td>
+</tr>
+<tr>
+<td>Triangular flow and selected point</td>
+<td>An example of verification chosen in the project</td>
+<td>Exact accounts and example test</td>
+</tr>
+<tr>
+<td>Physical interface and Lax 2 at the point</td>
+<td>Explicit evaluation and demonstration</td>
+<td>Conservation and inequalities in extremes; without global entropy certification</td>
+</tr>
+<tr>
+<td>Figure in the three spaces</td>
+<td>Data generated by the core, plotted with Matplotlib</td>
+<td>Finite crack and detached point; not all fiber</td>
+</tr>
+</tbody>
+</table>
+<p>The additional examples are in <code>17-campo-rarefacao.html</code> e <code>20-cadeias-riemann.html</code>, with data <code>docs/examples/wave-patterns-reference.json</code>. The first one deduces an exact orbit of increasing speed; the second one verifies two ordered jumps and demonstrates, by the HR differential, that the failure of the first jump card is not a singularity of the jump relationship.</p>
+<h2 id="ode-01-variedades-estavel-e-instavel">ODE-01 — Stable and unstable variations</h2>
+<p>William M. Feldman. <em>MATH 6410: Ordinary Differential Equations</em>, Fall 2024, University of Utah. <a href="https://www.math.utah.edu/%7Efeldman/ODE-slides/ODE-slides5v2024.pdf#page=7">Slides consultados</a>, 3–7 slides, theorem in slide 7. Use: local existence and tangency for hyperbolic linearization. This does not justify the global extension of the calculated separators. The reciprocal field and its values -8 and 7 were calculated for the declared preset, not taken from the example of the pendulum of the notes.</p>
+<h2 id="procedencia-dos-demais-exemplos">Origin of the other examples</h2>
+<p>The double-sonic composite case and its viscous profile B=I are verified by explicit substitution in chapter 19. The classification of chapter 22 is based on the completion of squares in the preset discriminant. The transformation in order to chapter 21 uses the identities demonstrated in the chapter itself. These examples are not presented as global theorems of literature, nor as original scientific results.</p>
+<p>Next references should be incorporated by result, with version, section or number of theorems, hypotheses and notation correspondence. References only mentioned by another article still need direct consultation. In particular, no exhaustive research of priority or originality was carried out for all the objects of the variety.</p>
+<h2 id="lf-01-teoria-classica-e-nao-classica-referencia-de-trabalho">LF-01 — Classical and non-classical theory: work reference</h2>
+<p>Philippe G. LeFloch. <em>Hyperbolic Systems of Conservation Laws: The Theory of Classical and Nonclassical Shock Waves</em>. Birkhäuser, 2002. <a href="https://link.springer.com/book/10.1007/978-3-0348-8150-0">Editorial page and summary</a>.</p>
+<p>Consultation in this stage: metadata and editorial summary. <em>Fundamental Concepts and Examples</em>, pp. 1–26; <em>The Riemann Problem</em>, part of systems, pp. 139–166; chapters <em>Classical Entropy Solutions of the Cauchy Problem</em> e <em>Nonclassical Entropy Solutions of the Cauchy Problem</em>. No full reading or verification of definitions and theorems were made. LF-01 guides the organization; it does not serve as a certificate of each statement of the project.</p>
+<h2 id="lf-02-selecao-por-relacao-cinetica">LF-02 — Selection by kinetic relationship</h2>
+<p>Philippe G. LeFloch. <em>Kinetic relations for undercompressive shock waves. Physical, mathematical, and numerical issues</em>. arXiv:1002.2950v1, 15/02/2010. <a href="https://arxiv.org/abs/1002.2950v1">Register and abstract consulted</a>.</p>
+<p>Localized use: conceptual distinction between conservation/entropy and additional selection of subcompressive shocks by kinetic relationship. The summary does not provide a kinetic relationship for the general quadratic flow of the application. No theorem of existence or uniqueness was imported. The derivation by regularization and the localization of results in the full text remain pending.</p>
+<p>Additional consultation of LF-02 for the traditional layer: <a href="https://arxiv.org/html/1002.2950v1">HTML text of version 1</a>, §§2.1–2.3 (selection and kinetic relationship), §4.4 (systems), §§5.1 and 5.3 (profiles). This query complements the summary; it does not matter the scalar formulas nor a universal kinetic function for the flow of the app. The number of theorems of the book LF-01 continues without integral conference.</p>
+<p>The review contract and the correspondences to be demonstrated are in <a href="FUNDAMENTACAO_E_CONSTRUCAO.en.html">FUNDAMENTACAO_E_CONSTRUCAO.html</a>. The first layer is in <a href="traditional/README.md">traditional/README.md</a>.</p>
+<h2 id="cw-01-teorema-classico-local">CW-01 — Local Classical Theorem</h2>
+<p>Gui-Qiang Chen e Dehua Wang. <em>The Cauchy Problem for the Euler Equations for Compressible Fluids</em>. 2002 Preprint for the <em>Handbook of Mathematical Fluid Dynamics</em>, vol. 1. <a href="https://www.math.ntnu.no/conservation/2002/001.pdf#page=21">PDF consultado</a>, §6.1, propositions 6.1–6.3 and theorems 6.1–6.2, pp. printed 20–22 (PDF 19–21). Application and hypotheses described in the literature <a href="traditional/RESULTADOS_E_REGIMES.en.html">Local results and regimes</a>. The source was consulted directly; it is not attributed to the project an original proof of the theorem.</p>
+<p>LF-02: complementary query to §5.2 to contextualize kinetic relationships generated by profiles. RESULTADOS_E_REGIMES.html is demonstrated by substitution in the document itself; the 5.2 theorem is not used as a classification of the 2×2 quadratic flow.</p>
+<h2 id="img-01-tabela-fornecida-pelo-usuario">IMG-01 — Table provided by the user</h2>
+<p>Image entitled "Table 1" attached in this conversation: nine configurations characteristic of an interface. Work, authorship, editing and page not identified. Inequalities were transcribed to the Brazilian Portuguese version of the Law <a href="traditional/CLASSIFICACAO_DOS_SALTOS.en.html">CLASSIFICACAO_DOS_SALTOS.html</a>, with independent test of counting. The table is not assigned to LeFloch's book without confirming its origin. The quadratic examples were constructed in the project and verified separately.</p>
+
+</main>
+</body>
+</html>
