@@ -51,3 +51,23 @@ test('the profile criterion feeds the viscous-profile model', () => {
   assert.equal(expansion.status,'incompatible')
   assert.match(expansion.reasons[0],/não admitem perfil viscoso/)
 })
+
+test('a sonic jump is decided by its non-degenerate neighbours on the Hugoniot branch', () => {
+  // Case I-A: the sonic shock of a slow composite next to a transitional shock.
+  const p={...zero,a20:-.25,a02:.5,b11:1,b02:-.25,b10:1}
+  const from=[-0.491427,-0.0771003]
+  const [[a,b],[c,d]]=[[2*p.a20*from[0]+p.a11*from[1],p.a11*from[0]+2*p.a02*from[1]+p.a01],
+    [2*p.b20*from[0]+p.b11*from[1]+p.b10,p.b11*from[0]+2*p.b02*from[1]+p.b01]]
+  const speed=(a+d)/2-Math.sqrt(((a-d)/2)**2+b*c)
+  const {field,derivative}=profileField(from,speed,p)
+  let to=[2.4444,-0.969783]
+  for(let k=0;k<30;k++){
+    const g=field(to),M=derivative(to),det=M[0][0]*M[1][1]-M[0][1]*M[1][0]
+    to=[to[0]-(M[1][1]*g[0]-M[0][1]*g[1])/det,to[1]-(M[0][0]*g[1]-M[1][0]*g[0])/det]
+  }
+  const result=viscousProfile(from,to,speed,p)
+  assert.equal(result.kind,'sonic')
+  assert.equal(result.status,'no-connection')
+  assert.equal(result.neighbours.length,2)
+  assert.ok(result.neighbours.every(q=>q.status==='no-connection'&&q.relativeMiss>5e-3))
+})

@@ -14,7 +14,7 @@ export function compareRiemannCandidates(candidates,p){
     if(candidate.status!=='sampled-candidate'||![left,middle,right].every(valid)){
       return {index,status:'invalid-profile',middle:valid(middle)?[...middle]:null,entropyCertified:false}
     }
-    if(candidate.kind==='contact-chain'||candidate.kind==='composite-chain'){
+    if(['contact-chain','composite-chain','transitional-chain'].includes(candidate.kind)){
       const intervals=candidate.segments.map(q=>q.type==='rarefaction'?[q.speeds[0],q.speeds.at(-1)]:[q.speed,q.speed])
       const shocks=candidate.segments.filter(q=>q.type==='shock'),contacts=candidate.segments.filter(q=>q.type==='contact')
       return {index,status:'numerical-candidate',kind:candidate.kind,pattern:candidate.pattern,middle:[...middle],

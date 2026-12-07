@@ -75,7 +75,7 @@ export function mixedSelfSimilarCandidate(left,right,candidate,branches,p,{speed
 export function evaluateSelfSimilarCandidate(candidate,xi){
   if(candidate?.status!=='sampled-candidate'||!Number.isFinite(xi))return null
   if(candidate.kind==='two-rarefaction')return evaluateRarefactionPair(candidate,xi)
-  if(candidate.kind==='contact-chain'||candidate.kind==='composite-chain')return evaluateContactChain(candidate,xi)
+  if(['contact-chain','composite-chain','transitional-chain'].includes(candidate.kind))return evaluateContactChain(candidate,xi)
   if(candidate.kind==='two-shock'){
     const [a,b]=candidate.speeds
     return point(candidate.states[xi<a?0:xi<b?1:2])

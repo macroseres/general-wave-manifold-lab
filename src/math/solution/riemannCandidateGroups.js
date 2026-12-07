@@ -17,7 +17,7 @@ function equivalent(a,b,stateTolerance,speedTolerance){
   if(a?.status!=='sampled-candidate'||b?.status!=='sampled-candidate'||a.kind!==b.kind||evidenceKey(a)!==evidenceKey(b))return false
   const ea=endpoints(a),eb=endpoints(b)
   if(!ea.every((p,i)=>nearPoint(p,eb[i],stateTolerance))||!nearPoint(middle(a),middle(b),stateTolerance))return false
-  if(a.kind==='contact-chain'||a.kind==='composite-chain'){
+  if(['contact-chain','composite-chain','transitional-chain'].includes(a.kind)){
     if(a.pattern!==b.pattern||a.segments.length!==b.segments.length)return false
     return a.segments.every((q,i)=>{
       const r=b.segments[i]

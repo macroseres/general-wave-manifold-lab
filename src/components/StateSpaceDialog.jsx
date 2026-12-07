@@ -306,7 +306,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   },[reconstructedProfiles,rejectedSR,rejectedKK,exactFigure7])
   const selectedCandidateIndex=allProfiles.length===1||figure7Active&&requestedCandidateIndex<0&&allProfiles.length?0:requestedCandidateIndex
   const activeProfile=allProfiles[selectedCandidateIndex]??null
-  const activeStates=useMemo(()=>activeProfile?.kind==='two-shock'?activeProfile.states:activeProfile?[activeProfile.left,activeProfile.middle,activeProfile.right]:[],[activeProfile])
+  const activeStates=useMemo(()=>activeProfile?.kind==='two-shock'||activeProfile?.kind==='transitional-chain'?activeProfile.states:activeProfile?[activeProfile.left,activeProfile.middle,activeProfile.right]:[],[activeProfile])
   const chainGeometry=useMemo(()=>candidateStateGeometry(activeProfile,p),[activeProfile,p])
   const candidateClassifications=useMemo(()=>allProfiles.map(candidate=>
     srClassifications.get(candidate)??classifyWaveChain(candidate,p,candidate===activeProfile?chainGeometry:undefined)),
@@ -1143,7 +1143,9 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
     const showEndpoint=pointVisibility[side]||(stateProjection==='minus'?side==='left'&&showLeftRiemannHugoniot:side==='right'&&showRightRiemannHugoniot)
     if(showEndpoint&&state&&inLabelView({u:state[0],v:state[1]}))endpointLabels[side]=reserveLabel(state,side==='left'?3:2,26)
   }
-  const middleLabel=showChainLabels&&pointVisibility.middle&&activeStates[1]?reserveLabel(activeStates[1],2,26):null
+  const middleStates=activeStates.slice(1,-1).filter(Array.isArray)
+  const middleTex=i=>middleStates.length>1?`U_${i+1}`:'U_M'
+  const middleLabels=middleStates.map(U=>showChainLabels&&pointVisibility.middle?reserveLabel(U,2,26):null)
   const junctionLabels=showChainLabels?chainGeometry.junctions.map((point,i)=>isChainJunctionVisible(i)?reserveLabel(point,4+i%2,32):null):[]
   const tangencyLabels=Object.fromEntries(plottedContacts.map(({index,point:{u,v}})=>[index,reserveLabel([u,v],0,42)]))
   const projectionLabel=requestedProjectionVisible?reserveLabel([requestedProjectionPoint.u,requestedProjectionPoint.v],6,48):null
@@ -1343,7 +1345,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
             <p key={side} className="workspaceSectionStatus"><strong>{title}:</strong> {!result?'estado não definido.':
               !result.shocks.length?`nenhum encontrado${result.unconfirmed?.length?` (${result.unconfirmed.length} candidato(s) sem órbita confirmada)`:''}.`:
                 result.shocks.map((q,i)=><span key={i}>{i?'; ':''}<MathLabel>{other}</MathLabel> = ({(side==='left'?q.to:q.from).map(x=>x.toPrecision(5)).join(', ')}), <MathLabel>{String.raw`\sigma`}</MathLabel> = {q.speed.toPrecision(5)}</span>)}</p>)}
-          <small>Evidência numérica: a órbita sela–sela é localizada por bissecção e confirmada por integração direta, sem prova intervalar. A inclusão desses choques nas cadeias de Riemann ainda não foi implementada.</small>
+          <small>Evidência numérica: a órbita sela–sela é localizada por bissecção e confirmada por integração direta, sem prova intervalar. As cadeias com um choque transicional (RTR, RTS, STR, STS) são construídas em Cadeias.</small>
         </>}
       </div>
     </details>
@@ -1434,7 +1436,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         <SceneVisibilityRow tex="U_M" label="Estados intermediários" color="#bf5af2" checked={pointVisibility.middle}
           onChange={()=>onTogglePointVisibility?.('middle')}/>
         {activeStates[1]?<>
-          <output className="statePointCoordinates" aria-label="Coordenadas do estado intermediário da cadeia">({activeStates[1].map(value=>value.toPrecision(6)).join(', ')})</output>
+          <output className="statePointCoordinates" aria-label="Coordenadas do estado intermediário da cadeia">{middleStates.map(U=>`(${U.map(value=>value.toPrecision(6)).join(', ')})`).join(' · ')}</output>
           <button type="button" onClick={()=>{
             if(!pointVisibility.middle)onTogglePointVisibility?.('middle')
             setShowChain(true)
@@ -2147,7 +2149,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
           </g>
         })}
         {chainGeometry.junctions.map(([u,v],i)=>isChainJunctionVisible(i)&&<g key={i} data-chain-junction={i+1}><circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="5" fill="#ffd60a" stroke="#111" aria-label="Junção sônica da cadeia"/><StateMathAnnotation {...junctionLabels[i]} tex={sonicJunctionLabel(i,chainGeometry.junctions.length)}/></g>)}
-        {pointVisibility.middle&&activeStates[1]&&<g><circle cx={sx({u:activeStates[1][0],v:activeStates[1][1]},view)} cy={sy({u:activeStates[1][0],v:activeStates[1][1]},view)} r="6" fill="#0b1016" stroke="#bf5af2" strokeWidth="2"/><StateMathAnnotation {...middleLabel} tex="U_M"/></g>}
+        {pointVisibility.middle&&middleStates.map(([u,v],i)=><g key={'middle-'+i}><circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="6" fill="#0b1016" stroke="#bf5af2" strokeWidth="2"/><StateMathAnnotation {...middleLabels[i]} tex={middleTex(i)}/></g>)}
       </g>}
       {rarefactionDecrease&&<g clipPath="url(#riemannActiveClip)"><RarefactionDecreaseMarks diagnostic={rarefactionDecrease}
         project={([u,v])=>[sx({u,v},view),sy({u,v},view)]}/></g>}
@@ -2265,6 +2267,8 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       ]} chain={activeProfile&&showChain?{certified:candidateAssessments[selectedCandidateIndex]?.status==='validated',
         tex:activeProfile.provenance?.figure7&&chainGeometry.segments.length<2
           ?chainGeometry.segments.length===0?'U_L=U_R':`U_L\\xrightarrow{${activeProfile.pattern}_1}U_R`
+          :activeProfile.kind==='transitional-chain'?['U_L',...[...activeProfile.pattern].map((w,i)=>
+            `\\xrightarrow{${w==='T'?'T':`${w}_${i+1}`}}${i===activeProfile.pattern.length-1?'U_R':`U_${i+1}`}`)].join('')
           :`U_L\\xrightarrow{${(activeProfile.pattern??'SS')[0]}_1}U_M\\xrightarrow{${(activeProfile.pattern??'SS')[1]}_2}U_R`}:null}/>
 
     </div>

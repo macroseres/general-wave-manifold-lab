@@ -2161,7 +2161,6 @@
   "estado não definido.": "state not set.",
   "nenhum encontrado": "none found",
   "candidato(s) sem órbita confirmada": "candidate(s) without a confirmed orbit",
-  "Evidência numérica: a órbita sela–sela é localizada por bissecção e confirmada por integração direta, sem prova intervalar. A inclusão desses choques nas cadeias de Riemann ainda não foi implementada.": "Numerical evidence: the saddle–saddle orbit is located by bisection and confirmed by direct integration, without an interval proof. These shocks are not yet included in Riemann chains.",
   "Choque transicional": "Transitional shock",
   "saindo de U_L": "leaving U_L",
   "chegando em U_R": "arriving at U_R",
@@ -2191,5 +2190,15 @@
   "não avaliado ou inconclusivo em pelo menos um choque; entropia não certificada": "not evaluated or inconclusive in at least one shock; entropy not certified",
   "Rankine–Hugoniot, leques e ordem das velocidades compatíveis; nenhum critério de seleção aplicado": "Rankine–Hugoniot, fans and speed order compatible; no selection criterion applied",
   "admissível por Liu validada com limites intervalares": "solution admissible by Liu, validated with interval bounds",
-  "validada com limites intervalares; Lax e Liu também ficam certificados": "solution validated with interval bounds; Lax and Liu are also certified"
+  "validada com limites intervalares; Lax e Liu também ficam certificados": "solution validated with interval bounds; Lax and Liu are also certified",
+  "Evidência numérica: a órbita sela–sela é localizada por bissecção e confirmada por integração direta, sem prova intervalar. As cadeias com um choque transicional (RTR, RTS, STR, STS) são construídas em Cadeias.": "Numerical evidence: the saddle–saddle orbit is located by bisection and confirmed by direct integration, without an interval proof. Chains with one transitional shock (RTR, RTS, STR, STS) are built under Wave Chains.",
+  "Choque transicional · sela → sela": "Transitional shock · saddle → saddle",
+  "· sela → sela": "· saddle → saddle",
+  "Locus de Hugoniot exato (parametrização racional)": "Exact Hugoniot locus (rational parametrization)",
+  "locus de Hugoniot exato (parametrização racional)": "exact Hugoniot locus (rational parametrization)",
+  "Conexão sela–sela seguida por continuação (B = I)": "Saddle–saddle connection followed by continuation (B = I)",
+  "o estado direito está num ramo do locus que só encontra o esquerdo pelo infinito; o segmento reto é apenas indicativo": "the right state lies on a branch of the locus that meets the left state only through infinity; the straight segment is only indicative",
+  "Choque subcompressivo: as variedades instável de": "Undercompressive shock: the unstable manifold of",
+  "e estável de": "and the stable manifold of",
+  "se conectam no perfil viscoso com B = I. Não satisfaz Lax; é admissível apenas no modelo de perfil viscoso.": "connect in the viscous profile with B = I. It does not satisfy Lax; it is admissible only under the viscous-profile model."
 }

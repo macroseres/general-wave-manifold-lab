@@ -10,6 +10,7 @@ import {searchContactChains} from './contactChainCandidates.js'
 import {searchCompositeBlockChains} from './compositeBlockChainCandidates.js'
 import {stateShockBranches} from './stateShockBranches.js'
 import {groupRiemannCandidates} from './riemannCandidateGroups.js'
+import {searchTransitionalChains} from '../viscous/transitionalChains.js'
 
 const valid=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
 const pending=()=>({candidates:[],report:{status:'not-requested',complete:false}})
@@ -79,7 +80,9 @@ export function stateConstructionSearch(states,branches,hugoniot,p,requested,rev
   const rarefactionSearch=run('RR',()=>searchRarefactionPairs(states,branches,p))
   const contactChains=run('RC, SC, CR, CS, CC',()=>searchContactChains(states,branches,hugoniot,p)).candidates
   const compositeChains=run('RK, SK, CK, KR, KS, KC, KK',()=>searchCompositeBlockChains(states,branches,hugoniot,p)).candidates
-  const allProfiles=[...profileCandidates.twoShock,...profileCandidates.mixed,...rarefactionSearch.candidates,...contactChains,...compositeChains]
+  // Chains with one transitional (saddle → saddle) shock, viscosity B = I.
+  const transitionalChains=run('RTR, RTS, STR, STS',()=>searchTransitionalChains(states,p)).candidates
+  const allProfiles=[...profileCandidates.twoShock,...profileCandidates.mixed,...rarefactionSearch.candidates,...contactChains,...compositeChains,...transitionalChains]
   return {shockCandidates,mixedCandidates,mixedLiuCandidates,profileCandidates,rarefactionSearch,
-    rarefactionPairs:rarefactionSearch.candidates,contactChains,compositeChains,allProfiles,reports,stateBranches,revision}
+    rarefactionPairs:rarefactionSearch.candidates,contactChains,compositeChains,transitionalChains,allProfiles,reports,stateBranches,revision}
 }

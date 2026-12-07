@@ -230,7 +230,7 @@ export function searchContactChains(states,rarefactions,hugoniot,p,options={}){
 }
 
 export function evaluateContactChain(candidate,xi){
-  if(!['contact-chain','composite-chain'].includes(candidate?.kind)||candidate.status!=='sampled-candidate'||!Number.isFinite(xi))return null
+  if(!['contact-chain','composite-chain','transitional-chain'].includes(candidate?.kind)||candidate.status!=='sampled-candidate'||!Number.isFinite(xi))return null
   // At a sonic fan/shock junction the discontinuity takes precedence over
   // the continuous fan endpoint: use the right trace at the exact shock speed.
   for(const segment of candidate.segments)if(segment.type!=='rarefaction'&&xi===segment.speed)return [...segment.to]

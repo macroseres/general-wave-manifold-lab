@@ -29,6 +29,8 @@ const waveOrigins={
   'sampled-characteristic-branch':'Ramo característico da rarefação',
   'constant-direction-contact':'Reta de contato com velocidade constante',
   'state-sonic-or-hugoniot':'Relação de Hugoniot nos estados',
+  'exact-hugoniot':'Locus de Hugoniot exato (parametrização racional)',
+  'saddle-connection-continuation':'Conexão sela–sela seguida por continuação (B = I)',
 }
 
 export function StateChainWaveOrigins({candidate,geometry}){
@@ -38,7 +40,7 @@ export function StateChainWaveOrigins({candidate,geometry}){
 
   const blocks=candidate.blocks
   const junctionCount=blocks?.filter(block=>block.type==='K').length??0
-  const roles=['U_L',...(blocks?.[0]?.type==='K'?[sonicJunctionLabel(0,junctionCount)]:[]),
+  const roles=candidate.kind==='transitional-chain'?['U_L',...waves.slice(1).map((_,i)=>`U_${i+1}`),'U_R']:['U_L',...(blocks?.[0]?.type==='K'?[sonicJunctionLabel(0,junctionCount)]:[]),
     'U_M',...(blocks?.[1]?.type==='K'?[sonicJunctionLabel(junctionCount-1,junctionCount)]:[]),'U_R']
   return <ol className="stateWaveOriginList" aria-label="Origem de cada onda">
     {waves.map((wave,index)=>{
@@ -50,7 +52,7 @@ export function StateChainWaveOrigins({candidate,geometry}){
       const speedStart=wave.speedStart??speeds?.[0]
       const speedEnd=wave.speedEnd??speeds?.at(-1)
       return <li key={index} style={{'--wave-origin-color':chainSegmentColor(geometry.segments[index]??{})}}>
-        <strong>{sonic?'Choque sônico':names[wave.type]} · família {wave.family==='slow'?'lenta':'rápida'}</strong>
+        <strong>{wave.family==='transitional'?'Choque transicional · sela → sela':<>{sonic?'Choque sônico':names[wave.type]} · família {wave.family==='slow'?'lenta':'rápida'}</>}</strong>
         <MathLabel>{String.raw`${roles[index]??wave.from} \to ${roles[index+1]??wave.to}`}</MathLabel>
         <span>{origin}</span>
         {Number.isFinite(wave.speed)&&<small><MathLabel>s</MathLabel> = {number(wave.speed)}</small>}
@@ -191,9 +193,12 @@ export function StateConstructionReports({reports,stateBranches}){
 export function CandidateChainSummary({candidate}){
   const segments=candidateSegments(candidate)
   const middle=candidate.middle??candidate.states?.[1]
-  const states=[segments[0]?.from,middle,segments.at(-1)?.to]
+  // A transitional chain has one intermediate state per junction.
+  const transitional=candidate.kind==='transitional-chain'
+  const states=transitional?[segments[0]?.from,...segments.slice(0,-1).map(q=>q.to),segments.at(-1)?.to]:[segments[0]?.from,middle,segments.at(-1)?.to]
+  const labels=transitional?['U_L',...segments.slice(1).map((_,i)=>`U_${i+1}`),'U_R']:['U_L','U_M','U_R']
   return <dl className="candidateChainSummary" aria-label="Estados e velocidades da cadeia">
-    {['U_L','U_M','U_R'].map((tex,i)=><div key={tex}>
+    {labels.map((tex,i)=><div key={tex}>
       <dt><MathLabel>{tex}</MathLabel></dt><dd>{state(states[i])}</dd>
     </div>)}
     {segments.map((segment,i)=><div key={i}>
@@ -234,10 +239,10 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
       }}>
       <summary>
         <span className="stateChainSegmentKey" style={{color:chainSegmentColor(segments[i])}}>
-          <MathLabel>{`${chainSegmentSymbols[s.type]}_{${i+1}}`}</MathLabel>
+          <MathLabel>{`${s.transitional?'T':chainSegmentSymbols[s.type]}_{${i+1}}`}</MathLabel>
         </span>
-        <span>{grouped&&s.type==='shock'?'Choque sônico':names[s.type]}
-          {!grouped&&s.family==='slow'?' · lenta':!grouped&&s.family==='fast'?' · rápida':''}
+        <span>{grouped&&s.type==='shock'?'Choque sônico':s.transitional?'Choque transicional':names[s.type]}
+          {!grouped&&s.family==='slow'?' · lenta':!grouped&&s.family==='fast'?' · rápida':s.transitional?' · sela → sela':''}
           {!grouped&&isCompositeSegment(i)&&' · composta'}</span>
       </summary>
       <p>{state(s.from)} → {state(s.to)}</p>
@@ -245,8 +250,11 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
       {s.rh&&<p>RH: {s.rh.rankineHugoniot?'compatível numericamente':'inconclusivo'} · resíduo relativo {number(s.rh.relativeResidual)}</p>}
       {s.type==='rarefaction'&&<small>Leque interpolado sobre a curva integral amostrada; verificações numéricas de crescimento e hiperbolicidade.</small>}
       {s.type==='contact'&&<small>Contato verificado no modelo de direção e velocidade constantes.</small>}
-      {s.arc&&<small>Arco de choque: {s.arc.points.length>1?'continuação RH conectada numericamente':'inconclusivo; apenas extremos assinalados'}.</small>}
+      {s.arc&&<small>Arco de choque: {s.arc.status==='exact-hugoniot-parametrization'?'locus de Hugoniot exato (parametrização racional)':
+        s.arc.status==='detached-branch-chord'?'o estado direito está num ramo do locus que só encontra o esquerdo pelo infinito; o segmento reto é apenas indicativo':
+        s.arc.points.length>1?'continuação RH conectada numericamente':'inconclusivo; apenas extremos assinalados'}.</small>}
       {s.sonicSide&&<small>Salto interno de K · junção sônica {s.sonicSide} · Lax não estrito.</small>}
+      {s.transitional&&<small>Choque subcompressivo: as variedades instável de <MathLabel>U_-</MathLabel> e estável de <MathLabel>U_+</MathLabel> se conectam no perfil viscoso com B = I. Não satisfaz Lax; é admissível apenas no modelo de perfil viscoso.</small>}
     </details>
   let segmentOffset=0
   return <section className="stateChainInspection" aria-label={label}>

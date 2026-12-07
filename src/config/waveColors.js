@@ -1,5 +1,5 @@
 export const sonicSideColors = {minus: '#64a5ff', plus: '#45bc86'}
-export const waveFamilyColors = Object.freeze({slow:'#418fe9',fast:'#e35362',contact:'#a371d2'})
+export const waveFamilyColors = Object.freeze({slow:'#418fe9',fast:'#e35362',contact:'#a371d2',transitional:'#c77dff'})
 export const characteristicSurfaceColors = Object.freeze({slow:'#54b9ed',fast:'#ed666c'})
 export const intermediateHugoniotColor = lightTheme => lightTheme ? '#334155' : '#cbd5e1'
 

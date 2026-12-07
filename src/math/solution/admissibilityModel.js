@@ -128,7 +128,7 @@ export function waveCriteria(wave,{entropy=null,validation=null,dataStates=null,
 }
 
 const sameState=(a,b,scale)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=1e-6*scale
-const chainStates=candidate=>candidate?.kind==='two-shock'?candidate.states:
+const chainStates=candidate=>candidate?.kind==='two-shock'||candidate?.kind==='transitional-chain'?candidate.states:
   candidate?[candidate.left,candidate.middle,candidate.right]:[]
 const sameChain=(a,b)=>{
   if((a?.pattern??a?.kind)!==(b?.pattern??b?.kind))return false

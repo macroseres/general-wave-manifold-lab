@@ -80,7 +80,7 @@ function candidateFormula(candidate,sonicExample=false){
   const right=state(candidate.right??candidate.states?.at(-1))
   const middle=state(candidate.middle??candidate.states?.[1])
   if(!left||!right)return null
-  if(['composite-chain','contact-chain'].includes(candidate.kind))return segmentedFormula(candidate,left,right,sonicExample)
+  if(['composite-chain','contact-chain','transitional-chain'].includes(candidate.kind))return segmentedFormula(candidate,left,right,sonicExample)
   if(!middle)return null
   if(candidate.kind==='two-rarefaction'){
     if(candidate.fans?.length!==2||!candidate.fans.every(orderedFan))return null

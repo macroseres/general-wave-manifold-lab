@@ -55,7 +55,7 @@ const crossingSection=(path,origin,normal)=>{
  * branch of U₋ and each stable branch of U₊ (both saddles). Null when the jump
  * is not saddle → saddle or a branch never reaches the section.
  */
-export function manifoldSeparations(left,right,speed,p,{B=identityViscosity}={}){
+export function manifoldSeparations(left,right,speed,p,{B=identityViscosity,key=null}={}){
   const r=Math.hypot(right[0]-left[0],right[1]-left[1])
   const {field,derivative}=profileField(left,speed,p,B)
   const scale=Math.abs(r)
@@ -64,14 +64,19 @@ export function manifoldSeparations(left,right,speed,p,{B=identityViscosity}={})
   if(L.type!=='saddle'||R.type!=='saddle')return null
   const unstable=L.eigen.vectors[L.signs.indexOf(1)],stable=R.eigen.vectors[R.signs.indexOf(-1)]
   const mid=[(left[0]+right[0])/2,(left[1]+right[1])/2],normal=[(right[0]-left[0])/r,(right[1]-left[1])/r],tangent=[-normal[1],normal[0]]
-  const options={scale,arrival:0,maxSteps:4000,escape:6}
-  const branches=(origin,v,target,direction)=>[1,-1].map(sign=>{
+  // Orbits stop at their first crossing of the mid-section, the only point used.
+  const side=U=>(U[0]-mid[0])*normal[0]+(U[1]-mid[1])*normal[1]
+  const options={scale,arrival:0,maxSteps:4000,escape:6,stop:(a,b)=>side(a)*side(b)<=0}
+  // With a branch pairing 'out/in', only those two branches are integrated.
+  const wanted=key?key.split('/').map(Number):null
+  const branches=(origin,v,target,direction,which)=>[1,-1].map(sign=>{
+    if(which!==undefined&&sign!==which)return null
     const start=[origin[0]+sign*1e-5*scale*v[0],origin[1]+sign*1e-5*scale*v[1]]
     const orbit=followOrbit(field,start,target,direction,options)
     const hit=crossingSection(orbit.path,mid,normal)
     return hit?{sign,hit,offset:(hit[0]-mid[0])*tangent[0]+(hit[1]-mid[1])*tangent[1]}:null
   })
-  const out=branches(left,unstable,right,1),inn=branches(right,stable,left,-1)
+  const out=branches(left,unstable,right,1,wanted?.[0]),inn=branches(right,stable,left,-1,wanted?.[1])
   const pairs=[]
   for(const a of out)for(const b of inn)if(a&&b)pairs.push({key:a.sign+'/'+b.sign,separation:(a.offset-b.offset)/scale})
   return pairs

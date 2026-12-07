@@ -117,7 +117,7 @@ function rosenbrock(field,jacobianOf,U,h){
   return {next:[U[0]+h*(1.5*k1[0]+.5*k2[0]),U[1]+h*(1.5*k1[1]+.5*k2[1])],error:Math.abs(h)/2*Math.hypot(k1[0]+k2[0],k1[1]+k2[1])}
 }
 
-export function followOrbit(field,start,target,direction,{scale,arrival,maxSteps=60000,escape=20,tolerance=1e-9,center=null,jacobianOf=null}={}){
+export function followOrbit(field,start,target,direction,{scale,arrival,maxSteps=60000,escape=20,tolerance=1e-9,center=null,jacobianOf=null,stop=null}={}){
   const stiff=Boolean(jacobianOf)
   const order=stiff?.5:.2
   let U=[...start],closest=norm(minus(U,target)),path=[U],length=0,time=0
@@ -135,8 +135,11 @@ export function followOrbit(field,start,target,direction,{scale,arrival,maxSteps
     if(error>allowed){h*=Math.max(.1,.9*(allowed/error)**order);continue}
     length+=norm(minus(next,U))
     time+=h
+    const previous=U
     U=next
     path.push(U)
+    // Optional early stop, e.g. at the first crossing of a section.
+    if(stop?.(previous,U))return {status:'stopped',closest,path,length,end:U,time}
     h*=Math.min(5,.9*(allowed/Math.max(error,1e-300))**order)
     const distance=norm(minus(U,target))
     closest=Math.min(closest,distance)
@@ -161,7 +164,35 @@ const shockKind=(from,to)=>{
  * Integrates one-dimensional invariant manifolds where they exist; for a
  * repeller → attractor pair it fans out of the repeller.
  */
-export function viscousProfile(from,to,speed,p,{B=identityViscosity,arrivalFraction=2e-3,directions=24}={}){
+/**
+ * Sonic jumps (one endpoint a saddle-node) are decided through their non-degenerate
+ * neighbours on the same Hugoniot branch: σ′ = σ ∓ ε moves U₊ to the nearby
+ * equilibrium (Newton from U₊) and makes the sonic endpoint hyperbolic. The sonic
+ * jump has a profile when a neighbour on either side has one (its limit).
+ */
+function sonicByNeighbours(from,to,speed,p,{B,arrivalFraction,directions,left,right}){
+  const values=[...(left.eigen.complex?[]:left.eigen.values),...(right.eigen.complex?[]:right.eigen.values)].map(Math.abs)
+  const epsilon=1e-3*Math.max(1e-6,...values)
+  const neighbours=[]
+  for(const shifted of [speed-epsilon,speed+epsilon]){
+    const {field,derivative}=profileField(from,shifted,p,B)
+    let U=[...to]
+    for(let k=0;k<40;k++){
+      const g=field(U),M=derivative(U),det=M[0][0]*M[1][1]-M[0][1]*M[1][0]
+      if(!(Math.abs(det)>1e-300))break
+      const d=[(M[1][1]*g[0]-M[0][1]*g[1])/det,(M[0][0]*g[1]-M[1][0]*g[0])/det]
+      U=[U[0]-d[0],U[1]-d[1]]
+      if(Math.hypot(...d)<=1e-14*(1+Math.hypot(...U)))break
+    }
+    if(!U.every(Number.isFinite)||Math.hypot(U[0]-to[0],U[1]-to[1])>.1*Math.hypot(to[0]-from[0],to[1]-from[1]))continue
+    const profile=viscousProfile(from,U,shifted,p,{B,arrivalFraction,directions,neighbours:false})
+    neighbours.push({speed:shifted,to:U,status:profile.status,kind:profile.kind,relativeMiss:profile.relativeMiss,path:profile.path})
+    if(profile.status==='connected'&&profile.kind!=='sonic')return {connected:true,neighbours,path:profile.path}
+  }
+  return {connected:false,neighbours}
+}
+
+export function viscousProfile(from,to,speed,p,{B=identityViscosity,arrivalFraction=2e-3,directions=24,neighbours=true}={}){
   const valid=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
   if(!valid(from)||!valid(to)||!Number.isFinite(speed))return {status:'invalid'}
   const scale=norm(minus(to,from))
@@ -175,6 +206,13 @@ export function viscousProfile(from,to,speed,p,{B=identityViscosity,arrivalFract
   const left=equilibriumType(Mfrom,tolerance),right=equilibriumType(Mto,tolerance)
   const kind=shockKind(left.type,right.type)
   const base={kind,leftType:left.type,rightType:right.type,B,sonicTolerance:left.type==='degenerate'||right.type==='degenerate'}
+  if(neighbours&&kind==='sonic'){
+    const decided=sonicByNeighbours(from,to,speed,p,{B,arrivalFraction,directions,left,right})
+    const misses=decided.neighbours.map(q=>q.relativeMiss).filter(Number.isFinite)
+    return {...base,status:decided.connected?'connected':decided.neighbours.length?'no-connection':'inconclusive',
+      relativeMiss:decided.connected?0:misses.length?Math.min(...misses):null,orbitStatus:'sonic-neighbours',
+      neighbours:decided.neighbours.map(({path:_,...q})=>q),path:decided.path??decided.neighbours[0]?.path??[]}
+  }
   const arrival=arrivalFraction*scale,offset=1e-4*scale
   // Degenerate or nearly degenerate targets (one eigenvalue at most 1% of the other):
   // the slow direction behaves as a center line on the scale of the integration.
