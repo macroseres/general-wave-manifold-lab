@@ -98,6 +98,7 @@ Na prática, `npm run check`, o critério do README para commitar, não passa no
   - Perto do estado intermediário, a Hugoniot de U_R tem só 36 pontos num trecho que vai até u≈1957. As cordas se afastam da curva real e produzem quase-cruzamentos falsos.
   - Com refinamento local, os pontos satisfazem RH (resíduo ~10⁻¹¹), mas ficam espalhados em u≈0,32–0,34, sem convergir para um único ponto. A curva K e a Hugoniot são quase tangentes ali, e a classificação de Lax fica no limite (`endpoint-candidate`).
   - Resolver exige decidir entre tratar a tangência explicitamente ou regerar os exemplos. Os casos k = 1000, 2000 e −2000 continuam testados.
+  - **Teste novo:** para k = ±200, ±500 e −1000, os 14 pares sem tangência voltaram a ser exigidos exatamente como gravados. O par quase tangente (KS em 200, 500 e −1000; SK em −200 e −500) ficou como `todo` do `node:test`: ele roda e aparece no relatório como pendência, sem quebrar o check. Se for gerado, também precisa coincidir com o par gravado.
 
 - **Camadas**: `candidateSegments` passou para `src/math/solution/`, e `math` não importa mais de `geometry`. `rarefactionPhaseArrow.js` não depende mais de `rendering`. `tests/architecture.test.js` agora bloqueia importações na direção errada. Fica uma única exceção documentada: `sharedProjectedLoci.js` importa as cores de `config/waveColors.js`.
 - **Robustez numérica**:

@@ -3,7 +3,9 @@ import test from 'node:test'
 import {currentFluxChainExamples} from '../src/experiment/currentFluxChainExamples.js'
 import {k10ChainExamples} from '../src/experiment/k10ChainExamples.js'
 import {k100ChainExamples} from '../src/experiment/k100ChainExamples.js'
-import {k1000ChainExamples} from '../src/experiment/k1000ChainExamples.js'
+import {k200ChainExamples, negativeK200ChainExamples} from '../src/experiment/k200ChainExamples.js'
+import {k500ChainExamples, negativeK500ChainExamples} from '../src/experiment/k500ChainExamples.js'
+import {k1000ChainExamples, negativeK1000ChainExamples} from '../src/experiment/k1000ChainExamples.js'
 import {k2000ChainExamples, negativeK2000ChainExamples} from '../src/experiment/k2000ChainExamples.js'
 import {oldWavePreset} from '../src/math/flux/quadraticFlux.js'
 import {transformQuadraticFlux} from '../src/math/flux/affineClassification.js'
@@ -14,9 +16,40 @@ import {candidateStateGeometry} from '../src/geometry/state/candidateStateGeomet
 
 const patterns = ['CK', 'CR', 'CS', 'KC', 'KK', 'KR', 'KS', 'RC', 'RK', 'RR', 'RS', 'SC', 'SK', 'SR', 'SS']
 
-// k=±200, ±500 and -1000 were removed: their stored KS/SK pairs are not
-// reconstructed (near-tangent K and Hugoniot curves; see
-// docs/REVISAO_GERAL_2026-12-06.md). A new test will replace them.
+// At k=±200, ±500 and -1000 one composite pair is near-tangent: the K curve and
+// the Hugoniot locus through the middle state almost touch, the sampled
+// Hugoniot is sparse there, and Lax lands on the boundary (endpoint-candidate).
+// The other fourteen pairs must still be reproduced exactly; the tangent pair
+// stays a tracked todo until the search handles tangency (see
+// docs/REVISAO_GERAL_2026-12-06.md).
+const nearTangentCases = [
+  [200, k200ChainExamples, 'KS'], [-200, negativeK200ChainExamples, 'SK'],
+  [500, k500ChainExamples, 'KS'], [-500, negativeK500ChainExamples, 'SK'],
+  [-1000, negativeK1000ChainExamples, 'KS'],
+]
+const generatedAt = new Map()
+const generated = k => {
+  if (!generatedAt.has(k)) generatedAt.set(k, [...currentFluxChainExamples(oldWavePreset({B1: -1, B2: k}))])
+  return generatedAt.get(k)
+}
+for (const [k, examples, tangent] of nearTangentCases) {
+  test(`confirms the fourteen non-tangent menu pairs at k=${k}`, () => {
+    const stored = Object.fromEntries(examples.map(({pattern, states}) => [pattern, states]))
+    assert.deepEqual(Object.keys(stored).sort(), patterns)
+    const found = Object.fromEntries(generated(k).map(({pattern, states}) => [pattern, states]))
+    for (const pattern of patterns.filter(pattern => pattern !== tangent))
+      assert.deepEqual(found[pattern], stored[pattern], pattern)
+    // If the tangent pair is generated, it must still be the stored one.
+    if (found[tangent]) assert.deepEqual(found[tangent], stored[tangent], tangent)
+  })
+  test(`reconstructs the near-tangent ${tangent} pair at k=${k}`, {
+    todo: 'near-tangent K/Hugoniot crossing is not resolved by the sampled search',
+  }, () => {
+    const found = generated(k).find(example => example.pattern === tangent)
+    assert.deepEqual(found?.states, examples.find(example => example.pattern === tangent).states)
+  })
+}
+
 for (const [k, examples] of [
   [1000, k1000ChainExamples],
   [2000, k2000ChainExamples], [-2000, negativeK2000ChainExamples],
