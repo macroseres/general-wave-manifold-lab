@@ -223,7 +223,7 @@ export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,opt
   for(const side of ['left','right']){
     const anchor=states[side]
     const models=contactDirectionsAt(anchor,p,opts,globalContacts)
-    const span=1+Math.max(...allPoints.map(q=>distance(q,anchor)))
+    const span=1+allPoints.reduce((m,q)=>Math.max(m,distance(q,anchor)),0)
     for(const model of models){
       sides[side].push({type:'C',side,family:side==='left'?'slow':'fast',model,
         points:[-span,span].map(t=>anchor.map((v,i)=>v+t*model.direction[i]))})

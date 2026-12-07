@@ -4,9 +4,11 @@ export function stateSpaceGeometry(projection, {padding=.16,minSpan=.12,curves=[
   const points=[...(projection?[projection.minus,projection.plus,projection.mean]:[]),...curvePoints,...extraPoints]
   if(!points.length)return null
   if(points.some(q=>!Number.isFinite(q.u)||!Number.isFinite(q.v)))return null
-  const us=points.map(q=>q.u),vs=points.map(q=>q.v)
-  const uMid=(Math.min(...us)+Math.max(...us))/2,vMid=(Math.min(...vs)+Math.max(...vs))/2
-  const uSpan=Math.max(minSpan,Math.max(...us)-Math.min(...us)),vSpan=Math.max(minSpan,Math.max(...vs)-Math.min(...vs))
+  // Plain loop: spreading a large curve sample into Math.min/max overflows the call stack.
+  let uLo=Infinity,uHi=-Infinity,vLo=Infinity,vHi=-Infinity
+  for(const q of points){if(q.u<uLo)uLo=q.u;if(q.u>uHi)uHi=q.u;if(q.v<vLo)vLo=q.v;if(q.v>vHi)vHi=q.v}
+  const uMid=(uLo+uHi)/2,vMid=(vLo+vHi)/2
+  const uSpan=Math.max(minSpan,uHi-uLo),vSpan=Math.max(minSpan,vHi-vLo)
   const span=Math.max(uSpan,vSpan),half=span*(1+2*Math.max(0,padding))/2
   return {uMin:uMid-half,uMax:uMid+half,vMin:vMid-half,vMax:vMid+half,projection,curves,anchorPoints:extraPoints}
 }
