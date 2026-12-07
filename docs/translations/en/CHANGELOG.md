@@ -1,3 +1,8 @@
+## v0.8.4 — 06/12/2026
+
+- Fixed the state plane crashing with heavily sampled curves: the window computation no longer overflows the call stack.
+- Mouse-wheel zoom on the state plane no longer scrolls the page as well.
+
 ## v0.8.3 — 06/12/2026
 
 - Fixed the KS/SK chain search when the curves are nearly tangent (for example k = ±200, ±500 and ±1000): the middle state is now found from the roots of the Hugoniot function along the composite curve, with a refined sonic partner.

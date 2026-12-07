@@ -1,3 +1,8 @@
+## v0.8.4 — 06/12/2026
+
+- Corrigido o travamento do plano de estados com curvas muito amostradas: o cálculo da janela não estoura mais a pilha de chamadas.
+- O zoom com a roda do mouse no plano de estados não rola mais a página junto.
+
 ## v0.8.3 — 06/12/2026
 
 - Corrigida a busca de cadeias KS/SK quando as curvas ficam quase tangentes (por exemplo k = ±200, ±500 e ±1000): o estado intermediário passa a ser encontrado pelas raízes da função de Hugoniot ao longo da curva composta, com o parceiro sônico refinado.
