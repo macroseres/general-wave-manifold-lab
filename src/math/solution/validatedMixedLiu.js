@@ -1,4 +1,6 @@
 import * as I from '../numerics/outwardInterval.js'
+import {validateInAxisFrames} from './axisReflectedValidation.js'
+import {validatedCurvedRR} from './validatedCurvedRR.js'
 import {signedSwapFlux,signedSwapState} from '../flux/signedSwapReflection.js'
 import {validatedCurvedRS} from './validatedCurvedRS.js'
 
@@ -181,13 +183,13 @@ function validateContactChain(candidate,p){
       {speed:I.neg(proof.speed),liu:{...proof.liu,direction:'backward'}})}
 }
 
-export function validatedMixedLiu(candidate,p){
+function validatedMixedLiuInFrame(candidate,p){
   if(candidate?.status!=='sampled-candidate')return null
   try{
     if(candidate.kind==='contact-chain'&&['SC','CS','RC','CR','CC'].includes(candidate.pattern))
       return validateContactChain(candidate,p)
     if(candidate.segments!=null)return null
-    if(candidate.pattern==='RR'&&candidate.kind==='two-rarefaction')return validateStraightRR(candidate,p)
+    if(candidate.pattern==='RR'&&candidate.kind==='two-rarefaction')return validateStraightRR(candidate,p)??validatedCurvedRR(candidate,p)
     if(candidate.pattern==='RS'&&candidate.kind==='rarefaction-shock')return validateRS(candidate,p)
     if(candidate.pattern!=='SR'||candidate.kind!=='shock-rarefaction')return null
     if(![candidate.left,candidate.middle,candidate.right].every(point)||
@@ -211,3 +213,7 @@ export function validatedMixedLiu(candidate,p){
     return null
   }
 }
+
+/** Proofs read fans along fixed state axes; try every axis frame. A rejection
+ * found in the original frame is kept when no frame validates the chain. */
+export const validatedMixedLiu=(candidate,p)=>validateInAxisFrames(validatedMixedLiuInFrame,candidate,p)

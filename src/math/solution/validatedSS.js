@@ -1,4 +1,6 @@
 import * as I from '../numerics/outwardInterval.js'
+import {reflectEnclosure,validateInAxisFrames} from './axisReflectedValidation.js'
+import {axisReflections,isIdentityReflection,reflectAxesFlux} from '../flux/axisReflection.js'
 
 const {interval:c,add,sub,mul,div,scale}=I
 const sum=values=>values.reduce(add,c(0))
@@ -61,7 +63,7 @@ function spectrum(J){
   return [scale(sub(trace,gap),.5),scale(add(trace,gap),.5)]
 }
 
-export function validatedForwardShockSpeed(left,right,family,p,{checkArcHyperbolicity=false}={}){
+function forwardShockSpeedInFrame(left,right,family,p,{checkArcHyperbolicity=false}={}){
   const jump=difference(right,left)
   const end=div(jump[0],jump[1])
   // For a quadratic flux the jump is exactly DF at the midpoint times
@@ -81,10 +83,13 @@ export function validatedForwardShockSpeed(left,right,family,p,{checkArcHyperbol
     return excludesZero(firstRow)?div(b,firstRow):div(sub(lambda,e),d)
   }
   const start=directionOf(L[family])
-  const otherRoot=directionOf(L[other])
+  // With d exactly zero and lambda != e, the second row forces a horizontal
+  // eigenvector: its root sits at z = infinity, outside any finite range.
+  const horizontalOther=d[0]===0&&d[1]===0&&!excludesZero(sub(L[other],a))&&excludesZero(sub(L[other],e))
+  const otherRoot=horizontalOther?null:directionOf(L[other])
   const range=I.hull(start,end)
   const direction=sub(start,end)
-  if(!excludesZero(direction)||!(otherRoot[1]<range[0]||otherRoot[0]>range[1]))return null
+  if(!excludesZero(direction)||otherRoot&&!(otherRoot[1]<range[0]||otherRoot[0]>range[1]))return null
   const denominator=[c(-p.a02),sub(c(p.b02),c(p.a11)),sub(c(p.b11),c(p.a20)),c(p.b20)]
   const hyperbolicOn=(slice,depth)=>{
     const N=sub(mul(slice,add(mul(d,slice),e)),add(mul(a,slice),b))
@@ -127,10 +132,52 @@ export function validatedForwardShockSpeed(left,right,family,p,{checkArcHyperbol
   return speed
 }
 
+// For these anchors the products are exact in binary64; otherwise hold.
+const zeroTransverse=(linear,mixed,anchor)=>{
+  if(!Number.isFinite(mixed))return false
+  if(mixed===0||anchor===0)return linear===0
+  return Math.abs(anchor)===1&&linear===-mixed*anchor
+}
+
+/** Two shocks on coordinate lines: slow along v=v_L, fast along u=u_R.
+ * There the Jacobian is triangular and each jump is a scalar shock of a
+ * quadratic flux, whose speed is exact and for which the strict Lax
+ * inequalities imply Oleinik's chord condition, hence Liu. The general
+ * proof cannot see these jumps: its Hugoniot chart degenerates on them. */
+function straightSS(candidate,p){
+  const [left,shown,right]=candidate.states
+  const M=[right[0],left[1]]
+  if(p.b20!==0||p.a02!==0||!zeroTransverse(p.b10,p.b11,M[1])||!zeroTransverse(p.a01,p.a11,M[0])||
+    Math.hypot(shown[0]-M[0],shown[1]-M[1])>1e-6||left[0]===M[0]||M[1]===right[1])return null
+  const [uL,uM,vM,vR]=[left[0],M[0],M[1],right[1]].map(x=>c(x))
+  // Diagonal entries of the Jacobian on each line.
+  const slowOn=u=>add(add(scale(u,2*p.a20),scale(vM,p.a11)),c(p.a10))
+  const fastOnSlowLine=u=>add(add(scale(u,p.b11),scale(vM,2*p.b02)),c(p.b01))
+  const fastOn=v=>add(add(scale(v,2*p.b02),scale(uM,p.b11)),c(p.b01))
+  const slowOnFastLine=v=>add(add(scale(uM,2*p.a20),scale(v,p.a11)),c(p.a10))
+  const slow=add(add(scale(add(uL,uM),p.a20),scale(vM,p.a11)),c(p.a10))
+  const fast=add(add(scale(add(vM,vR),p.b02),scale(uM,p.b11)),c(p.b01))
+  const positive=[
+    // The diagonal entry named slow is the smaller eigenvalue at every end state.
+    sub(fastOnSlowLine(uL),slowOn(uL)),sub(fastOnSlowLine(uM),slowOn(uM)),
+    sub(fastOn(vM),slowOnFastLine(vM)),sub(fastOn(vR),slowOnFastLine(vR)),
+    sub(slowOn(uL),slow),sub(slow,slowOn(uM)),
+    sub(fastOnSlowLine(uL),slow),sub(fastOnSlowLine(uM),slow),
+    sub(fastOn(vM),fast),sub(fast,fastOn(vR)),
+    sub(fast,slowOnFastLine(vM)),sub(fast,slowOnFastLine(vR)),
+    sub(fast,slow),
+  ]
+  if(positive.some(x=>x[0]<=0))return null
+  return {status:'validated',pattern:'SS',middleState:[uM,vM],speeds:[slow,fast],
+    minimumWaveGap:sub(fast,slow)[0],straight:true}
+}
+
 /** Validate the exact two-shock chain near a sampled SS candidate, treating
  * the stored binary64 flux and initial states as exact input data. */
-export function validatedSS(candidate,p){
+function validatedSSInFrame(candidate,p){
   if(candidate?.kind!=='two-shock'||candidate.status!=='sampled-candidate'||candidate.states?.length!==3)return null
+  const straight=straightSS(candidate,p)
+  if(straight)return straight
   try{
     const [left,,right]=candidate.states.map(state=>state.map(x=>c(x)))
     const middleState=encloseMiddle(left,candidate.states[1],right,p)
@@ -143,4 +190,25 @@ export function validatedSS(candidate,p){
   }catch{
     return null
   }
+}
+
+/** The speed proof reads shock directions in the chart z=du/dv, which has a
+ * pole on horizontal jumps; the other axis frames cover those. */
+export const validatedSS=(candidate,p)=>validateInAxisFrames(validatedSSInFrame,candidate,p)
+
+/** Validated speed of a single Lax shock with the Liu inequality along its
+ * Hugoniot arc. The arc is read in the chart z=du/dv, so each shock is tried
+ * in both axis orders; the speed itself does not depend on the frame. */
+export function validatedForwardShockSpeed(left,right,family,p,options){
+  // The proof handles either orientation of the arc; only the axis order
+  // decides where the chart z=du/dv has its pole.
+  for(const t of axisReflections.filter(({signs})=>signs[0]===1&&signs[1]===1)){
+    const identity=isIdentityReflection(t)
+    try{
+      const speed=forwardShockSpeedInFrame(identity?left:reflectEnclosure(left,t),identity?right:reflectEnclosure(right,t),
+        family,identity?p:reflectAxesFlux(p,t),options)
+      if(speed)return speed
+    }catch{ /* The chart has a pole on this jump; try the next frame. */ }
+  }
+  return null
 }

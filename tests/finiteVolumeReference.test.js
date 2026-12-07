@@ -58,3 +58,9 @@ test('reference solver rejects invalid data',()=>{
   assert.equal(finiteVolumeRiemann([0,NaN],[1,1],burgers).status,'invalid-input')
   assert.equal(waveStructure({status:'invalid-input'},burgers).status,'invalid-input')
 })
+
+test('fans narrower than the numerical smearing are still read as rarefactions',()=>{
+  const ref=referenceRiemannSolution([0,0],[0.002,0.002],burgers,{cells:800})
+  assert.equal(ref.pattern,'RR')
+  assert.ok(close(ref.states[1],[0.002,0],1e-6))
+})

@@ -178,7 +178,11 @@ export function waveStructure(profile,p,{plateauTolerance=1e-4,fanTolerance=null
     const contactTolerance=1e-5*(1+Math.abs(jumpSpeed))
     const contact=fanShare<compositeShare&&speedsBefore&&speedsAfter&&
       Math.abs(speedsBefore[family]-jumpSpeed)<=contactTolerance&&Math.abs(speedsAfter[family]-jumpSpeed)<=contactTolerance
-    const type=fanShare>=1-compositeShare?'rarefaction':fanShare>=compositeShare?'composite':contact?'contact':'shock'
+    // A fan narrower than the numerical smearing looks like a jump; it is
+    // recognised by its expansive end states, lambda_k(before) < lambda_k(after).
+    const expansive=speedsBefore&&speedsAfter&&speedsAfter[family]-speedsBefore[family]>1e-6*(1+Math.abs(jumpSpeed))
+    const type=fanShare>=1-compositeShare||fanShare<compositeShare&&!contact&&expansive?'rarefaction':
+      fanShare>=compositeShare?'composite':contact?'contact':'shock'
     // Lax inequalities for the captured shock, read on the sampled end states:
     // a family-k shock is compressive in field k and travels between the
     // speeds of the other field. Anything else is a non-classical jump.

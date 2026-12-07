@@ -3,6 +3,7 @@ import {taylorAlgebra,validatedScalarFlow} from '../numerics/intervalTaylor.js'
 import {signedSwapFlux,signedSwapState} from '../flux/signedSwapReflection.js'
 import {intervalFlux,validatedForwardShockSpeed} from './validatedSS.js'
 import {encloseShootingRoot,refineShootingCenter} from '../numerics/intervalShootingRoot.js'
+import {validateInAxisFrames} from './axisReflectedValidation.js'
 
 // The same algebraic flux expressions run on intervals, Taylor series and
 // interval first derivatives, avoiding finite differences in the root proof.
@@ -36,7 +37,7 @@ export const slowSlope=p=>(A,v,u)=>{
   const S=spectrum(A,u,v,p)
   return eigenvectorSlope(A,S.b,A.sub(S.slow,S.a),A.sub(S.slow,S.d),S.c)
 }
-const fastSlope=p=>(A,u,v)=>{
+export const fastSlope=p=>(A,u,v)=>{
   const S=spectrum(A,u,v,p)
   return eigenvectorSlope(A,S.c,A.sub(S.fast,S.d),A.sub(S.fast,S.a),S.b)
 }
@@ -143,9 +144,10 @@ export function validateSonicLiu(u,v,z,p,{checkArcHyperbolicity=false,allowEithe
   return {status:'validated',factorUpperBound,directionRange:range}
 }
 
+const orientationError='displayed rarefaction data are incomplete or unordered'
 const signedSwapEnclosure=([u,v])=>[I.neg(v),I.neg(u)]
 
-function validate(candidate,p,{ordinaryShockInOriginalFrame=false}={}){
+function validateWithSteps(candidate,p,{ordinaryShockInOriginalFrame=false,fine=false}={}){
   if(!['KR','KS','KC'].includes(candidate?.pattern)||candidate.segments?.length!==3)throw new Error('unsupported chain')
   const endsWithShock=candidate.pattern==='KS'
   const endsWithContact=candidate.pattern==='KC'
@@ -172,13 +174,15 @@ function validate(candidate,p,{ordinaryShockInOriginalFrame=false}={}){
       segment.states.some((U,i)=>!Array.isArray(U)||!U.every(Number.isFinite)||
         i>0&&orientation*(U[axis]-segment.states[i-1][axis])<=0||
         !Number.isFinite(segment.speeds[i])||i>0&&segment.speeds[i]<segment.speeds[i-1]))
-      throw new Error('displayed rarefaction data are incomplete or unordered')
+      throw new Error(orientationError)
   }
   // Anchor each continuous rarefaction to the exact stored Riemann data.
+  // Steps are caps: each flow shrinks its step wherever the enclosure needs.
+  // Coarse caps are tried first; `validate` falls back to the fine ones.
   const slowFlow=validatedScalarFlow(slowSlope(p),left[1],left[0],jump.from[1],
-    endsWithContact?{step:.0001}:ordinaryShockInOriginalFrame?
+    endsWithContact?{step:.0001}:!fine?{step:.005}:ordinaryShockInOriginalFrame?
       {step:Math.min(.001,Math.max(.0001,Math.abs(jump.from[1]-left[1])/1500))}:undefined)
-  const fastFlow=endsWithFan?validatedScalarFlow(fastSlope(p),right[0],right[1],jump.to[0]):null
+  const fastFlow=endsWithFan?validatedScalarFlow(fastSlope(p),right[0],right[1],jump.to[0],fine?undefined:{step:.005}):null
   const A=dualAlgebra
   const rightState=right.map(x=>I.interval(x))
   const rightFlux=endsWithShock?intervalFlux(rightState,p):null
@@ -224,7 +228,10 @@ function validate(candidate,p,{ordinaryShockInOriginalFrame=false}={}){
   const slowAudit=flowAudit(slowFlow,'slow',p,result.slowValue,orientation)
   const fastAudit=fastFlow?flowAudit(fastFlow,'fast',p,result.fastValue):null
   const speed=result.shock.speed.value,SK=result.shock.S,SM=spectrum(I.intervalAlgebra,...M,p)
-  if(!((result.shock.r.value[0]>0||endsWithContact&&result.shock.r.value[1]<0)&&I.sub(SK.fast.value,speed)[0]>0&&
+  // The amplitude r only has to be nonzero: its sign records on which side of
+  // the sonic state the chart (z,1) points, and the Liu factor below is
+  // symmetric in the two orientations of the arc between z0 and z.
+  if(!((result.shock.r.value[0]>0||result.shock.r.value[1]<0)&&I.sub(SK.fast.value,speed)[0]>0&&
     I.sub(speed,SM.slow)[0]>0&&I.sub(SM.fast,speed)[0]>0))
     throw new Error('sonic shock endpoint inequalities not validated')
   const originalSpeed=ordinaryShockInOriginalFrame?validatedForwardShockSpeed(
@@ -240,7 +247,7 @@ function validate(candidate,p,{ordinaryShockInOriginalFrame=false}={}){
   const contactSpeed=endsWithContact?validatedHorizontalContact(M,right,p,fast.speed):null
   const gap=I.sub(contactSpeed??fastSpeed??SM.fast,speed)
   if(gap[0]<=0)throw new Error('wave ordering not validated')
-  const liu=validateSonicLiu(result.u,result.v,box[1],p,{checkArcHyperbolicity:!endsWithFan,allowEitherOrientation:endsWithContact})
+  const liu=validateSonicLiu(result.u,result.v,box[1],p,{checkArcHyperbolicity:!endsWithFan,allowEitherOrientation:true})
   if(!(I.scale(I.sub(box[0],I.interval(left[1])),orientation)[0]>0&&(!endsWithFan||M[0][1]<right[0])))throw new Error('rarefaction traversal reversed')
   const sampleError=(segment,flow,axis)=>Math.max(...segment.states.map(U=>
     I.magnitude(I.sub(I.interval(U[1-axis]),flow.sampleAt(U[axis])))))
@@ -262,6 +269,20 @@ function validate(candidate,p,{ordinaryShockInOriginalFrame=false}={}){
     sonicStateError,middleStateError,selfSimilarAssembly:'validated',
     method:'outward-rounded Taylor flow, Krawczyk root enclosure and algebraic Liu factor',
     exactData:'stored binary64 coefficients and Riemann states'}
+}
+
+// Failures that wider Taylor tubes can cause; any other failure is final.
+const stepSensitive=new Set([
+  'continuous rarefaction growth not validated',
+  'displayed rarefaction samples do not match validated curves',
+  'displayed states or shock speed do not match the root enclosure',
+])
+function validate(candidate,p,options={}){
+  try{return validateWithSteps(candidate,p,options)}
+  catch(error){
+    if(!stepSensitive.has(error.message))throw error
+    return validateWithSteps(candidate,p,{...options,fine:true})
+  }
 }
 
 function validatedHorizontalContact(M,right,p,shownSpeed){
@@ -293,7 +314,22 @@ function cachedValidation(candidate,p,validator){
   return result
 }
 
-export const validatedKR=(candidate,p)=>cachedValidation(candidate,p,validate)
+// The proofs read the slow fan along increasing v, the fast fan along
+// increasing u and shock directions in the chart z=du/dv. Other
+// orientations are validated in a reflected frame and mapped back.
+function withAxisReflections(validator){
+  return (candidate,p)=>{
+    const errors=[]
+    const proof=validateInAxisFrames((c,q)=>{
+      try{return validator(c,q)}catch(error){errors.push(error);return null}
+    },candidate,p,{accept:Boolean})
+    if(proof)return proof
+    // Report a frame whose fan orientation was accepted, if any.
+    throw errors.find(error=>error.message!==orientationError)??errors[0]
+  }
+}
+
+export const validatedKR=(candidate,p)=>cachedValidation(candidate,p,withAxisReflections(validate))
 
 function validateReflectedRK(candidate,p){
   if(!['RK','SK','CK'].includes(candidate?.pattern)||candidate.segments?.length!==3)throw new Error('unsupported chain')
@@ -347,7 +383,7 @@ function validateReflectedRK(candidate,p){
   }
 }
 
-export const validatedRK=(candidate,p)=>cachedValidation(candidate,p,validateReflectedRK)
+export const validatedRK=(candidate,p)=>cachedValidation(candidate,p,withAxisReflections(validateReflectedRK))
 
 export function validatedCompositeLiu(candidate,p){
   if(['KR','KS','KC'].includes(candidate?.pattern))return validatedKR(candidate,p)

@@ -8,10 +8,12 @@ const algebra=I.intervalAlgebra
 const finite=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
 const excludesZero=x=>x[0]>0||x[1]<0
 const near=(U,V)=>finite(U)&&U.every((x,i)=>Math.abs(x-V[i])<=1e-6)
+// Returned where wider Taylor tubes, not the chain itself, may be at fault.
+const stepSensitive={status:'step-sensitive'}
 
 /** A sign-changing RH residual on a validated, monotone fan chart
  * encloses the continuous fan–shock junction. */
-export function validatedCurvedRS(candidate,p){
+function curvedRSWithStep(candidate,p,step){
   const {left,middle,right,fanStates,fanSpeeds,shockSpeed}=candidate
   if(![left,middle,right].every(finite)||!Number.isFinite(shockSpeed)||
     !Array.isArray(fanStates)||fanStates.length<2||fanSpeeds?.length!==fanStates.length||
@@ -28,7 +30,7 @@ export function validatedCurvedRS(candidate,p){
   // The bracket stays close to the junction displayed by the constructor.
   const box=value(middle[axis]-1e-7,middle[axis]+1e-7)
   if(orientation*(box[orientation>0?0:1]-left[axis])<=0)return null
-  const flow=validatedScalarFlow(field,left[axis],left[1-axis],middle[axis],{step:axis===1?.0001:.005})
+  const flow=validatedScalarFlow(field,left[axis],left[1-axis],middle[axis],{step:step(axis)})
   const R=right.map(x=>value(x)), fR=intervalFlux(R,p)
   const incidence=t=>{
     const time=value(t)
@@ -37,9 +39,9 @@ export function validatedCurvedRS(candidate,p){
     return sub(mul(sub(x,R[0]),sub(F[1],fR[1])),mul(sub(y,R[1]),sub(F[0],fR[0])))
   }
   const low=incidence(box[0]),high=incidence(box[1])
-  if(!(low[1]<0&&high[0]>0||high[1]<0&&low[0]>0))return null
+  if(!(low[1]<0&&high[0]>0||high[1]<0&&low[0]>0))return stepSensitive
   const end=flow.at(box),M=coordinate(box,end.value)
-  if(M.some((x,i)=>I.magnitude(sub(x,value(middle[i])))>1e-5))return null
+  if(M.some((x,i)=>I.magnitude(sub(x,value(middle[i])))>1e-5))return stepSensitive
 
   const T=taylorAlgebra(1)
   const tangent=(t,y)=>[[t,value(1)],[y,field(algebra,t,y)]]
@@ -51,7 +53,7 @@ export function validatedCurvedRS(candidate,p){
   let minimumDelta=Infinity
   for(const {time,tube} of [...flow.tubes,end]){
     const S=validatedSpectrum(T,...coordinate(...tangent(time,tube)),p)
-    if(!(S.delta[0][0]>0&&I.scale(S.slow[1],orientation)[0]>0))return null
+    if(!(S.delta[0][0]>0&&I.scale(S.slow[1],orientation)[0]>0))return stepSensitive
     minimumDelta=Math.min(minimumDelta,S.delta[0][0])
   }
   const fanStart=validatedSpectrum(algebra,...left.map(x=>value(x)),p).slow
@@ -66,9 +68,20 @@ export function validatedCurvedRS(candidate,p){
       (i>0&&(orientation*(U[axis]-fanStates[i-1][axis])<=0||fanSpeeds[i]<fanSpeeds[i-1])))return null
     const t=value(U[axis]),y=flow.sampleAt(U[axis])
     if(I.magnitude(sub(value(U[1-axis]),y))>1e-5||
-      I.magnitude(sub(value(fanSpeeds[i]),validatedSpectrum(algebra,...coordinate(t,y),p).slow))>1e-5)return null
+      I.magnitude(sub(value(fanSpeeds[i]),validatedSpectrum(algebra,...coordinate(t,y),p).slow))>1e-5)return stepSensitive
   }
   return {status:'validated',pattern:'RS',criterion:'Liu',middleState:M,speed,
     fanSpeeds:[fanStart,fanEnd],slow:{minimumDelta},minimumWaveGap:gap[0],coupled:true,curved:true,
     liu:{status:'validated',direction:'forward'},selfSimilarAssembly:'validated'}
+}
+
+/** Coarse step caps first. Only the slow fan read along v used a finer cap,
+ * and only failures that wider Taylor tubes can cause are retried with it. */
+export function validatedCurvedRS(candidate,p){
+  let coarse
+  try{coarse=curvedRSWithStep(candidate,p,()=>.005)}catch{coarse=stepSensitive}
+  const alongV=Array.isArray(candidate?.middle)&&Array.isArray(candidate?.left)&&!(candidate.middle[0]>candidate.left[0])
+  if(coarse!==stepSensitive||!alongV)return coarse===stepSensitive?null:coarse
+  const fine=curvedRSWithStep(candidate,p,axis=>axis===1?.0001:.005)
+  return fine===stepSensitive?null:fine
 }
