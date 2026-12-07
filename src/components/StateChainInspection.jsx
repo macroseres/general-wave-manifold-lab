@@ -3,6 +3,7 @@ import {candidateSegments} from '../geometry/state/candidateStateGeometry.js'
 import {waveFamilyColors} from '../config/waveColors.js'
 import {classifyWaveChain} from '../math/solution/waveChainClassification.js'
 import {assessWaveChain} from '../math/solution/waveChainAssessment.js'
+import {admissibilityModel} from '../math/solution/admissibilityModel.js'
 import {riemannCertificationReport} from '../math/solution/riemannCertificationReport.js'
 
 const number=x=>Number.isFinite(x)?Number(x.toPrecision(6)).toString():'—'
@@ -77,6 +78,9 @@ const diagnosticStatus={
   'validated-strict-lax':'Desigualdades estritas de Lax validadas',
 }
 const diagnosticLabel=status=>diagnosticStatus[status]??status??'Não verificado'
+const criterionStatus={satisfied:'satisfeito',violated:'violado',unknown:'indeterminado'}
+const criterionTag=(criterion,required)=>criterion&&criterion.status!=='not-applicable'
+  ?<small> · {criterionStatus[criterion.status]}{criterion.weak?' (não estrito)':''}{required?' · exigido':' · não exigido'}</small>:null
 const statuses={'not-requested':'Aguardando construção','invalid-input':'Defina os dois estados',
   'candidates-found':'Candidatos encontrados','no-candidates-found':'Nenhum candidato encontrado na busca limitada',
   'numerical-failure':'Falha numérica',inconclusive:'Busca inconclusiva','incompatible-branches':'Sem ramos elegíveis neste domínio'}
@@ -193,9 +197,10 @@ export function CandidateChainSummary({candidate}){
   </dl>
 }
 
-export default function StateChainInspection({candidate,geometry,p,label='Ondas da cadeia selecionada',onSegmentFocus}){
+export default function StateChainInspection({candidate,geometry,p,label='Ondas da cadeia selecionada',onSegmentFocus,admissibilityModel:modelId}){
   const classification=p?classifyWaveChain(candidate,p,geometry):null
-  const assessment=assessWaveChain(classification)
+  const assessment=assessWaveChain(classification,modelId)
+  const model=admissibilityModel(modelId)
   const certification=['KR','RK','KS','SK','KK','KC','CK'].includes(candidate.pattern)&&classification
     ?riemannCertificationReport(candidate,classification,p):null
   const ssValidation=classification?.validation?.pattern==='SS'?classification.validation:null
@@ -264,7 +269,7 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
     }):segments.map((segment,index)=>renderSegment(segment,index))}
     {classification&&<details><summary>Diagnóstico da cadeia</summary>
       <div style={{display:'grid',gap:8,minWidth:0,overflowWrap:'anywhere'}}>
-        <div role="status"><strong>Síntese das verificações</strong><div>{assessmentLabel}</div>{assessment.reasons.map((reason,i)=><div key={i}>{reason}</div>)}</div>
+        <div role="status"><strong>Síntese das verificações</strong><div>{assessmentLabel}</div>{assessment.reasons.map((reason,i)=><div key={i}>{reason}</div>)}<div><small>Critério de admissibilidade: {model.label}</small></div>{assessment.notes?.map((note,i)=><div key={'n'+i}><small>{note}</small></div>)}</div>
         <div><strong>Conservação</strong><div>{diagnosticLabel(classification.weakSolution.status)}</div></div>
         <div><strong>Continuidade</strong><div>{diagnosticLabel(classification.chainGeometry.continuity.status)}</div></div>
         <div><strong>Velocidades globais</strong><div>{diagnosticLabel(classification.chainGeometry.speedOrdering.status)}</div></div>
@@ -278,8 +283,8 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
             {w.type==='shock'&&(w.family==='slow'?' lento':w.family==='fast'?' rápido':'')}</strong>
           <div>RH: {diagnosticLabel(w.conservation.status)}</div>
           <div>Espectro: {w.spectral?.label??'Não classificado'}</div>
-          <div>Lax: {diagnosticLabel(w.admissibility.lax.status)}</div>
-          <div>Liu: {diagnosticLabel(w.admissibility.liu.status)}</div>
+          <div>Lax: {diagnosticLabel(w.admissibility.lax.status)}{criterionTag(assessment.criteria?.[w.index]?.lax,model.requires.includes('lax'))}</div>
+          <div>Liu: {diagnosticLabel(w.admissibility.liu.status)}{criterionTag(assessment.criteria?.[w.index]?.liu,model.requires.includes('liu'))}</div>
           {ssValidation&&w.admissibility.liu.speedEnclosure&&<div>
             <MathLabel>{'\\sigma'}</MathLabel> ∈ {stateEnclosure([w.admissibility.liu.speedEnclosure])}
           </div>}

@@ -65,7 +65,7 @@ export function classifyWaveChain(candidate,p,geometry,{validate=false}={}){
   const segments=candidateSegments(candidate)
   const internalKLiu=internalKLiuBySegment(candidate,p)
   const waves=segments.map((segment,index)=>{
-    const base={index,type:segment.type,family:segment.family??null,
+    const base={index,type:segment.type,family:segment.family??null,sonicSide:segment.sonicSide??null,
       from:point(segment.from)?[...segment.from]:null,
       to:point(segment.to)?[...segment.to]:null}
     if(segment.type==='shock'||segment.type==='contact'){

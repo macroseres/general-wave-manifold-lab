@@ -25,6 +25,7 @@ import {candidateStateGeometry} from '../geometry/state/candidateStateGeometry.j
 import {hugoniotComponentDetached} from '../math/solution/forwardLiuOnFiniteFibre.js'
 import {classifyWaveChain} from '../math/solution/waveChainClassification.js'
 import {assessWaveChain} from '../math/solution/waveChainAssessment.js'
+import {admissibilityModels,admissibilityModel,defaultAdmissibilityModel,selectRiemannSolutions} from '../math/solution/admissibilityModel.js'
 import StateChainInspection, {StateChainWaveOrigins,StateConstructionReports,chainSegmentColor,chainSegmentColorKeys,sonicJunctionLabel} from './StateChainInspection.jsx'
 import {StateHugoniotVisibility} from './SharedStateVisibility.jsx'
 import ScientificLegend from './ScientificLegend.jsx'
@@ -238,8 +239,22 @@ export default function StateSpaceDialog({statePointViewRef,restoredStatePointVi
 
 const EMPTY_RIEMANN_STATES=Object.freeze({left:null,right:null})
 
+const chainName=(profiles,index)=>`Cadeia ${index+1} · ${profiles[index]?.pattern??profiles[index]?.kind}`
+function selectionMessage(selection,profiles,model){
+  const prefix=`Seleção por ${model.short}: `
+  if(selection.status==='no-candidates')return prefix+'nenhuma cadeia para avaliar.'
+  if(selection.status==='unique-validated')return prefix+`uma única cadeia admissível entre as encontradas, validada · ${chainName(profiles,selection.selected)}.`
+  if(selection.status==='unique-numerical')return prefix+`uma única cadeia admissível entre as encontradas, sem prova intervalar · ${chainName(profiles,selection.selected)}.`
+  if(selection.status==='multiple')return prefix+`${selection.admissible.length} cadeias distintas admissíveis (${selection.validated.length} validadas): `+
+    'a solução não é única neste critério ou há duplicações numéricas · '+selection.admissible.map(index=>index+1).join(', ')+'.'
+  if(selection.status==='undecided')return prefix+`nenhuma admissível confirmada; ${selection.inconclusive.length} inconclusiva(s).`
+  return prefix+'todas as cadeias encontradas violam o critério.'
+}
+
 function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,tauMin,tauMax,showRarefactionField,setShowRarefactionField,chainExample=null,statePanelRequest=null,importedChainFit=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},locusWindow,btCurveMode,sonicMeshMode,geometry:g,riemannHugoniot,riemannStates:initialStates,onChangeRiemannState,onProfileCandidates,p,selectedCandidateIndex:requestedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   const riemannStates=initialStates??EMPTY_RIEMANN_STATES
+  const [admissibilityModelPreference,setAdmissibilityModelId]=useWorkspacePreference('states.admissibilityModel',defaultAdmissibilityModel)
+  const admissibilityModelId=admissibilityModel(admissibilityModelPreference).id
   const stateRarefactions=useMemo(()=>annotatedConstructionRarefactions(riemannStates,p),[riemannStates,p])
   const selectedRarefactions=useMemo(()=>stateRarefactionGeometry(riemannStates,stateRarefactions),[riemannStates,stateRarefactions])
   const directJump=useMemo(()=>directShockDiagnostic(riemannStates?.left,riemannStates?.right,p),[riemannStates,p])
@@ -255,9 +270,9 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const srClassifications=useMemo(()=>new Map(reconstructedProfiles.filter(candidate=>candidate.pattern==='SR')
     .map(candidate=>[candidate,classifyWaveChain(candidate,p,undefined,{validate:true})])),[reconstructedProfiles,p])
   const rejectedSR=useMemo(()=>[...srClassifications].flatMap(([candidate,classification])=>{
-    const assessment=assessWaveChain(classification)
+    const assessment=assessWaveChain(classification,admissibilityModelId)
     return assessment.status==='incompatible'?[{candidate,classification,assessment}]:[]
-  }),[srClassifications])
+  }),[srClassifications,admissibilityModelId])
   const rejectedKK=useMemo(()=>reconstructedProfiles.flatMap(candidate=>{
     if(candidate.pattern!=='KK')return []
     const shocks=(candidate.segments??[]).flatMap((segment,index)=>
@@ -290,7 +305,8 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   }),[rejectedSR,activeProfile,allProfiles,p])
   const [shownRejectedSR,setShownRejectedSR]=useState(null)
   const rarefactionDecrease=rejectedSRDiagnostics.find(item=>item.candidate===shownRejectedSR)?.decrease
-  const candidateAssessments=useMemo(()=>candidateClassifications.map(assessWaveChain),[candidateClassifications])
+  const candidateAssessments=useMemo(()=>candidateClassifications.map(c=>assessWaveChain(c,admissibilityModelId)),[candidateClassifications,admissibilityModelId])
+  const solutionSelection=useMemo(()=>selectRiemannSolutions(allProfiles,candidateAssessments),[allProfiles,candidateAssessments])
   const [showChain,setShowChain]=useWorkspacePreference('states.showChain',true)
   const [chainJunctionVisibility,setChainJunctionVisibility]=useWorkspacePreference('states.showChainJunctions',{})
   const isChainJunctionVisible=index=>typeof chainJunctionVisibility==='boolean'
@@ -1530,6 +1546,21 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
               ?<button type="button" onClick={()=>onBuildCandidates?.()}>{constructionRequested?'Refazer busca':'Buscar cadeias'}</button>
               :<button type="button" onClick={()=>setActivity('states')}>Definir estados</button>}
           </div>
+          <label className="chainPanelField">
+            <span>Critério de admissibilidade</span>
+            <select aria-label="Critério de admissibilidade" value={admissibilityModelId}
+              onChange={e=>{setAdmissibilityModelId(e.target.value);onSelectCandidate?.(-1)}}>
+              {admissibilityModels.map(model=><option key={model.id} value={model.id} disabled={!model.available}>
+                {model.label}{model.available?'':' · em preparação'}</option>)}
+            </select>
+          </label>
+          <small className="statePanelHint">{admissibilityModel(admissibilityModelId).description}</small>
+          {constructionRequested&&hasRiemannStates&&<div className="chainPanelActions" role="status">
+            <small>{selectionMessage(solutionSelection,allProfiles,admissibilityModel(admissibilityModelId))}</small>
+            {solutionSelection.selected!==null&&solutionSelection.selected!==selectedCandidateIndex&&
+              <button type="button" onClick={()=>selectChain(solutionSelection.selected)}>
+                {solutionSelection.admissible.length>1?'Mostrar a primeira admissível':'Mostrar a solução selecionada'}</button>}
+          </div>}
           {rejectedSR.length>0&&<small className="statePanelHint">Candidatas SR incompatíveis disponíveis na Inspeção: {rejectedSR.length}</small>}
           {rejectedKK.length>0&&<small className="statePanelHint">Candidatas KK incompatíveis disponíveis na Inspeção: {rejectedKK.length}</small>}
           {allProfiles.length>1&&<label className="chainPanelField">
@@ -1555,7 +1586,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       {activeProfile&&<details className="statePanelSection workspaceDisclosure chainPanelTrajectory" data-activity-section="chains" open>
         <summary>Estados e ondas</summary>
         <div className="statePanelSectionBody">
-          <StateChainInspection candidate={activeProfile} geometry={chainGeometry} p={p} onSegmentFocus={setFocusedChainSegment}/>
+          <StateChainInspection candidate={activeProfile} geometry={chainGeometry} p={p} onSegmentFocus={setFocusedChainSegment} admissibilityModel={admissibilityModelId}/>
         </div>
       </details>}
       {activeProfile&&<details className="statePanelSection workspaceDisclosure" data-activity-section="chains">
@@ -1588,7 +1619,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
             </select>
           </label>
           {comparisonProfile&&comparisonIndex!==selectedCandidateIndex&&
-            <StateChainInspection candidate={comparisonProfile} geometry={comparisonGeometry} p={p} label="Ondas da cadeia para comparação"/>}
+            <StateChainInspection candidate={comparisonProfile} geometry={comparisonGeometry} p={p} label="Ondas da cadeia para comparação" admissibilityModel={admissibilityModelId}/>}
         </div>
       </details>}
       <details className="statePanelSection workspaceDisclosure" data-activity-section="chains">
