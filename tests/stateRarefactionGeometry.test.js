@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {createServer} from 'vite'
+import {showStateWaves} from './helpers/stateWaveVisibility.js'
 import {riemannMonotoneRarefactions} from '../src/math/rarefaction/monotoneBranches.js'
 import {stateRarefactionGeometry} from '../src/geometry/state/stateRarefactionGeometry.js'
 
@@ -43,6 +44,7 @@ test('selection stops at the first plateau or reversal without restarting or ret
 test('explicit exploration draws only the selected family and orientation before any chain is built',async()=>{
   const server=await createServer({server:{middlewareMode:true,watch:null,hmr:false},appType:'custom'})
   try{
+    await showStateWaves(server)
     const {default:Workspace}=await server.ssrLoadModule('/src/components/StateSpaceDialog.jsx')
     const props={open:true,inline:true,state:{kind:'degenerate'},p,tauMin:-1,tauMax:1,
       showRarefaction:false,riemannStates:states,constructionRequested:false,selectedCandidateIndex:-1,exploreWaveBranches:true}

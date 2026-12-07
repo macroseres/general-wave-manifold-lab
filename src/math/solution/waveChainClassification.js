@@ -1,4 +1,4 @@
-import {candidateSegments} from '../../geometry/state/candidateStateGeometry.js'
+import {candidateSegments} from './candidateSegments.js'
 import {directShockDiagnostic} from './directShockDiagnostic.js'
 import {flux} from '../flux/quadraticFlux.js'
 import {internalCompositeShockLiu} from './internalCompositeShockLiu.js'

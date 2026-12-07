@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readSceneSource } from './helpers/sceneSource.js'
 const scene=readSceneSource()
 test('surface transparency has interactive range and applies to all three surface families',()=>{
-  assert.match(scene,/const \[surfaceOpacity,setSurfaceOpacity\]=useState\((?:0\.38|0\.85)\)/)
+  assert.match(scene,/const \[surfaceOpacity,setSurfaceOpacity\]=useState\(0\.75\)/)
   assert.match(scene,/<input type="range" min="0" max="1" step="0\.01"/)
   assert.match(scene,/aria-label="Opacidade das superfícies"/)
   assert.match(scene,/opacity=\{surfaceOpacity\*0\.8\}/)

@@ -721,9 +721,12 @@ test('global state fibre carries reciprocal continuation data without a fake cho
   const g=stateFibreGeometry([.31,-.27],p,{n:401})
   for(const side of ['minus','plus']){
     const r=g.reciprocal[side]
-    assert.ok(r.negative.length>10&&r.positive.length>10)
-    assert.ok(r.negative.every(q=>q.Z<0&&q.chart==='Z'))
-    assert.ok(r.positive.every(q=>q.Z>0&&q.chart==='Z'))
+    // Each half is a list of pieces split at the fibre poles; no piece crosses Z=0.
+    assert.ok(r.negative.every(piece=>piece.length>1)&&r.positive.every(piece=>piece.length>1))
+    const negative=r.negative.flat(),positive=r.positive.flat()
+    assert.ok(negative.length>10&&positive.length>10)
+    assert.ok(negative.every(q=>q.Z<0&&q.chart==='Z'))
+    assert.ok(positive.every(q=>q.Z>0&&q.chart==='Z'))
     assert.ok(r.atInfinity&&r.atInfinity.Z===0)
   }
 })

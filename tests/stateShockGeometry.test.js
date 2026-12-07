@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {createServer} from 'vite'
+import {showStateWaves} from './helpers/stateWaveVisibility.js'
 import {stateShockBranches} from '../src/math/solution/stateShockBranches.js'
 import {stateShockGeometry} from '../src/geometry/state/stateShockGeometry.js'
 import {classifyLaxShock} from '../src/math/solution/twoShockFamilyEvidence.js'
@@ -52,6 +53,7 @@ test('the first failed Lax check ends the anchored arc without restarting on lat
 test('explicit exploration renders shock branches with both projected Hugoniot curves hidden and no selected chain',async()=>{
   const server=await createServer({server:{middlewareMode:true,watch:null,hmr:false},appType:'custom'})
   try{
+    await showStateWaves(server)
     const {default:Workspace}=await server.ssrLoadModule('/src/components/StateSpaceDialog.jsx')
     const html=renderToStaticMarkup(createElement(Workspace,{open:true,inline:true,state:{kind:'degenerate'},p,
       tauMin:-1,tauMax:1,showRarefaction:false,riemannStates:states,constructionRequested:false,

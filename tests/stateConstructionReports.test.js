@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {createServer} from 'vite'
+import {showStateWaves} from './helpers/stateWaveVisibility.js'
 import {stateConstructionSearch} from '../src/math/solution/stateConstructionSearch.js'
 import {riemannMonotoneRarefactions} from '../src/math/rarefaction/monotoneBranches.js'
 
@@ -47,17 +48,21 @@ test('UI retains rejection diagnostics and offers the recovered SR profile with 
     assert.match(html,/Lax estrito de extremos não satisfeito/)
     assert.match(html,/Ordenação das velocidades não verificada/)
     assert.doesNotMatch(html,/SS: Candidatos encontrados · 0/)
+    await showStateWaves(server)
     const {default:Workspace}=await server.ssrLoadModule('/src/components/StateSpaceDialog.jsx')
-    const props={open:true,inline:true,state:{kind:'degenerate'},p,tauMin:-1,tauMax:1,
+    // A projeção agora vem do App, que começa em π₊.
+    const props={open:true,inline:true,state:{kind:'degenerate'},p,tauMin:-1,tauMax:1,stateProjection:'plus',
       showRarefaction:false,riemannStates:states,constructionRequested:true,selectedCandidateIndex:-1,
       showLeftRiemannHugoniot:false,showRightRiemannHugoniot:false}
     const defaultView=renderToStaticMarkup(createElement(Workspace,props))
     assert.doesNotMatch(defaultView,/Explorar ramos individuais de ondas|Nenhuma cadeia selecionada: arcos de choque e rarefação ocultos/)
     assert.match(defaultView,/aria-label="Ramo de choque lento de U L"/)
     assert.match(defaultView,/aria-label="Arco de rarefação rápida retrospectiva de U R"/)
-    for(const label of ['Choques lentos de U L','Rarefações de U L']){
-      const button=defaultView.match(new RegExp(`<button[^>]*aria-label="Ocultar — ${label}"[^>]*>`))
+    // Os ramos de U L têm caixa de visibilidade própria, ligada e habilitada.
+    for(const label of ['Choques lentos','Rarefações lentas']){
+      const button=defaultView.match(new RegExp(`<input(?=[^>]*type="checkbox")(?=[^>]*aria-label="${label}")[^>]*>`))
       assert.ok(button,`${label} has a direct visibility control`)
+      assert.match(button[0],/checked=""/)
       assert.doesNotMatch(button[0],/disabled/)
     }
     assert.match(defaultView,/aria-label="Cadeia candidata selecionada"/)

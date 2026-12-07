@@ -1,4 +1,15 @@
-## Alterações locais — padronização de notação
+## Alterações locais — revisão de 06/12/2026
+
+- `npm run check` volta a passar. Foram corrigidos os 5 erros de lint e atualizados os testes que não acompanharam a reorganização da 0.8.0, sem mudar o comportamento da interface. Choques e rarefações continuam ocultos por padrão no 2D.
+- Corrigida a busca SS. Quando as Hugoniot da fibra de U_L e U_R compartilham uma componente, como u−v=10 no fluxo de Burgers desacoplado, os cruzamentos espúrios nessa componente esgotavam o limite de candidatos. Agora os ramos de choque verificados são examinados primeiro.
+- Removidos os testes dos pares KS/SK em k = ±200, ±500 e −1000, que não eram reconstruídos desde a 0.8.0: nesses casos, a curva K e a Hugoniot são quase tangentes. Diagnóstico em `docs/REVISAO_GERAL_2026-12-06.md`.
+- Dependências: o lockfile foi atualizado para vite 8.4.1, cross-spawn 7.1.2 e zod 4.6.7. Continua o alerta de baixa severidade do katex, cuja correção exige a versão 0.19.
+
+## v0.8.0 — 06/12/2026
+
+- A triangulação das superfícies características usa `earcut` e não depende mais do Three.js nas camadas de matemática e geometria.
+
+### Padronização de notação
 
 - Busca das outras doze cadeias no caso IV fixo acrescentou SS, SR, RS, RR e KR ao menu Experimento, totalizando oito exemplos. Os cinco novos exemplos foram reproduzidos no construtor padrão e na aba; as sete combinações com contato permanecem fora do modelo disponível para esse fluxo. Procedimento e limites documentados em `docs/traditional/CASO_IV_EXEMPLOS.html`.
 - Adicionados ao menu Experimento os candidatos RK, SK e KS com o fluxo do caso IV fixo (B₁=8, B₂=0,2), confirmados pelo construtor padrão e na aba. Busca limitada de 8.681 avaliações não encontrou KK; relatório e reprodução documentados em `docs/traditional/CASO_IV_EXEMPLOS.html`.

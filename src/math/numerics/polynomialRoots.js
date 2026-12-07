@@ -9,10 +9,18 @@ export function quadraticRoots(a, b, c, eps = NUMERICAL_POLICY.algebra.regularit
   if (disc < -eps) return []
   disc = Math.max(0, disc)
   const r = Math.sqrt(disc)
-  return [(-b - r) / (2 * a), (-b + r) / (2 * a)]
+  // Cancellation-free form: q/a and c/q. The output keeps the original order,
+  // [(-b - r) / 2a, (-b + r) / 2a].
+  const q = -(b + (b < 0 ? -r : r)) / 2
+  const [minus, plus] = q === 0 ? [0, 0] : b < 0 ? [c / q, q / a] : [q / a, c / q]
+  return [minus, plus]
     .filter((x, i, arr) => i === 0 || Math.abs(x - arr[0]) > NUMERICAL_POLICY.algebra.quadraticRootDedupTolerance)
 }
 
+// Known limitation: Cardano/trigonometric roots are not polished. With widely
+// separated roots, e.g. (x-1)(x-2)(x-1e6), the small roots lose about five
+// digits. A Newton polish fixes this but shifts the sampled KS constructions,
+// which are tuned to the current values; see docs/REVISAO_GERAL_2026-12-06.md.
 export function cubicRealRoots(a, b, c, d, eps = NUMERICAL_POLICY.algebra.cubicTolerance) {
   if (Math.abs(a) < eps) return quadraticRoots(b, c, d, eps)
   const A = b / a, B = c / a, C = d / a

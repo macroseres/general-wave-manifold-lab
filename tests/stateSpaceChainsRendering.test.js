@@ -123,7 +123,8 @@ test('RR and contact components render fans and distinct contact interfaces',asy
       p,tauMin:-1,tauMax:1,showRarefaction:false,riemannStates:{left:[0,-1],right:[1,.25]},selectedCandidateIndex:0}))
     assert.match(rrPlane,/U_L\\xrightarrow\{R_1\}U_M\\xrightarrow\{R_2\}U_R/)
     const plane=renderToStaticMarkup(createElement(StateSpace,{open:true,inline:true,state:{kind:'degenerate'},
-      p:linear,tauMin:-1,tauMax:1,showRarefaction:false,riemannStates:{left:[0,0],right:[1,1]},selectedCandidateIndex:0}))
+      // A projeção agora vem do App, que começa em π₊.
+      p:linear,tauMin:-1,tauMax:1,showRarefaction:false,riemannStates:{left:[0,0],right:[1,1]},selectedCandidateIndex:0,stateProjection:'plus'}))
     assert.doesNotMatch(plane,/Cadeia candidata para inspeção/)
     assert.match(plane,/Ondas da cadeia selecionada/)
     assert.match(plane,/Busca por duas rarefações \(RR\)/)

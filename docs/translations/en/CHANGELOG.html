@@ -15,7 +15,18 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 </head>
 <body>
 <main>
-<h2 id="padronizacao-local-notacao">Local changes — notation standardization</h2>
+<h2 id="revisao-local-06122026">Local changes — review of 06/12/2026</h2>
+<ul>
+<li><code>npm run check</code> passes again. The 5 lint errors were fixed, and the tests that had not followed the 0.8.0 reorganization were updated, with no change to the interface behaviour.</li>
+<li>Fixed the SS search. When the fibre Hugoniot loci of U_L and U_R share a component, the spurious crossings on that component exhausted the candidate limit. The verified shock branches are now examined first.</li>
+<li>Removed the tests of the KS/SK pairs at k = ±200, ±500 and −1000, where the K curve and the Hugoniot are nearly tangent. The diagnosis is in the general review of 06/12/2026.</li>
+<li>Dependencies: the lockfile now uses vite 8.4.1, cross-spawn 7.1.2 and zod 4.6.7. The low-severity katex advisory remains.</li>
+</ul>
+<h2 id="v080">v0.8.0 — 06/12/2026</h2>
+<ul>
+<li>Characteristic surface triangulation uses <code>earcut</code> and no longer depends on Three.js in the mathematics and geometry layers.</li>
+</ul>
+<h3 id="padronizacao-local-notacao">Notation standardization</h3>
 <ul>
 <li>Search of the other twelve chains in case IV fixed added SS, SR, RS, RR and KR to the Experiment menu, totaling eight examples. The five new examples were reproduced in the standard constructor and in the tab; the seven combinations with contact remain out of the model available for this flow. See <a href="traditional/CASO_IV_EXEMPLOS.en.html">procedure and limits</a>.</li>
 <li>Experiment menu includes RK, SK and KS candidates with fixed flow of case IV (B1=8, B2=0.2), confirmed in the standard builder and tab. KK was not found in the 8.681 limited evaluations; see <a href="traditional/CASO_IV_EXEMPLOS.en.html">report and search limits</a>.</li>
@@ -38,11 +49,31 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <li>Corrected selection in the feature with visual scale, triangulation near poles and display of chains in the regular 3D chart.</li>
 <li>Validation: 990 tests, lint and build approved. The scientific limits of admissibility and the regular 3D letter remain.</li>
 </ul>
+<h2 id="integracao-c01c05-e-coerencia-do-diagnostico-ss-10112026">C01–C05 integration and SS diagnostic consistency - 10/11/2026</h2>
+<ul>
+<li>Merged into main the 77 commits of the C01 diagnostics branch, without squash and without replacing the 3D fixes already published. Both changelog histories were preserved.</li>
+<li>The inspection header and the detailed summary share the same aggregate assessment. A Liu violation in SS is not shown as compatibility; missing evidence or coefficients keep the result inconclusive.</li>
+<li>Added five React rendering scenarios: violation, inconclusive Liu, numerical compatibility, missing evidence and missing coefficients. The integration does not change the scientific algorithms inherited from C01 or the candidate selection.</li>
+<li>The roadmap separates the current technical state from the historical records. The limits of sampled Liu, global connectivity and generation of internal K arcs remain; no entropy certification or general solver is claimed.</li>
+</ul>
 <h2 id="melhorias-locais-de-interface-3d-10112026">Local 3D interface improvements - 10/11/2026</h2>
 <ul>
 <li>Zoom of the buttons preserves the center of orbit after focusing on an out-of-source point; invalid factors do not move the camera.</li>
 <li>Experiments in schema v4 preserve the double sonic controls (DS), inflection (J) and compound fields K-/K+. V1-v3 files remain importable; when these four controls were not saved, they are restored as hidden. Other controls not yet included in the schema remain out of this scope.</li>
 <li>Automated regressions cover displaced focus, reversibility, invalid inputs, round-trip and migration of experiments. Visual inspection in the still pending browser.</li>
+</ul>
+<h2 id="c05-t03-consolidacao-documental-final-04112026">C05-T03 — Final documentation consolidation (04/11/2026)</h2>
+<ul>
+<li><code>docs/ROADMAP.md</code> consolidates the validated scope of stages C01–C05, with <strong>951/951 tests</strong> in the last reported local run (C05-T02), and ESLint and build passing. C05-T03 ran no new tests and did not change scientific code.</li>
+<li>L3 (no RK backward integration test) was resolved by C05-T02. Still open: L1 (<code>necessary-tests-passed</code> for RS/SR without Liu necessarily resolved), L2 (no global proof of arc connectivity) and L4 (no automatic generation of <code>internalLiuArcs</code>).</li>
+<li>The limits remain: sampled Liu, <code>entropyCertified:false</code>, no general proof of admissibility, completeness, or existence/uniqueness for the Riemann problem. No change to constructors, selection, interface, 3D manifold or <code>main</code>.</li>
+<li><strong>C05-T03 completed as documentation; C05 and the C01–C05 plan await authorization for formal closure.</strong> No further tasks are opened automatically.</li>
+</ul>
+<h2 id="c05-t02-regressoes-rk-e-inconclusoes-validadas-04112026">C05-T02 — RK regressions and validated inconclusive results (04/11/2026)</h2>
+<ul>
+<li>Two integration tests added for backward Liu in RK and for rejecting internal evidence that is missing, inconclusive, or has a mismatched index, orientation or family; commit <code>8cc4f3a</code>.</li>
+<li>Reported local validation: <code>npm run check</code> with ESLint passing, <strong>951/951 tests</strong>, zero failures and a completed Vite build. Non-blocking warnings about WebSocket port 24678 and chunks over 500 kB.</li>
+<li>C05-T02 closed within the tested numerical scope. No changes to algorithms, constructors, selection, interface or <code>main</code>; sampled Liu does not certify entropy admissibility. C05 remains open for the final consolidation of the limitations.</li>
 </ul>
 <h2 id="c05-t01-auditoria-de-regressoes-e-limites-04112026">C05-T01 — Audit of regressions and limits (04/11/2026)</h2>
 <ul>

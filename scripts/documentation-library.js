@@ -135,6 +135,7 @@ export default function documentationLibrary(){
     return html.replace('</head>',`<link rel="stylesheet" href="${assets}katex.min.css">
 <link rel="stylesheet" href="${assets}leitura.css">
 <script>
+{const theme=new URLSearchParams(location.search).get('theme');if(theme==='light'||theme==='dark')document.documentElement.dataset.theme=theme}
 if(parent!==window)document.addEventListener('click',event=>{
  const link=event.target.closest('a[href]');
  if(!link||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||link.target||link.hasAttribute('download'))return;

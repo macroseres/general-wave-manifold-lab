@@ -178,6 +178,7 @@ const CameraRig=forwardRef(function CameraRig({fixedDpr,fitRequest,axisScale},re
     controls.current?.update()
   }
   const fit=(bounds,scale)=>{
+    const camera=getState().camera
     if(!bounds||!controls.current||!camera.isPerspectiveCamera)return
     const factors=[scale.tau,scale.Y,scale.zc]
     const min=new Vector3(...bounds.min.map((value,i)=>value*factors[i]))
@@ -1106,7 +1107,7 @@ const SceneScreenLabels=forwardRef(function SceneScreenLabels({showAxes},ref){
     </svg>
     {pointLabelPositions.map(label=>label.detailPath?<div key={label.id} aria-label="Detalhe ampliado do arco backward verde"
       style={{position:'absolute',left:label.x,top:label.y,zIndex:32,pointerEvents:'none',color:label.color,
-        background:'#101820',border:'1px solid #557064',borderRadius:5,padding:'3px 6px',fontSize:10}}>
+        background:'var(--gwml-bg-elevated)',border:'1px solid var(--gwml-control-border)',borderRadius:5,padding:'3px 6px',fontSize:10}}>
       <div>Arco ampliado</div>
       <svg width="48" height="16" viewBox="0 0 48 16" aria-hidden="true">
         <polyline points={label.detailPath} pathLength="36" fill="none" stroke="currentColor" strokeWidth="2.4" strokeDasharray="12 12"/>

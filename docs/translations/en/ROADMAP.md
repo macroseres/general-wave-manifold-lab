@@ -71,11 +71,11 @@ Three specific tests of P3 approved; local validation reported with ESLint, **89
 
 # Scientific direction and reading of history
 
-The traditional phase GWML-T01–T08 was closed in the scope approved in 10/20.2026**; consult the matrix of 16 entries in [STATE_SPACE_STATUS.md](STATE_SPACE_STATUS.md). The subsequent interactive integration was consolidated in October 28, 2026; the geometric/topological investigation is a distinct phase.](traditional/IMPLEMENTACAO_16_CADEIAS.md) does not imply the existence of a solution for all the data.](traditional/CLASSIFICACAO_DOS_SALTOS.md) The availability of the constructors and the scientific coverage must be registered by default; the catalog does not imply 16 solutions for each initial data.
+The traditional phase GWML-T01–T08 was **closed within the scope approved on 27/10/2026**; consult the matrix of 16 entries in `STATE_SPACE_STATUS.md` (removed in commit 64916bc; see git history). The subsequent interactive integration was consolidated in October 28, 2026; the geometric/topological investigation is a distinct phase.](traditional/IMPLEMENTACAO_16_CADEIAS.html) does not imply the existence of a solution for all the data.](traditional/CLASSIFICACAO_DOS_SALTOS.html) The availability of the constructors and the scientific coverage must be registered by default; the catalog does not imply 16 solutions for each initial data.
 
 Priority of updated documentation: first develop and review the [traditional construction]](traditional/README.md)The topological layer will then be consolidated, object by object.
 
-The main objective is to build and visualize in wave manifold the solutions of the Riemann problem, in correspondence with the spaces of states and physics, and to study their classifications by parameters.](OBJETIVOS_E_ESCOPO.md).
+The main objective is to build and visualize in wave manifold the solutions of the Riemann problem, in correspondence with the spaces of states and physics, and to study their classifications by parameters.](OBJETIVOS_E_ESCOPO.html).
 
 The versions below record historical and flat stages; they are not a complete inventory of the current state. `src/math/solution/`This does not mean closure of scientific validation or global coverage of the solutions.
 
@@ -92,7 +92,7 @@ The priority is to choose states in the graph, build candidates, select and insp
 -**Department 3 — functional and mathematical validation completed in the numerical scope:** the 13 positive examples were selected and designed in the browser; the regression of the real component covers all 13.
 - **Department 4 — documentation and technical closure completed:** instructions, study of resolution, reports by contact/compound attempt, evidence matrix and limits recorded in `STATE_SPACE_STATUS.md`; no new task or functionality of the variety was opened.
 
-See [the integration record]](STATE_SPACE_STATUS.md) for use, evidence and limitations.
+See the integration record (`STATE_SPACE_STATUS.md`, removed in commit 64916bc; see git history) for use, evidence and limitations.
 
 The regression reproduces the states and coefficients of the capture that revealed the gap.
 
@@ -125,7 +125,7 @@ The regression reproduces the states and coefficients of the capture that reveal
 
 The classification of the nine jumps does not match the admissibility.
 
-* Operational references:** [contract of 16 chains](traditional/IMPLEMENTACAO_16_CADEIAS.md), [chains and admissibility](traditional/CADEIAS_E_ADMISSIBILIDADE.md), [classification of jumps](traditional/CLASSIFICACAO_DOS_SALTOS.md), [state of implementation](STATE_SPACE_STATUS.md) and [scientific objectives](OBJETIVOS_E_ESCOPO.md).
+**Operational references:** [contract of 16 chains](traditional/IMPLEMENTACAO_16_CADEIAS.html), [chains and admissibility](traditional/CADEIAS_E_ADMISSIBILIDADE.html), [classification of jumps](traditional/CLASSIFICACAO_DOS_SALTOS.html), state of implementation (`STATE_SPACE_STATUS.md`, removed in commit 64916bc; see git history) and [scientific objectives](OBJETIVOS_E_ESCOPO.html).
 
 ## v0.6.0 — Foundation
 

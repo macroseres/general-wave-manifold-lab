@@ -2,6 +2,10 @@ import { NUMERICAL_POLICY } from './policy.js'
 
 const I = NUMERICAL_POLICY.integration
 
+/** No numeric component of `state` is NaN or infinite. Non-numeric fields are ignored. */
+const hasFiniteNumbers = state =>
+  Object.values(state).every(v => typeof v !== 'number' || Number.isFinite(v))
+
 /** One classical RK4 step for an object state and vector-valued field. */
 export function rk4Step(state, step, field, addScaled) {
   const k1 = field(state); if (!k1) return null
@@ -45,6 +49,11 @@ export function adaptiveRK4Step(state, initialStep, field, addScaled, {
     const half = rk4Step(state, h / 2, field, addScaled)
     const twoHalf = half && rk4Step(half, h / 2, field, addScaled)
     if (!full || !twoHalf) return { kind: 'failure', reason: 'field', rejected }
+    // The default norm/distance skip non-finite components, so a NaN produced
+    // near a singularity would otherwise be accepted as a converged state.
+    if (!hasFiniteNumbers(full) || !hasFiniteNumbers(twoHalf)) {
+      return { kind: 'failure', reason: 'nonfinite_state', rejected, stepUsed: h }
+    }
     const error = distance(full, twoHalf) / 15
     const scale = absoluteTolerance + relativeTolerance * Math.max(norm(state), norm(twoHalf))
     const ratio = error > 0 ? scale / error : Infinity

@@ -32,6 +32,35 @@ test('geometry layer is independent of React and Three.js',()=>{
   assert.deepEqual(forbiddenImports(path.join(root,'src','geometry')),[])
 })
 
+// Dependency direction: mathematics -> numerics -> geometry -> visualization -> UI.
+// Relative imports from a lower layer into a higher one are rejected.
+function upwardImports(dir,layers){
+  const pattern=/\b(?:from\s*|import\s*\(\s*)['"]((?:\.\.?\/)+[^'"]+)['"]/g
+  const src=path.join(root,'src')
+  return jsFiles(dir).flatMap(file=>{
+    const text=fs.readFileSync(file,'utf8')
+    return [...text.matchAll(pattern)].flatMap(m=>{
+      const target=path.relative(src,path.resolve(path.dirname(file),m[1])).split(path.sep)[0]
+      return layers.includes(target)?[{file:path.relative(root,file),specifier:m[1]}]:[]
+    })
+  })
+}
+
+test('math layer does not import geometry, rendering, UI or configuration',()=>{
+  assert.deepEqual(upwardImports(path.join(root,'src','math'),
+    ['geometry','rendering','components','hooks','config','experiment','localization']),[])
+})
+
+test('geometry layer does not import rendering or UI modules',()=>{
+  // Known exception: sharedProjectedLoci.js attaches display colours from
+  // config/waveColors.js to each locus. Moving that presentation data to the
+  // visualization layer is pending; no other geometry module may import config.
+  const violations=upwardImports(path.join(root,'src','geometry'),
+    ['rendering','components','hooks','config','experiment','localization'])
+    .filter(v=>!(v.file===path.join('src','geometry','sharedProjectedLoci.js')&&v.specifier==='../config/waveColors.js'))
+  assert.deepEqual(violations,[])
+})
+
 import { NUMERICAL_POLICY, numericalPolicySnapshot } from '../src/math/numerics/policy.js'
 
 test('numerical policy separates tolerances by semantic role',()=>{

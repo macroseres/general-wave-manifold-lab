@@ -49,8 +49,8 @@ function initialLibraryPath(){
 }
 
 const normalize = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-/** Navigation is separate from the mathematical reference shared with HelpDialog. */
-export default function DocumentationWorkspace({language='pt',translate=identity}){
+/** Navigation is separate from the mathematical reference in DocumentationContent.jsx. */
+export default function DocumentationWorkspace({language='pt',translate=identity,theme='dark'}){
  const [expanded,setExpanded]=useState(true)
  const [active,setActive]=useState('index')
  const [selectedSection,setSelectedSection]=useState(()=>{
@@ -190,7 +190,7 @@ export default function DocumentationWorkspace({language='pt',translate=identity
   <div className="documentationWorkspace workspaceCanvas" id="documentation-top">
    <section className="documentationLibraryReader" aria-label="Painel de leitura">
     <iframe ref={readerRef} key={readingPath} title={readingTitle} sandbox="allow-scripts"
-     src={import.meta.env.BASE_URL+'biblioteca/'+encodeURI(readingPath)+fragment}/>
+     src={import.meta.env.BASE_URL+'biblioteca/'+encodeURI(readingPath)+'?theme='+theme+fragment}/>
    </section>
   </div>
  </WorkspaceLayout>

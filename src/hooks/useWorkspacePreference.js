@@ -4,6 +4,11 @@ import {useEffect, useState} from 'react'
 // This cache is session-scoped; it does not overwrite explicitly saved viewports.
 const preferences = new Map()
 
+// Seeds a preference before a workspace mounts (used by render tests).
+export function setWorkspacePreference(key, value) {
+  preferences.set(key, value)
+}
+
 export function useWorkspacePreference(key, initialValue) {
   const [value, setValue] = useState(() => {
     if (preferences.has(key)) return preferences.get(key)

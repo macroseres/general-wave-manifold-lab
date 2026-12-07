@@ -1,4 +1,15 @@
-# Local changes — notation standardization
+## Local changes — review of 06/12/2026
+
+- `npm run check` passes again. The 5 lint errors were fixed, and the tests that had not followed the 0.8.0 reorganization were updated, with no change to the interface behaviour.
+- Fixed the SS search. When the fibre Hugoniot loci of U_L and U_R share a component, the spurious crossings on that component exhausted the candidate limit. The verified shock branches are now examined first.
+- Removed the tests of the KS/SK pairs at k = ±200, ±500 and −1000, where the K curve and the Hugoniot are nearly tangent. The diagnosis is in the general review of 06/12/2026.
+- Dependencies: the lockfile now uses vite 8.4.1, cross-spawn 7.1.2 and zod 4.6.7. The low-severity katex advisory remains.
+
+## v0.8.0 — 06/12/2026
+
+- Characteristic surface triangulation uses `earcut` and no longer depends on Three.js in the mathematics and geometry layers.
+
+### Notation standardization
 
 - Search for the other twelve chains in case IV fixed added SS, SR, RS, RR and KR to the Experiment menu, totaling eight examples. `docs/traditional/CASO_IV_EXEMPLOS.html`.
 - Added to the menu Experiment the candidates RK, SK and KS with the flow of fixed case IV (B1 = 8, B2 = 0.2), confirmed by the standard builder and tab. `docs/traditional/CASO_IV_EXEMPLOS.html`.
@@ -21,31 +32,31 @@ This change keeps the corrections published in the previous version and does not
 - Corrected selection coordinates in the feature with visual scale, triangulation of the intermediate surface near poles and display of candidate chains in the regular 3D chart.
 - Validation: 990 approved tests, approved lint and built without warnings.
 
-# # Integration C01–C05 and coherence of the diagnosis SS - 10/11/2026
+## C01–C05 integration and SS diagnostic consistency - 10/11/2026
 
 - Collected the main 77 commits of the C01 diagnostic branch, without squash and without replacing the 3D corrections already published.
 A violation Liu SS does not appear as compatibility; evidence or missing coefficients maintain inconclusion.
 - Added five React rendering scenarios: violation, inconclusive Liu, numerical compatibility, absent evidence and absent coefficients.
 - Roadmap distinguishes the current technical state from historical records.
 
-# Local enhancements of 3D interface - 10/11/2026
+## Local 3D interface improvements - 10/11/2026
 
 - Zoom of the buttons preserves the center of orbit after focusing on a point out of origin; invalid factors do not move the camera.
 - Experiments in schema v4 preserve the double sonic controls (DS), inflection (J) and compound fields K-/K+.
 - Automated regressions cover displaced focus, reversibility, invalid entries, round-trip and migration of experiments.
 
-#C05-T03 — Final Documentary Consolidation (04/11/2026)
+## C05-T03 — Final documentation consolidation (04/11/2026)
 
-- Consolidated in the `docs/ROADMAP.md` The C05-T03 did not perform any new tests nor did it change the scientific code.
-- L3 (absence of RK backward integration test) solved by C05-T02.`necessary-tests-passed` RS/SR without necessarily solved Liu), L2 (without global proof of arc connectivity) and L4 (without automatic generation of `internalLiuArcs`).
-- Maintained limitations of Liu sampled, `entropyCertified:false`, no general proof of admissibility, completeness and existence/unity of the Riemann problem. `main`.
-- **C05-T03 completed documentally; C05 and C01–C05 plan wait for authorization for formal closure.
+- `docs/ROADMAP.md` consolidates the validated scope of stages C01–C05, with **951/951 tests** in the last reported local run (C05-T02), and ESLint and build passing. C05-T03 ran no new tests and did not change scientific code.
+- L3 (no RK backward integration test) was resolved by C05-T02. Still open: L1 (`necessary-tests-passed` for RS/SR without Liu necessarily resolved), L2 (no global proof of arc connectivity) and L4 (no automatic generation of `internalLiuArcs`).
+- The limits remain: sampled Liu, `entropyCertified:false`, no general proof of admissibility, completeness, or existence/uniqueness for the Riemann problem. No change to constructors, selection, interface, 3D manifold or `main`.
+- **C05-T03 completed as documentation; C05 and the C01–C05 plan await authorization for formal closure.** No further tasks are opened automatically.
 
-#C05-T02 — RK regressions and validated inconclusions (04/11/2026)
+## C05-T02 — RK regressions and validated inconclusive results (04/11/2026)
 
-- Two integration tests added to Liu backward in RK and refusal of internal evidence absent, inconclusive or with index, orientation or incompatible family; commit `8cc4f3a`.
-- Local validation: `npm run check` with approved ESLint, **951/951 tests**, zero failures and built Vite completed.
-- C05-T02 closed in the numerical scope tested. `main`C05 remains open for final consolidation of the limitations.
+- Two integration tests added for backward Liu in RK and for rejecting internal evidence that is missing, inconclusive, or has a mismatched index, orientation or family; commit `8cc4f3a`.
+- Reported local validation: `npm run check` with ESLint passing, **951/951 tests**, zero failures and a completed Vite build. Non-blocking warnings about WebSocket port 24678 and chunks over 500 kB.
+- C05-T02 closed within the tested numerical scope. No changes to algorithms, constructors, selection, interface or `main`; sampled Liu does not certify entropy admissibility. C05 remains open for the final consolidation of the limitations.
 
 ## C05-T01 — Audit of regressions and limits (04/11/2026)
 
@@ -82,7 +93,7 @@ The global connectivity was not demonstrated; the builder does not automatically
 - Local validation communicated by the responsible: `npm run check` with approved ESLint,**939/939 tests** and finished production build.
 No changes in constructors, selection, admissibility algorithms or 3D variety.
 
-#C03-T04 — validated SS aggregate diagnosis and C03 closed (04/11/2026)
+## C03-T04 — validated SS aggregate diagnosis and C03 closed (04/11/2026)
 
 - Corrected `physicalChainEvidence`: two SS shocks only receive `necessary-tests-passed` when both present `no-sampled-violation`; evidence leu absent, inconclusive or unknown maintains `prerequisites-unverified`Violations detected have priority; `entropyCertified:false` remains unchanged.
 - Extended legacy test and four C03-T04 regressions were added for absence, inconclusion, independent sample compatibility and violation.
@@ -113,52 +124,52 @@ C02-T04 closed; C02 not closed automatically; C03-C05 not started.
 - Validation communicated by the responsible: 8/8 specific tests approved, `npm run check` approved and confirmed visual check of the SS chain (RH, spectrum, continuity, velocities, Lax, Liu and viscous profile).
 - Visual limitation observed: very condensed text in the width of the lateral panel.
 
-# Traditional construction — C01 formally closed (04/11/2026)
+## Traditional construction — C01 formally closed (04/11/2026)
 
 - Pure chain classifier: nine jump configurations, separate HR and admissibility diagnoses, sonic/degenerate treatment, declared HR speed, state continuity and junction speed ordering.
 - Specific regressions: **7/7 approved**; complete local suite reported: **914/914 approved**, without failures.
 The classification preserves candidates and reasons for inconclusion; it does not certify entropy, global weak solution or completeness. `main` unchanged.
 
-#Aba Parameters — P3 closed and plan P1–P3 completed (03/11/2026)
+## Parameters tab — P3 closed and plan P1–P3 completed (03/11/2026)
 
 -**P3 — Search and catalog:** six finite examples with ten coefficients, geometric filter, previous verifiable and substitution of coefficients only after explicit confirmation.
 - *Validation:** `npm run check` The study was carried out in the city of São Paulo, Brazil.
 -** Limits:** non-exhaustive catalog, numerical diagnoses without general symbolic certification. `main`.
 
-#Aba Parameters — P1 and P2 closed (03/11/2026)
+## Parameters tab — P1 and P2 closed (03/11/2026)
 
 -**P1 — Mathematical classification:** quadratic discriminant of the general flow, global analysis of signals and local spectral diagnosis, distinguishing coincidence computed from mere numerical proximity and preserving inconclusive results at the borders.
 -**P2 — Diagnosis in the panel:** sections of global and local diagnosis in Parameters → Flow, with criteria, evidence and presentation adapted to the lateral panel. `npm run check` site approved with 896/896 tests and built.
 -** Limits at the time of P2:** P3 not yet started in that milestone; later closed as registered by 03/11/2026 above. PR #2 remains unintegrated `main`. WebSocket non-blocking warnings and bundle size recorded in local validation.
 
-#"Scene.jsx Division — 03/11/2026
+## Scene.jsx Division — 03/11/2026
 
 - `src/components/Scene.jsx` (772 lines) starts to contain only the composition of the scene (`CameraRig`, `SceneContent`, `Scene`). `src/components/scene/`: `shared` (`Line`, `clamp`), `StateOverlays`, `SpecialLoci`, `HopfSurfaces`, `SonicSurfaces`, `Rarefaction`, `CharacteristicSurface` e `Annotations`.
 - The frontier tests that read `Scene.jsx` as text use now `tests/helpers/sceneSource.js`, which concatenates `Scene.jsx` e `scene/*.jsx`; the patterns verified are the same.
 - The pure functions of the space of states (`axisTicks`, `fittedWindow`, `robustExtent`, `validWindow`, `shockStopLabel` and the constants/projections of viewport) came out `StateSpaceDialog.jsx` para `src/geometry/state/stateSpaceView.js`, without React dependence, with unit tests `tests/stateSpaceView.test.js`. `StateMathAnnotation` started to have own file. `StatePlot` (~690 lines) remains intact: dividing it requires refactoring shared state between hooks and must be done with visual verification.
 
-# License — 03/11/2026
+## License — 03/11/2026
 
 - Added to the MIT license (`LICENSE`, holder Edwin López, 2026), with the fields `license` e `author` em `package.json` and a section in the REDME.
 
-# Organization of the code and documentation — 03/11/2026
+## Organization of the code and documentation — 03/11/2026
 
 - Production code, scripts and tests `tests/math.test.js`, which covers the façade itself) start to import from the domain modules instead of `src/math/quadraticFlux.js`The compatibility facade remains and remains tested.
 - As 137 notas `FASE_*` (135 `.md` e 2 `.json`) were moved from `docs/` para `docs/fases/`, with one `README.md` No code, test or chapter referenced these paths.
 
-#"Build infrastructure — 02/11/2026
+## Build infrastructure — 02/11/2026
 
 - Added `vite.config.js` aplicando `@vitejs/plugin-react` (Fast Refresh) e `base` configurable `VITE_BASE` for implantation in subpath.
 - The 3D scene (Three.js), the physical space, the documentation and the dialogues (manual, spectral regions, local map) come to be loaded on demand with the use of the software. `React.lazy`; the initial environment (States) no longer carries Three.js. Dialogues remain assembled after the first opening, preserving the internal state.
 - Removal `src/math/manifold/coincidence.js`, without importers; the implementation in use is `src/math/characteristic/coincidence.js`.
 - Added `.nvmrc` (Node 22) e `engines` em `package.json`, aligned with the requirement of Vite.
 
-# Correction of the atlas and traceability — 21/10/2026
+## Correction of the atlas and traceability — 21/10/2026
 
 - Corrected the classification of exceptional linear quotients: small coordinates are no longer treated as exact axes by an absolute threshold. `ill-conditioned` The evaluation of the residual product avoids loss of signal by subflow of the direct product.
 - Studied scalar, trace/cube pair, generic chart and global atlases in the canonical matrix, with definitions, modules, tests, symbolic checks, planned UI and validation limits.
 
-# Mathematical documentation — 20/10/2026
+## Mathematical documentation — 20/10/2026
 
 - Algebraic closure of the atlas relative to the group with positive velocity and reference scale: representation by trace and binary cubic, nine quadratic families, complete stabilizers and linear quotients, including the exceptions of rank one.
 
@@ -181,7 +192,7 @@ The rendering test carries the complete record; conventions, procedures and crit
 - Explicitated the hypothesis of positive derivative for the construction of the soft range of rarefaction, distinguishing it from the numerical monotonicity sampled.
 - Added guide of mathematical sources, rendering limits and consolidation sequence.
 
-# Infinitesimal diagnosis of sonic contact (research stage)
+## Infinitesimal diagnosis of sonic contact (research stage)
 
 - Analytical shock velocity drift in coincidence using quadratic Hessian and left/right autovectors.
 - Tooltip in candidates for loss of genuine nonlinearity; four additional tests.
@@ -193,7 +204,7 @@ The rendering test carries the complete record; conventions, procedures and crit
 - Added policy regression tests, RK4 adaptive, temporal orientation, events and normalization.
 - Limitations and pending `docs/NUMERICAL_LAYER_AUDIT.md`.
 
-# Additional certification (08/10/2026)
+## Additional certification (08/10/2026)
 - Derived the exact time factor `D Psi V_z = -z V_Z` among rarefaction letters.
 - Regular overlap tests were added for three quadratic flows.
 - Canonic LaTeX and traceability matrix were updated; no changes in the renderer or in the production equations.
@@ -453,9 +464,9 @@ The rendering test carries the complete record; conventions, procedures and crit
 - Keeps independent visual scales for τ, Y and z-hat; these never alter the mathematics.
 - Splits fibre polylines across projective poles to avoid artificial chords.
 
-#v0.7-dev.23.1 — State Fiber UX
+## v0.7-dev.23.1 — State Fiber UX
 
-#v0.7-dev.24 — State Fiber Analysis
+## v0.7-dev.24 — State Fiber Analysis
 
 - Algebraic singular-direction analysis for fixed-state fibres.
 - Connected regular branch count over the real projective direction line.
@@ -510,7 +521,7 @@ The rendering test carries the complete record; conventions, procedures and crit
 - Space of states maintains 1:1 scale with fairer self-fit and better overflow/legend.
 - Header distinguishes finite letter `z`, reciprocal letter `Z=1/z` and compacted visual coordinate `z-hat`.
 
-# 0.7.0-dev.8 — Rarefaction Visualization
+## 0.7.0-dev.8 — Rarefaction Visualization
 
 - Closed the visual inspection loop for the reciprocal rarefaction chart `(eta,Z)`.
 - Added physical-time arrows to the four infinity half-separatrices: stable branches point toward the saddle and unstable branches away from it.
@@ -688,7 +699,7 @@ The project follows Semantic Versioning while recognizing that versions below 1.
 - Allow a physical-space ray to drive the shared wave-manifold selection back to `(tau,0,zc)`.
 - Add pure solution and physical-geometry layers plus regression tests.
 
-# 0.7.0-dev.23 — State Fibre Visualization
+## 0.7.0-dev.23 — State Fibre Visualization
 - Visualizes in `𝒲` the two pre-images `π₋⁻¹(U*)` e `π₊⁻¹(U*)` of a fixed state `𝒰`.
 - Allows to fix `U*` from `U₋`, `Ū` ou `U₊` of the point currently inspected.
 - Marks the finite characteristic lifts and classifies them as slow, fast or coincidence.
@@ -817,7 +828,7 @@ The project follows Semantic Versioning while recognizing that versions below 1.
 - Added `docs/architecture/BROWSER_VALIDATION_PROTOCOL.md` with GPU acceptance criteria and rapid changes in parameters.
 - Local diagrams and overlays start to consume semantic theme tokens; no mathematical or geometric changes.
 
-# Step 6 — control and responsiveness (08/10/2026)
+## Step 6 — control and responsiveness (08/10/2026)
 - Introduced `src/styles/scientific-ui.css` for controls, accessible focus, audit panel, dialogues and mobile layout.
 - Three structural regression tests of the style layer were added.
 - No changes in calculations, triangulation or scientific colors.
@@ -841,43 +852,43 @@ The project follows Semantic Versioning while recognizing that versions below 1.
 
 - Differential de-ingularized Rankine-Hugoniot analysis in the finite and reciprocal charts, with five regression tests.
 
-# Background before geometric construction — 20/10/2026
+## Background before geometric construction — 20/10/2026
 
 The contract and the map of the objects of the 26 chapters are in docs/FUNDAMENTACAO_E_CONSTRUCO.md.
 
-# Terminology: traditional construction and topological construction — 20/10/2026
+## Terminology: traditional construction and topological construction — 20/10/2026
 
 The construction of the wave manifold is called topological.
 
-# Traditional layer before topological construction — 20/10/2026
+## Traditional layer before topological construction — 20/10/2026
 
 It includes explicit deductions and a conditional proposition for the local resolution of the intermediate state.
 
-# Consolidation of traditional chains — 20/10/2026
+## Consolidation of traditional chains — 20/10/2026
 
 Created docs/traditional/CADEIAS_E_ADMISIBILITY.md with wave recording, closing conditions, ordering, treatment of coincident interfaces, catalog of patterns and criteria matrix.
 
-# Expansion of the block catalog — 20/10/2026
+## Expansion of the block catalog — 20/10/2026
 
 The initial list of chains was restricted: the formal matrix of the 16 pairs R, S, C and K, rules for larger chains and distinction between block decomposition and physical profile were added.
 
-#Review of traditional results and regimes — 20/10/2026
+## Review of traditional results and regimes — 20/10/2026
 
 The non-classical class chosen by the user is diffusion–dispersion with coefficients to define.
 
-# Nine types of jump and contract of the 16 chains — 20/10/2026
+## Nine types of jump and contract of the 16 chains — 20/10/2026
 
 The bibliographic origin of the image was not identified and is not attributed to LeFloch.
 
-# Space of states: strict configurations and RR — 20/10/2026
+## Space of states: strict configurations and RR — 20/10/2026
 
 The direct diagnosis and spectral regions present the configuration.
 
-# Space of states: contacts of constant direction — 20/10/2026
+## Space of states: contacts of constant direction — 20/10/2026
 
 The criterion verifies the common nucleus of the quadratic coefficients and the equation of the linear part, with explicit tolerances.
 
-# Composed in the states and reciprocal correction — 20/10/2026
+## Composed in the states and reciprocal correction — 20/10/2026
 
 In addition, local search of pairs with K, using finite amplitude sonic partners calculated directly in the HR quadratic equations.
 

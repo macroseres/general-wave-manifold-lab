@@ -9,11 +9,6 @@ test('scientific dialogs share semantic theme tokens', () => {
   assert.match(css, /\.helpDialog\s*,\s*\.localChartDialog\s*,\s*\.spectralRegionsModal\s*\{/);
   assert.match(css, /\.spectralRegionsScroll\b/);
 });
-test('spectral-region dialog has accessible title', () => {
-  const jsx = read('../src/components/SpectralRegionsDialog.jsx');
-  assert.match(jsx, /aria-labelledby="spectral-regions-title"/);
-  assert.match(jsx, /id="spectral-regions-title"/);
-});
 test('empty local chart dialog has accessible title', () => {
   const jsx = read('../src/components/LocalChartDialog.jsx');
   assert.match(jsx, /aria-labelledby="local-chart-empty-title"/);

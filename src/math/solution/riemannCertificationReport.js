@@ -3,7 +3,7 @@ import {sonicShockAdmissibility} from './sonicShockAdmissibility.js'
 import {validatedCompositeLiu} from './validatedKR.js'
 import {validatedMixedLiu} from './validatedMixedLiu.js'
 import {validatedKK} from './validatedKK.js'
-import {candidateSegments} from '../../geometry/state/candidateStateGeometry.js'
+import {candidateSegments} from './candidateSegments.js'
 
 const finite=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
 const distance=(a,b)=>finite(a)&&finite(b)?Math.hypot(a[0]-b[0],a[1]-b[1]):null

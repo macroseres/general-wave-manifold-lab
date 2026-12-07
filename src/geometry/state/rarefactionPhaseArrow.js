@@ -1,11 +1,11 @@
 import {waveState} from '../../math/manifold/waveState.js'
 import {rarefactionField} from '../../math/rarefaction/field.js'
 import {zFromZc} from '../../math/charts/zChart.js'
-import {curvePoints3D} from '../../rendering/curvePoints.js'
 
-/** Phase-plane integrations store only tau and zc; Y is identically zero. */
+/** Phase-plane integrations store only tau and zc; Y is identically zero.
+ * Returns (tau, Y, zc) tuples, the same layout as rendering/curvePoints.js. */
 export function rarefactionPhasePoints(points,yOffset=0){
-  return curvePoints3D(points.map(q=>({...q,Y:0})),'tauYzc',{yOffset})
+  return points.map(q=>[q.tau,yOffset,q.zc])
 }
 
 /** Orient display arrows by the finite-chart field, not stored integration order.

@@ -7,8 +7,18 @@
   --panel: #191e25;
   --accent: #73cdb0;
 }
+/* The app passes its resolved theme as ?theme=…; the media query is only a fallback. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --paper: #fff;
+  --ink: #162126;
+  --muted: #52656d;
+  --rule: #ccd5d9;
+  --panel: #f1f5f7;
+  --accent: #21684b;
+}
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme]) {
     color-scheme: light;
     --paper: #fff;
     --ink: #162126;

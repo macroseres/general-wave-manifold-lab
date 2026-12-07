@@ -384,7 +384,7 @@
 }
 
 .workspaceLayout--3d .workspaceRailLabel {overflow-wrap:normal;hyphens:auto}
-.workspaceLayout--3d .workspaceRailItems > button[data-activity-id="singular"] .workspaceRailLabel {font-size:8px}
+.workspaceLayout--3d .workspaceRailItems > button[data-activity-id="singular"] .workspaceRailLabel {font-size:10px}
 
 /* Shared object controls remain reachable in both workspaces. */
 .workspaceLayout--3d #three-d-controls[data-activity="points"] > .continuousSidebarPanel > .workspaceDrawerScroll > details[data-panel-category="points"] {display:block}

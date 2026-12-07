@@ -35,7 +35,13 @@ export function stateConstructionSearch(states,branches,hugoniot,p,requested,rev
     reports.push({patterns,...result.report,count:result.candidates.length})
     return result
   }
-  const ss=run('SS',()=>searchTwoShockCandidates(states.left,states.right,hugoniot.left,hugoniot.right,p))
+  // The two-shock search stops at its candidate limit. Examine the verified
+  // shock branches first: when both fibre Hugoniot loci share a component
+  // (for example u-v=10 in a decoupled flux), its many spurious crossings
+  // would otherwise exhaust the limit before the admissible middle is reached.
+  const ssHugoniot=stateBranches?{left:[...stateBranches.curves.left,...hugoniot.left.filter(q=>!stateBranches.curves.left.includes(q))],
+    right:[...stateBranches.curves.right,...hugoniot.right.filter(q=>!stateBranches.curves.right.includes(q))]}:hugoniot
+  const ss=run('SS',()=>searchTwoShockCandidates(states.left,states.right,ssHugoniot.left,ssHugoniot.right,p))
   const shockCandidates=assessTwoShockChainsWithLiu(assessTwoShockCandidates(states?.left,states?.right,ss.candidates,p),states?.left,states?.right,p)
   const mixed=run('RS, SR',()=>searchMixedWaveCandidates(states,branches,hugoniot,p))
   const mixedCandidates=mixed.candidates

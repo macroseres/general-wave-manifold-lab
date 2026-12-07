@@ -15,7 +15,18 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 </head>
 <body>
 <main>
-<h2 id="padronizacao-local-notacao">Alterações locais — padronização de notação</h2>
+<h2 id="revisao-local-06122026">Alterações locais — revisão de 06/12/2026</h2>
+<ul>
+<li><code>npm run check</code> volta a passar. Foram corrigidos os 5 erros de lint e atualizados os testes que não acompanharam a reorganização da 0.8.0, sem mudar o comportamento da interface.</li>
+<li>Corrigida a busca SS. Quando as Hugoniot da fibra de U_L e U_R compartilham uma componente, os cruzamentos espúrios esgotavam o limite de candidatos. Agora os ramos de choque verificados são examinados primeiro.</li>
+<li>Removidos os testes dos pares KS/SK em k = ±200, ±500 e −1000, nos quais a curva K e a Hugoniot são quase tangentes. O diagnóstico está na revisão geral de 06/12/2026.</li>
+<li>Dependências: o lockfile foi atualizado para vite 8.4.1, cross-spawn 7.1.2 e zod 4.6.7. Continua o alerta de baixa severidade do katex.</li>
+</ul>
+<h2 id="v080">v0.8.0 — 06/12/2026</h2>
+<ul>
+<li>A triangulação das superfícies características usa <code>earcut</code> e não depende mais do Three.js nas camadas de matemática e geometria.</li>
+</ul>
+<h3 id="padronizacao-local-notacao">Padronização de notação</h3>
 <ul>
 <li>Busca das outras doze cadeias no caso IV fixo acrescentou SS, SR, RS, RR e KR ao menu Experimento, totalizando oito exemplos. Os cinco novos exemplos foram reproduzidos no construtor padrão e na aba; as sete combinações com contato permanecem fora do modelo disponível para esse fluxo. Ver <a href="traditional/CASO_IV_EXEMPLOS.html">procedimento e limites</a>.</li>
 <li>Menu Experimento inclui candidatos RK, SK e KS com fluxo fixo do caso IV (B₁=8, B₂=0,2), confirmados no construtor padrão e na aba. KK não foi encontrado nas 8.681 avaliações limitadas; ver <a href="traditional/CASO_IV_EXEMPLOS.html">relatório e limites da busca</a>.</li>
@@ -38,11 +49,31 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <li>Corrigidas seleção na característica com escala visual, triangulação perto de polos e exibição das cadeias na carta 3D regular.</li>
 <li>Validação: 990 testes, lint e build aprovados. Permanecem os limites científicos de admissibilidade e da carta 3D regular.</li>
 </ul>
+<h2 id="integracao-c01c05-e-coerencia-do-diagnostico-ss-10112026">Integração C01–C05 e coerência do diagnóstico SS - 10/11/2026</h2>
+<ul>
+<li>Reunidos à main os 77 commits da branch de diagnósticos C01, sem squash e sem substituir as correções 3D já publicadas. Os dois históricos do changelog foram preservados.</li>
+<li>Cabeçalho de inspeção e síntese detalhada compartilham a mesma avaliação agregada. Uma violação Liu SS não aparece como compatibilidade; evidência ou coeficientes ausentes mantêm inconclusão.</li>
+<li>Acrescentados cinco cenários de renderização React: violação, Liu inconclusivo, compatibilidade numérica, evidência ausente e coeficientes ausentes. A integração não altera os algoritmos científicos herdados da C01 nem a seleção de candidatos.</li>
+<li>Roadmap distingue o estado técnico atual dos registros históricos. Permanecem os limites de Liu amostrado, conectividade global e geração de arcos internos K; nenhuma certificação entrópica ou conclusão de um solver geral é declarada.</li>
+</ul>
 <h2 id="melhorias-locais-de-interface-3d-10112026">Melhorias locais de interface 3D - 10/11/2026</h2>
 <ul>
 <li>Zoom dos botões preserva o centro de órbita após focar um ponto fora da origem; fatores inválidos não movem a câmera. Sem mudança nas equações ou no solver.</li>
 <li>Experimentos no schema v4 preservam os controles de dupla sônica (DS), inflexão (J) e campos compostos K-/K+. Arquivos v1-v3 continuam importáveis; quando esses quatro controles não estavam salvos, são restaurados como ocultos. Outros controles ainda não incluídos no schema continuam fora deste escopo.</li>
 <li>Regressões automatizadas cobrem foco deslocado, reversibilidade, entradas inválidas, round-trip e migração de experimentos. Inspeção visual no navegador ainda pendente.</li>
+</ul>
+<h2 id="c05-t03-consolidacao-documental-final-04112026">C05-T03 — Consolidação documental final (04/11/2026)</h2>
+<ul>
+<li>Consolidado no <code>docs/ROADMAP.md</code> o alcance validado das etapas C01–C05, com <strong>951/951 testes</strong> na última execução local informada (C05-T02), ESLint e build aprovados. A C05-T03 não executou novos testes nem alterou código científico.</li>
+<li>L3 (ausência de teste de integração RK backward) resolvida pela C05-T02. Permanecem L1 (<code>necessary-tests-passed</code> RS/SR sem Liu necessariamente resolvido), L2 (sem prova global da conectividade dos arcos) e L4 (sem geração automática de <code>internalLiuArcs</code>).</li>
+<li>Mantidas limitações de Liu amostrado, <code>entropyCertified:false</code>, inexistência de prova geral de admissibilidade, completude e existência/unicidade do problema de Riemann. Nenhuma alteração de construtores, seleção, interface, variedade 3D ou <code>main</code>.</li>
+<li><strong>C05-T03 concluída documentalmente; C05 e plano C01–C05 aguardam autorização para encerramento formal.</strong> Não abrir tarefas adicionais automaticamente.</li>
+</ul>
+<h2 id="c05-t02-regressoes-rk-e-inconclusoes-validadas-04112026">C05-T02 — Regressões RK e inconclusões validadas (04/11/2026)</h2>
+<ul>
+<li>Dois testes de integração acrescentados para Liu backward em RK e recusa de evidência interna ausente, inconclusiva ou com índice, orientação ou família incompatíveis; commit <code>8cc4f3a</code>.</li>
+<li>Validação local informada: <code>npm run check</code> com ESLint aprovado, <strong>951/951 testes</strong>, zero falhas e build Vite concluído. Avisos não bloqueantes de porta WebSocket 24678 e chunks acima de 500 kB.</li>
+<li>C05-T02 encerrada no escopo numérico testado. Sem alterações em algoritmos, construtores, seleção, interface ou <code>main</code>; Liu amostrado não certifica admissibilidade entrópica. C05 permanece aberta para consolidação final das limitações.</li>
 </ul>
 <h2 id="c05-t01-auditoria-de-regressoes-e-limites-04112026">C05-T01 — Auditoria de regressões e limites (04/11/2026)</h2>
 <ul>
