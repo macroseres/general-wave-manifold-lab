@@ -26,6 +26,7 @@ import {hugoniotComponentDetached} from '../math/solution/forwardLiuOnFiniteFibr
 import {classifyWaveChain} from '../math/solution/waveChainClassification.js'
 import {assessWaveChain} from '../math/solution/waveChainAssessment.js'
 import {admissibilityModels,admissibilityModel,defaultAdmissibilityModel,selectRiemannSolutions} from '../math/solution/admissibilityModel.js'
+import {riemannProblemEntropy,polynomialText} from '../math/entropy/problemEntropy.js'
 import StateChainInspection, {StateChainWaveOrigins,StateConstructionReports,chainSegmentColor,chainSegmentColorKeys,sonicJunctionLabel} from './StateChainInspection.jsx'
 import {StateHugoniotVisibility} from './SharedStateVisibility.jsx'
 import ScientificLegend from './ScientificLegend.jsx'
@@ -239,6 +240,12 @@ export default function StateSpaceDialog({statePointViewRef,restoredStatePointVi
 
 const EMPTY_RIEMANN_STATES=Object.freeze({left:null,right:null})
 
+const boxText=box=>box?box.map(([a,b])=>'['+a.toPrecision(3)+', '+b.toPrecision(3)+']').join(' × '):''
+function entropyMessage(entropy){
+  if(entropy.status==='convex-on-box')return `Entropia de grau ${entropy.degree}, estritamente convexa (prova intervalar) em ${boxText(entropy.box)}: η = ${polynomialText(entropy.eta)}; q = ${polynomialText(entropy.q)}.`
+  if(entropy.status==='missing-states')return 'Defina os estados para escolher uma entropia.'
+  return `Nenhuma entropia polinomial (grau ≤ ${entropy.maxDegree??6}) provada convexa em ${boxText(entropy.box)}, a caixa que contém os estados do problema. O critério fica indisponível para estes dados.`
+}
 const chainName=(profiles,index)=>`Cadeia ${index+1} · ${profiles[index]?.pattern??profiles[index]?.kind}`
 function selectionMessage(selection,profiles,model){
   const prefix=`Seleção por ${model.short}: `
@@ -267,12 +274,15 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const figure7Reference=useMemo(()=>figure7Id?figure7Guides(figure7Id):[],[figure7Id])
   const construction=useMemo(()=>stateConstructionSearch(riemannStates,stateRarefactions,riemannHugoniot,p,constructionRequested&&!exactFigure7,constructionRevision,shockBranches),[riemannStates,stateRarefactions,riemannHugoniot,p,constructionRequested,exactFigure7,constructionRevision,shockBranches])
   const {shockCandidates,mixedCandidates,mixedLiuCandidates,profileCandidates,rarefactionSearch,rarefactionPairs,contactChains,compositeChains,allProfiles:reconstructedProfiles,reports}=construction
+  const problemEntropy=useMemo(()=>admissibilityModelId==='entropy'&&constructionRequested&&!exactFigure7?
+    riemannProblemEntropy(riemannStates,reconstructedProfiles,p):null,[admissibilityModelId,constructionRequested,exactFigure7,riemannStates,reconstructedProfiles,p])
+  const entropyPair=problemEntropy?.status==='convex-on-box'?problemEntropy:null
   const srClassifications=useMemo(()=>new Map(reconstructedProfiles.filter(candidate=>candidate.pattern==='SR')
     .map(candidate=>[candidate,classifyWaveChain(candidate,p,undefined,{validate:true})])),[reconstructedProfiles,p])
   const rejectedSR=useMemo(()=>[...srClassifications].flatMap(([candidate,classification])=>{
-    const assessment=assessWaveChain(classification,admissibilityModelId)
+    const assessment=assessWaveChain(classification,admissibilityModelId,{entropy:entropyPair})
     return assessment.status==='incompatible'?[{candidate,classification,assessment}]:[]
-  }),[srClassifications,admissibilityModelId])
+  }),[srClassifications,admissibilityModelId,entropyPair])
   const rejectedKK=useMemo(()=>reconstructedProfiles.flatMap(candidate=>{
     if(candidate.pattern!=='KK')return []
     const shocks=(candidate.segments??[]).flatMap((segment,index)=>
@@ -305,7 +315,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   }),[rejectedSR,activeProfile,allProfiles,p])
   const [shownRejectedSR,setShownRejectedSR]=useState(null)
   const rarefactionDecrease=rejectedSRDiagnostics.find(item=>item.candidate===shownRejectedSR)?.decrease
-  const candidateAssessments=useMemo(()=>candidateClassifications.map(c=>assessWaveChain(c,admissibilityModelId)),[candidateClassifications,admissibilityModelId])
+  const candidateAssessments=useMemo(()=>candidateClassifications.map(c=>assessWaveChain(c,admissibilityModelId,{entropy:entropyPair})),[candidateClassifications,admissibilityModelId,entropyPair])
   const solutionSelection=useMemo(()=>selectRiemannSolutions(allProfiles,candidateAssessments),[allProfiles,candidateAssessments])
   const [showChain,setShowChain]=useWorkspacePreference('states.showChain',true)
   const [chainJunctionVisibility,setChainJunctionVisibility]=useWorkspacePreference('states.showChainJunctions',{})
@@ -1555,6 +1565,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
             </select>
           </label>
           <small className="statePanelHint">{admissibilityModel(admissibilityModelId).description}</small>
+          {problemEntropy&&<small className="statePanelHint" role="status">{entropyMessage(problemEntropy)}</small>}
           {constructionRequested&&hasRiemannStates&&<div className="chainPanelActions" role="status">
             <small>{selectionMessage(solutionSelection,allProfiles,admissibilityModel(admissibilityModelId))}</small>
             {solutionSelection.selected!==null&&solutionSelection.selected!==selectedCandidateIndex&&
@@ -1586,7 +1597,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       {activeProfile&&<details className="statePanelSection workspaceDisclosure chainPanelTrajectory" data-activity-section="chains" open>
         <summary>Estados e ondas</summary>
         <div className="statePanelSectionBody">
-          <StateChainInspection candidate={activeProfile} geometry={chainGeometry} p={p} onSegmentFocus={setFocusedChainSegment} admissibilityModel={admissibilityModelId}/>
+          <StateChainInspection candidate={activeProfile} geometry={chainGeometry} p={p} onSegmentFocus={setFocusedChainSegment} admissibilityModel={admissibilityModelId} entropyPair={entropyPair}/>
         </div>
       </details>}
       {activeProfile&&<details className="statePanelSection workspaceDisclosure" data-activity-section="chains">
@@ -1619,7 +1630,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
             </select>
           </label>
           {comparisonProfile&&comparisonIndex!==selectedCandidateIndex&&
-            <StateChainInspection candidate={comparisonProfile} geometry={comparisonGeometry} p={p} label="Ondas da cadeia para comparação" admissibilityModel={admissibilityModelId}/>}
+            <StateChainInspection candidate={comparisonProfile} geometry={comparisonGeometry} p={p} label="Ondas da cadeia para comparação" admissibilityModel={admissibilityModelId} entropyPair={entropyPair}/>}
         </div>
       </details>}
       <details className="statePanelSection workspaceDisclosure" data-activity-section="chains">

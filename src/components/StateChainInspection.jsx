@@ -78,6 +78,8 @@ const diagnosticStatus={
   'validated-strict-lax':'Desigualdades estritas de Lax validadas',
 }
 const diagnosticLabel=status=>diagnosticStatus[status]??status??'Não verificado'
+const entropyLabel=c=>Number.isFinite(c?.production)?
+  `produção ${c.production.toExponential(2)}${c.bound?` ∈ [${c.bound[0].toExponential(2)}, ${c.bound[1].toExponential(2)}]`:''}${c.certified?' (prova intervalar)':''}`:'indisponível'
 const criterionStatus={satisfied:'satisfeito',violated:'violado',unknown:'indeterminado'}
 const criterionTag=(criterion,required)=>criterion&&criterion.status!=='not-applicable'
   ?<small> · {criterionStatus[criterion.status]}{criterion.weak?' (não estrito)':''}{required?' · exigido':' · não exigido'}</small>:null
@@ -197,9 +199,9 @@ export function CandidateChainSummary({candidate}){
   </dl>
 }
 
-export default function StateChainInspection({candidate,geometry,p,label='Ondas da cadeia selecionada',onSegmentFocus,admissibilityModel:modelId}){
+export default function StateChainInspection({candidate,geometry,p,label='Ondas da cadeia selecionada',onSegmentFocus,admissibilityModel:modelId,entropyPair=null}){
   const classification=p?classifyWaveChain(candidate,p,geometry):null
-  const assessment=assessWaveChain(classification,modelId)
+  const assessment=assessWaveChain(classification,modelId,{entropy:entropyPair})
   const model=admissibilityModel(modelId)
   const certification=['KR','RK','KS','SK','KK','KC','CK'].includes(candidate.pattern)&&classification
     ?riemannCertificationReport(candidate,classification,p):null
@@ -285,6 +287,7 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
           <div>Espectro: {w.spectral?.label??'Não classificado'}</div>
           <div>Lax: {diagnosticLabel(w.admissibility.lax.status)}{criterionTag(assessment.criteria?.[w.index]?.lax,model.requires.includes('lax'))}</div>
           <div>Liu: {diagnosticLabel(w.admissibility.liu.status)}{criterionTag(assessment.criteria?.[w.index]?.liu,model.requires.includes('liu'))}</div>
+          {entropyPair&&assessment.criteria?.[w.index]?.entropy?.status!=='not-applicable'&&<div>Entropia: {entropyLabel(assessment.criteria[w.index].entropy)}{criterionTag(assessment.criteria[w.index].entropy,model.requires.includes('entropy'))}</div>}
           {ssValidation&&w.admissibility.liu.speedEnclosure&&<div>
             <MathLabel>{'\\sigma'}</MathLabel> ∈ {stateEnclosure([w.admissibility.liu.speedEnclosure])}
           </div>}

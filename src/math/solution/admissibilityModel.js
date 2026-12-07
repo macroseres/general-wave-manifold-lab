@@ -3,9 +3,12 @@
  * which conditions each kind of wave must satisfy. The model selects among the
  * candidates found by the search; it never creates or removes a candidate.
  *
- * Entropy pairs and viscous profiles are declared for the next stages but are
- * not available yet: they must not be offered as completed criteria.
+ * Viscous profiles are declared for the next stage but are not available yet:
+ * they must not be offered as a completed criterion.
  */
+import {entropyProduction,entropyProductionInterval,evaluate} from '../entropy/polynomialEntropy.js'
+import {interval} from '../numerics/outwardInterval.js'
+
 export const admissibilityModels=Object.freeze([
   {id:'liu',label:'Liu (inclui Lax)',short:'Liu',available:true,requires:Object.freeze(['lax','liu']),
     description:'Choques ordinários satisfazem Lax e o critério de Liu ao longo do arco de Hugoniot; junções sônicas usam Lax não estrito.'},
@@ -13,8 +16,8 @@ export const admissibilityModels=Object.freeze([
     description:'Cada choque ordinário satisfaz as desigualdades estritas de Lax da sua família nos extremos. Liu é apenas informado.'},
   {id:'weak',label:'Sem seleção (solução fraca)',short:'solução fraca',available:true,requires:Object.freeze([]),
     description:'Somente Rankine–Hugoniot, leques expansivos e ordem das velocidades. A busca atual constrói principalmente choques de Lax; outras soluções fracas podem não aparecer.'},
-  {id:'entropy',label:'Par de entropia (η, q)',short:'entropia',available:false,requires:Object.freeze(['entropy']),
-    description:'Desigualdade q[U]−σ[η]≤0 em cada choque para um par de entropia declarado. Em preparação.'},
+  {id:'entropy',label:'Par de entropia (η, q)',short:'entropia',available:true,requires:Object.freeze(['entropy']),
+    description:'Cada choque satisfaz q(U₊)−q(U₋)−σ(η(U₊)−η(U₋))≤0 para um par polinomial (η, q) com η estritamente convexa, provada por intervalos, numa caixa que contém todos os estados do problema.'},
   {id:'viscous-profile',label:'Perfil viscoso',short:'perfil viscoso',available:false,requires:Object.freeze(['viscousProfile']),
     description:'Existência de perfil viscoso para uma matriz de viscosidade declarada; admite choques transicionais. Em preparação.'},
 ])
@@ -63,8 +66,44 @@ export function liuCriterion(wave){
   return {status:'unknown',certified:false,reason:status??'not-evaluated'}
 }
 
-export function waveCriteria(wave){
-  return {lax:laxCriterion(wave),liu:liuCriterion(wave)}
+const pointBox=U=>U.map(x=>interval(x))
+// The displayed state is a rounded copy of the proved one; accept the proof box when it
+// lies within the display tolerance used by the validators (1e-5 relative).
+const nearBox=(U,box)=>Array.isArray(box)&&box.length===2&&U.every((x,i)=>Array.isArray(box[i])&&
+  box[i][0]-1e-5*(1+Math.abs(x))<=x&&x<=box[i][1]+1e-5*(1+Math.abs(x)))
+/** Interval data of a jump when an interval proof of the chain supplies them. */
+export function jumpEnclosure(wave,{validation,dataStates}={}){
+  const speed=wave?.admissibility?.liu?.speedEnclosure
+  if(validation?.status!=='validated'||!Array.isArray(speed))return null
+  const boxes=[validation.middleState,validation.sonicState,...(validation.sonicStates??[])]
+  const endpoint=U=>dataStates?.some(D=>D&&D[0]===U[0]&&D[1]===U[1])?pointBox(U):
+    boxes.find(box=>nearBox(U,box))??null
+  const from=endpoint(wave.from),to=endpoint(wave.to)
+  return from&&to?{from,to,speed}:null
+}
+
+/** Entropy inequality of one jump for a declared pair (η, q). */
+export function entropyCriterion(wave,pair,context={}){
+  if(!wave||(wave.type!=='shock'&&wave.type!=='contact'))return {status:'not-applicable',certified:false}
+  if(!pair?.eta)return {status:'unknown',certified:false,reason:'no-entropy-pair'}
+  const {from,to,speed}=wave
+  if(!Array.isArray(from)||!Array.isArray(to)||!Number.isFinite(speed))return {status:'unknown',certified:false,reason:'missing-jump-data'}
+  const production=entropyProduction(pair,from,to,speed)
+  const scale=1+Math.abs(evaluate(pair.q,from))+Math.abs(evaluate(pair.q,to))+
+    Math.abs(speed)*(Math.abs(evaluate(pair.eta,from))+Math.abs(evaluate(pair.eta,to)))
+  const tolerance=1e-9*scale
+  const enclosure=jumpEnclosure(wave,context)
+  if(enclosure){
+    const bound=entropyProductionInterval(pair,enclosure.from,enclosure.to,enclosure.speed)
+    if(bound[1]<=0)return {status:'satisfied',certified:true,production,bound}
+    if(bound[0]>0)return {status:'violated',certified:true,production,bound,reason:'entropy-production'}
+  }
+  if(production<=tolerance)return {status:'satisfied',certified:false,production,tolerance,conservative:production>=-tolerance}
+  return {status:'violated',certified:false,production,tolerance,reason:'entropy-production'}
+}
+
+export function waveCriteria(wave,{entropy=null,validation=null,dataStates=null}={}){
+  return {lax:laxCriterion(wave),liu:liuCriterion(wave),entropy:entropyCriterion(wave,entropy,{validation,dataStates})}
 }
 
 const sameState=(a,b,scale)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=1e-6*scale

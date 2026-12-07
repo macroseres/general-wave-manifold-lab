@@ -15,10 +15,10 @@ const chain=waves=>({construction:{status:'numerical-candidate'},weakSolution:{s
   waves,validation:null})
 
 test('unavailable and unknown models fall back to Liu', () => {
-  assert.equal(admissibilityModel('entropy').id,'liu')
+  assert.equal(admissibilityModel('viscous-profile').id,'liu')
   assert.equal(admissibilityModel('nonsense').id,'liu')
   assert.equal(admissibilityModel('lax').id,'lax')
-  assert.deepEqual(admissibilityModels.filter(m=>m.available).map(m=>m.id),['liu','lax','weak'])
+  assert.deepEqual(admissibilityModels.filter(m=>m.available).map(m=>m.id),['liu','lax','weak','entropy'])
 })
 
 test('Lax is read from the endpoint spectra and the declared family', () => {
