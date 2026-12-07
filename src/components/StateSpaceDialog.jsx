@@ -22,7 +22,7 @@ import {stateShockBranches} from '../math/solution/stateShockBranches.js'
 import {stateShockGeometry} from '../geometry/state/stateShockGeometry.js'
 import {stateConstructionSearch} from '../math/solution/stateConstructionSearch.js'
 import {candidateStateGeometry} from '../geometry/state/candidateStateGeometry.js'
-import {hugoniotComponentDetached} from '../math/solution/forwardLiuOnFiniteFibre.js'
+import {rejectedKKChains,rejectedSRChains,srChainClassifications} from '../geometry/state/riemannProblemSolution.js'
 import {classifyWaveChain} from '../math/solution/waveChainClassification.js'
 import {assessWaveChain} from '../math/solution/waveChainAssessment.js'
 import {admissibilityModels,admissibilityModel,defaultAdmissibilityModel,selectRiemannSolutions} from '../math/solution/admissibilityModel.js'
@@ -286,19 +286,10 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const problemEntropy=useMemo(()=>admissibilityModelId==='entropy'&&constructionRequested&&!exactFigure7?
     riemannProblemEntropy(riemannStates,reconstructedProfiles,p):null,[admissibilityModelId,constructionRequested,exactFigure7,riemannStates,reconstructedProfiles,p])
   const entropyPair=problemEntropy?.status==='convex-on-box'?problemEntropy:null
-  const srClassifications=useMemo(()=>new Map(reconstructedProfiles.filter(candidate=>candidate.pattern==='SR')
-    .map(candidate=>[candidate,classifyWaveChain(candidate,p,undefined,{validate:true})])),[reconstructedProfiles,p])
-  const rejectedSR=useMemo(()=>[...srClassifications].flatMap(([candidate,classification])=>{
-    const assessment=assessWaveChain(classification,admissibilityModelId,{entropy:entropyPair,p})
-    return assessment.status==='incompatible'?[{candidate,classification,assessment}]:[]
-  }),[srClassifications,admissibilityModelId,entropyPair,p])
-  const rejectedKK=useMemo(()=>reconstructedProfiles.flatMap(candidate=>{
-    if(candidate.pattern!=='KK')return []
-    const shocks=(candidate.segments??[]).flatMap((segment,index)=>
-      segment.type==='shock'&&hugoniotComponentDetached(segment.from,segment.to,p)&&
-        hugoniotComponentDetached(segment.to,segment.from,p)?[index+1]:[])
-    return shocks.length?[{candidate,shocks}]:[]
-  }),[reconstructedProfiles,p])
+  const srClassifications=useMemo(()=>srChainClassifications(reconstructedProfiles,p),[reconstructedProfiles,p])
+  const rejectedSR=useMemo(()=>rejectedSRChains(reconstructedProfiles,p,admissibilityModelId,entropyPair,srClassifications),
+    [reconstructedProfiles,srClassifications,admissibilityModelId,entropyPair,p])
+  const rejectedKK=useMemo(()=>rejectedKKChains(reconstructedProfiles,p),[reconstructedProfiles,p])
   const allProfiles=useMemo(()=>{
     if(exactFigure7)return [exactFigure7]
     const rejected=new Set([...rejectedSR,...rejectedKK].map(item=>item.candidate))
