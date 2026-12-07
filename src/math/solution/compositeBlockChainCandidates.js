@@ -9,6 +9,9 @@ import {constantContactDirections,constantContactConnection,contactDirectionsAt}
 import {classifyLaxShock} from './twoShockFamilyEvidence.js'
 import {sonicShockAdmissibility} from './sonicShockAdmissibility.js'
 import {correctForwardHugoniotPoint} from './forwardHugoniotContinuation.js'
+import {exactHugoniotArc,outerSonicStates} from './outerSonicStates.js'
+import {riemannMonotoneRarefactions} from '../rarefaction/monotoneBranches.js'
+import {stateConstructionSampling} from './stateConstructionSampling.js'
 
 const coords=q=>Array.isArray(q)?q:[q?.u,q?.v]
 const valid=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)
@@ -62,8 +65,9 @@ function pointOn(curve,x,p,refineFans){
       {maxCorrection:Math.max(1e-8,distance(a,b)/4)/scale,tolerance:1e-12})
     return correction.point?{point:correction.point,index:x}:null
   }
-  if(curve.type!=='K'){
-    const point=refineFans&&curve.type==='R'?interpolateCharacteristicSegment(a,b,t,p,curve.family):linear
+  // An outer K is the fan that leaves its sonic state; its shock is fixed.
+  if(curve.type!=='K'||curve.outer){
+    const point=refineFans&&(curve.type==='R'||curve.outer)?interpolateCharacteristicSegment(a,b,t,p,curve.family):linear
     return point?{point,index:x}:null
   }
   const index=curve.nodes[i].index+t*(curve.nodes[i+1].index-curve.nodes[i].index)
@@ -180,12 +184,29 @@ function blockAt(curve,evaluation,middle,anchor,p,options,reject=()=>{}){
     return q.families.includes(curve.family)?{type:'S',segments:[{type:'shock',family:curve.family,from:[...from],to:[...to],
       states:[[...from],[...to]],speed:q.shock.speed,relativeResidual:q.shock.relativeResidual}]}:null
   }
-  const source=curve.type==='K'?curve.source:curve
-  const junction=curve.type==='K'?evaluation.sonic:middle
+  const inner=curve.type==='K'&&!curve.outer
+  const source=inner?curve.source:curve
+  const junction=inner?evaluation.sonic:middle
   const fan=sampledRarefactionPrefix(source,evaluation.index,junction,p,!left,options)
   if(!fan){reject('fan-prefix-unverified');return null}
   const rare={type:'rarefaction',...fan,from:[...fan.states[0]],to:[...fan.states.at(-1)]}
   if(curve.type==='R')return {type:'R',segments:[rare]}
+  if(curve.outer){
+    // S1 R1 from U_L or R2 S2 into U_R: the shock joins the datum to the sonic state V.
+    const V=curve.sonic.point
+    const jump={type:'shock',family:curve.family,from:left?[...anchor]:[...V],to:left?[...V]:[...anchor],
+      speed:curve.sonic.speed,relativeResidual:curve.sonic.relativeResidual,sonicSide:curve.sonic.sonicSide,weakLax:curve.sonic.evidence}
+    const check=sonicShockAdmissibility(jump.from,jump.to,p,curve.family,jump.sonicSide,
+      {tolerance:options.stateTolerance,rhTolerance:options.stateTolerance})
+    if(!check.passes){reject('sonic-shock-unverified');return null}
+    jump.speed=check.speed;jump.relativeResidual=check.rhResidual;jump.weakLax=check
+    // Liu is read along the exact Hugoniot arc of the datum, from the datum to V:
+    // forward along H(U_L) for S1 R1, backward along H(U_R) for R2 S2.
+    const arc=exactHugoniotArc(anchor,V,p)
+    return {type:'K',family:curve.family,segments:left?[jump,rare]:[rare,jump],
+      sonicJunction:[...V],construction:left?'shock-rarefaction':'rarefaction-shock',outer:true,
+      liuArc:arc?{status:'numerically-connected',reverse:!left,family:curve.family,points:arc}:null}
+  }
   const shock=evaluation.shock
   if(!shock||distance(shock.point,middle)>options.stateTolerance){reject('sonic-endpoint-unverified');return null}
   const jump={type:'shock',family:curve.family,from:left?[...junction]:[...middle],to:left?[...middle]:[...junction],
@@ -198,8 +219,12 @@ function blockAt(curve,evaluation,middle,anchor,p,options,reject=()=>{}){
     sonicJunction:[...junction],construction:left?'rarefaction-shock':'shock-rarefaction'}
 }
 
-/** Search the seven pairs containing K. Supported K orientations are R-S on
- * the slow left family and S-R on the fast right family. No entropy assertion.
+/** Search the seven pairs containing K. Every composite orientation is
+ * supported: R1 S1 and S1 R1 from U_L, S2 R2 and R2 S2 into U_R. In the
+ * inner orientations (R1 S1, S2 R2) the fan touches the datum and the shock
+ * is sonic at the fan end; in the outer ones (S1 R1, R2 S2) the shock touches
+ * the datum and is sonic at the state V where the fan starts. No entropy
+ * assertion.
  */
 export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,options={},report=null){
   const note=(pattern,status,detail)=>recordSearchAttempt(report,pattern,status,detail)
@@ -216,6 +241,14 @@ export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,opt
       sides[side].push({...branch,type:'R'},...compositeCurves(branch,p,opts,report))
     }
     sides[side].push(...(hugoniot?.[side]??[]).filter(q=>q.points?.length>1).map(q=>({...q,type:'S',side,family,anchor})))
+    if(opts.outerComposites!==false)for(const sonic of outerSonicStates(anchor,p,side)){
+      let outer=0
+      for(const branch of riemannMonotoneRarefactions({[side]:sonic.point},p,stateConstructionSampling))
+        if(branch.side===side&&branch.family===family&&branch.points?.length>1){
+          sides[side].push({...branch,type:'K',outer:true,sonic});outer++
+        }
+      if(report&&outer)report.outerComposites=(report.outerComposites??0)+outer
+    }
   }
   if(![...sides.left,...sides.right].some(q=>q.type==='K')){note('RK, SK, CK, KR, KS, KC, KK','no-sampled-composite-curve');return []}
   const allPoints=[...sides.left,...sides.right].flatMap(q=>q.points.map(coords)).filter(valid)
@@ -277,23 +310,26 @@ export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,opt
       const leftSegment=A.segments.at(-1),rightSegment=B.segments[0]
       // In KK, both adjacent segments are sonic shocks. Their characteristic
       // speeds can disagree with RH by more than the minimum ordering gap.
-      const leftSpeed=pattern==='KK'?leftSegment.weakLax.speed:interval(leftSegment)[1]
-      const rightSpeed=pattern==='KK'?rightSegment.weakLax.speed:interval(rightSegment)[0]
+      const leftSpeed=pattern==='KK'&&leftSegment.weakLax?leftSegment.weakLax.speed:interval(leftSegment)[1]
+      const rightSpeed=pattern==='KK'&&rightSegment.weakLax?rightSegment.weakLax.speed:interval(rightSegment)[0]
       const gap=rightSpeed-leftSpeed
       if(!(gap>opts.speedTolerance*(1+Math.abs(leftSpeed)))){note(pattern,'speed-ordering-unverified',{middle,speedGap:gap});continue}
       if(result.some(q=>q.pattern===pattern&&distance(q.middle,middle)<=opts.stateTolerance&&
         q.blocks.every((block,i)=>block.type!=='K'||distance(block.sonicJunction,[A,B][i].sonicJunction)<=opts.stateTolerance))){note(pattern,'duplicate-middle',{middle});continue}
       const segments=[...A.segments,...B.segments],fans=segments.filter(q=>q.type==='rarefaction')
+      const internalLiuArcs=[A,B].flatMap((block,blockIndex)=>block.liuArc?[{blockIndex,
+        segmentIndex:(blockIndex?A.segments.length:0)+block.segments.findIndex(q=>q.type==='shock'),arc:block.liuArc}]:[])
       result.push({kind:'composite-chain',status:'sampled-candidate',pattern,left:[...left],middle:[...middle],right:[...right],
         blocks:[A,B],segments,fans,shocks:segments.filter(q=>q.type==='shock'),contacts:segments.filter(q=>q.type==='contact'),
         evidence:{status:'composite-blocks-numerically-compatible',geometry:'state-sonic-equations-and-sampled-curves',
-          lax:'weak-lax-at-sonic-shocks',fan:'sampled-speed-and-tangent-compatible',liu:'not-evaluated',entropyCertified:false},
+          lax:'weak-lax-at-sonic-shocks',fan:'sampled-speed-and-tangent-compatible',liu:'not-evaluated',
+          ...(internalLiuArcs.length?{internalLiuArcs}:{}),entropyCertified:false},
         provenance:{kind:'composite-chain',pattern,intersection:exactHugoniot?'hugoniot-root-on-composite':'locally-refined-block-intersection',
           waves:segments.map((q,i)=>({type:q.type,family:q.family,speed:q.speed,
             from:i===0?'U_L':`U_${i}`,to:i===segments.length-1?'U_R':`U_${i+1}`,
             speedStart:q.speeds?.[0],speedEnd:q.speeds?.at(-1),
             origin:q.type==='shock'?'state-sonic-or-hugoniot':'sampled-characteristic-branch'})),entropyCertified:false},
-        search:{complete:false,options:{...opts},orientations:['slow-RS','fast-SR']},entropyCertified:false})
+        search:{complete:false,options:{...opts},orientations:['slow-RS','slow-SR','fast-SR','fast-RS']},entropyCertified:false})
       note(pattern,'sampled-candidate',{middle,speedGap:gap})
       if(result.length>=opts.maxCandidates){if(report)report.limitReached=true;return result}
       }

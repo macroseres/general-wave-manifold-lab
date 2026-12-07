@@ -30,7 +30,7 @@ const plain=U=>U.map(Number)
 export function computePhysicalReference({kind,left,right,p,epsilon=null},{onProgress,shouldStop}={}){
   const result=kind==='viscous'?viscousReferenceSolution(left,right,p,{epsilon,onProgress,shouldStop}):
     kind==='rusanov'?referenceRiemannSolution(left,right,p):{status:'invalid-input',reason:'unknown reference'}
-  if(result.status!=='computed')return {kind,status:result.status,reason:result.reason??null,left,right}
+  if(result.status!=='computed')return {kind,status:result.status,reason:result.reason??null,ellipticCells:result.ellipticCells??0,left,right}
   const profile=thin(result.profile)
   return {kind,status:'computed',left:plain(left),right:plain(right),pattern:result.pattern,
     states:result.states.map(plain),

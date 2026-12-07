@@ -2274,5 +2274,9 @@
   "Admissível (evidência numérica)": "Admissible (numerical evidence)",
   "Rejeitada pelo critério": "Rejected by the criterion",
   "Cadeia transicional: o choque central é sela–sela, fora de Lax e de Liu; admissível com perfis viscosos.": "Transitional chain: the middle shock is saddle–saddle, outside Lax and Liu; admissible with viscous profiles.",
-  "Perfil viscoso": "Viscous profile"
+  "Perfil viscoso": "Viscous profile",
+  "choque → leque": "shock → fan",
+  "leque → choque": "fan → shock",
+  "O perfil entrou na região elíptica, onde o problema com B = I amplifica perturbações: não há limite de viscosidade evanescente por este caminho.": "The profile entered the elliptic region, where the B = I problem amplifies perturbations: there is no vanishing-viscosity limit along this path.",
+  "A busca não construiu nenhuma cadeia para este par. As referências numéricas abaixo calculam a solução física diretamente dos dados.": "The search built no chain for this pair. The numerical references below compute the physical solution directly from the data."
 }

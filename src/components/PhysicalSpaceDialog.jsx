@@ -62,7 +62,7 @@ const sections=[
 
 export default function PhysicalSpaceDialog({
   figure7Id,articleComposite,open,onClose,inline=false,p,tauMin,tauMax,point,onSelectWavePoint,
-  profileCandidates=[],solution=null,candidatesStale=false,candidateIndex=-1,hasRiemannStates=false,constructionRequested=false,onSelectCandidate,onInspectStateCandidate,
+  profileCandidates=[],solution=null,riemannStates=null,candidatesStale=false,candidateIndex=-1,hasRiemannStates=false,constructionRequested=false,onSelectCandidate,onInspectStateCandidate,
 }){
   const [tMax,setTMax]=useState(1)
   const [time,setTime]=useState(.5)
@@ -80,8 +80,9 @@ export default function PhysicalSpaceDialog({
   const selectedCandidate=articleComposite?.candidate??profileCandidates[candidateIndex]??null
   const awaitingChain=hasRiemannStates&&!articleComposite&&!profileCandidates.length
   const problemSource=selectedCandidate??profileCandidates[0]??null
-  const problemLeft=problemSource?.left??problemSource?.states?.[0]
-  const problemRight=problemSource?.right??problemSource?.states?.at(-1)
+  // Without a chain the references still read the physical solution of the data.
+  const problemLeft=problemSource?.left??problemSource?.states?.[0]??(constructionRequested?riemannStates?.left:null)
+  const problemRight=problemSource?.right??problemSource?.states?.at(-1)??(constructionRequested?riemannStates?.right:null)
   const problemRef=useRef(null)
   const problem=useMemo(()=>{
     if(stale||!problemLeft?.every(Number.isFinite)||!problemRight?.every(Number.isFinite))return null
@@ -175,10 +176,12 @@ export default function PhysicalSpaceDialog({
       </section>:awaitingChain?<section className="physicalEmpty" role="status">
         <h2>{constructionRequested?'Sem cadeia disponível no Físico':'Cadeia ainda não construída'}</h2>
         <p>{constructionRequested?
-          'Consulte o resultado da busca em Estados para o par escolhido.':
+          'A busca não construiu nenhuma cadeia para este par. As referências numéricas abaixo calculam a solução física diretamente dos dados.':
           <>Os estados <MathLabel>U_L</MathLabel> e <MathLabel>U_R</MathLabel> estão definidos. Busque a cadeia em Estados para ver o perfil físico.</>}</p>
         <button type="button" onClick={onInspectStateCandidate}>Abrir no 2D</button>
         {!inline&&<button type="button" onClick={onClose}>Fechar</button>}
+        {constructionRequested&&problem&&<PhysicalReferencePanel problem={problem} {...physicalReferences}
+          candidates={[]} selected={-1} solutionIndex={null} candidateName={candidateName}/>}
       </section>:<WorkspaceLayout kind="physical" className="physicalLayoutBody">
         <WorkspaceRail className="gwmlActivityRail" ariaLabel="Categorias do espaço físico"
           items={sections} active={activity} onSelect={selectSection}/>

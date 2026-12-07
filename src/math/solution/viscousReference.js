@@ -56,19 +56,36 @@ function evolve(left,right,p,{halfWidth,epsilon,cells,speed,cfl,onProgress,shoul
   const dt0=Math.min(cfl*dx/Math.max(speed,1e-12),.4*dx*dx/epsilon)
   const totalSteps=Math.ceil(1/dt0),dt=1/totalSteps
   const report=Math.max(1,Math.floor(totalSteps/50))
+  const bound=1e6*(1+Math.hypot(...left)+Math.hypot(...right))
+  // Cells whose Jacobian has complex eigenvalues. There U_t+F(U)_x=eps U_xx
+  // amplifies wavenumbers near |Im lambda|/(2 eps) at rate (Im lambda)^2/(4 eps):
+  // the B = I problem has no vanishing-viscosity limit through that region.
+  let ellipticCells=0
+  const scan=()=>{
+    let elliptic=0
+    for(let i=0;i<cells;i++){
+      const x=u[i],y=v[i]
+      if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)+Math.abs(y)>bound)return -1
+      const a=2*a20*x+a11*y+a10,b=a11*x+2*a02*y+a01,c=2*b20*x+b11*y+b10,d=b11*x+2*b02*y+b01
+      if((a-d)**2+4*b*c<0)elliptic++
+    }
+    ellipticCells=Math.max(ellipticCells,elliptic)
+    return elliptic
+  }
+  const failure=()=>({status:'numerical-failure',reason:ellipticCells?'elliptic-instability':'non-finite state',ellipticCells})
   for(let step=0;step<totalSteps;step++){
     residual(u,v)
     for(let i=0;i<cells;i++){u1[i]=u[i]+dt*ru[i];v1[i]=v[i]+dt*rv[i]}
     residual(u1,v1)
     for(let i=0;i<cells;i++){u[i]=.5*(u[i]+u1[i]+dt*ru[i]);v[i]=.5*(v[i]+v1[i]+dt*rv[i])}
     if(step%report===0){
-      if(!Number.isFinite(u[cells>>1])||!Number.isFinite(v[cells>>1]))return {status:'numerical-failure',reason:'non-finite state'}
+      if(scan()<0)return failure()
       onProgress?.((step+1)/totalSteps)
       if(shouldStop?.())return {status:'cancelled'}
     }
   }
-  for(let i=0;i<cells;i++)if(!Number.isFinite(u[i])||!Number.isFinite(v[i]))return {status:'numerical-failure',reason:'non-finite state'}
-  return {status:'computed',xi:[...xi],u:[...u],v:[...v],dx,steps:totalSteps}
+  if(scan()<0)return failure()
+  return {status:'computed',xi:[...xi],u:[...u],v:[...v],dx,steps:totalSteps,ellipticCells}
 }
 
 /** Default viscosity: a small fraction of the self-similar window. */
@@ -110,7 +127,7 @@ export function viscousRiemann(left,right,p,{epsilon=null,peclet=1,maxCells=2400
  */
 export function viscousReferenceSolution(left,right,p,options={}){
   const profile=viscousRiemann(left,right,p,options)
-  if(profile.status!=='computed')return {status:profile.status,reason:profile.reason}
+  if(profile.status!=='computed')return {status:profile.status,reason:profile.reason,ellipticCells:profile.ellipticCells??0}
   const structure=waveStructure(profile,p,{plateauTolerance:2e-4})
   return {status:'computed',profile,...structure,epsilon:profile.epsilon,resolved:profile.resolved}
 }

@@ -1,7 +1,7 @@
 import {candidateSegments} from './candidateSegments.js'
 import {directShockDiagnostic} from './directShockDiagnostic.js'
 import {flux} from '../flux/quadraticFlux.js'
-import {internalCompositeShockLiu} from './internalCompositeShockLiu.js'
+import {compositeShockFixesLeft,internalCompositeShockLiu} from './internalCompositeShockLiu.js'
 import {continuousForwardLiu} from './continuousForwardLiu.js'
 import {forwardLiuOnFiniteFibre} from './forwardLiuOnFiniteFibre.js'
 import {validatedSS} from './validatedSS.js'
@@ -29,7 +29,7 @@ const internalKLiuBySegment=(candidate,p)=>{
         const record=candidate.evidence?.internalLiuArcs?.find(q=>q?.blockIndex===blockIndex&&q?.segmentIndex===index)
         if(record){
           const arc=record.arc
-          const evaluated=arc?.status==='numerically-connected'&&arc?.reverse===(block.construction==='shock-rarefaction')&&
+          const evaluated=arc?.status==='numerically-connected'&&arc?.reverse===!compositeShockFixesLeft(block)&&
             arc?.family===block.family&&Array.isArray(arc?.points)
             ?internalCompositeShockLiu(block,arc.points,p)
             :{status:'inconclusive'}

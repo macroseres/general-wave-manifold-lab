@@ -3,6 +3,14 @@ import {liuSpeedAlongFibre} from './liuSpeedAlongFibre.js'
 import {liuSpeedAlongBackwardFibre} from './backwardLiu.js'
 
 const finite=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)
+
+/** Liu is read along the Hugoniot locus of the shock's fixed endpoint: the
+ * sonic junction for an inner K (R1 S1, S2 R2), the Riemann datum for an outer
+ * K (S1 R1 from U_L, R2 S2 into U_R). True when that endpoint is the left
+ * state of the shock (forward check), false for the backward check. */
+export function compositeShockFixesLeft(block){
+  return block?.outer?block.construction==='shock-rarefaction':block?.construction==='rarefaction-shock'
+}
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 
 /** C04-T03: assess one oriented internal K shock on a supplied, ordered
@@ -24,18 +32,19 @@ export function internalCompositeShockLiu(block,arc,p,{endpointTolerance=1e-6,..
     return unresolved('invalid-block','shock orientation or sonic junction mismatch')
   const endpoint=sonicShockAdmissibility(jump.from,jump.to,p,jump.family,jump.sonicSide)
   if(!endpoint.passes)return unresolved('prerequisites-not-met',endpoint.status)
-  const fixed=leftK?jump.from:jump.to,target=leftK?jump.to:jump.from
+  const forward=compositeShockFixesLeft(block)
+  const fixed=forward?jump.from:jump.to,target=forward?jump.to:jump.from
   const scale=1+Math.max(Math.hypot(...fixed),Math.hypot(...target))
   if(!Array.isArray(arc)||arc.length<3||arc.some(q=>!finite(q))||
     distance(arc[0],fixed)>endpointTolerance*scale||
     distance(arc.at(-1),target)>endpointTolerance*scale)
     return unresolved('arc-unverified','missing, unordered or unmatched Hugoniot arc')
-  const check=leftK?liuSpeedAlongFibre(fixed,arc,p,options):
+  const check=forward?liuSpeedAlongFibre(fixed,arc,p,options):
     liuSpeedAlongBackwardFibre(fixed,arc,p,options)
   const violation=['sampled-liu-violation','sampled-backward-liu-violation'].includes(check.status)
   const compatible=['sampled-liu-compatible','sampled-backward-liu-compatible'].includes(check.status)
   return {status:violation?'liu-violation-detected':compatible?'no-sampled-violation':'inconclusive',
-    reason:check.status,direction:leftK?'forward':'backward',checked:check.checked??0,
+    reason:check.status,direction:forward?'forward':'backward',checked:check.checked??0,
     family:jump.family,sonicSide:jump.sonicSide,from:[...jump.from],to:[...jump.to],
     entropyCertified:false}
 }

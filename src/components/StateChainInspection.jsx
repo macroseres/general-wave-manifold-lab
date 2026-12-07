@@ -276,7 +276,7 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
           <span className="stateChainSegmentKey" style={{color:waveFamilyColors[block.family]}}>
             <MathLabel>{slow?'K_s':'K_f'}</MathLabel>
           </span>
-          <span>{slow?'Bloco da composta lenta':'Bloco da composta rápida'}</span>
+          <span>{slow?'Bloco da composta lenta':'Bloco da composta rápida'}{block.segments[0]?.type==='shock'?' · choque → leque':' · leque → choque'}</span>
         </summary>
         <div className="stateChainCompositeMembers">
           {members.map((segment,index)=>renderSegment(segment,start+index,true))}

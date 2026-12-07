@@ -125,7 +125,9 @@ export function PhysicalReferencePanel({problem,entries,run,cancel,candidates,se
       {entry?.status==='done'&&(entry.result.status==='computed'?
         <ReferenceResult reference={{...entry.result,kind}} candidates={candidates} selected={selected}
           solutionIndex={solutionIndex} onSelect={onSelect} candidateName={candidateName}/>:
-        <p role="status">{failure[entry.result.status]??'Cálculo interrompido.'}</p>)}
+        <p role="status">{entry.result.reason==='elliptic-instability'?
+          'O perfil entrou na região elíptica, onde o problema com B = I amplifica perturbações: não há limite de viscosidade evanescente por este caminho.':
+          failure[entry.result.status]??'Cálculo interrompido.'}</p>)}
     </section>
   }
   return <section className="physicalCard physicalReferences" aria-label="Referências numéricas">
