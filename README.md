@@ -2,7 +2,7 @@
 
 Scientific laboratory for the study and visualization of wave manifolds, sonic loci, rarefaction fields and related constructions for systems of conservation laws.
 
-Current package version: **v0.8.5**.
+Current package version: **v0.8.6**.
 
 Versions use `MAJOR.MINOR.PATCH`: increment PATCH for corrections, MINOR for new functionality, and MAJOR for incompatible changes. The former `dev.24.47.*` sequence is retired.
 

@@ -1,3 +1,7 @@
+## v0.8.6 — 06/12/2026
+
+- Fórmulas da Documentação que estavam escritas como texto simples passaram a usar LaTeX em oito capítulos (Matemática, atlas global de fluxos e notas de arquitetura de Riemann e Hugoniot), em português e inglês.
+
 ## v0.8.5 — 06/12/2026
 
 - Corrigidas as fórmulas que apareciam como código LaTeX cru em alguns capítulos da Documentação: equações em destaque no meio do texto e fórmulas com acentos agora são renderizadas, e duas seções de Matemática que estavam com texto corrompido foram refeitas.

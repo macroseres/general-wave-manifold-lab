@@ -1,3 +1,7 @@
+## v0.8.6 — 06/12/2026
+
+- Documentation formulas that were written as plain text now use LaTeX in eight chapters (Mathematics, the global flux atlas and the Riemann and Hugoniot architecture notes), in Portuguese and English.
+
 ## v0.8.5 — 06/12/2026
 
 - Fixed formulas that showed as raw LaTeX code in some Documentation chapters: display equations inside running text and formulas with accented letters now render, and two Mathematics sections with corrupted text were rewritten.
