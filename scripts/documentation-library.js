@@ -36,11 +36,18 @@ const phaseMath=new Map([
   ['trace(DF(U±)-sI)=0','\\operatorname{tr}(DF(U_\\pm)-sI)=0'],
 ])
 
-function renderMath(tex,original,displayMode=false){
-  const entities={'&lt;':'<','&gt;':'>','&amp;':'&','&quot;':'"','&#39;':"'"}
+const namedEntities={lt:'<',gt:'>',amp:'&',quot:'"',apos:"'",nbsp:String.fromCharCode(160)}
+const decodeEntities=text=>text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(lt|gt|amp|quot|apos|nbsp));/gi,
+  (entity,decimal,hex,name)=>decimal?String.fromCodePoint(Number(decimal)):hex?String.fromCodePoint(parseInt(hex,16)):namedEntities[name.toLowerCase()]??entity)
+
+// A display equation that stands alone in a paragraph replaces it with a <div>. One that sits inside
+// running text must stay phrasing content, so it is wrapped in a block-styled <span> instead.
+function renderMath(tex,original,displayMode=false,{inline:wrapInline=false}={}){
   try {
-    const formula=katex.renderToString(tex.replace(/&(?:lt|gt|amp|quot|#39);/g,entity=>entities[entity]),{displayMode,strict:'ignore'})
-    return displayMode?`<div class="libraryEquation" tabindex="0">${formula}</div>`:formula
+    const formula=katex.renderToString(decodeEntities(tex),{displayMode,strict:'ignore'})
+    if(!displayMode)return formula
+    const tag=wrapInline?'span':'div'
+    return `<${tag} class="libraryEquation" tabindex="0">${formula}</${tag}>`
   } catch {
     return original
   }
@@ -51,9 +58,10 @@ function formatLibraryMath(html,path){
     path.startsWith('user-manual/')?manualMath:null
   return html.replace(/<body>([\s\S]*?)<\/body>/i,(_,body)=>{
     const content=body.replace(
-      /<pre\b[^>]*>[\s\S]*?<\/pre>|<code>([^<]*)<\/code>|<p>\s*\\\[([\s\S]*?)\\\]\s*<\/p>|\\\(([^<]*?)\\\)|<[^>]+>|(?<![\w])(?:U_[LMR]|z_c|Y=0|Z=1\/z|ξ=x\/t)(?![\w])/g,
-      (original,code,block,inline)=>{
+      /<pre\b[^>]*>[\s\S]*?<\/pre>|<code>([^<]*)<\/code>|<p>\s*\\\[([\s\S]*?)\\\]\s*<\/p>|\\\[([^<]*?)\\\]|\\\(([^<]*?)\\\)|<[^>]+>|(?<![\w])(?:U_[LMR]|z_c|Y=0|Z=1\/z|ξ=x\/t)(?![\w])/g,
+      (original,code,block,displayInText,inline)=>{
         if(block!==undefined)return renderMath(block,original,true)
+        if(displayInText!==undefined)return renderMath(displayInText,original,true,{inline:true})
         if(inline!==undefined)return renderMath(inline,original)
         if(code!==undefined){
           const tex=mathSymbols.get(code)??specialized?.get(code)??(/\\(?:mathcal|mathbb|bar|frac|lambda|Delta|tau|pi|subset)\b/.test(code)?code:null)

@@ -137,8 +137,17 @@ que é a carta usada no <code>wave-manifold-app</code>.</p>
 <p>Logo, onde \(\det(T,U_z)\neq0\), as curvas integrais projetam exatamente nas curvas de rarefação, salvo reparametrização. Para a compactificação</p>
 <p>\[\hat z=\frac{2}{\pi}\arctan z,\]</p>
 <p>temos</p>
-<p>\[\boxed{\dot{\hat z}=\frac{2}{\pi(1+z^2)}\dot z.}\]
-\n\n## Singularidades finitas do campo de rarefação\n\nNa carta finita \((\\tau,z)\), as singularidades satisfazem\n\n\\[\\dot\\tau=0,\\qquad \\dot z=0.\\]\n\nComo\n\n\\[\\dot z=-(Q+zP)\\]\n\nnão depende de \\(\\tau\\), o algoritmo localiza primeiro as raízes reais de \\(Q+zP=0\\) e, em cada direção regular, resolve a equação afim \\(\\dot\\tau=0\\).\n\nA classificação é feita no sistema visual \\(\\tau,\\hat z\\) pelo Jacobiano\n\n\\[J_{\\mathcal R}=D(\\dot\\tau,\\dot{\\hat z}).\\]\n\nSe \\(\\det J_{\\mathcal R}&lt;0\\), o ponto é uma sela. As separatrizes finitas são iniciadas nas direções próprias de \\(J_{\\mathcal R}\\) e integradas pelo campo de rarefação.\n\nA fronteira \\(\\hat z=\\pm1\\) <strong>não</strong> é classificada por simples avaliação numérica de \\(z\\to\\infty\\). A análise de singularidades no infinito deve ser feita na carta complementar \\(Z=1/z\\), com a dessingularização correspondente ao campo nessa carta.\n</p>
+<p>\[\boxed{\dot{\hat z}=\frac{2}{\pi(1+z^2)}\dot z.}\]</p>
+<h2 id="singularidades-finitas-do-campo-de-rarefacao">Singularidades finitas do campo de rarefação</h2>
+<p>Na carta finita \((\tau,z)\), as singularidades satisfazem</p>
+<p>\[\dot\tau=0,\qquad \dot z=0.\]</p>
+<p>Como</p>
+<p>\[\dot z=-(Q+zP)\]</p>
+<p>não depende de \(\tau\), o algoritmo localiza primeiro as raízes reais de \(Q+zP=0\) e, em cada direção regular, resolve a equação afim \(\dot\tau=0\).</p>
+<p>A classificação é feita no sistema visual \((\tau,\hat z)\) pelo Jacobiano</p>
+<p>\[J_{\mathcal R}=D(\dot\tau,\dot{\hat z}).\]</p>
+<p>Se \(\det J_{\mathcal R}&lt;0\), o ponto é uma sela. As separatrizes finitas são iniciadas nas direções próprias de \(J_{\mathcal R}\) e integradas pelo campo de rarefação.</p>
+<p>A fronteira \(\hat z=\pm1\) <strong>não</strong> é classificada por simples avaliação numérica de \(z\to\infty\). A análise de singularidades no infinito deve ser feita na carta complementar \(Z=1/z\), com a dessingularização correspondente ao campo nessa carta.</p>
 <h2 id="carta-complementar-z-e-o-infinito-da-rarefacao">Carta complementar Z e o infinito da rarefação</h2>
 <p>Para estudar <code>z=∞</code> não avaliamos numericamente a carta <code>z</code>. Usamos <code>Z=1/z</code> e a direção <code>r_Z=(1,Z)</code>. Definimos</p>
 <p><code>P_Z(Z)=Z²P(1/Z)</code>, <code>Q_Z(Z)=Z²Q(1/Z)</code>, <code>R_Z(Z)=Z²R(1/Z)</code>.</p>
@@ -150,8 +159,11 @@ que é a carta usada no <code>wave-manifold-app</code>.</p>
 <p>O campo de rarefação nesta carta é</p>
 <p><code>ηdot = det((1,Z), ∂_Z Ubar)</code>,</p>
 <p><code>Zdot = det(∂_η Ubar,(1,Z)) = -(P_Z+Z Q_Z)</code>.</p>
-<p>Logo <code>Z=0</code> é uma direção singular do campo projetivo somente quando <code>P_Z(0)=2 b20=0</code>. Quando a singularidade é isolada, o app resolve também <code>ηdot=0</code> e classifica o Jacobiano em <code>(η,Z)</code>. Esta classificação é feita na carta regular e não pela aparência da borda compactificada <code>zhat=±1</code>.
-\n\n## Separatrizes da sela no infinito\nQuando a singularidade em <code>Z=0</code> é uma sela, os autovetores do Jacobiano do campo <code>(etaDot,ZDot)</code> definem quatro ramos locais. Cada ramo é iniciado em <code>(eta_inf,0)+/- eps v_i</code> e integrado na carta Z, nunca diretamente em <code>z=+/-infinito</code>. Para exibição usa-se\n\n<code>tau = eta Z^2</code>, <code>z=1/Z</code>, <code>zc=(2/pi) atan(z)</code>.\n\nAssim, ramos com <code>Z&gt;0</code> chegam ao bordo <code>zc=+1</code> e ramos com <code>Z&lt;0</code> ao bordo <code>zc=-1</code>. Esses dois bordos são cópias do mesmo ponto projetivo criado pelo corte da compactificação. A separação visual não cria singularidades adicionais.\n</p>
+<p>Logo <code>Z=0</code> é uma direção singular do campo projetivo somente quando <code>P_Z(0)=2 b20=0</code>. Quando a singularidade é isolada, o app resolve também <code>ηdot=0</code> e classifica o Jacobiano em <code>(η,Z)</code>. Esta classificação é feita na carta regular e não pela aparência da borda compactificada <code>zhat=±1</code>.</p>
+<h2 id="separatrizes-da-sela-no-infinito">Separatrizes da sela no infinito</h2>
+<p>Quando a singularidade em <code>Z=0</code> é uma sela, os autovetores do Jacobiano do campo <code>(etaDot,ZDot)</code> definem quatro ramos locais. Cada ramo é iniciado em <code>(eta_inf,0)+/- eps v_i</code> e integrado na carta Z, nunca diretamente em <code>z=+/-infinito</code>. Para exibição usa-se</p>
+<p><code>tau = eta Z^2</code>, <code>z=1/Z</code>, <code>zc=(2/pi) atan(z)</code>.</p>
+<p>Assim, ramos com <code>Z&gt;0</code> chegam ao bordo <code>zc=+1</code> e ramos com <code>Z&lt;0</code> ao bordo <code>zc=-1</code>. Esses dois bordos são cópias do mesmo ponto projetivo criado pelo corte da compactificação. A separação visual não cria singularidades adicionais.</p>
 <h2 id="carta-ativa-e-separatrizes-no-infinito">Carta ativa e separatrizes no infinito</h2>
 <p>Para <code>|zc| &gt;= 0.90</code>, a interface identifica <code>Z=1/z</code> como a carta ativa de inspeção. As separatrizes da sela em <code>Z=0</code> são integradas exclusivamente no campo regular <code>(eta,Z)</code>, com <code>eta=tau/Z^2</code>, e transportadas para <code>(tau,zc)</code> apenas para renderização. Os quatro semirramos <code>W^s_±, W^u_±</code> são mantidos separados; setas mostram a orientação. Os dois bordos <code>zc=±1</code> representam o mesmo ponto projetivo.</p>
 <h2 id="organizacao-do-retrato-de-fase-v0.5.5">Organização do retrato de fase (v0.5.5)</h2>

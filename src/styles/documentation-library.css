@@ -64,4 +64,5 @@ blockquote {margin-inline: 0; color: var(--muted)}
   padding: 12px clamp(8px,2vw,20px);
   font-size: clamp(14px, 2vw, 17px);
 }
+span.libraryEquation {display: block}
 :is(.libraryEquation,.mathBlock) .katex-display {margin: 0; width: max-content; min-width: 100%}

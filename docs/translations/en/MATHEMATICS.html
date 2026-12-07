@@ -137,8 +137,17 @@ which is the letter used in the <code>wave-manifold-app</code>.</p>
 <p>Logo, onde \(\det(T,U_z)\neq0\), the integral curves project exactly in the rarefaction curves, except for reparation.</p>
 <p>\[\hat z=\frac{2}{\pi}\arctan z,\]</p>
 <p>temos</p>
-<p>\[\boxed{\dot{\hat z}=\frac{2}{\pi(1+z^2)}\dot z.}\]
-\n\n## Singularidades finitas do campo de rarefação\n\nNa carta finita \((\\tau,z)\), the singularities satisfy \n\n\\[\\dot\\tau=0,\\qquad \\dot z=0.\\]\n\nComo\n\n\\[\\dot z=-(Q+zP)\\]\n\nnão depende de \\(\\tau\\), the algorithm first locates the real roots of \\(Q+zP=0\\) and, in each regular direction, solves the affine equation\(\\dot\\tau=0\\). The classification is made in the visual system.\(\\tau,\\hat z\\) by Jacobiano\n\n\\[J_{\\mathcal R}=D(\\dot\\tau,\\dot{\\hat z}).\\]\n\nSe \\(\\det J_{\\mathcal R}&lt;0\\), The finite separatrizes are initiated in their own directions.\(J_{\\mathcal R}\\) and integrated by the rarefaction field.\(\\hat z=\\pm1\\) <strong>no</strong> is classified by simple numerical evaluation of \\(z\\to\\infty\\). The analysis of singularities in infinity must be done in the complementary letter \\(Z=1/z\\), with the desingularization corresponding to the field in this letter.</p>
+<p>\[\boxed{\dot{\hat z}=\frac{2}{\pi(1+z^2)}\dot z.}\]</p>
+<h2 id="singularidades-finitas-do-campo-de-rarefacao">Finite singularities of the rarefaction field</h2>
+<p>In the finite chart \((\tau,z)\), the singularities satisfy</p>
+<p>\[\dot\tau=0,\qquad \dot z=0.\]</p>
+<p>Since</p>
+<p>\[\dot z=-(Q+zP)\]</p>
+<p>does not depend on \(\tau\), the algorithm first locates the real roots of \(Q+zP=0\) and, in each regular direction, solves the affine equation \(\dot\tau=0\).</p>
+<p>The classification is made in the visual system \((\tau,\hat z)\) through the Jacobian</p>
+<p>\[J_{\mathcal R}=D(\dot\tau,\dot{\hat z}).\]</p>
+<p>If \(\det J_{\mathcal R}&lt;0\), the point is a saddle. The finite separatrices start along the eigendirections of \(J_{\mathcal R}\) and are integrated by the rarefaction field.</p>
+<p>The boundary \(\hat z=\pm1\) is <strong>not</strong> classified by simply evaluating \(z\to\infty\) numerically. Singularities at infinity must be analysed in the complementary chart \(Z=1/z\), with the desingularization of the field in that chart.</p>
 <h2 id="carta-complementar-z-e-o-infinito-da-rarefacao">Complementary letter Z and the infinity of rarefaction</h2>
 <p>To study <code>z=∞</code> we did not evaluate the letter numerically <code>z</code>. Usamos <code>Z=1/z</code> and direction <code>r_Z=(1,Z)</code>. Definimos</p>
 <p><code>P_Z(Z)=Z²P(1/Z)</code>, <code>Q_Z(Z)=Z²Q(1/Z)</code>, <code>R_Z(Z)=Z²R(1/Z)</code>.</p>
@@ -150,7 +159,11 @@ which is the letter used in the <code>wave-manifold-app</code>.</p>
 <p>The rarefaction field in this letter is</p>
 <p><code>ηdot = det((1,Z), ∂_Z Ubar)</code>,</p>
 <p><code>Zdot = det(∂_η Ubar,(1,Z)) = -(P_Z+Z Q_Z)</code>.</p>
-<p>Therefore <code>Z=0</code> is a singular direction of the projective field only when <code>P_Z(0)=2 b20=0</code>. When the singularity is isolated, the app also solves <code>ηdot=0</code> and classifies Jacobian <code>(η,Z)</code>. This classification is made in the regular letter and not by the appearance of the compressed edge <code>zhat=±1</code>. Separatrizes of the saddle in infinity <code>Z=0</code> is a saddle, the Jacobian autovectors of the field <code>(etaDot,ZDot)</code> define four local branches. <code>(eta_inf,0)+/- eps v_i</code> and integrated in the Z chart, never directly in <code>z=+/-infinito</code>. For display, \n\n\n<code>tau = eta Z^2</code>, <code>z=1/Z</code>, <code>zc=(2/pi) atan(z)</code>. <code>Z&gt;0</code> come to the board <code>zc=+1</code> and branches <code>Z&lt;0</code> on board <code>zc=-1</code>. These two edges are copies of the same projective point created by the cut of compactification. Visual separation does not create additional singularities.</p>
+<p>Therefore <code>Z=0</code> is a singular direction of the projective field only when <code>P_Z(0)=2 b20=0</code>. When the singularity is isolated, the app also solves <code>ηdot=0</code> and classifies the Jacobian at <code>(η,Z)</code>. This classification is made in the regular chart and not from the appearance of the compactified edge <code>zhat=±1</code>.</p>
+<h2 id="separatrizes-da-sela-no-infinito">Saddle separatrices at infinity</h2>
+<p>When the singularity at <code>Z=0</code> is a saddle, the eigenvectors of the Jacobian of the field <code>(etaDot,ZDot)</code> define four local branches. Each branch starts at <code>(eta_inf,0)+/- eps v_i</code> and is integrated in the Z chart, never directly at <code>z=+/-infinity</code>. For display we use</p>
+<p><code>tau = eta Z^2</code>, <code>z=1/Z</code>, <code>zc=(2/pi) atan(z)</code>.</p>
+<p>Thus branches with <code>Z&gt;0</code> reach the edge <code>zc=+1</code> and branches with <code>Z&lt;0</code> reach the edge <code>zc=-1</code>. These two edges are copies of the same projective point created by the compactification cut. The visual separation creates no additional singularities.</p>
 <h2 id="carta-ativa-e-separatrizes-no-infinito">Active letter and separatrizes in infinity</h2>
 <p>Para <code>|zc| &gt;= 0.90</code>, a interface identifica <code>Z=1/z</code> The separatrizes of the saddle <code>Z=0</code> are integrated exclusively in the regular field <code>(eta,Z)</code>, com <code>eta=tau/Z^2</code>, and transported to <code>(tau,zc)</code> only for rendering. <code>W^s_±, W^u_±</code> are kept apart; arrows show the orientation. <code>zc=±1</code> represent the same projective point.</p>
 <h2 id="organizacao-do-retrato-de-fase-v0.5.5">Phase portrait organization (v0.5)</h2>
