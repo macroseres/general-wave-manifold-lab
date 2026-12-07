@@ -1,5 +1,6 @@
+import {jacobian} from '../flux/quadraticFlux.js'
 import {refineWaveIntersection} from './waveIntersectionCorrector.js'
-import {interpolateCharacteristicSegment} from '../rarefaction/stateIntegralCurves.js'
+import {interpolateCharacteristicSegment,stateCharacteristicDirection} from '../rarefaction/stateIntegralCurves.js'
 import {boundedSearchReport,recordSearchAttempt,finishSearchReport} from './boundedSearchReport.js'
 import {quadraticSonicPartners} from './sonicPartners.js'
 import {sampledRarefactionPrefix} from './rarefactionPairCandidates.js'
@@ -73,6 +74,99 @@ function pointOn(curve,x,p,refineFans){
   return roots.length?{point:roots[0].point,index,sonic,shock:roots[0]}:null
 }
 
+// Scalar Hugoniot function of a quadratic flux: g(U)=0 exactly on H(anchor).
+// F(U)-F(A)=J((U+A)/2)(U-A) holds exactly for quadratic F and avoids the
+// cancellation of F(U)-F(A) when |U| is large (k=-1000 has u≈450).
+function hugoniotResidual(U,anchor,p){
+  const du=[U[0]-anchor[0],U[1]-anchor[1]],J=jacobian([(U[0]+anchor[0])/2,(U[1]+anchor[1])/2],p)
+  const dF=[J[0][0]*du[0]+J[0][1]*du[1],J[1][0]*du[0]+J[1][1]*du[1]]
+  return (dF[0]*du[1]-dF[1]*du[0])/((1+Math.hypot(...dF))*(1+Math.hypot(...du)))
+}
+
+// quadraticSonicPartners solves its cubic without polishing (see
+// polynomialRoots.js), so K points carry errors of order 1e-7. Polish the
+// partner direction with Newton on the same homogeneous cubic; used only by the
+// tangent path below so that established K candidates are unchanged.
+function polishSonicPartner(U,V,p,family){
+  const eigen=stateCharacteristicDirection(U,p,family)
+  if(!eigen)return null
+  const J=jacobian(U,p),s=eigen.lambda
+  const B=r=>[(J[0][0]-s)*r[0]+J[0][1]*r[1],J[1][0]*r[0]+(J[1][1]-s)*r[1]]
+  const H=([x,y])=>[2*(p.a20*x*x+p.a11*x*y+p.a02*y*y),2*(p.b20*x*x+p.b11*x*y+p.b02*y*y)]
+  const d=[V[0]-U[0],V[1]-U[1]],finite=Math.abs(d[1])>=Math.abs(d[0])
+  const direction=x=>finite?[x,1]:[1,x]
+  const f=x=>{const r=direction(x),b=B(r),h=H(r);return b[0]*h[1]-b[1]*h[0]}
+  let x=finite?d[0]/d[1]:d[1]/d[0]
+  for(let k=0;k<8;k++){
+    const h=1e-7*(1+Math.abs(x)),slope=(f(x+h)-f(x-h))/(2*h)
+    if(!(Math.abs(slope)>0))break
+    const step=f(x)/slope
+    x-=step
+    if(Math.abs(step)<=1e-15*(1+Math.abs(x)))break
+  }
+  const raw=direction(x),norm=Math.hypot(...raw),r=raw.map(v=>v/norm),h=H(r),b=B(r),den=h[0]**2+h[1]**2
+  if(!(den>0))return null
+  const a=-2*(b[0]*h[0]+b[1]*h[1])/den,W=U.map((v,i)=>v+a*r[i])
+  return W.every(Number.isFinite)&&distance(W,V)<=1e-5*(1+Math.hypot(...V))?W:null
+}
+
+function polishedPointOn(curve,x,p,refineFans){
+  const e=pointOn(curve,x,p,refineFans)
+  if(!e?.shock||!e.sonic)return e
+  const W=polishSonicPartner(e.sonic,e.point,p,curve.family)
+  return W?{...e,point:W,shock:{...e.shock,point:W}}:e
+}
+
+// Gauss-Newton projection onto H(anchor): the sampled sonic partner that
+// defines K carries an error of order 1e-7, which is too coarse for the strict
+// RH check of the adjacent shock (1e-8).
+function projectOntoHugoniot(U,anchor,p,{iterations=8,tolerance=1e-15}={}){
+  let x=[...U]
+  const raw=V=>{
+    const du=[V[0]-anchor[0],V[1]-anchor[1]],J=jacobian([(V[0]+anchor[0])/2,(V[1]+anchor[1])/2],p)
+    return (J[0][0]*du[0]+J[0][1]*du[1])*du[1]-(J[1][0]*du[0]+J[1][1]*du[1])*du[0]
+  }
+  for(let k=0;k<iterations;k++){
+    const g=raw(x),h=1e-7*(1+Math.hypot(...x))
+    const grad=[(raw([x[0]+h,x[1]])-raw([x[0]-h,x[1]]))/(2*h),(raw([x[0],x[1]+h])-raw([x[0],x[1]-h]))/(2*h)]
+    const n2=grad[0]**2+grad[1]**2
+    if(!(n2>0))break
+    const step=[g*grad[0]/n2,g*grad[1]/n2]
+    x=[x[0]-step[0],x[1]-step[1]]
+    if(Math.hypot(...step)<=tolerance*(1+Math.hypot(...x)))break
+  }
+  return x.every(Number.isFinite)?x:null
+}
+
+/** Near a tangency between K and H(anchor) the sampled chords cross where the
+ * exact curves do not, and the 2D corrector confined to one chord fails. The
+ * Hugoniot side is the zero set of the scalar g above, so follow the exact K
+ * curve and solve g(K(x))=0 by sign change and bisection. Returns every root. */
+function compositeHugoniotRoots(curve,anchor,p,refineFans,{perNode=8,bisections=80}={}){
+  const last=curve.points.length-1,lo=0,hi=last,subdivisions=Math.max(1,last*perNode)
+  const at=x=>{
+    const e=polishedPointOn(curve,x,p,refineFans)
+    return e&&valid(e.point)?{e,g:hugoniotResidual(e.point,anchor,p)}:null
+  }
+  const roots=[]
+  let prevX=lo,prev=at(lo)
+  for(let j=1;j<=subdivisions;j++){
+    const x=lo+(hi-lo)*j/subdivisions,cur=at(x)
+    if(prev&&cur&&Math.sign(prev.g)!==Math.sign(cur.g)){
+      let a=prevX,b=x,ga=prev.g,mid=null
+      for(let k=0;k<bisections&&b-a>1e-14*(1+Math.abs(a));k++){
+        const m=(a+b)/2
+        mid=at(m)
+        if(!mid)break
+        if(Math.sign(mid.g)===Math.sign(ga)){a=m;ga=mid.g}else b=m
+      }
+      if(mid)roots.push(mid.e)
+    }
+    prevX=x;prev=cur
+  }
+  return roots
+}
+
 function blockAt(curve,evaluation,middle,anchor,p,options,reject=()=>{}){
   const left=curve.side==='left',from=left?anchor:middle,to=left?middle:anchor
   if(curve.type==='C'){
@@ -135,26 +229,47 @@ export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,opt
         points:[-span,span].map(t=>anchor.map((v,i)=>v+t*model.direction[i]))})
     }
   }
-  const result=[]
+  const result=[],hugoniotRootsDone=new Set()
   for(const a of sides.left)for(const b of sides.right){
     if(a.type!=='K'&&b.type!=='K')continue
     const pattern=a.type+b.type
     if(opts.onlyPattern&&pattern!==opts.onlyPattern)continue
     const hits=intersectWavePolylines(a.points,b.points)
     if(!hits.length)note(pattern,'no-sampled-intersection')
-    for(const hit of hits){
+    const work=hits.map(hit=>({hit}))
+    // KS and SK: add the exact roots of the Hugoniot function along K, once per K curve.
+    if((pattern==='KS'||pattern==='SK')){
+      const kCurve=a.type==='K'?a:b
+      if(!hugoniotRootsDone.has(kCurve)){
+        hugoniotRootsDone.add(kCurve)
+        const anchor=a.type==='K'?right:left
+        {const exact=compositeHugoniotRoots(kCurve,anchor,p,true);for(const e of exact.length?exact:compositeHugoniotRoots(kCurve,anchor,p,false))work.push({root:e})}
+      }
+    }
+    for(const {hit,root} of work){
       // Keep the established sampled refinement for these blocks at large |k|,
       // where the existing seeds were tuned against the sampled junction.
       const refineComposite=['KC','CK','KK','KS','SK'].includes(pattern)&&
         Math.abs(p.b02)<=5&&Math.abs(p.a20)<=5
       const mixedFan=pattern==='KR'||pattern==='RK'||refineComposite
       const junctionTolerance=mixedFan||a.type==='S'||b.type==='S'?Math.min(opts.stateTolerance,1e-10):opts.stateTolerance
+      const junctions=[]
+      if(root){
+        const middle=projectOntoHugoniot(root.point,a.type==='K'?right:left,p)
+        if(!middle||distance(middle,root.point)>opts.stateTolerance){note(pattern,'hugoniot-projection-failed',{middle:root.point});continue}
+        const other={point:middle}
+        junctions.push({refined:a.type==='K'?{A:root,B:other}:{A:other,B:root},middle,exactHugoniot:true})
+      }else{
       const refine=refineFans=>refineWaveIntersection(a,b,hit,(curve,index)=>pointOn(curve,index,p,refineFans),{...opts,junctionTolerance})
       const refined=refine(mixedFan)??(mixedFan?refine(false):null)
-      if(!refined){note(pattern,'intersection-refinement-failed',{middle:hit.point});continue}
-      // Keep the exactly reconstructed sonic partner as the shared junction
-      // when the opposing wave is a sampled fan.
-      const middle=mixedFan&&pattern!=='KK'?(a.type==='K'?refined.A.point:refined.B.point):refined.middle
+      if(refined){
+        // Keep the exactly reconstructed sonic partner as the shared junction
+        // when the opposing wave is a sampled fan.
+        junctions.push({refined,middle:mixedFan&&pattern!=='KK'?(a.type==='K'?refined.A.point:refined.B.point):refined.middle})
+      }
+      if(!junctions.length){note(pattern,'intersection-refinement-failed',{middle:hit.point});continue}
+      }
+      for(const {refined,middle,exactHugoniot} of junctions){
       let failure=null
       const reject=status=>{failure??=status}
       const A=blockAt(a,refined.A,middle,left,p,opts,reject),B=blockAt(b,refined.B,middle,right,p,opts,reject)
@@ -173,7 +288,7 @@ export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,opt
         blocks:[A,B],segments,fans,shocks:segments.filter(q=>q.type==='shock'),contacts:segments.filter(q=>q.type==='contact'),
         evidence:{status:'composite-blocks-numerically-compatible',geometry:'state-sonic-equations-and-sampled-curves',
           lax:'weak-lax-at-sonic-shocks',fan:'sampled-speed-and-tangent-compatible',liu:'not-evaluated',entropyCertified:false},
-        provenance:{kind:'composite-chain',pattern,intersection:'locally-refined-block-intersection',
+        provenance:{kind:'composite-chain',pattern,intersection:exactHugoniot?'hugoniot-root-on-composite':'locally-refined-block-intersection',
           waves:segments.map((q,i)=>({type:q.type,family:q.family,speed:q.speed,
             from:i===0?'U_L':`U_${i}`,to:i===segments.length-1?'U_R':`U_${i+1}`,
             speedStart:q.speeds?.[0],speedEnd:q.speeds?.at(-1),
@@ -181,6 +296,7 @@ export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,opt
         search:{complete:false,options:{...opts},orientations:['slow-RS','fast-SR']},entropyCertified:false})
       note(pattern,'sampled-candidate',{middle,speedGap:gap})
       if(result.length>=opts.maxCandidates){if(report)report.limitReached=true;return result}
+      }
     }
   }
   return result

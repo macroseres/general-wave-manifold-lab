@@ -16,42 +16,14 @@ import {candidateStateGeometry} from '../src/geometry/state/candidateStateGeomet
 
 const patterns = ['CK', 'CR', 'CS', 'KC', 'KK', 'KR', 'KS', 'RC', 'RK', 'RR', 'RS', 'SC', 'SK', 'SR', 'SS']
 
-// At k=±200, ±500 and -1000 one composite pair is near-tangent: the K curve and
-// the Hugoniot locus through the middle state almost touch, the sampled
-// Hugoniot is sparse there, and Lax lands on the boundary (endpoint-candidate).
-// The other fourteen pairs must still be reproduced exactly; the tangent pair
-// stays a tracked todo until the search handles tangency (see
-// docs/REVISAO_GERAL_2026-12-06.md).
-const nearTangentCases = [
-  [200, k200ChainExamples, 'KS'], [-200, negativeK200ChainExamples, 'SK'],
-  [500, k500ChainExamples, 'KS'], [-500, negativeK500ChainExamples, 'SK'],
-  [-1000, negativeK1000ChainExamples, 'KS'],
-]
-const generatedAt = new Map()
-const generated = k => {
-  if (!generatedAt.has(k)) generatedAt.set(k, [...currentFluxChainExamples(oldWavePreset({B1: -1, B2: k}))])
-  return generatedAt.get(k)
-}
-for (const [k, examples, tangent] of nearTangentCases) {
-  test(`confirms the fourteen non-tangent menu pairs at k=${k}`, () => {
-    const stored = Object.fromEntries(examples.map(({pattern, states}) => [pattern, states]))
-    assert.deepEqual(Object.keys(stored).sort(), patterns)
-    const found = Object.fromEntries(generated(k).map(({pattern, states}) => [pattern, states]))
-    for (const pattern of patterns.filter(pattern => pattern !== tangent))
-      assert.deepEqual(found[pattern], stored[pattern], pattern)
-    // If the tangent pair is generated, it must still be the stored one.
-    if (found[tangent]) assert.deepEqual(found[tangent], stored[tangent], tangent)
-  })
-  test(`reconstructs the near-tangent ${tangent} pair at k=${k}`, {
-    todo: 'near-tangent K/Hugoniot crossing is not resolved by the sampled search',
-  }, () => {
-    const found = generated(k).find(example => example.pattern === tangent)
-    assert.deepEqual(found?.states, examples.find(example => example.pattern === tangent).states)
-  })
-}
-
+// At k=±200, ±500 and ±1000 the KS/SK pair is near-tangent: the K curve and the
+// Hugoniot locus through the middle state almost touch and the sampled chords
+// cross where the exact curves do not. compositeBlockChainCandidates resolves
+// it with the scalar Hugoniot function along the exact K curve.
 for (const [k, examples] of [
-  [1000, k1000ChainExamples],
+  [200, k200ChainExamples], [-200, negativeK200ChainExamples],
+  [500, k500ChainExamples], [-500, negativeK500ChainExamples],
+  [1000, k1000ChainExamples], [-1000, negativeK1000ChainExamples],
   [2000, k2000ChainExamples], [-2000, negativeK2000ChainExamples],
 ]) {
   test(`confirms the fifteen menu pairs at k=${k}`, () => {
