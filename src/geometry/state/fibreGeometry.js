@@ -144,31 +144,6 @@ export function monotoneShockArcs(U, seed, p, side, speedSign) {
   })
 }
 
-/** Robust visualization window for a fixed-state fibre.
- * It is a computational/view window only; it does not change the fibre.
- * Quantiles suppress poles of the projective parameterization while retaining
- * the visible regular branches and both reflected jump coordinates.
- */
-export function stateFibreSuggestedWindow(U,p,{n=1601,zcLimit=.995}={}){
-  if(!U||!finite(U[0])||!finite(U[1]))return null
-  const tau=[],absY=[]
-  for(let i=0;i<n;i++){
-    const zc=-zcLimit+2*zcLimit*i/(n-1),z=zFromZc(zc)
-    const q=stateFiberPoint(U,z,p,'minus')
-    if(q.kind==='regular'&&finite(q.tau)&&finite(q.Y)){tau.push(q.tau);absY.push(Math.abs(q.Y))}
-  }
-  if(tau.length<8)return null
-  tau.sort((a,b)=>a-b);absY.sort((a,b)=>a-b)
-  const pick=(a,q)=>a[Math.min(a.length-1,Math.max(0,Math.floor(q*(a.length-1))))]
-  let t0=pick(tau,.02),t1=pick(tau,.98),ym=pick(absY,.98)
-  const lifts=characteristicLifts(U,p).filter(q=>q.kind==='finite').map(q=>stateFiberPoint(U,q.z,p,'minus')).filter(q=>q.kind==='regular'&&finite(q.tau))
-  for(const q of lifts){t0=Math.min(t0,q.tau);t1=Math.max(t1,q.tau)}
-  const ts=Math.max(.5,t1-t0),ypad=Math.max(.5,ym*.12),tpad=Math.max(.25,ts*.12)
-  ym=Math.max(1,ym+ypad)
-  return {tauMin:t0-tpad,tauMax:t1+tpad,YMin:-ym,YMax:ym}
-}
-
-
 /** Convert a regular reciprocal-chart fibre point back to canonical display
  * coordinates.  This is a chart transition, not a second definition of the
  * fibre.  Z=0 is intentionally not assigned a finite zc: the visual

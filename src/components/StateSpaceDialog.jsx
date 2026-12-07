@@ -600,7 +600,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       return ()=>clearTimeout(timer)
     }
   },[btKey,p,locusWindow,btCurveMode,sonicMeshMode])
-  const btLoci=analyticBtLoci??(btKey&&btResult?.key===btKey?btResult.loci:[])
+  const btLoci=useMemo(()=>analyticBtLoci??(btKey&&btResult?.key===btKey?btResult.loci:[]),[analyticBtLoci,btKey,btResult])
   const showBtMinus=locusVisibility['BT-']?.[0]
   const showBtPlus=locusVisibility['BT+']?.[0]
   const showHysMinus=locusVisibility['Hys-']?.[0]

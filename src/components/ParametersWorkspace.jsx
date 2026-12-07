@@ -257,6 +257,7 @@ export default function ParametersWorkspace({p,setP}){
   if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId)
  }
  // A non-passive wheel listener prevents page scrolling only over the plot.
+ const hasMapFlux=Boolean(mapFlux)
  useEffect(()=>{
   const svg=mapRef.current
   if(!svg)return
@@ -274,7 +275,7 @@ export default function ParametersWorkspace({p,setP}){
   }
   svg.addEventListener('wheel',wheel,{passive:false})
   return ()=>svg.removeEventListener('wheel',wheel)
- },[span,xMin,yMax,normalized,Boolean(mapFlux)])
+ },[span,xMin,yMax,normalized,hasMapFlux])
  const centerMapAtPointer=event=>{
   const q=mapPoint(event.currentTarget,event)
   if(!inPlot(q))return
