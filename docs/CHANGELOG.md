@@ -1,3 +1,7 @@
+## v0.8.5 — 06/12/2026
+
+- Corrigidas as fórmulas que apareciam como código LaTeX cru em alguns capítulos da Documentação: equações em destaque no meio do texto e fórmulas com acentos agora são renderizadas, e duas seções de Matemática que estavam com texto corrompido foram refeitas.
+
 ## v0.8.4 — 06/12/2026
 
 - Corrigido o travamento do plano de estados com curvas muito amostradas: o cálculo da janela não estoura mais a pilha de chamadas.
