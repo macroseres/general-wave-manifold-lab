@@ -3,11 +3,10 @@
  * which conditions each kind of wave must satisfy. The model selects among the
  * candidates found by the search; it never creates or removes a candidate.
  *
- * Viscous profiles are declared for the next stage but are not available yet:
- * they must not be offered as a completed criterion.
  */
 import {entropyProduction,entropyProductionInterval,evaluate} from '../entropy/polynomialEntropy.js'
 import {interval} from '../numerics/outwardInterval.js'
+import {identityViscosity,viscousProfile} from '../viscous/viscousProfile.js'
 
 export const admissibilityModels=Object.freeze([
   {id:'liu',label:'Liu (inclui Lax)',short:'Liu',available:true,requires:Object.freeze(['lax','liu']),
@@ -18,8 +17,8 @@ export const admissibilityModels=Object.freeze([
     description:'Somente Rankine–Hugoniot, leques expansivos e ordem das velocidades. A busca atual constrói principalmente choques de Lax; outras soluções fracas podem não aparecer.'},
   {id:'entropy',label:'Par de entropia (η, q)',short:'entropia',available:true,requires:Object.freeze(['entropy']),
     description:'Cada choque satisfaz q(U₊)−q(U₋)−σ(η(U₊)−η(U₋))≤0 para um par polinomial (η, q) com η estritamente convexa, provada por intervalos, numa caixa que contém todos os estados do problema.'},
-  {id:'viscous-profile',label:'Perfil viscoso',short:'perfil viscoso',available:false,requires:Object.freeze(['viscousProfile']),
-    description:'Existência de perfil viscoso para uma matriz de viscosidade declarada; admite choques transicionais. Em preparação.'},
+  {id:'viscous-profile',label:'Perfil viscoso (B = I)',short:'perfil viscoso',available:true,requires:Object.freeze(['viscousProfile']),
+    description:'Cada choque é limite de ondas viajantes de U_t+F(U)_x=U_xx: a EDO U′=F(U)−F(U₋)−σ(U−U₋) tem órbita de U₋ a U₊. Admite choques transicionais (sela–sela). Evidência numérica, sem prova intervalar.'},
 ])
 
 export const defaultAdmissibilityModel='liu'
@@ -102,8 +101,30 @@ export function entropyCriterion(wave,pair,context={}){
   return {status:'violated',certified:false,production,tolerance,reason:'entropy-production'}
 }
 
-export function waveCriteria(wave,{entropy=null,validation=null,dataStates=null}={}){
-  return {lax:laxCriterion(wave),liu:liuCriterion(wave),entropy:entropyCriterion(wave,entropy,{validation,dataStates})}
+const profileCache=new Map()
+/** Viscous-profile condition of one jump; evaluated only when a flux is supplied. */
+export function viscousProfileCriterion(wave,viscosity){
+  if(!wave||wave.type!=='shock')return {status:'not-applicable',certified:false}
+  if(!viscosity?.p)return {status:'unknown',certified:false,reason:'not-evaluated'}
+  const {from,to,speed}=wave
+  if(!Array.isArray(from)||!Array.isArray(to)||!Number.isFinite(speed))return {status:'unknown',certified:false,reason:'missing-jump-data'}
+  const B=viscosity.B??identityViscosity
+  const key=JSON.stringify([from,to,speed,B,viscosity.p])
+  let profile=profileCache.get(key)
+  if(!profile){
+    profile=viscousProfile(from,to,speed,viscosity.p,{B})
+    profileCache.set(key,profile)
+    if(profileCache.size>500)profileCache.delete(profileCache.keys().next().value)
+  }
+  const common={certified:false,kind:profile.kind,leftType:profile.leftType,rightType:profile.rightType,relativeMiss:profile.relativeMiss,profile}
+  if(profile.status==='connected')return {...common,status:'satisfied'}
+  if(profile.status==='no-profile'||profile.status==='no-connection')return {...common,status:'violated',reason:profile.status}
+  return {...common,status:'unknown',reason:profile.status}
+}
+
+export function waveCriteria(wave,{entropy=null,validation=null,dataStates=null,viscosity=null}={}){
+  return {lax:laxCriterion(wave),liu:liuCriterion(wave),entropy:entropyCriterion(wave,entropy,{validation,dataStates}),
+    viscousProfile:viscousProfileCriterion(wave,viscosity)}
 }
 
 const sameState=(a,b,scale)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=1e-6*scale

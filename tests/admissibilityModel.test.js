@@ -14,11 +14,11 @@ const chain=waves=>({construction:{status:'numerical-candidate'},weakSolution:{s
   chainGeometry:{junctions:waves.slice(1).map((_,index)=>({index,continuity:{status:'numerically-compatible'},speedOrdering:{status:'numerically-compatible'}}))},
   waves,validation:null})
 
-test('unavailable and unknown models fall back to Liu', () => {
-  assert.equal(admissibilityModel('viscous-profile').id,'liu')
+test('unknown models fall back to Liu', () => {
+  assert.equal(admissibilityModel('viscous-profile').id,'viscous-profile')
   assert.equal(admissibilityModel('nonsense').id,'liu')
   assert.equal(admissibilityModel('lax').id,'lax')
-  assert.deepEqual(admissibilityModels.filter(m=>m.available).map(m=>m.id),['liu','lax','weak','entropy'])
+  assert.deepEqual(admissibilityModels.filter(m=>m.available).map(m=>m.id),['liu','lax','weak','entropy','viscous-profile'])
 })
 
 test('Lax is read from the endpoint spectra and the declared family', () => {

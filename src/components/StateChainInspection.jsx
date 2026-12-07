@@ -80,6 +80,12 @@ const diagnosticStatus={
 const diagnosticLabel=status=>diagnosticStatus[status]??status??'Não verificado'
 const entropyLabel=c=>Number.isFinite(c?.production)?
   `produção ${c.production.toExponential(2)}${c.bound?` ∈ [${c.bound[0].toExponential(2)}, ${c.bound[1].toExponential(2)}]`:''}${c.certified?' (prova intervalar)':''}`:'indisponível'
+const equilibriumNames={repeller:'repulsor',saddle:'sela',attractor:'atrator',degenerate:'degenerado',
+  'repelling-focus':'foco repulsor','attracting-focus':'foco atrator',center:'centro'}
+const profileKindNames={'lax-1':'Lax lento','lax-2':'Lax rápido',undercompressive:'transicional (sela–sela)',
+  overcompressive:'sobrecompressivo',sonic:'sônico','no-profile-possible':'sem perfil possível'}
+const profileLabel=c=>!c||c.reason==='not-evaluated'||c.status==='not-applicable'?null:
+  `${equilibriumNames[c.leftType]??c.leftType??'?'} → ${equilibriumNames[c.rightType]??c.rightType??'?'} · ${profileKindNames[c.kind]??c.kind??''}${c.status==='satisfied'?' · órbita encontrada':Number.isFinite(c.relativeMiss)?` · distância mínima relativa ${c.relativeMiss.toExponential(1)}`:''}`
 const criterionStatus={satisfied:'satisfeito',violated:'violado',unknown:'indeterminado'}
 const criterionTag=(criterion,required)=>criterion&&criterion.status!=='not-applicable'
   ?<small> · {criterionStatus[criterion.status]}{criterion.weak?' (não estrito)':''}{required?' · exigido':' · não exigido'}</small>:null
@@ -201,7 +207,7 @@ export function CandidateChainSummary({candidate}){
 
 export default function StateChainInspection({candidate,geometry,p,label='Ondas da cadeia selecionada',onSegmentFocus,admissibilityModel:modelId,entropyPair=null}){
   const classification=p?classifyWaveChain(candidate,p,geometry):null
-  const assessment=assessWaveChain(classification,modelId,{entropy:entropyPair})
+  const assessment=assessWaveChain(classification,modelId,{entropy:entropyPair,p})
   const model=admissibilityModel(modelId)
   const certification=['KR','RK','KS','SK','KK','KC','CK'].includes(candidate.pattern)&&classification
     ?riemannCertificationReport(candidate,classification,p):null
@@ -296,7 +302,7 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
             {Number.isFinite(w.admissibility.liu.tolerance)&&
               <> · tolerância {w.admissibility.liu.tolerance.toExponential(2)}</>}
           </div>}
-          <div>Perfil viscoso: {diagnosticLabel(w.admissibility.viscousProfile.status)}</div>
+          <div>Perfil viscoso: {profileLabel(assessment.criteria?.[w.index]?.viscousProfile)??diagnosticLabel(w.admissibility.viscousProfile.status)}{criterionTag(assessment.criteria?.[w.index]?.viscousProfile,model.requires.includes('viscousProfile'))}</div>
         </div>)}
         {ssValidation&&<div className="chainCertificationReport">
           <strong>Certificação da solução de Riemann · SS</strong>

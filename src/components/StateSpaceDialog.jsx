@@ -27,6 +27,7 @@ import {classifyWaveChain} from '../math/solution/waveChainClassification.js'
 import {assessWaveChain} from '../math/solution/waveChainAssessment.js'
 import {admissibilityModels,admissibilityModel,defaultAdmissibilityModel,selectRiemannSolutions} from '../math/solution/admissibilityModel.js'
 import {riemannProblemEntropy,polynomialText} from '../math/entropy/problemEntropy.js'
+import {transitionalShocks} from '../math/viscous/transitionalShocks.js'
 import StateChainInspection, {StateChainWaveOrigins,StateConstructionReports,chainSegmentColor,chainSegmentColorKeys,sonicJunctionLabel} from './StateChainInspection.jsx'
 import {StateHugoniotVisibility} from './SharedStateVisibility.jsx'
 import ScientificLegend from './ScientificLegend.jsx'
@@ -269,6 +270,14 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const shockCurves=useMemo(()=>stateShockGeometry(riemannStates,shockBranches,p),[riemannStates,shockBranches,p])
   const [showLeftStateShock,setShowLeftStateShock]=useWorkspacePreference('states.showLeftStateShock',false)
   const [showRightStateShock,setShowRightStateShock]=useWorkspacePreference('states.showRightStateShock',false)
+  const [showTransitional,setShowTransitional]=useWorkspacePreference('states.showTransitionalShocks',true)
+  const transitionalKey=JSON.stringify([riemannStates?.left,riemannStates?.right,p])
+  const [transitionalSearch,setTransitionalSearch]=useState(null)
+  const transitional=transitionalSearch?.key===transitionalKey?transitionalSearch:null
+  const searchTransitional=()=>setTransitionalSearch({key:transitionalKey,
+    left:riemannStates?.left?transitionalShocks(riemannStates.left,p,{side:'from'}):null,
+    right:riemannStates?.right?transitionalShocks(riemannStates.right,p,{side:'into'}):null})
+  const transitionalList=transitional?[...(transitional.left?.shocks??[]).map(q=>({...q,side:'left'})),...(transitional.right?.shocks??[]).map(q=>({...q,side:'right'}))]:[]
   const figure7Id=figure7Active&&riemannStates.left&&riemannStates.right?statePanelRequest?.figure7:null
   const exactFigure7=useMemo(()=>figure7Id?figure7AxialCandidate(figure7Id,riemannStates.right):null,[figure7Id,riemannStates.right])
   const figure7Reference=useMemo(()=>figure7Id?figure7Guides(figure7Id):[],[figure7Id])
@@ -280,9 +289,9 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const srClassifications=useMemo(()=>new Map(reconstructedProfiles.filter(candidate=>candidate.pattern==='SR')
     .map(candidate=>[candidate,classifyWaveChain(candidate,p,undefined,{validate:true})])),[reconstructedProfiles,p])
   const rejectedSR=useMemo(()=>[...srClassifications].flatMap(([candidate,classification])=>{
-    const assessment=assessWaveChain(classification,admissibilityModelId,{entropy:entropyPair})
+    const assessment=assessWaveChain(classification,admissibilityModelId,{entropy:entropyPair,p})
     return assessment.status==='incompatible'?[{candidate,classification,assessment}]:[]
-  }),[srClassifications,admissibilityModelId,entropyPair])
+  }),[srClassifications,admissibilityModelId,entropyPair,p])
   const rejectedKK=useMemo(()=>reconstructedProfiles.flatMap(candidate=>{
     if(candidate.pattern!=='KK')return []
     const shocks=(candidate.segments??[]).flatMap((segment,index)=>
@@ -315,7 +324,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   }),[rejectedSR,activeProfile,allProfiles,p])
   const [shownRejectedSR,setShownRejectedSR]=useState(null)
   const rarefactionDecrease=rejectedSRDiagnostics.find(item=>item.candidate===shownRejectedSR)?.decrease
-  const candidateAssessments=useMemo(()=>candidateClassifications.map(c=>assessWaveChain(c,admissibilityModelId,{entropy:entropyPair})),[candidateClassifications,admissibilityModelId,entropyPair])
+  const candidateAssessments=useMemo(()=>candidateClassifications.map(c=>assessWaveChain(c,admissibilityModelId,{entropy:entropyPair,p})),[candidateClassifications,admissibilityModelId,entropyPair,p])
   const solutionSelection=useMemo(()=>selectRiemannSolutions(allProfiles,candidateAssessments),[allProfiles,candidateAssessments])
   const [showChain,setShowChain]=useWorkspacePreference('states.showChain',true)
   const [chainJunctionVisibility,setChainJunctionVisibility]=useWorkspacePreference('states.showChainJunctions',{})
@@ -1319,6 +1328,25 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         {(!riemannStates?.left||!riemannStates?.right)&&<button type="button" onClick={()=>setActivity('states')}>Definir estados</button>}
       </div>
     </details>
+    <details className="statePanelSection workspaceDisclosure" data-activity-section="shocks" open>
+      <summary>Choques transicionais (B = I)</summary>
+      <div className="statePanelSectionBody">
+        <small className="statePanelHint">Saltos sela → sela com perfil viscoso de U<sub>t</sub>+F(U)<sub>x</sub>=U<sub>xx</sub>. São pontos isolados do locus de Hugoniot, procurados em todo o locus pela separação das variedades invariantes.</small>
+        <div className="chainPanelActions">
+          <button type="button" disabled={!riemannStates?.left&&!riemannStates?.right} onClick={searchTransitional}>
+            {transitional?'Procurar de novo':'Procurar choques transicionais'}</button>
+        </div>
+        {transitional&&<>
+          <SceneVisibilityRow label="Mostrar no gráfico" color="#c77dff" checked={showTransitional}
+            disabled={!transitionalList.length} onChange={e=>setShowTransitional(e.target.checked)}/>
+          {[['left','Saindo de U_L','U_+',transitional.left],['right','Chegando em U_R','U_-',transitional.right]].map(([side,title,other,result])=>
+            <p key={side} className="workspaceSectionStatus"><strong>{title}:</strong> {!result?'estado não definido.':
+              !result.shocks.length?`nenhum encontrado${result.unconfirmed?.length?` (${result.unconfirmed.length} candidato(s) sem órbita confirmada)`:''}.`:
+                result.shocks.map((q,i)=><span key={i}>{i?'; ':''}<MathLabel>{other}</MathLabel> = ({(side==='left'?q.to:q.from).map(x=>x.toPrecision(5)).join(', ')}), <MathLabel>{String.raw`\sigma`}</MathLabel> = {q.speed.toPrecision(5)}</span>)}</p>)}
+          <small>Evidência numérica: a órbita sela–sela é localizada por bissecção e confirmada por integração direta, sem prova intervalar. A inclusão desses choques nas cadeias de Riemann ainda não foi implementada.</small>
+        </>}
+      </div>
+    </details>
     <details className="statePanelSection workspaceDisclosure" data-activity-section="shocks">
       <summary>Como interpretar os ramos</summary>
       <div className="statePanelSectionBody">
@@ -2033,6 +2061,17 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         {shockCurves.filter(c=>c.side==='left'?showLeftStateShock:showRightStateShock).map(c=>{
           const [u,v]=c.termination.lastVerified
           return <rect className="statePointMarker" key={`stop-${c.id}`} x={sx({u,v},view)-4} y={sy({u,v},view)-4} width="8" height="8" fill="#0b1016" stroke={waveFamilyColors[c.side==='left'?'slow':'fast']} strokeWidth="1.8" aria-label="Término do arco de choque"><title>{`${shockStopLabel(c.termination.reason)} · última amostra verificada (${u.toPrecision(6)}, ${v.toPrecision(6)}); fronteira matemática não certificada.`}</title></rect>
+        })}
+      </g>}
+      {showTransitional&&transitionalList.length>0&&<g clipPath="url(#sharedLociClip)" aria-label="Choques transicionais" pointerEvents="none">
+        {transitionalList.map((q,i)=>{
+          const end=q.side==='left'?q.to:q.from
+          return <g key={'transitional-'+i}>
+            <path d={pathData(q.path.map(([u,v])=>({u,v})),view)} fill="none" stroke="#c77dff" strokeWidth="1.6" strokeDasharray="2 3"/>
+            <rect x={sx({u:end[0],v:end[1]},view)-4.5} y={sy({u:end[0],v:end[1]},view)-4.5} width="9" height="9"
+              transform={`rotate(45 ${sx({u:end[0],v:end[1]},view)} ${sy({u:end[0],v:end[1]},view)})`} fill="#c77dff" stroke="#10151d">
+              <title>{`Choque transicional ${q.side==='left'?'saindo de U_L':'chegando em U_R'} · σ = ${q.speed.toPrecision(6)} · órbita viscosa sela–sela (B = I), evidência numérica`}</title></rect>
+          </g>
         })}
       </g>}
       {visibleRarefactionLayers.filter(layer=>!layer.point).map(layer=>layer.data.map((points,index)=>
