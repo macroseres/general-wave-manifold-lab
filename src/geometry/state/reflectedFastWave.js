@@ -188,7 +188,7 @@ export function fastWave(right,seed,p,sonicIntersections=[]){
     }),
     {kind:'rarefaction',points:fan.points},
     {kind:'composite',points:composite?.points},
-    {kind:'nonlocal-shock',points:nonlocal?.points},
+    {kind:'nonlocal-shock',points:nonlocal?.points,sourceState:nonlocal?.sourceState},
   ].filter(arc=>arc.points?.length>1)
 
 }
