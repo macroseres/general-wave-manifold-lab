@@ -193,7 +193,8 @@ export default function ParametersWorkspace({p,setP}){
  const [span,setSpan]=useState(2)
  const [diagramCenter,setDiagramCenter]=useState(null)
  const [inspectedCell,setInspectedCell]=useState(null)
- const mapRef=useRef(null)
+ // State rather than a ref, so the wheel listener follows the map when it is remounted.
+ const [mapElement,setMapElement]=useState(null)
  const mapGesture=useRef(null)
  const [mapDragging,setMapDragging]=useState(false)
  const normalized=activePanel==='normalization'
@@ -257,9 +258,8 @@ export default function ParametersWorkspace({p,setP}){
   if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId)
  }
  // A non-passive wheel listener prevents page scrolling only over the plot.
- const hasMapFlux=Boolean(mapFlux)
  useEffect(()=>{
-  const svg=mapRef.current
+  const svg=mapElement
   if(!svg)return
   const wheel=event=>{
     const q=mapPoint(svg,event)
@@ -275,7 +275,7 @@ export default function ParametersWorkspace({p,setP}){
   }
   svg.addEventListener('wheel',wheel,{passive:false})
   return ()=>svg.removeEventListener('wheel',wheel)
- },[span,xMin,yMax,normalized,hasMapFlux])
+ },[span,xMin,yMax,normalized,mapElement])
  const centerMapAtPointer=event=>{
   const q=mapPoint(event.currentTarget,event)
   if(!inPlot(q))return
@@ -441,7 +441,7 @@ export default function ParametersWorkspace({p,setP}){
    </WorkspaceDrawer>}
    <main className="parametersMain" aria-label="Análise dos parâmetros">
     {activePanel==='palmeiras'?<PalmeirasParameters p={p} draft={palmeirasDraft} onPick={values=>{editPalmeiras(values);setSidebarOpen(true)}}/>:schaefferShearer?<SchaefferShearerParameters diagnosis={umbilic} setP={setP}/>:<>
-    {!mapFlux?<section className="parametersPanel" role="status"><h2>Mapa normalizado indisponível</h2><p>O centro desta carta não pode ser calculado para o fluxo atual.</p></section>:<section className="parametersPanel parametersDiagramPanel"><div className="parametersSectionHeading"><span className="parametersEyebrow">Mapa de parâmetros · <MathLabel>{String.raw`${coefficientLatex(mapAxis(axes[0]))} \times ${coefficientLatex(mapAxis(axes[1]))}`}</MathLabel></span><h2>Explore a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div>{normalized?<><NormalizedFluxFormulas chart={chart}/><output aria-label="Coordenadas no mapa normalizado"><MathLabel>{String.raw`(b_{20},\rho)=(${currentX},\ ${currentY})`}</MathLabel></output></>:<p>Varie dois coeficientes mantendo os outros oito fixos. Clique em uma célula para inspecionar.</p>}<div className="parameterDiagramLegend">{Object.entries(colors).map(([key,color])=><span key={key}><i style={{background:color}}/>{categoryLabels[key]}</span>)}</div><div className="parametersPlotToolbar"><div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="parametersPointLegendCurrent"/>Parâmetros atuais</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div><button className="parameterRecenterButton" type="button" title="Centralizar o mapa nos coeficientes atuais" onClick={()=>{setDiagramCenter(null);setInspectedCell(null)}}><TablerNavIcon name="point"/><span>Centralizar mapa</span></button></div><p className="parameterMapHint" id="parameter-map-help">Clique ou use as setas para inspecionar. Enter seleciona o centro. Shift + setas move o mapa. Use + e − para ampliar e reduzir.</p><svg ref={mapRef} className={`parameterDiagram ${mapDragging?'is-dragging':''}`} tabIndex={0} aria-describedby="parameter-map-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape" onPointerDown={startMapGesture} onPointerMove={dragMap} onPointerUp={endMapGesture} onPointerCancel={endMapGesture} onLostPointerCapture={endMapGesture} onKeyDown={mapKey} onDoubleClick={centerMapAtPointer} viewBox="0 0 440 440" role="img" aria-label={`Diagrama de classificação de Δ=0 nos parâmetros ${mapAxis(axes[0])} e ${mapAxis(axes[1])}`}>
+    {!mapFlux?<section className="parametersPanel" role="status"><h2>Mapa normalizado indisponível</h2><p>O centro desta carta não pode ser calculado para o fluxo atual.</p></section>:<section className="parametersPanel parametersDiagramPanel"><div className="parametersSectionHeading"><span className="parametersEyebrow">Mapa de parâmetros · <MathLabel>{String.raw`${coefficientLatex(mapAxis(axes[0]))} \times ${coefficientLatex(mapAxis(axes[1]))}`}</MathLabel></span><h2>Explore a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div>{normalized?<><NormalizedFluxFormulas chart={chart}/><output aria-label="Coordenadas no mapa normalizado"><MathLabel>{String.raw`(b_{20},\rho)=(${currentX},\ ${currentY})`}</MathLabel></output></>:<p>Varie dois coeficientes mantendo os outros oito fixos. Clique em uma célula para inspecionar.</p>}<div className="parameterDiagramLegend">{Object.entries(colors).map(([key,color])=><span key={key}><i style={{background:color}}/>{categoryLabels[key]}</span>)}</div><div className="parametersPlotToolbar"><div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="parametersPointLegendCurrent"/>Parâmetros atuais</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div><button className="parameterRecenterButton" type="button" title="Centralizar o mapa nos coeficientes atuais" onClick={()=>{setDiagramCenter(null);setInspectedCell(null)}}><TablerNavIcon name="point"/><span>Centralizar mapa</span></button></div><p className="parameterMapHint" id="parameter-map-help">Clique ou use as setas para inspecionar. Enter seleciona o centro. Shift + setas move o mapa. Use + e − para ampliar e reduzir.</p><svg ref={setMapElement} className={`parameterDiagram ${mapDragging?'is-dragging':''}`} tabIndex={0} aria-describedby="parameter-map-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape" onPointerDown={startMapGesture} onPointerMove={dragMap} onPointerUp={endMapGesture} onPointerCancel={endMapGesture} onLostPointerCapture={endMapGesture} onKeyDown={mapKey} onDoubleClick={centerMapAtPointer} viewBox="0 0 440 440" role="img" aria-label={`Diagrama de classificação de Δ=0 nos parâmetros ${mapAxis(axes[0])} e ${mapAxis(axes[1])}`}>
       <g transform="translate(50 16)">
         <g shapeRendering="crispEdges">{diagram.map(cell=><rect key={`${cell.i}-${cell.j}`} x={cell.i*9} y={cell.j*9} width="9" height="9" fill={colors[cell.category]} stroke="none"><title>{`${coefficientText(mapAxis(axes[0]))}=${cell.x.toPrecision(4)}, ${coefficientText(mapAxis(axes[1]))}=${cell.y.toPrecision(4)}: ${cell.type}. Clique para inspecionar.`}</title></rect>)}</g>
         <g className="parameterMajorGrid" pointerEvents="none">{[.25,.5,.75].map(f=><g key={f}><path d={`M${369*f} 0V369`}/><path d={`M0 ${369*f}H369`}/></g>)}</g>
