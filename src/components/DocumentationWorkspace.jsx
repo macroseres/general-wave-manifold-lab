@@ -137,7 +137,7 @@ export default function DocumentationWorkspace({language='pt',translate=identity
  },[focusEntry])
  useEffect(()=>{
   const follow=event=>{
-   if(event.source!==readerRef.current?.contentWindow||event.origin!=='null'||event.data?.type!=='gwml-library-navigation')return
+   if(event.source!==readerRef.current?.contentWindow||event.origin!==window.location.origin||event.data?.type!=='gwml-library-navigation')return
    const target=library.find(doc=>doc.path===event.data.path||doc.englishPath===event.data.path)
    if(!target)return
    const anchor=typeof event.data.fragment==='string'&&event.data.fragment.startsWith('#')?event.data.fragment:''
@@ -189,7 +189,9 @@ export default function DocumentationWorkspace({language='pt',translate=identity
   </WorkspaceDrawer>
   <div className="documentationWorkspace workspaceCanvas" id="documentation-top">
    <section className="documentationLibraryReader" aria-label="Painel de leitura">
-    <iframe ref={readerRef} key={readingPath} title={readingTitle} sandbox="allow-scripts"
+    {/* Library pages are first-party files served from this origin. An opaque-origin
+        sandbox is blocked by some Chromium embedders and left the reader blank. */}
+    <iframe ref={readerRef} key={readingPath} title={readingTitle} sandbox="allow-scripts allow-same-origin"
      src={import.meta.env.BASE_URL+'biblioteca/'+encodeURI(readingPath)+'?theme='+theme+fragment}/>
    </section>
   </div>
