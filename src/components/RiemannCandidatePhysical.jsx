@@ -64,7 +64,7 @@ function ShockProfileDetail({candidate,comparison,trace,halfWidth,index,componen
     <p><MathLabel>{`${component}^-`}</MathLabel> = {left.toPrecision(9)} · <MathLabel>{`${component}^+`}</MathLabel> = {right.toPrecision(9)} · <MathLabel>{String.raw`\Delta ${component}`}</MathLabel> = {fmt(right-left)} · <MathLabel>{String.raw`\xi`}</MathLabel> = {fmt(trace.speed)}</p>
   </details>
 }
-function CandidateProfile({data,component,candidate,comparison,comparisonPoints,cursor}){
+function CandidateProfile({data,component,candidate,comparison,comparisonPoints,referencePoints=[],cursor}){
   const profileHeight=235
   const zoomId=useId()
   const [openZooms,setOpenZooms]=useState({})
@@ -72,7 +72,7 @@ function CandidateProfile({data,component,candidate,comparison,comparisonPoints,
   const setZoomOpen=(index,open)=>setOpenZooms(previous=>
     (previous[index]??false)===open?previous:{...previous,[index]:open})
   const coordinate=component==="u"?0:1
-  const values=[...data.points.map(q=>q[component]),...comparisonPoints.map(q=>q[component]),...data.jumpTraces.flatMap(q=>[q.left[component==='u'?0:1],q.right[component==='u'?0:1]])],low=Math.min(...values),high=Math.max(...values),pad=Math.max(0.1,(high-low)*0.12)
+  const values=[...data.points.map(q=>q[component]),...comparisonPoints.map(q=>q[component]),...referencePoints.flatMap(reference=>reference.points.map(q=>q[component])),...data.jumpTraces.flatMap(q=>[q.left[component==='u'?0:1],q.right[component==='u'?0:1]])],low=Math.min(...values),high=Math.max(...values),pad=Math.max(0.1,(high-low)*0.12)
   const sx=x=>P+(x-data.xMin)/(data.xMax-data.xMin)*(W-2*P)
   const bottom=profileHeight-44
   const sy=y=>bottom-(y-(low-pad))/(high-low+2*pad)*(bottom-P)
@@ -133,6 +133,8 @@ function CandidateProfile({data,component,candidate,comparison,comparisonPoints,
       {data.shocks.map((s,i)=><line key={`s${i}`} x1={sx(s*data.time)} x2={sx(s*data.time)} y1={P} y2={bottom} className="physicalShock physicalJumpGuide" pointerEvents="none"/>)}
       {data.contacts.map((s,i)=><line key={`c${i}`} x1={sx(s*data.time)} x2={sx(s*data.time)} y1={P} y2={bottom} className="physicalContact physicalJumpGuide"/>)}
       {segments.map((seg,i)=><path key={i} aria-label={comparison?"Perfil KR":undefined} d={path(seg)} className="physicalProfileTrace" fill="none"/>)}
+      {referencePoints.map(reference=><path key={reference.kind} data-reference={reference.kind} aria-label={'Perfil de referência · '+reference.label}
+        d={path(reference.points)} fill="none" stroke={reference.color} strokeWidth="2" strokeDasharray={reference.dash} pointerEvents="none"/>)}
       {comparisonPoints.length>0&&<path aria-label="Perfil RR" d={path(comparisonPoints)} fill="none" stroke={comparisonColor} strokeWidth="2.5" strokeDasharray={rrDash}/>}
       <PhysicalYAxis min={low-pad} max={high+pad} x={P} y={sy} width={W-2*P}/>
       <PhysicalProfileCursor cursor={cursor} coordinate={coordinate} x={sx} y={sy} top={P} bottom={bottom}/>
@@ -144,7 +146,15 @@ function CandidateProfile({data,component,candidate,comparison,comparisonPoints,
   </div>
 }
 
-export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,time,profilesOnly=false,comparison,validated=false,cursor}){
+function ReferenceLegend({references}){
+  return <ul className="physicalWaveLegend physicalReferenceLegend" aria-label="Perfis sobrepostos">
+    <li data-kind="candidate"><i style={{color:profileColor}} aria-hidden="true"/>Cadeia</li>
+    {references.map(reference=><li key={reference.kind} data-kind={reference.kind}>
+      <i style={{color:reference.color,borderTopStyle:'dashed'}} aria-hidden="true"/>{reference.label}</li>)}
+  </ul>
+}
+
+export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,time,profilesOnly=false,comparison,validated=false,cursor,references=[],selectedBy=null}){
   const geometry=useMemo(()=>profilesOnly?null:candidatePhysicalGeometry(candidate,{tMax}),[candidate,tMax,profilesOnly])
   const profiles=useMemo(()=>profilesOnly?candidatePhysicalProfiles(candidate,{time,tMax}):null,[candidate,time,tMax,profilesOnly])
   const comparisonPoints=useMemo(()=>{
@@ -157,14 +167,22 @@ export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,tim
       return {x,u,v}
     })
   },[comparison,profiles,time])
+  // References are sampled at t=1 in xi=x/t: by self-similarity the profile
+  // at time t is the same curve with x=xi t (and viscosity eps t).
+  const referencePoints=useMemo(()=>profiles?references.map(reference=>({...reference,points:reference.profile.xi.flatMap((xi,i)=>{
+    const x=xi*time
+    return x>=profiles.xMin&&x<=profiles.xMax?[{x,u:reference.profile.u[i],v:reference.profile.v[i]}]:[]
+  })})).filter(reference=>reference.points.length>1):[],[references,profiles,time])
   if(profilesOnly?!profiles:!geometry)return <p>Não foi possível construir o perfil candidato.</p>
   if(profilesOnly)return <section className="physicalProfiles">
     <h3>Perfis em <MathLabel>{'t='+time.toFixed(2)}</MathLabel></h3>
-    <p>{validated?'Perfis numéricos da cadeia validada.':'Visualização numérica amostrada, sem certificação entrópica ou seleção de unicidade.'}</p>
+    <p>{validated?'Perfis numéricos da cadeia validada.':selectedBy?`Perfis da solução selecionada pelo critério ${selectedBy}, com evidência numérica.`:
+      'Visualização numérica amostrada, sem certificação entrópica ou seleção de unicidade.'}</p>
     {comparisonPoints.length>0&&<ProfileComparisonLegend/>}
+    {referencePoints.length>0&&<ReferenceLegend references={referencePoints}/>}
     <div className="physicalProfileGrid">
-      <CandidateProfile data={profiles} component="u" candidate={candidate} comparison={comparison} comparisonPoints={comparisonPoints} cursor={cursor}/>
-      <CandidateProfile data={profiles} component="v" candidate={candidate} comparison={comparison} comparisonPoints={comparisonPoints} cursor={cursor}/>
+      <CandidateProfile data={profiles} component="u" candidate={candidate} comparison={comparison} comparisonPoints={comparisonPoints} referencePoints={referencePoints} cursor={cursor}/>
+      <CandidateProfile data={profiles} component="v" candidate={candidate} comparison={comparison} comparisonPoints={comparisonPoints} referencePoints={referencePoints} cursor={cursor}/>
     </div>
   </section>
   const sx=x=>P+(x-geometry.xMin)/(geometry.xMax-geometry.xMin)*(W-2*P)

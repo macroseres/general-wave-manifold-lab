@@ -15,6 +15,8 @@
   --physical-fan: light-dark(#26796e, #76b8aa);
   --physical-shock: light-dark(#935913, #e0ad6b);
   --physical-contact: light-dark(#755498, #b9a2e3);
+  --physical-viscous: light-dark(#b02f6c, #f291c0);
+  --physical-rusanov: light-dark(#5b6d12, #bfd36a);
   height: 100%;
   min-width: 0;
   min-height: 0;
@@ -71,6 +73,7 @@
 .physicalContent {
   display: grid;
   align-content: start;
+  grid-auto-rows: max-content;
   gap: 16px;
   min-width: 0;
   min-height: 0;
@@ -250,3 +253,21 @@
 }
 
 .workspaceVisuallyHidden {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.physicalSolutionStatus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; font-size: 13px; }
+.physicalSolutionStatus[data-status="multiple"] { color: var(--physical-shock); }
+.physicalReferences { margin-top: 10px; display: grid; gap: 10px; }
+.physicalReferences > h3 { margin: 0; font-size: 14px; }
+.physicalReferenceNote { margin: 0; font-size: 12px; line-height: 1.5; color: var(--gwml-text-secondary); }
+.physicalReferenceRow { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--gwml-border-subtle); }
+.physicalReferenceHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.physicalReferenceRow h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
+.physicalReferenceRow h4 i { width: 22px; border-top: 2px dashed; }
+.physicalReferenceRow > small { color: var(--gwml-text-secondary); font-size: 11px; }
+.physicalReferenceActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.physicalReferenceEpsilon { display: flex; align-items: center; gap: 6px; }
+.physicalReferenceEpsilon input { width: 9em; }
+.physicalReferenceVerdict { margin: 0; font-size: 12px; }
+.physicalReferenceVerdict[data-agrees="true"] { color: var(--physical-fan); }
+.physicalReferenceVerdict[data-agrees="false"] { color: var(--physical-shock); }
+.physicalReferenceLegend { margin: 0 0 6px; }

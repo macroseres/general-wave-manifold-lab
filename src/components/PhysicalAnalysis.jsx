@@ -18,18 +18,31 @@ const diagnostics={
   'rh-unverified':'Rankine–Hugoniot não verificado',
   'unordered-speeds':'Velocidades fora de ordem',
   'invalid-profile':'Perfil inválido',
+  'transitional-chain-numerically-compatible':'Cadeia transicional numericamente compatível',
+  'exact-hugoniot-states-and-sampled-fans':'Estados no locus de Hugoniot exato e leques amostrados',
+  'strict-lax-at-classical-shocks':'Lax estrito nos choques clássicos',
+  'saddle-connection-numerically-confirmed':'Conexão sela–sela confirmada numericamente',
+}
+const assessmentLabels={
+  validated:'Admissível, validada',
+  'numerically-compatible':'Admissível (evidência numérica)',
+  inconclusive:'Inconclusiva',
+  incompatible:'Rejeitada pelo critério',
 }
 const readable=value=>diagnostics[value]??(value?'Resultado inconclusivo':'Não avaliado')
 const waveNames={shock:'Choque',contact:'Contato',rarefaction:'Rarefação'}
+const waveName=segment=>segment.transitional?'Choque transicional':segment.sonicSide?'Choque sônico':waveNames[segment.type]
 const number=(value,digits=6)=>Number.isFinite(value)?Number(value.toPrecision(digits)).toString():'—'
 const coordinates=state=>state?.every(Number.isFinite)?'('+state.map(value=>number(value)).join(', ')+')':'—'
 const speeds=values=>values?.map(value=>number(value)).join(' / ')||'—'
 
 export function PhysicalChainOverview({candidate}){
   const segments=candidateSegments(candidate)
+  const middle=candidate.kind==='transitional-chain'?candidate.states.slice(1,-1).map((U,i)=>['U_'+(i+1),'Estado intermediário',U]):
+    [['U_M','Estado intermediário',candidate.middle??candidate.states?.[1]]]
   const states=[
     ['U_L','Estado esquerdo',segments[0]?.from??candidate.left],
-    ['U_M','Estado intermediário',candidate.middle??candidate.states?.[1]],
+    ...middle,
     ['U_R','Estado direito',segments.at(-1)?.to??candidate.right],
   ]
   return <section className="physicalCard physicalChainOverview" aria-label="Estados e ondas da cadeia">
@@ -45,7 +58,7 @@ export function PhysicalChainOverview({candidate}){
         const tex=isFan?'[\\lambda_{'+position+'}^-,\\lambda_{'+position+'}^+]':'\\sigma_{'+position+'}'
         const speed=isFan?'['+number(segment.speeds?.[0])+', '+number(segment.speeds?.at(-1))+']':number(segment.speed)
         return <li key={index} data-kind={segment.type}>
-          <span>{segment.sonicSide?'Choque sônico':waveNames[segment.type]} {position}</span>
+          <span>{waveName(segment)} {position}</span>
           <div><MathLabel>{tex}</MathLabel><strong>{speed}</strong></div>
         </li>
       })}
@@ -53,17 +66,21 @@ export function PhysicalChainOverview({candidate}){
   </section>
 }
 
-export function PhysicalEvidence({evidence,validation}){
+export function PhysicalEvidence({evidence,validation,assessment,model}){
   const certified=validation?.status==='validated'
   const liu=certified&&(validation.criterion==='Liu'||validation.pattern==='SS')
   const status=certified?(liu?'Solução validada pelo critério de Liu.':'Solução validada.'):
     evidence?.status==='liu-violation-detected'?'Violação numérica de Liu detectada.':
-    evidence?.status==='necessary-tests-passed'?'Condições necessárias verificadas nas amostras.':'Verificações numéricas incompletas.'
+    evidence?.status==='necessary-tests-passed'?'Condições necessárias verificadas nas amostras.':
+    evidence?.status==='transitional-chain-numerically-compatible'?'Cadeia transicional: o choque central é sela–sela, fora de Lax e de Liu; admissível com perfis viscosos.':
+    'Verificações numéricas incompletas.'
   const facts=[
     ['Geometria',readable(evidence?.geometry)],
     ['Lax',readable(evidence?.lax)],
     ['Leque',readable(evidence?.fan)],
     ['Liu',liu?'Validado':readable(evidence?.liu)],
+    ...(evidence?.viscousProfile?[['Perfil viscoso',readable(evidence.viscousProfile)]]:[]),
+    ...(model&&assessment?[['Critério '+model.short,assessmentLabels[assessment]??readable(assessment)]]:[]),
   ]
   return <section className="physicalCard physicalEvidence" aria-label="Admissibilidade e evidências">
     <h3>Admissibilidade e evidências</h3>

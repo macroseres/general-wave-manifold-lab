@@ -19,6 +19,8 @@ import {candidateContactTraces,candidateShockTraces,candidatePhysicalGeometry} f
 import {evaluateSelfSimilarCandidate} from '../math/solution/riemannSelfSimilarCandidate.js'
 import {compareRiemannCandidates} from '../math/solution/riemannCandidateComparison.js'
 import {groupRiemannCandidates} from '../math/solution/riemannCandidateGroups.js'
+import {admissibilityModel} from '../math/solution/admissibilityModel.js'
+import {PhysicalReferencePanel,usePhysicalReferences} from './PhysicalReference.jsx'
 import '../styles/physical-workspace.css'
 
 const W=720,H=520,P=58
@@ -29,6 +31,29 @@ const candidateNames={
   'shock-rarefaction':'SR',
 }
 const candidateName=candidate=>candidate.pattern??candidateNames[candidate.kind]??candidate.kind
+const assessmentNames={
+  validated:'admissível, validada',
+  'numerically-compatible':'admissível',
+  inconclusive:'inconclusiva',
+  incompatible:'rejeitada',
+}
+const sameProblem=(a,b)=>a&&b&&a.p===b.p&&a.left.every((x,i)=>x===b.left[i])&&a.right.every((x,i)=>x===b.right[i])
+
+function SolutionStatus({solution,candidates,shown,onSelect}){
+  const model=admissibilityModel(solution.model)
+  const {selection}=solution
+  const name=index=>(index+1)+' · '+candidateName(candidates[index])
+  const text=selection.status==='unique-validated'||selection.status==='unique-numerical'?
+    <>Solução selecionada: cadeia {name(selection.selected)}{selection.status==='unique-validated'?' (validada)':' (evidência numérica)'}.</>:
+    selection.status==='multiple'?<>Não unicidade: {selection.admissible.length} cadeias admissíveis ({selection.admissible.map(index=>index+1).join(', ')}).</>:
+    selection.status==='undecided'?<>Nenhuma cadeia admissível confirmada; {selection.inconclusive.length} inconclusiva(s).</>:
+    selection.status==='no-candidates'?<>Nenhuma cadeia encontrada.</>:<>Todas as cadeias encontradas violam o critério.</>
+  return <p className="physicalSolutionStatus" role="status" data-status={selection.status}>
+    <b>Critério {model.short}.</b> {text}
+    {selection.selected!==null&&selection.selected!==shown&&<button type="button" onClick={()=>onSelect?.(selection.selected)}>
+      {selection.admissible.length>1?'Mostrar a primeira admissível':'Mostrar a solução selecionada'}</button>}
+  </p>
+}
 const sections=[
   {id:'profiles',label:'Gráficos'},
   {id:'index',label:'Expressão'},
@@ -37,7 +62,7 @@ const sections=[
 
 export default function PhysicalSpaceDialog({
   figure7Id,articleComposite,open,onClose,inline=false,p,tauMin,tauMax,point,onSelectWavePoint,
-  profileCandidates=[],candidatesStale=false,candidateIndex=-1,hasRiemannStates=false,constructionRequested=false,onSelectCandidate,onInspectStateCandidate,
+  profileCandidates=[],solution=null,candidatesStale=false,candidateIndex=-1,hasRiemannStates=false,constructionRequested=false,onSelectCandidate,onInspectStateCandidate,
 }){
   const [tMax,setTMax]=useState(1)
   const [time,setTime]=useState(.5)
@@ -54,6 +79,18 @@ export default function PhysicalSpaceDialog({
   const stale=candidatesStale&&!articleComposite
   const selectedCandidate=articleComposite?.candidate??profileCandidates[candidateIndex]??null
   const awaitingChain=hasRiemannStates&&!articleComposite&&!profileCandidates.length
+  const problemSource=selectedCandidate??profileCandidates[0]??null
+  const problemLeft=problemSource?.left??problemSource?.states?.[0]
+  const problemRight=problemSource?.right??problemSource?.states?.at(-1)
+  const problemRef=useRef(null)
+  const problem=useMemo(()=>{
+    if(stale||!problemLeft?.every(Number.isFinite)||!problemRight?.every(Number.isFinite))return null
+    const next={left:[...problemLeft],right:[...problemRight],p}
+    return sameProblem(problemRef.current,next)?problemRef.current:(problemRef.current=next)
+  },[stale,problemLeft,problemRight,p])
+  const physicalReferences=usePhysicalReferences(problem)
+  const referenceCandidates=articleComposite?(selectedCandidate?[selectedCandidate]:[]):profileCandidates
+  const solutionIndex=!articleComposite&&solution?.selection?.selected!=null?solution.selection.selected:null
 
   useEffect(()=>{
     if(!open||inline)return
@@ -153,7 +190,8 @@ export default function PhysicalSpaceDialog({
                 <select id="physical-orbit-select" aria-label="Selecionar órbita ou cadeia" value={selectedCandidate?candidateIndex:-1}
                   onChange={event=>onSelectCandidate?.(Number(event.target.value))}>
                   <option value={-1}>Órbita de rarefação selecionada</option>
-                  {profileCandidates.map((candidate,index)=><option key={index} value={index}>Cadeia {index+1} · {candidateName(candidate)}</option>)}
+                  {profileCandidates.map((candidate,index)=><option key={index} value={index}>Cadeia {index+1} · {candidateName(candidate)}{
+                    solution?.statuses?.[index]?' · '+(index===solutionIndex?'selecionada':assessmentNames[solution.statuses[index]]??'não avaliada'):''}</option>)}
                 </select>
               </label>}
               {activity==='profiles'&&<div className="physicalControl physicalTimeControl">
@@ -187,6 +225,8 @@ export default function PhysicalSpaceDialog({
               <strong>{'Figura 7('+figure7Id+') · '+(selectedCandidate.provenance?.label??selectedCandidate.pattern)}</strong>
               {' · '}<MathLabel>{'U_R=('+selectedCandidate.right.map(value=>value.toFixed(4)).join(',')+')'}</MathLabel>
             </p>}
+            {solution&&!articleComposite&&profileCandidates.length>0&&<SolutionStatus solution={solution} candidates={profileCandidates}
+              shown={selectedCandidate?candidateIndex:-1} onSelect={onSelectCandidate}/>}
             {activity==='profiles'&&<>
               <div className="physicalPlots" onPointerMove={pointAt} onPointerDown={pointAt} onKeyDown={moveCursorByKey}>
               <section className="physicalCard physicalDiagramPanel" aria-label="Diagrama espaço-tempo">
@@ -205,9 +245,13 @@ export default function PhysicalSpaceDialog({
               </section>
               {hasProfiles&&<div className="physicalCard physicalProfilesArea">{selectedCandidate?
                 <RiemannCandidatePhysical key={candidateIndex} candidate={selectedCandidate} validated={validation?.status==='validated'}
-                  tMax={tMax} time={profileTime} profilesOnly cursor={cursor}/>:
+                  tMax={tMax} time={profileTime} profilesOnly cursor={cursor} references={physicalReferences.references}
+                  selectedBy={solutionIndex!==null&&solutionIndex===candidateIndex?admissibilityModel(solution.model).short:null}/>:
                 <PhysicalProfiles solution={orbit} time={profileTime} tMax={tMax} cursor={cursor} {...fanWindow}/>}</div>}
               </div>
+              {selectedCandidate&&problem&&<PhysicalReferencePanel problem={problem} {...physicalReferences}
+                candidates={referenceCandidates} selected={articleComposite?0:candidateIndex} solutionIndex={solutionIndex}
+                onSelect={articleComposite?undefined:onSelectCandidate} candidateName={candidateName}/>}
             </>}
             {activity==='index'&&<PhysicalSolutionExpressions candidate={selectedCandidate} solution={orbit}
               validation={validation} sonicExample={Boolean(articleComposite)}/>}
@@ -215,7 +259,8 @@ export default function PhysicalSpaceDialog({
               {articleComposite&&<IsaacsonCompositeSummary study={articleComposite}/>}
               {selectedCandidate&&!articleComposite&&<div className="physicalAnalysisOverview">
                 <PhysicalChainOverview candidate={selectedCandidate}/>
-                <PhysicalEvidence evidence={selectedCandidate.evidence} validation={validation}/>
+                <PhysicalEvidence evidence={selectedCandidate.evidence} validation={validation}
+                  assessment={solution?.statuses?.[candidateIndex]} model={solution?admissibilityModel(solution.model):null}/>
               </div>}
               {comparisonPair&&<details className="physicalCard" open={showProfileComparison} onToggle={event=>setShowProfileComparison(event.currentTarget.open)}>
                 <summary>Sobrepor os perfis KR e RR</summary>
