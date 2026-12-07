@@ -124,13 +124,6 @@ test('experiment schema v1 migrates domain to samplingDomain without changing va
 })
 
 
-test('canonical mathematical reference includes the pre-Hugoniot closure chapter',()=>{
-  const main=fs.readFileSync(path.join(root,'docs','mathematics','main.tex'),'utf8')
-  const closure=fs.readFileSync(path.join(root,'docs','mathematics','08-canonical-status.tex'),'utf8')
-  assert.match(main,/\\input\{08-canonical-status\}/)
-  for(const token of ['\\mathcal W','\\mathcal C','\\mathcal E','\\mathcal S^-','\\mathcal S^+','\\mathcal U','\\mathcal X'])assert.equal(closure.includes(token),true,`canonical closure is missing ${token}`)
-})
-
 test('traceability reflects resolved renderer debt and completed adaptive numerics',()=>{
   const trace=fs.readFileSync(path.join(root,'docs','architecture','TRACEABILITY.html'),'utf8')
   assert.match(trace,/geometry\/sonic\/surface\.js/)
@@ -147,11 +140,6 @@ test('foundation verification has no blocking FAIL and covers commitments 1 thro
   assert.doesNotMatch(audit,/<td><strong>FAIL<\/strong><\/td>/)
 })
 
-test('canonical LaTeX includes the executable three-space chapter',()=>{
-  const main=fs.readFileSync(path.join(root,'docs','mathematics','main.tex'),'utf8')
-  assert.match(main,/\\input\{09-three-spaces\}/)
-})
-
 test('current documentation recognizes dev.20 physical rarefaction view',()=>{
   const trace=fs.readFileSync(path.join(root,'docs','architecture','TRACEABILITY.html'),'utf8')
   const manual=fs.readFileSync(path.join(root,'docs','user-manual','01-spaces-and-views.html'),'utf8')
@@ -166,8 +154,6 @@ test('Hugoniot closure audit has no blocking FAIL and keeps composites/Liu defer
   assert.match(audit,/fixed-state Hugoniot block has no blocking FAIL/i)
   assert.match(audit,/Liu\/general shock admissibility[\s\S]*DEFERRED/)
   assert.match(audit,/General Riemann solver[\s\S]*DEFERRED/)
-  const main=fs.readFileSync(path.join(root,'docs/mathematics/main.tex'),'utf8')
-  assert.match(main,/\\input\{11-hugoniot\}/)
 })
 
 

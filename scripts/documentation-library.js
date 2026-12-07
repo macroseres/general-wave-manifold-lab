@@ -90,8 +90,8 @@ export default function documentationLibrary(){
   files.set('katex.min.css',resolve(katexRoot,'katex.min.css'))
   const englishPaths=new Map()
   const englishRoot=resolve(docsRoot,'translations/en')
-  for(const source of [...files.keys()].filter(path=>/\.(html|md)$/.test(path))){
-    const englishPath=source.replace(/\.(html|md)$/,'.en.$1')
+  for(const source of [...files.keys()].filter(path=>path.endsWith('.html'))){
+    const englishPath=source.replace(/\.html$/,'.en.html')
     englishPaths.set(source,englishPath)
     files.set(englishPath,resolve(englishRoot,source))
   }
@@ -111,7 +111,7 @@ export default function documentationLibrary(){
 
   function localizedLink(path,href){
     if(/^(?:[a-z]+:|\/|#)/i.test(href))return href
-    const link=/^(.*?)(?:\.en)?\.(html|md)([?#].*)?$/i.exec(href)
+    const link=/^(.*?)(?:\.en)?\.(html)([?#].*)?$/i.exec(href)
     if(!link)return href
     const [,stem,extension,suffix='']=link
     const original=stem+'.'+extension
@@ -127,8 +127,6 @@ export default function documentationLibrary(){
       return source.toString('utf8').replace(/url\(fonts\/([^)]*\.woff2)\)[^;}]*/g,(_,font)=>
         'url(data:font/woff2;base64,'+readFileSync(resolve(katexRoot,'fonts',font)).toString('base64')+') format("woff2")')
     }
-    if(path.endsWith('.en.md'))return source.toString('utf8').replace(/(\]\()([^\s)]+)(?=[\s)])/g,
-      (_,start,href)=>start+localizedLink(path,href))
     if(!path.endsWith('.html'))return source
     let sourceHtml=source.toString('utf8')
     if(path.endsWith('.en.html')){
@@ -189,7 +187,7 @@ if(parent!==window)document.addEventListener('click',event=>{
         }
         const file=files.get(path)
         if(!file||!existsSync(file)){res.statusCode=404;return res.end()}
-        const type={html:'text/html; charset=utf-8',md:'text/plain; charset=utf-8',svg:'image/svg+xml',png:'image/png',pdf:'application/pdf',css:'text/css; charset=utf-8',woff2:'font/woff2',woff:'font/woff',ttf:'font/ttf'}[path.split('.').at(-1)]
+        const type={html:'text/html; charset=utf-8',svg:'image/svg+xml',png:'image/png',pdf:'application/pdf',css:'text/css; charset=utf-8',woff2:'font/woff2',woff:'font/woff',ttf:'font/ttf'}[path.split('.').at(-1)]
         if(type)res.setHeader('Content-Type',type)
         res.end(readAsset(path,file))
       })

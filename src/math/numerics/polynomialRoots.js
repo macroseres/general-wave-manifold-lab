@@ -20,7 +20,7 @@ export function quadraticRoots(a, b, c, eps = NUMERICAL_POLICY.algebra.regularit
 // Known limitation: Cardano/trigonometric roots are not polished. With widely
 // separated roots, e.g. (x-1)(x-2)(x-1e6), the small roots lose about five
 // digits. A Newton polish fixes this but shifts the sampled KS constructions,
-// which are tuned to the current values; see docs/REVISAO_GERAL_2026-12-06.md.
+// which are tuned to the current values.
 export function cubicRealRoots(a, b, c, d, eps = NUMERICAL_POLICY.algebra.cubicTolerance) {
   if (Math.abs(a) < eps) return quadraticRoots(b, c, d, eps)
   const A = b / a, B = c / a, C = d / a
