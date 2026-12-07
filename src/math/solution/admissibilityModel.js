@@ -130,17 +130,33 @@ export function waveCriteria(wave,{entropy=null,validation=null,dataStates=null,
 const sameState=(a,b,scale)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=1e-6*scale
 const chainStates=candidate=>candidate?.kind==='two-shock'||candidate?.kind==='transitional-chain'?candidate.states:
   candidate?[candidate.left,candidate.middle,candidate.right]:[]
+/** Waves and states of a chain without its waves of negligible amplitude. */
+const reducedChain=(candidate,scale)=>{
+  const states=chainStates(candidate),letters=[...(candidate?.pattern??'')]
+  if(letters.length!==states.length-1)return null
+  const kept={letters:[],states:[states[0]]}
+  letters.forEach((letter,i)=>{
+    if(Math.hypot(states[i+1][0]-kept.states.at(-1)[0],states[i+1][1]-kept.states.at(-1)[1])<=1e-4*scale)return
+    kept.letters.push(letter);kept.states.push(states[i+1])
+  })
+  kept.states[kept.states.length-1]=states.at(-1)
+  return kept
+}
 const sameChain=(a,b)=>{
-  if((a?.pattern??a?.kind)!==(b?.pattern??b?.kind))return false
   const x=chainStates(a),y=chainStates(b)
-  if(x.length!==y.length||!x.length)return false
+  if(!x.length||!y.length)return false
   const scale=1+Math.max(...x.flat().filter(Number.isFinite).map(Math.abs))
-  return x.every((U,i)=>sameState(U,y[i],scale))
+  if((a?.pattern??a?.kind)===(b?.pattern??b?.kind)&&x.length===y.length&&x.every((U,i)=>sameState(U,y[i],scale)))return true
+  // Chains that differ only by waves of negligible amplitude are one solution.
+  const p=reducedChain(a,scale),q=reducedChain(b,scale)
+  return Boolean(p&&q)&&p.letters.join('')===q.letters.join('')&&
+    p.states.every((U,i)=>Math.hypot(U[0]-q.states[i][0],U[1]-q.states[i][1])<=1e-4*scale)
 }
 
 /**
  * Selection of the Riemann solution among assessed candidates under one model.
- * Numerical duplicates (same pattern and states) count once.
+ * Numerical duplicates (same pattern and states, or the same chain once waves of
+ * negligible amplitude are removed) count once.
  */
 export function selectRiemannSolutions(candidates,assessments){
   const distinct=(indices,earlier=[])=>indices.filter((index,k)=>![...earlier,...indices.slice(0,k)].some(j=>sameChain(candidates[j],candidates[index])))

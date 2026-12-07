@@ -6,6 +6,7 @@ import {twoShockSelfSimilarCandidate,mixedSelfSimilarCandidate} from './riemannS
 import {physicalChainEvidence} from './physicalChainEvidence.js'
 import {candidateProvenance} from './riemannCandidateProvenance.js'
 import {searchRarefactionPairs} from './rarefactionPairCandidates.js'
+import {extendedToExtremum} from '../rarefaction/monotoneBranches.js'
 import {searchContactChains} from './contactChainCandidates.js'
 import {searchCompositeBlockChains} from './compositeBlockChainCandidates.js'
 import {stateShockBranches} from './stateShockBranches.js'
@@ -77,7 +78,7 @@ export function stateConstructionSearch(states,branches,hugoniot,p,requested,rev
     }
     report.selectable=profileCandidates[key].length
   }
-  const rarefactionSearch=run('RR',()=>searchRarefactionPairs(states,branches,p))
+  const rarefactionSearch=run('RR',()=>searchRarefactionPairs(states,Array.isArray(branches)?branches.map(extendedToExtremum):branches,p))
   const contactChains=run('RC, SC, CR, CS, CC',()=>searchContactChains(states,branches,hugoniot,p)).candidates
   const compositeChains=run('RK, SK, CK, KR, KS, KC, KK',()=>searchCompositeBlockChains(states,branches,hugoniot,p)).candidates
   // Chains with one transitional (saddle → saddle) shock, viscosity B = I.

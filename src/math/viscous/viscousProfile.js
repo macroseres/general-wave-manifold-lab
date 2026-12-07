@@ -165,7 +165,8 @@ const shockKind=(from,to)=>{
  * σ′ = σ ∓ ε the other endpoint moves to the nearby equilibrium (Newton), and ε is
  * halved until it moves by at most 5% of the jump (the other endpoint may itself be
  * nearly degenerate). The sonic jump has a profile when a neighbour on either side
- * has one: it is their limit.
+ * has one: it is their limit. ε is halved far enough for very weak jumps, whose
+ * other endpoint moves by ~ε/|λ − σ| with λ − σ small.
  */
 function sonicByNeighbours(from,to,speed,p,{B,arrivalFraction,directions,left,right}){
   const sonicLeft=left.type==='degenerate'
@@ -190,7 +191,7 @@ function sonicByNeighbours(from,to,speed,p,{B,arrivalFraction,directions,left,ri
   const neighbours=[]
   for(const sign of [-1,1]){
     let epsilon=1e-3*Math.max(1e-6,...values),U=null
-    for(let k=0;k<12;k++,epsilon/=2){
+    for(let k=0;k<30;k++,epsilon/=2){
       const candidate=equilibrium(speed+sign*epsilon)
       if(candidate&&Math.hypot(candidate[0]-moving[0],candidate[1]-moving[1])<=.05*jump){U=candidate;break}
     }
