@@ -160,38 +160,55 @@ const shockKind=(from,to)=>{
 }
 
 /**
- * Existence of a viscous profile for the jump from → to with speed σ.
- * Integrates one-dimensional invariant manifolds where they exist; for a
- * repeller → attractor pair it fans out of the repeller.
- */
-/**
  * Sonic jumps (one endpoint a saddle-node) are decided through their non-degenerate
- * neighbours on the same Hugoniot branch: σ′ = σ ∓ ε moves U₊ to the nearby
- * equilibrium (Newton from U₊) and makes the sonic endpoint hyperbolic. The sonic
- * jump has a profile when a neighbour on either side has one (its limit).
+ * neighbours on the same Hugoniot branch. The sonic endpoint stays fixed; with
+ * σ′ = σ ∓ ε the other endpoint moves to the nearby equilibrium (Newton), and ε is
+ * halved until it moves by at most 5% of the jump (the other endpoint may itself be
+ * nearly degenerate). The sonic jump has a profile when a neighbour on either side
+ * has one: it is their limit.
  */
 function sonicByNeighbours(from,to,speed,p,{B,arrivalFraction,directions,left,right}){
-  const values=[...(left.eigen.complex?[]:left.eigen.values),...(right.eigen.complex?[]:right.eigen.values)].map(Math.abs)
-  const epsilon=1e-3*Math.max(1e-6,...values)
-  const neighbours=[]
-  for(const shifted of [speed-epsilon,speed+epsilon]){
-    const {field,derivative}=profileField(from,shifted,p,B)
-    let U=[...to]
+  const sonicLeft=left.type==='degenerate'
+  const base=sonicLeft?from:to,moving=sonicLeft?to:from
+  const jump=Math.hypot(to[0]-from[0],to[1]-from[1])
+  const equilibrium=shifted=>{
+    // Equilibria of F(U) − F(base) − σ′(U − base) are the states joined to base at σ′.
+    const {field,derivative}=profileField(base,shifted,p,B)
+    let U=[...moving]
     for(let k=0;k<40;k++){
       const g=field(U),M=derivative(U),det=M[0][0]*M[1][1]-M[0][1]*M[1][0]
-      if(!(Math.abs(det)>1e-300))break
+      if(!(Math.abs(det)>1e-300))return null
       const d=[(M[1][1]*g[0]-M[0][1]*g[1])/det,(M[0][0]*g[1]-M[1][0]*g[0])/det]
       U=[U[0]-d[0],U[1]-d[1]]
-      if(Math.hypot(...d)<=1e-14*(1+Math.hypot(...U)))break
+      if(!U.every(Number.isFinite))return null
+      if(Math.hypot(...d)<=1e-14*(1+Math.hypot(...U)))return U
     }
-    if(!U.every(Number.isFinite)||Math.hypot(U[0]-to[0],U[1]-to[1])>.1*Math.hypot(to[0]-from[0],to[1]-from[1]))continue
-    const profile=viscousProfile(from,U,shifted,p,{B,arrivalFraction,directions,neighbours:false})
-    neighbours.push({speed:shifted,to:U,status:profile.status,kind:profile.kind,relativeMiss:profile.relativeMiss,path:profile.path})
+    return null
+  }
+  const sonic=sonicLeft?left:right
+  const values=sonic.eigen.complex?[1]:sonic.eigen.values.map(Math.abs)
+  const neighbours=[]
+  for(const sign of [-1,1]){
+    let epsilon=1e-3*Math.max(1e-6,...values),U=null
+    for(let k=0;k<12;k++,epsilon/=2){
+      const candidate=equilibrium(speed+sign*epsilon)
+      if(candidate&&Math.hypot(candidate[0]-moving[0],candidate[1]-moving[1])<=.05*jump){U=candidate;break}
+    }
+    if(!U)continue
+    const shifted=speed+sign*epsilon
+    const [a,b]=sonicLeft?[from,U]:[U,to]
+    const profile=viscousProfile(a,b,shifted,p,{B,arrivalFraction,directions,neighbours:false})
+    neighbours.push({speed:shifted,from:a,to:b,status:profile.status,kind:profile.kind,relativeMiss:profile.relativeMiss,path:profile.path})
     if(profile.status==='connected'&&profile.kind!=='sonic')return {connected:true,neighbours,path:profile.path}
   }
   return {connected:false,neighbours}
 }
 
+/**
+ * Existence of a viscous profile for the jump from → to with speed σ.
+ * Integrates one-dimensional invariant manifolds where they exist; for a
+ * repeller → attractor pair it fans out of the repeller.
+ */
 export function viscousProfile(from,to,speed,p,{B=identityViscosity,arrivalFraction=2e-3,directions=24,neighbours=true}={}){
   const valid=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
   if(!valid(from)||!valid(to)||!Number.isFinite(speed))return {status:'invalid'}
