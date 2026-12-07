@@ -308,8 +308,10 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const activeProfile=allProfiles[selectedCandidateIndex]??null
   const activeStates=useMemo(()=>activeProfile?.kind==='two-shock'||activeProfile?.kind==='transitional-chain'?activeProfile.states:activeProfile?[activeProfile.left,activeProfile.middle,activeProfile.right]:[],[activeProfile])
   const chainGeometry=useMemo(()=>candidateStateGeometry(activeProfile,p),[activeProfile,p])
+  // Every chain is classified with its own state geometry (the Liu arcs read it), so a
+  // verdict does not depend on which chain is shown.
   const candidateClassifications=useMemo(()=>allProfiles.map(candidate=>
-    srClassifications.get(candidate)??classifyWaveChain(candidate,p,candidate===activeProfile?chainGeometry:undefined)),
+    srClassifications.get(candidate)??classifyWaveChain(candidate,p,candidate===activeProfile?chainGeometry:candidateStateGeometry(candidate,p))),
   [allProfiles,p,activeProfile,chainGeometry,srClassifications])
   const activeValidation=candidateClassifications[selectedCandidateIndex]?.validation
   const rejectedSRDiagnostics=useMemo(()=>rejectedSR.map(item=>{

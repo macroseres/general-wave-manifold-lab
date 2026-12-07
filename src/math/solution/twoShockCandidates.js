@@ -1,5 +1,6 @@
 import {directShockDiagnostic} from './directShockDiagnostic.js'
 import {flux} from '../flux/quadraticFlux.js'
+import {hugoniotPoint,hugoniotThetas} from '../viscous/transitionalShocks.js'
 
 const cross=(a,b)=>a[0]*b[1]-a[1]*b[0]
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]]
@@ -71,17 +72,73 @@ export function refineTwoShockMiddle(left,right,seed,p,{
   }
 }
 
+/**
+ * Points of H(U_L) ∩ H(U_R) from the exact rational parametrization of H(U_L):
+ * sign changes of the Rankine–Hugoniot residual with U_R along θ (adaptively
+ * refined near the poles), bisected. Catches intersections that the sampled
+ * projections miss on strongly anisotropic loci.
+ */
+export function exactTwoShockMiddles(left,right,p,{samples=1440,maxAmplitude=null,bisections=60}={}){
+  if(!finite(left)||!finite(right))return []
+  const amplitude=maxAmplitude??50*(1+norm(left)+norm(right))
+  const FR=flux(right,p)
+  const residual=U=>{const F=flux(U,p);return cross(sub(F,FR),sub(U,right))}
+  const at=theta=>{const q=hugoniotPoint(left,theta,p);return q&&Math.abs(q.r)<=amplitude?q.right:null}
+  const middles=[]
+  let previous=null
+  for(const theta of hugoniotThetas(left,p,{samples,maxAmplitude:amplitude})){
+    const U=at(theta),value=U&&residual(U)
+    if(!U||!Number.isFinite(value)){previous=null;continue}
+    if(previous&&previous.value*value<=0){
+      let lo=previous.theta,hi=theta,flo=previous.value,ok=true
+      for(let i=0;i<bisections;i++){
+        const mid=(lo+hi)/2,M=at(mid)
+        if(!M){ok=false;break}
+        const fm=residual(M)
+        if(flo*fm<=0)hi=mid;else{lo=mid;flo=fm}
+      }
+      const M=ok&&at((lo+hi)/2)
+      // A pole between the samples flips the sign without a root: keep small residuals only.
+      if(M&&distance(M,right)>1e-9*(1+norm(right))&&
+        Math.abs(residual(M))<=1e-8*(1+norm(flux(M,p))+norm(FR))*(1+distance(M,right)))middles.push(M)
+    }
+    previous={theta,value}
+  }
+  return middles
+}
+
 /** Intersections of sampled forward and backward Hugoniot projections.
  * Geometric candidates only: mesh sampling may miss intersections and no
  * entropy, wave-family or viscous-profile admissibility is asserted.
  */
-function collectTwoShockCandidates(left,right,forward=[],backward=[],p,{tolerance=1e-8,maxCandidates=40}={}){
+function collectTwoShockCandidates(left,right,forward=[],backward=[],p,{tolerance=1e-8,maxCandidates=40,exact=false}={}){
   if(!left?.every?.(Number.isFinite)||!right?.every?.(Number.isFinite))return {candidates:[],report:{status:'invalid-input',complete:false}}
   const found=[]
   const report={status:'no-candidates-found',sampledIntersections:0,refined:0,
     rejected:[],maxCandidates,complete:false}
   const finish=()=>{report.status=found.some(q=>q.refinement?.status==='refined-candidate')?'candidates-found':
     report.sampledIntersections?'inconclusive':'no-candidates-found';return {candidates:found,report}}
+  const add=(seed,refinement,forwardSegment,backwardSegment)=>{
+    const middle=refinement.status==='refined-candidate'?refinement.middle:seed
+    if(found.some(q=>Math.hypot(q.middle[0]-middle[0],q.middle[1]-middle[1])<=tolerance))return
+    const first=directShockDiagnostic(left,middle,p)
+    const second=directShockDiagnostic(middle,right,p)
+    if(first.kind!=='jump'||second.kind!=='jump')return
+    found.push({middle,first,second,ordered:first.speed<second.speed,
+      rhBoth:first.rankineHugoniot&&second.rankineHugoniot,
+      forwardSegment,backwardSegment,refinement,
+      geometryStatus:refinement.status==='refined-candidate'?'corrected-rh-junction':'sampled-only'})
+  }
+  // Exact intersections the sampled projections did not reach, after them (they are few).
+  const addExact=()=>{
+    if(!exact||!p)return
+    for(const seed of exactTwoShockMiddles(left,right,p)){
+      if(found.some(q=>distance(q.middle,seed)<=1e-6*(1+norm(seed))))continue
+      const refinement=refineTwoShockMiddle(left,right,seed,p)
+      if(refinement.status==='refined-candidate'){report.refined++;report.exactIntersections=(report.exactIntersections??0)+1}
+      add(seed,refinement,'exact-hugoniot','exact-hugoniot')
+    }
+  }
   for(const f of forward){
     for(let i=1;i<(f.points?.length??0);i++){
       const a=f.points[i-1],b=f.points[i];if(!finitePoint(a)||!finitePoint(b))continue
@@ -97,22 +154,15 @@ function collectTwoShockCandidates(left,right,forward=[],backward=[],p,{toleranc
           report.sampledIntersections++
           const seed=[A[0]+t*r[0],A[1]+t*r[1]]
           const refinement=refineTwoShockMiddle(left,right,seed,p)
-          const middle=refinement.status==='refined-candidate'?refinement.middle:seed
           if(refinement.status==='refined-candidate')report.refined++
           else report.rejected.push({forwardSegment:f.id,backwardSegment:g.id,seed,status:refinement.status})
-          if(found.some(q=>Math.hypot(q.middle[0]-middle[0],q.middle[1]-middle[1])<=tolerance))continue
-          const first=directShockDiagnostic(left,middle,p)
-          const second=directShockDiagnostic(middle,right,p)
-          if(first.kind!=='jump'||second.kind!=='jump')continue
-          found.push({middle,first,second,ordered:first.speed<second.speed,
-            rhBoth:first.rankineHugoniot&&second.rankineHugoniot,
-            forwardSegment:f.id,backwardSegment:g.id,refinement,
-            geometryStatus:refinement.status==='refined-candidate'?'corrected-rh-junction':'sampled-only'})
-          if(found.length>=maxCandidates){report.limitReached=true;return finish()}
+          add(seed,refinement,f.id,g.id)
+          if(found.length>=maxCandidates){report.limitReached=true;addExact();return finish()}
         }
       }
     }
   }
+  addExact()
   return finish()
 }
 

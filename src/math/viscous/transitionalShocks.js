@@ -83,6 +83,68 @@ export function manifoldSeparations(left,right,speed,p,{B=identityViscosity,key=
 }
 
 /**
+ * Directions θ ∈ [0, π) for scanning the Hugoniot locus of a state: a uniform grid
+ * refined (by bisection, cheaply, on the locus alone) wherever two consecutive
+ * points within the amplitude bound lie farther apart than the chord bound — near
+ * the poles of r(θ) the locus sweeps large distances over tiny angles. The bound
+ * grows with the amplitude (relative resolution), so the refinement budget is not
+ * spent on the far parts of the branches. The zeros of the numerator and of the
+ * denominator of r(θ) = −2N/D get geometric clusters of directions: where they
+ * nearly coincide the locus makes an excursion narrower than the grid, with ends
+ * too close for the chord test to see.
+ */
+export function hugoniotThetas(state,p,{samples=360,maxAmplitude=10,maxChord=null,maxDepth=10,maxPoints=4*samples}={}){
+  const base=maxChord??.02*(1+Math.hypot(...state))
+  const chord=(U0,U1)=>base+.05*Math.min(Math.hypot(U0[0]-state[0],U0[1]-state[1]),Math.hypot(U1[0]-state[0],U1[1]-state[1]))
+  const pointAt=theta=>{const q=hugoniotPoint(state,theta,p);return q&&Math.abs(q.r)<=maxAmplitude?q.right:null}
+  const thetas=[]
+  let budget=maxPoints-samples
+  const A0=jacobian(state,p)
+  const forms=theta=>{
+    const d=[Math.cos(theta),Math.sin(theta)]
+    return [cross(applyM(A0,d),d),cross(applyM(secondDerivative(d,p),d),d)]
+  }
+  const special=[]
+  for(const which of [0,1]){
+    const fine=2048,value=k=>forms(Math.PI*k/fine)[which]
+    let previous=value(0)
+    for(let k=1;k<=fine;k++){
+      const current=value(k)
+      if(previous*current<=0&&previous!==current){
+        let lo=Math.PI*(k-1)/fine,hi=Math.PI*k/fine,flo=previous
+        for(let i=0;i<50;i++){const mid=(lo+hi)/2,fm=forms(mid)[which];if(flo*fm<=0)hi=mid;else{lo=mid;flo=fm}}
+        special.push((lo+hi)/2)
+      }
+      previous=current
+    }
+  }
+  const step=Math.PI/samples,grid=Array.from({length:samples},(_,k)=>step*k)
+  for(const center of special)for(let k=0;k<40;k++)for(const sign of [1,-1]){
+    const theta=center+sign*step*.6**k
+    if(theta>=0&&theta<Math.PI)grid.push(theta)
+  }
+  grid.sort((a,b)=>a-b)
+  const refine=(t0,U0,t1,U1,depth)=>{
+    if(depth>=maxDepth||budget<=0)return
+    // Far apart, or one end beyond the amplitude bound (a pole may lie between).
+    const far=U0&&U1?Math.hypot(U1[0]-U0[0],U1[1]-U0[1])>chord(U0,U1):Boolean(U0||U1)&&depth<6
+    if(!far)return
+    const tm=(t0+t1)/2,Um=pointAt(tm)
+    budget--
+    refine(t0,U0,tm,Um,depth+1)
+    thetas.push(tm)
+    refine(tm,Um,t1,U1,depth+1)
+  }
+  for(let k=0;k<grid.length;k++){
+    const t0=grid[k],t1=grid[k+1]
+    if(k&&t0-grid[k-1]<=1e-15)continue
+    thetas.push(t0)
+    if(t1!==undefined&&t1>t0)refine(t0,pointAt(t0),t1,pointAt(t1),0)
+  }
+  return thetas
+}
+
+/**
  * Transitional shocks on the Hugoniot locus of a state (scan θ ∈ [0, π), bisection
  * on sign changes of each branch pairing), each confirmed by a direct profile
  * computation. side 'from': shocks U → U₊ leaving the state; 'into': U₋ → U.
@@ -96,18 +158,18 @@ export function transitionalShocks(state,p,{side='from',B=identityViscosity,samp
     const pairs=manifoldSeparations(...jump(point),point.speed,p,{B})
     return pairs?{point,pairs:Object.fromEntries(pairs.map(q=>[q.key,q.separation]))}:null
   }
-  const thetas=Array.from({length:samples},(_,k)=>Math.PI*k/samples)
+  const thetas=hugoniotThetas(state,p,{samples,maxAmplitude}),count=thetas.length
   const values=thetas.map(evaluate)
   const found=[]
-  for(let k=0;k<samples;k++){
-    const a=values[k],b=values[(k+1)%samples]
+  for(let k=0;k<count;k++){
+    const a=values[k],b=values[(k+1)%count]
     if(!a||!b)continue
-    const t0=thetas[k],t1=k+1<samples?thetas[k+1]:Math.PI
+    const t0=thetas[k],t1=k+1<count?thetas[k+1]:Math.PI
     for(const key of Object.keys(a.pairs)){
       const fa=a.pairs[key],fb=b.pairs[key]
       if(!(Number.isFinite(fa)&&Number.isFinite(fb))||fa*fb>0)continue
       // Wrapping from θ≈π to θ=0 flips the direction and the sign of r: compare like with like.
-      if(k+1===samples)continue
+      if(k+1===count)continue
       let lo=t0,hi=t1,flo=fa,last=Math.min(Math.abs(fa),Math.abs(fb))
       for(let i=0;i<bisections;i++){
         const mid=(lo+hi)/2,value=evaluate(mid)?.pairs[key]

@@ -165,7 +165,7 @@ test('C02-T03: necessary checks may pass without entropy certification',()=>{
 
 test('C02-T04: candidate selector displays triage without filtering or disabling candidates',()=>{
   const workspace=readFileSync(new URL('../src/components/StateSpaceDialog.jsx',import.meta.url),'utf8')
-  assert.match(workspace,/classifyWaveChain\(candidate,p,candidate===activeProfile\?chainGeometry:undefined\)/)
+  assert.match(workspace,/classifyWaveChain\(candidate,p,candidate===activeProfile\?chainGeometry:candidateStateGeometry\(candidate,p\)\)/)
   assert.match(workspace,/candidateAssessments\[i\]\?\.status==='incompatible'/)
   assert.match(workspace,/candidateAssessments\[i\]\?\.status==='inconclusive'/)
   assert.match(workspace,/Compatibilidade numérica/)

@@ -12,7 +12,7 @@
  * Numerical evidence only: no interval proof of the saddle connection, and the
  * search is bounded (amplitude, samples), so an empty result proves nothing.
  */
-import {jacobian} from '../flux/quadraticFlux.js'
+import {flux,jacobian} from '../flux/quadraticFlux.js'
 import {stateCharacteristicDirection} from '../rarefaction/stateIntegralCurves.js'
 import {directShockDiagnostic} from '../solution/directShockDiagnostic.js'
 import {identityViscosity,viscousProfile} from './viscousProfile.js'
@@ -255,6 +255,93 @@ function hugoniotArc(U1,thetaStar,p,{steps=4000,count=120}={}){
 
 const letter={shock:'S',rarefaction:'R'}
 
+/** Direction θ ∈ [0, π) of the jump from U₁ to U₂, as hugoniotPoint parametrizes it. */
+const directionOf=(U1,U2)=>{
+  let theta=Math.atan2(U2[1]-U1[1],U2[0]-U1[0])
+  if(theta<0)theta+=Math.PI
+  return theta>=Math.PI?theta-Math.PI:theta
+}
+
+/** States U₁(s) of a slow piece with U₁ ∈ H(W): sign changes of the Rankine–Hugoniot residual, bisected. */
+function hugoniotRootsOn(slow,W,p){
+  const FW=flux(W,p)
+  const residual=U=>{const F=flux(U,p);return cross(sub(F,FW),sub(U,W))}
+  const roots=[],samples=slow.samples
+  let previous=residual(samples[0].U)
+  for(let j=1;j<samples.length;j++){
+    const current=residual(samples[j].U)
+    if(previous*current<=0&&Number.isFinite(previous*current)){
+      let lo=samples[j-1].s,hi=samples[j].s,flo=previous,ok=true
+      for(let i=0;i<40;i++){
+        const mid=(lo+hi)/2,U=slow.at(mid)?.U
+        if(!U){ok=false;break}
+        const value=residual(U)
+        if(flo*value<=0)hi=mid;else{lo=mid;flo=value}
+      }
+      const at=ok&&slow.at((lo+hi)/2)
+      if(at&&norm(sub(at.U,W))>1e-9*(1+norm(W)))roots.push({s:(lo+hi)/2,U1:at.U})
+    }
+    previous=current
+  }
+  return roots
+}
+
+/**
+ * Transitional jumps U₁ → U₂ with U₁ on the slow piece and U₂ on the fast piece:
+ * along the fast piece (parameter φ) U₁(φ) solves the Rankine–Hugoniot condition
+ * on the slow piece, and the separation of the invariant manifolds changes sign.
+ * Complements the continuation in θ, which misses roots born inside a piece or
+ * crossing the poles of r(θ), where the separation is flat in θ.
+ */
+function fibreCrossings(slow,fast,p,{B,maxSamples=160,bisections=30,scale}){
+  const stride=Math.max(1,Math.ceil(fast.samples.length/maxSamples))
+  const phis=fast.samples.filter((_,k)=>k%stride===0||k===fast.samples.length-1).map(q=>q.s)
+  const evaluate=(phi,near=null)=>{
+    const W=fast.at(phi)?.U
+    if(!W)return []
+    let roots=hugoniotRootsOn(slow,W,p)
+    if(near!==null){
+      if(!roots.length)return []
+      roots=[roots.reduce((a,b)=>Math.abs(a.s-near)<=Math.abs(b.s-near)?a:b)]
+    }
+    return roots.map(root=>{
+      const d=sub(W,root.U1),F=sub(flux(W,p),flux(root.U1,p))
+      const speed=(F[0]*d[0]+F[1]*d[1])/(d[0]*d[0]+d[1]*d[1])
+      const pairs=manifoldSeparations(root.U1,W,speed,p,{B})
+      return {phi,s:root.s,U1:root.U1,U2:W,speed,pairs:pairs?Object.fromEntries(pairs.map(q=>[q.key,q.separation])):null}
+    })
+  }
+  const crossings=[]
+  let before=evaluate(phis[0])
+  for(let k=1;k<phis.length;k++){
+    const after=evaluate(phis[k])
+    for(const a of before){
+      if(!a.pairs)continue
+      // The same root of the residual on both ends: nearest s, a small step along the slow piece.
+      const b=after.reduce((x,y)=>!x||Math.abs(y.s-a.s)<Math.abs(x.s-a.s)?y:x,null)
+      if(!b?.pairs||norm(sub(b.U1,a.U1))>.1*scale)continue
+      for(const key of Object.keys(a.pairs)){
+        const fa=a.pairs[key],fb=b.pairs[key]
+        if(!(Number.isFinite(fa)&&Number.isFinite(fb))||fa*fb>0)continue
+        let lo=a,hi=b,flo=fa,last=Math.min(Math.abs(fa),Math.abs(fb)),ok=true
+        for(let i=0;i<bisections;i++){
+          const mid=evaluate((lo.phi+hi.phi)/2,(lo.s+hi.s)/2)[0],value=mid?.pairs?.[key]
+          if(!Number.isFinite(value)){ok=false;break}
+          last=Math.abs(value)
+          if(flo*value<=0)hi=mid;else{lo=mid;flo=value}
+        }
+        // A jump of the separation (a branch switching sides) is not a root.
+        if(!ok||!(last<=1e-4))continue
+        const root=Math.abs(lo.pairs[key])<=Math.abs(hi.pairs[key])?lo:hi
+        crossings.push({s:root.s,phi:root.phi,key,
+          T:{U1:root.U1,U2:root.U2,speed:root.speed,theta:directionOf(root.U1,root.U2)}})
+      }
+    }
+    before=after
+  }
+  return crossings
+}
+
 /** Assemble and check one chain; returns a 'transitional-chain' candidate or a rejection. */
 function assemble(left,right,slow,fast,crossing,p,B,scale){
   const {s,phi,T}=crossing
@@ -322,7 +409,7 @@ function assemble(left,right,slow,fast,crossing,p,B,scale){
  * Returns {candidates, report} like the other constructors.
  */
 export function searchTransitionalChains(states,p,{B=identityViscosity,shockSamples=720,seeds=120,maxAmplitude=null,
-  rarefactionSteps=160,maxCandidates=12}={}){
+  rarefactionSteps=160,maxCandidates=12,fibres=true}={}){
   const left=states?.left,right=states?.right
   if(!valid(left)||!valid(right))return {candidates:[],report:{status:'invalid-input',complete:false}}
   const scale=1+Math.max(norm(left),norm(right))
@@ -333,7 +420,7 @@ export function searchTransitionalChains(states,p,{B=identityViscosity,shockSamp
   const fastPieces=[...shockPieces(right,p,{family:'fast',side:'into',samples:shockSamples,maxAmplitude:amplitude}),
     rarefactionPiece(right,p,{family:'fast',side:'into',step,maxLength:amplitude})].filter(Boolean)
   const report={status:'no-candidates-found',complete:false,slowPieces:slowPieces.length,fastPieces:fastPieces.length,
-    tracks:0,crossings:0,refined:0,rejected:[],options:{shockSamples,seeds,maxAmplitude:amplitude,rarefactionSteps}}
+    tracks:0,crossings:0,refined:0,fibreCrossings:0,rejected:[],options:{shockSamples,seeds,maxAmplitude:amplitude,rarefactionSteps}}
   const candidates=[]
   for(const slow of slowPieces){
     // Each piece is followed from its sample closest to U_L.
@@ -358,7 +445,19 @@ export function searchTransitionalChains(states,p,{B=identityViscosity,shockSamp
         }
       }
     }
+    if(!fibres)continue
+    for(const fast of fastPieces){
+      for(const crossing of fibreCrossings(piece,fast,p,{B,scale})){
+        report.fibreCrossings++
+        const candidate=assemble(left,right,piece,fast,crossing,p,B,scale)
+        if(candidate.status!=='sampled-candidate'){report.rejected.push({...candidate,pattern:letter[slow.type]+'T'+letter[fast.type]});continue}
+        if(candidates.some(q=>q.pattern===candidate.pattern&&q.states.length===candidate.states.length&&
+          q.states.every((U,i)=>norm(sub(U,candidate.states[i]))<=1e-4*scale)))continue
+        candidates.push(candidate)
+        if(candidates.length>=maxCandidates){report.limitReached=true;break}
+      }
+    }
   }
-  report.status=candidates.length?'candidates-found':report.crossings?'inconclusive':'no-candidates-found'
+  report.status=candidates.length?'candidates-found':report.crossings||report.fibreCrossings?'inconclusive':'no-candidates-found'
   return {candidates,report}
 }
