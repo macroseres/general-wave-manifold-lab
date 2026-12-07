@@ -1,3 +1,7 @@
+## v0.8.3 — 06/12/2026
+
+- Fixed the KS/SK chain search when the curves are nearly tangent (for example k = ±200, ±500 and ±1000): the middle state is now found from the roots of the Hugoniot function along the composite curve, with a refined sonic partner.
+
 ## v0.8.2 — 06/12/2026
 
 - Fixed the blank Documentation reader: the reading frame now uses the app origin, because Chromium-based browsers could block the isolated frame. Links between documents still navigate through the app.

@@ -1,3 +1,7 @@
+## v0.8.3 — 06/12/2026
+
+- Corrigida a busca de cadeias KS/SK quando as curvas ficam quase tangentes (por exemplo k = ±200, ±500 e ±1000): o estado intermediário passa a ser encontrado pelas raízes da função de Hugoniot ao longo da curva composta, com o parceiro sônico refinado.
+
 ## v0.8.2 — 06/12/2026
 
 - Corrigido o leitor da Documentação, que ficava em branco: o quadro de leitura usa a mesma origem do app, porque navegadores baseados em Chromium podiam bloquear o quadro isolado. Os links entre documentos continuam navegando pelo app.
