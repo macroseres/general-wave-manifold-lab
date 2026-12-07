@@ -1,3 +1,7 @@
+## v0.8.1 — 06/12/2026
+
+- Corrigido o menu lateral da Variedade: Superfícies, Curvas, Pontos e os demais itens voltam a mostrar só a própria seção, em vez de todas as seções ao mesmo tempo.
+
 ## Alterações locais — revisão de 06/12/2026
 
 - `npm run check` volta a passar. Foram corrigidos os 5 erros de lint e atualizados os testes que não acompanharam a reorganização da 0.8.0, sem mudar o comportamento da interface. Choques e rarefações continuam ocultos por padrão no 2D.

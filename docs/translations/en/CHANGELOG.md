@@ -1,3 +1,7 @@
+## v0.8.1 — 06/12/2026
+
+- Fixed the Manifold side menu: Surfaces, Curves, Points and the other items again show only their own section, instead of every section at once.
+
 ## Local changes — review of 06/12/2026
 
 - `npm run check` passes again. The 5 lint errors were fixed, and the tests that had not followed the 0.8.0 reorganization were updated, with no change to the interface behaviour.
