@@ -267,23 +267,39 @@ function hugoniotRootsOn(slow,W,p){
   const FW=flux(W,p)
   const residual=U=>{const F=flux(U,p);return cross(sub(F,FW),sub(U,W))}
   const roots=[],samples=slow.samples
-  let previous=residual(samples[0].U)
-  for(let j=1;j<samples.length;j++){
-    const current=residual(samples[j].U)
-    if(previous*current<=0&&Number.isFinite(previous*current)){
-      let lo=samples[j-1].s,hi=samples[j].s,flo=previous,ok=true
-      for(let i=0;i<40;i++){
-        const mid=(lo+hi)/2,U=slow.at(mid)?.U
-        if(!U){ok=false;break}
-        const value=residual(U)
-        if(flo*value<=0)hi=mid;else{lo=mid;flo=value}
-      }
-      const at=ok&&slow.at((lo+hi)/2)
-      if(at&&norm(sub(at.U,W))>1e-9*(1+norm(W)))roots.push({s:(lo+hi)/2,U1:at.U})
+  const valueAt=x=>{const U=slow.at(x)?.U;return U?residual(U):NaN}
+  const bisect=(lo,hi,flo)=>{
+    for(let i=0;i<40;i++){
+      const mid=(lo+hi)/2,value=valueAt(mid)
+      if(!Number.isFinite(value))return
+      if(flo*value<=0)hi=mid;else{lo=mid;flo=value}
     }
-    previous=current
+    const at=slow.at((lo+hi)/2)
+    if(at&&norm(sub(at.U,W))>1e-9*(1+norm(W)))roots.push({s:(lo+hi)/2,U1:at.U})
   }
-  return roots
+  const values=samples.map(q=>residual(q.U))
+  for(let j=1;j<samples.length;j++){
+    const a=values[j-1],b=values[j]
+    if(a*b<=0&&Number.isFinite(a*b))bisect(samples[j-1].s,samples[j].s,a)
+  }
+  // Two roots between the same samples (near a fold, where U₁ turns sonic) leave no
+  // sign change: a local minimum of |residual| at a sample is searched for a sign flip.
+  for(let j=1;j+1<samples.length;j++){
+    const [a,b,c]=[values[j-1],values[j],values[j+1]]
+    if(!(a*b>0&&b*c>0&&Math.abs(b)<Math.abs(a)&&Math.abs(b)<=Math.abs(c)))continue
+    let lo=samples[j-1].s,hi=samples[j+1].s
+    const sign=Math.sign(b),g=x=>sign*valueAt(x),ratio=(Math.sqrt(5)-1)/2
+    let x1=hi-ratio*(hi-lo),x2=lo+ratio*(hi-lo),g1=g(x1),g2=g(x2)
+    for(let i=0;i<60&&Number.isFinite(g1)&&Number.isFinite(g2);i++){
+      if(g1<0||g2<0)break
+      if(g1<g2){hi=x2;x2=x1;g2=g1;x1=hi-ratio*(hi-lo);g1=g(x1)}else{lo=x1;x1=x2;g1=g2;x2=lo+ratio*(hi-lo);g2=g(x2)}
+    }
+    const [xm,gm]=g1<=g2?[x1,g1]:[x2,g2]
+    if(!(gm<0))continue
+    bisect(samples[j-1].s,xm,a)
+    bisect(xm,samples[j+1].s,-sign*Math.abs(gm))
+  }
+  return roots.sort((x,y)=>x.s-y.s)
 }
 
 /**
@@ -293,48 +309,72 @@ function hugoniotRootsOn(slow,W,p){
  * Complements the continuation in θ, which misses roots born inside a piece or
  * crossing the poles of r(θ), where the separation is flat in θ.
  */
-function fibreCrossings(slow,fast,p,{B,maxSamples=160,bisections=30,scale}){
-  const stride=Math.max(1,Math.ceil(fast.samples.length/maxSamples))
-  const phis=fast.samples.filter((_,k)=>k%stride===0||k===fast.samples.length-1).map(q=>q.s)
-  const evaluate=(phi,near=null)=>{
+function fibreCrossings(slow,fast,p,{B,maxSamples=160,minSamples=96,bisections=30,scale}){
+  // About minSamples–maxSamples values of φ: coarse pieces are subdivided through
+  // their exact parametrization (a short fast fan may hold the whole jump).
+  const sampled=fast.samples.map(q=>q.s),stride=Math.max(1,Math.ceil(sampled.length/maxSamples))
+  const coarse=sampled.filter((_,k)=>k%stride===0||k===sampled.length-1)
+  const parts=Math.max(1,Math.ceil(minSamples/Math.max(1,coarse.length-1)))
+  const phis=coarse.flatMap((phi,k)=>k+1<coarse.length?Array.from({length:parts},(_,j)=>phi+(coarse[k+1]-phi)*j/parts):[phi])
+  // Roots U₁(φ) on the slow piece with their separations; with near (and key), only
+  // the root closest to s = near among those where that pairing is defined.
+  const evaluate=(phi,near=null,key=null)=>{
     const W=fast.at(phi)?.U
     if(!W)return []
-    let roots=hugoniotRootsOn(slow,W,p)
-    if(near!==null){
-      if(!roots.length)return []
-      roots=[roots.reduce((a,b)=>Math.abs(a.s-near)<=Math.abs(b.s-near)?a:b)]
-    }
-    return roots.map(root=>{
+    const roots=hugoniotRootsOn(slow,W,p).map(root=>{
       const d=sub(W,root.U1),F=sub(flux(W,p),flux(root.U1,p))
       const speed=(F[0]*d[0]+F[1]*d[1])/(d[0]*d[0]+d[1]*d[1])
       const pairs=manifoldSeparations(root.U1,W,speed,p,{B})
       return {phi,s:root.s,U1:root.U1,U2:W,speed,pairs:pairs?Object.fromEntries(pairs.map(q=>[q.key,q.separation])):null}
     })
+    if(near===null)return roots
+    const usable=key?roots.filter(q=>Number.isFinite(q.pairs?.[key])):roots
+    return usable.length?[usable.reduce((a,b)=>Math.abs(a.s-near)<=Math.abs(b.s-near)?a:b)]:[]
+  }
+  // Two roots that merge and vanish between φ samples (a fold, where U₁ turns sonic):
+  // the root is followed by bisection in φ up to the fold, where the separation may
+  // change sign within a sliver narrower than the grid.
+  const foldEdge=(a,phiGone,key)=>{
+    let lo=a,hi=phiGone
+    for(let i=0;i<40;i++){
+      const mid=evaluate((lo.phi+hi)/2,lo.s,key)[0]
+      if(mid&&norm(sub(mid.U1,lo.U1))<=.1*scale)lo=mid;else hi=(lo.phi+hi)/2
+    }
+    return lo
   }
   const crossings=[]
+  // Sign change of one pairing between two evaluations of the same root: bisection.
+  const refine=(a,b,key)=>{
+    const fa=a.pairs?.[key],fb=b?.pairs?.[key]
+    if(!(Number.isFinite(fa)&&Number.isFinite(fb))||fa*fb>0||b===a)return
+    let lo=a,hi=b,flo=fa,last=Math.min(Math.abs(fa),Math.abs(fb)),ok=true
+    for(let i=0;i<bisections;i++){
+      const mid=evaluate((lo.phi+hi.phi)/2,(lo.s+hi.s)/2,key)[0],value=mid?.pairs?.[key]
+      if(!Number.isFinite(value)){ok=false;break}
+      last=Math.abs(value)
+      if(flo*value<=0)hi=mid;else{lo=mid;flo=value}
+    }
+    // A jump of the separation (a branch switching sides) is not a root.
+    if(!ok||!(last<=1e-4))return
+    const root=Math.abs(lo.pairs[key])<=Math.abs(hi.pairs[key])?lo:hi
+    crossings.push({s:root.s,phi:root.phi,key,
+      T:{U1:root.U1,U2:root.U2,speed:root.speed,theta:directionOf(root.U1,root.U2)}})
+  }
+  // The same root of the residual on both ends: nearest s, a small step along the slow piece.
+  const partner=(a,list)=>{
+    const nearest=list.reduce((x,y)=>!x||Math.abs(y.s-a.s)<Math.abs(x.s-a.s)?y:x,null)
+    return nearest&&norm(sub(nearest.U1,a.U1))<=.1*scale?nearest:null
+  }
   let before=evaluate(phis[0])
   for(let k=1;k<phis.length;k++){
     const after=evaluate(phis[k])
-    for(const a of before){
-      if(!a.pairs)continue
-      // The same root of the residual on both ends: nearest s, a small step along the slow piece.
-      const b=after.reduce((x,y)=>!x||Math.abs(y.s-a.s)<Math.abs(x.s-a.s)?y:x,null)
-      if(!b?.pairs||norm(sub(b.U1,a.U1))>.1*scale)continue
-      for(const key of Object.keys(a.pairs)){
-        const fa=a.pairs[key],fb=b.pairs[key]
-        if(!(Number.isFinite(fa)&&Number.isFinite(fb))||fa*fb>0)continue
-        let lo=a,hi=b,flo=fa,last=Math.min(Math.abs(fa),Math.abs(fb)),ok=true
-        for(let i=0;i<bisections;i++){
-          const mid=evaluate((lo.phi+hi.phi)/2,(lo.s+hi.s)/2)[0],value=mid?.pairs?.[key]
-          if(!Number.isFinite(value)){ok=false;break}
-          last=Math.abs(value)
-          if(flo*value<=0)hi=mid;else{lo=mid;flo=value}
-        }
-        // A jump of the separation (a branch switching sides) is not a root.
-        if(!ok||!(last<=1e-4))continue
-        const root=Math.abs(lo.pairs[key])<=Math.abs(hi.pairs[key])?lo:hi
-        crossings.push({s:root.s,phi:root.phi,key,
-          T:{U1:root.U1,U2:root.U2,speed:root.speed,theta:directionOf(root.U1,root.U2)}})
+    // Roots that vanish towards φₖ, or appear from φₖ₋₁, end at a fold: followed to its edge.
+    for(const [list,other,towards] of [[before,after,phis[k]],[after,before,phis[k-1]]]){
+      for(const a of list){
+        if(!a.pairs)continue
+        const b=partner(a,other)
+        if(b&&list===after)continue
+        for(const key of Object.keys(a.pairs))refine(a,b??foldEdge(a,towards,key),key)
       }
     }
     before=after

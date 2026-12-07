@@ -64,3 +64,32 @@ test('chains that differ only by a wave of negligible amplitude are one solution
   const moved=profiles.map(c=>({...c,middle:[c.middle[0]+(c.pattern==='RK'?.01:0),c.middle[1]]}))
   assert.equal(selectRiemannSolutions(moved,assessments).status,'multiple')
 })
+
+// Random fluxes random3 (case 5) and random2 (case 10): the Liu composites have no B = I profile.
+const random3={a20:.22,a11:-.81,a02:.18,a10:.77,a01:.26,b20:.48,b11:.75,b02:.13,b10:.43,b01:-.79}
+const random3case={left:[.7048824615776539,1.2840850353240967],right:[.3565213680267334,-.21422696113586426]}
+const random2={a20:-.36,a11:.13,a02:.15,a10:-.82,a01:.17,b20:-.99,b11:.56,b02:-.17,b10:-.62,b01:.21}
+const random2case={left:[.2915292978286743,-.4818953275680542],right:[-1.4655994176864624,.5198833532631397]}
+
+test('a coarse fast fan is subdivided so the fibre scan reaches a near-sonic transitional shock', async () => {
+  const {searchTransitionalChains}=await import('../src/math/viscous/transitionalChains.js')
+  const chain=searchTransitionalChains(random3case,random3).candidates.find(c=>c.pattern==='RTR')
+  assert.ok(chain)
+  // The B = I reference converges to this U₂ as ε → 0, not to the Liu composite's middle.
+  assert.ok(Math.hypot(chain.transitional.to[0]-.55884,chain.transitional.to[1]+.1137)<5e-4)
+  const profiles=search(random3case,random3)
+  const assessments=profiles.map(c=>assessWaveChain(classifyWaveChain(c,random3,candidateStateGeometry(c,random3)),'viscous-profile',{p:random3}))
+  const selection=selectRiemannSolutions(profiles,assessments)
+  assert.equal(selection.status,'unique-numerical')
+  assert.equal(profiles[selection.selected].pattern,'RTR')
+})
+
+test('a transitional shock born at the fold where U₁ turns sonic is found', async () => {
+  const {searchTransitionalChains}=await import('../src/math/viscous/transitionalChains.js')
+  const chain=searchTransitionalChains(random2case,random2).candidates.find(c=>c.pattern==='RTS')
+  assert.ok(chain)
+  // U₁ lies just before the sonic state of the Liu composite, U₂ next to its middle.
+  assert.ok(Math.hypot(chain.middle[0]+.5624,chain.middle[1]+.9849)<1e-3)
+  assert.ok(Math.hypot(chain.transitional.to[0]+1.0974,chain.transitional.to[1]-1.1367)<1e-3)
+  assert.equal(viscousProfile(chain.transitional.from,chain.transitional.to,chain.transitional.speed,random2).status,'connected')
+})
