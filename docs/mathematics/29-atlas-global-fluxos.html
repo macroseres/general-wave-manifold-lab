@@ -262,23 +262,23 @@ As funções de arraste, zoom, inspeção e aplicação explícita continuam sep
 \gamma=(2b_{20},b_{11},b_{10}).
 \]</p>
 <p>Então a matriz homogênea da cônica é
-<code>C_Delta = alpha alpha^T + 2(beta gamma^T + gamma beta^T)</code> e</p>
+\(C_\Delta=\alpha\alpha^T+2(\beta\gamma^T+\gamma\beta^T)\) e</p>
 <p>\[
 \det C_\Delta=-4\det[\alpha;\beta;\gamma]^2.
 \]</p>
-<p>A identidade decorre de <code>C_Delta = S^T K S</code>, com linhas de S iguais a
-alpha, beta, gamma e <code>K=[[1,0,0],[0,0,2],[0,2,0]]</code>, cujo determinante é -4.
+<p>A identidade decorre de \(C_\Delta=S^TKS\), com linhas de S iguais a
+alpha, beta, gamma e \(K=\begin{pmatrix}1&amp;0&amp;0\\0&amp;0&amp;2\\0&amp;2&amp;0\end{pmatrix}\), cujo determinante é -4.
 O sistema escalar aumentado do capítulo 27 tem as mesmas linhas, a menos de
 permutação. Portanto cônica não degenerada equivale ao estrato de postos
 (2,3), não homogeneizável pelo grupo declarado.</p>
-<p>Na carta finita, use os P,Q,R de <code>charts/zChart.js</code>, <code>D=P²+Q²&gt;0</code> e
-<code>(u0,v0)=-R(P,Q)/D</code>. O campo levantado de <code>rarefaction/field.js</code> tem a forma</p>
+<p>Na carta finita, use os P,Q,R de <code>charts/zChart.js</code>, \(D=P^2+Q^2&gt;0\) e
+\((u_0,v_0)=-R(P,Q)/D\). O campo levantado de <code>rarefaction/field.js</code> tem a forma</p>
 <p>\[
 \dot\tau=a(z)\tau+b(z),\qquad\dot z=g(z),\qquad
 a=zP&#39;+Q&#39;,\quad b=zv_0&#39;-u_0&#39;,\quad g=-Q-zP=-\Psi(z,1).
 \]</p>
 <p>Para raiz real de g em carta regular: se a não se anula, o equilíbrio é
-<code>tau=-b/a</code>; se a=0 e b diferente de zero, não há equilíbrio nessa direção;
+\(\tau=-b/a\); se a=0 e b diferente de zero, não há equilíbrio nessa direção;
 se a=b=0, há uma linha de equilíbrios. No equilíbrio isolado a linearização
 é triangular com autovalores a e g'. Isso fornece critérios locais de sela,
 nó, perda de hiperbolicidade e autovalor repetido. Não se inferem focos ou
@@ -290,7 +290,7 @@ singularidade da superfície de incidência; verificar seu diferencial.
 A carta Z=1/z é obrigatória: passagem pelo infinito pode ser apenas troca
 de carta, sem bifurcação geométrica.</p>
 <p>Entre raízes de g, as folhas satisfazem a equação linear
-<code>d tau/dz = (a/g) tau + b/g</code>. O estudo global deve analisar as soluções,
+\(\frac{d\tau}{dz}=\frac ag\tau+\frac bg\). O estudo global deve analisar as soluções,
 conexões entre separatrizes, transições entre cartas e setores excepcionais.
 Não foi demonstrado que as condições locais esgotam as fronteiras globais.</p>
 <p>Verificação transitória da análise geral: 160 fluxos inteiros com dez

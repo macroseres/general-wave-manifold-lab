@@ -16,9 +16,9 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <body>
 <main>
 <h1 id="ordenacao-necessaria-das-rarefacoes-de-riemann">Ordenação necessária das rarefações de Riemann</h1>
-<p>Para uma rarefação centrada da família <code>i</code>, a velocidade característica <code>lambda_i(U)</code> deve aumentar da esquerda para a direita no espaço autossimilar <code>xi=x/t</code>. Ao continuar a partir de <code>U_L</code> rumo a um estado intermediário, conservamos o trecho de cada ramo em que <code>lambda_i</code> não diminui. Ao continuar de <code>U_R</code> para trás, rumo ao estado intermediário, conservamos o trecho em que <code>lambda_i</code> não aumenta. O critério é necessário, não suficiente, para construir uma solução de Riemann admissível.</p>
+<p>Para uma rarefação centrada da família \(i\), a velocidade característica \(\lambda_i(U)\) deve aumentar da esquerda para a direita no espaço autossimilar \(\xi=x/t\). Ao continuar a partir de \(U_L\) rumo a um estado intermediário, conservamos o trecho de cada ramo em que \(\lambda_i\) não diminui. Ao continuar de \(U_R\) para trás, rumo ao estado intermediário, conservamos o trecho em que \(\lambda_i\) não aumenta. O critério é necessário, não suficiente, para construir uma solução de Riemann admissível.</p>
 <p>Os campos e a integração permanecem os de <code>stateIntegralCurves.js</code>. <code>monotoneBranches.js</code> filtra o prefixo de cada ramo e registra as velocidades e a razão de interrupção. O filtro usa tolerância relativa e interrompe na primeira inversão resolvida; não trata automaticamente regiões não genuinamente não lineares, ondas compostas, transições sônicas, entropia de choque ou continuação através de pontos degenerados.</p>
-<p>A notação canônica do sistema permanece <code>mathcal F = X mathcal G</code>, com <code>mathcal G=(DF(bar U)-sI)r</code> na carta finita.</p>
+<p>A notação canônica do sistema permanece \(\mathcal F=X\mathcal G\), com \(\mathcal G=(DF(\bar U)-sI)r\) na carta finita.</p>
 <h2 id="gwml-t02-corretor-conjunto-rr-2026-10-26">GWML-T02 — corretor conjunto RR (2026-10-26)</h2>
 <p>A auditoria da implementação anterior identificou que o construtor RR aceitava
 <code>hit.point</code> da interseção de poligonais como estado intermediário. Não existia
@@ -27,7 +27,7 @@ outro problema (Rankine–Hugoniot) e não foi reutilizado para RR.</p>
 <p>Agora as poligonais fornecem somente sementes. O módulo
 <code>src/math/solution/rarefactionJointCorrector.js</code> reintegra os campos normalizados
 no plano de estados a partir dos respectivos estados de origem e resolve
-<code>R(s,t)=C_slow(s)-C_fast(t)=0</code> por Newton amortecido. O Jacobiano é calculado
+\(R(s,t)=C_{\mathrm{slow}}(s)-C_{\mathrm{fast}}(t)=0\) por Newton amortecido. O Jacobiano é calculado
 por diferenças finitas da própria integração discretizada, com diferenças
 unilaterais nos limites. O número de subpassos RK4 é <code>ceil(s/integrationStep)</code>;
 assim, a discretização é suave por trechos e não se afirma convergência
@@ -36,7 +36,7 @@ quadrática universal de Newton nas mudanças desse número.</p>
 passos, inclusive quando muda a convenção canônica de sinal do autovetor.
 Os dois parâmetros ficam nos intervalos fechados dos ramos fornecidos;
 nenhuma tentativa de Newton pode extrapolá-los. Registram-se resíduo absoluto,
-resíduo dividido por <code>1+max(norm(C_slow),norm(C_fast))</code>, parâmetros, limites,
+resíduo dividido por \(1+\max\big(\|C_{\mathrm{slow}}\|,\|C_{\mathrm{fast}}\|\big)\), parâmetros, limites,
 iterações, passo máximo de integração e transversalidade. O condicionamento
 registrado é o número de condição em norma 2 das colunas normalizadas do
 Jacobiano; a rejeição por baixa transversalidade ocorre inclusive se o resíduo
@@ -69,10 +69,10 @@ espaçamento-alvo, além do extremo final. O espaçamento efetivo pode exceder o
 alvo por um passo da integração-fonte; assim se varia a amostragem sem alterar
 a integração-fonte. O corretor usa resíduo relativo <code>1e-13</code> neste estudo
 (padrão <code>1e-10</code>).</p>
-<p>Os fluxos são <code>F=(u²/2, b20*u²+v²/2+2v)</code>, com <code>b20=0.5</code> ou <code>1</code>,
-<code>U_L=(0,0)</code> e <code>U_R=(0.5,0.5)</code>. A família lenta curva satisfaz a equação
-independente <code>dv/du=2*b20*u/(u-2-v)</code>, integrada em coordenada <code>u</code> com 4096
-passos RK4 para a referência. Com 8192 passos, a diferença em <code>v_M</code> foi
+<p>Os fluxos são \(F=\big(u^2/2,\;b_{20}u^2+v^2/2+2v\big)\), com <code>b20=0.5</code> ou <code>1</code>,
+\(U_L=(0,0)\) e \(U_R=(0.5,0.5)\). A família lenta curva satisfaz a equação
+independente \(\frac{dv}{du}=\frac{2b_{20}u}{u-2-v}\), integrada em coordenada \(u\) com 4096
+passos RK4 para a referência. Com 8192 passos, a diferença em \(v_M\) foi
 respectivamente <code>1.11e-16</code> e <code>1.67e-16</code>, sem constituir limite rigoroso de erro.
 As referências são <code>(0.5,-0.0772420931221103)</code> e
 <code>(0.5,-0.15865927938711646)</code>.</p>
@@ -239,9 +239,9 @@ navegador; permanece o aviso preexistente de bundle superior a 500 kB.</p>
 integrado, com viewport de aproximadamente 1304 × 884 pixels. Foram usados os
 controles públicos de coeficientes, coordenadas de Riemann, seleção de cadeia,
 ajuste da janela, diagnóstico e tempo; nenhum dado interno foi injetado na página.</p>
-<p>Casos positivos: <code>F=(u²/2,b20*u²+v²/2+2v)</code>, <code>U_L=(0,0)</code>,
-<code>U_R=(0.5,0.5)</code>, com <code>b20=0.5</code> e <code>1</code>. A interface exibiu respectivamente
-<code>U_M=(0.50000,-0.077242)</code> e <code>(0.50000,-0.15866)</code>, compatíveis com as referências
+<p>Casos positivos: \(F=\big(u^2/2,\;b_{20}u^2+v^2/2+2v\big)\), \(U_L=(0,0)\),
+\(U_R=(0.5,0.5)\), com <code>b20=0.5</code> e <code>1</code>. A interface exibiu respectivamente
+\(U_M=(0.50000,-0.077242)\) e <code>(0.50000,-0.15866)</code>, compatíveis com as referências
 na precisão mostrada. No primeiro caso, o relatório registrou um candidato,
 zero pares pendentes e zero falhas/casos inconclusivos. A seleção no plano foi
 compartilhada com a vista física; apareceram dois leques azuis, patamar
@@ -249,7 +249,7 @@ intermediário e perfis contínuos. As bordas mostradas foram <code>[0,0.5]</cod
 <code>[1.9228,2.5]</code>. Os controles atualizaram os perfis em <code>t=0.25,0.5,1</code>.
 Essas observações não medem o erro contínuo do perfil nem substituem os estudos
 numéricos anteriores.</p>
-<p>Caso negativo: mantendo <code>b20=0.5</code>, alterou-se <code>U_R</code> para <code>(0.5,-0.5)</code>.
+<p>Caso negativo: mantendo <code>b20=0.5</code>, alterou-se \(U_R\) para <code>(0.5,-0.5)</code>.
 A árvore de acessibilidade registrou zero candidatos e a mensagem
 “Nenhum candidato encontrado na busca limitada”, preservando a ressalva de
 que isso não demonstra inexistência. A leitura visual desse diagnóstico teve
@@ -270,12 +270,12 @@ reproduzidos cinco problemas, sem corrigir o código nesta sessão:</p>
 <tr>
 <td>Alta</td>
 <td>A vista física conserva candidato de outro fluxo</td>
-<td>Calcular RR em Estados com <code>b20=1</code>; em Parâmetros mudar para <code>0.5</code>; ir diretamente a Físico. O valor continua <code>v_M=-0.15866</code>, embora o correto para o fluxo atual seja aproximadamente <code>-0.077242</code>. Visitar Estados e voltar a Físico atualiza o candidato. Deve haver recomputação ou invalidação explícita antes de mostrar um perfil para outro fluxo.</td>
+<td>Calcular RR em Estados com <code>b20=1</code>; em Parâmetros mudar para <code>0.5</code>; ir diretamente a Físico. O valor continua \(v_M=-0.15866\), embora o correto para o fluxo atual seja aproximadamente <code>-0.077242</code>. Visitar Estados e voltar a Físico atualiza o candidato. Deve haver recomputação ou invalidação explícita antes de mostrar um perfil para outro fluxo.</td>
 </tr>
 <tr>
 <td>Média</td>
 <td>Legenda do plano classifica RR como S–R</td>
-<td>Selecionar “Cadeia 1 · RR”. A legenda inferior mostra <code>U_L →S U_M →R U_R</code>. Deve mostrar duas rarefações, coerentes com a cadeia selecionada.</td>
+<td>Selecionar “Cadeia 1 · RR”. A legenda inferior mostra \(U_L\xrightarrow{S}U_M\xrightarrow{R}U_R\). Deve mostrar duas rarefações, coerentes com a cadeia selecionada.</td>
 </tr>
 <tr>
 <td>Média</td>
@@ -318,9 +318,9 @@ os perfis anteriores e mostra a ação “Atualizar cadeias em Estados”. Não 
 introduzida recomputação automática do solver no ambiente físico. Na repetição
 <code>b20=1 → Parâmetros → b20=0.5 → Físico</code>, o candidato antigo não apareceu.
 O botão de recuperação levou a Estados e o candidato atualizado mostrou
-<code>v_M=-0.077242</code>, substituindo <code>-0.15866</code>.</li>
+\(v_M=-0.077242\), substituindo <code>-0.15866</code>.</li>
 <li><strong>Legenda RR:</strong> a cadeia selecionada é representada por
-<code>U_L →R_1 U_M →R_2 U_R</code>; o rótulo S–R foi eliminado para RR.</li>
+\(U_L\xrightarrow{R_1}U_M\xrightarrow{R_2}U_R\); o rótulo S–R foi eliminado para RR.</li>
 <li><strong>Expressão física:</strong> <code>PhysicalSolutionExpressions.jsx</code> passou a representar
 os cinco trechos: estado esquerdo, primeiro leque, patamar intermediário,
 segundo leque e estado direito. Os intervalos são derivados dos dois leques;
@@ -336,7 +336,7 @@ de 818 px para conteúdo de 4561 px e efetivamente alterou sua posição de rola
 <li><strong>Enquadramento:</strong> “Ajustar à geometria” inclui todos os estados e pontos dos
 leques da cadeia selecionada, sem aplicar a eles o recorte por quantis usado
 para a geometria de fundo. No caso <code>b20=1</code>, o arco completo e o estado
-<code>U_M=(0.5,-0.15866)</code> passaram a ficar dentro da janela.</li>
+\(U_M=(0.5,-0.15866)\) passaram a ficar dentro da janela.</li>
 </ol>
 <p>A vista física foi novamente inspecionada em <code>t=0.25,0.5,1</code>, com atualização
 dos perfis e preservação dos dois leques e do patamar. A sessão terminou no caso
@@ -373,7 +373,7 @@ sem certificação contínua. Ramos legados sem parâmetros usam comprimentos de
 cordas; sua subestimação do arco pode tornar dados grosseiros inconclusivos.
 Esse limite não deve ser interpretado como inexistência da interseção.</p>
 <p>Reprodução: <code>node scripts/audit-rr-convergence.js --supplemental</code>.
-O fluxo é <code>F=(u²/2, k*u²+v²/2+2v)</code>, com estados <code>(0,0)</code> e <code>(0.5,0.5)</code>.
+O fluxo é \(F=\big(u^2/2,\;ku^2+v^2/2+2v\big)\), com estados <code>(0,0)</code> e <code>(0.5,0.5)</code>.
 Os ramos são integrados inicialmente com passo 0.0025 e decimados preservando
 os parâmetros de arco. A referência usa uma EDO independente parametrizada por u.</p>
 <table>
@@ -411,11 +411,11 @@ os parâmetros de arco. A referência usa uma EDO independente parametrizada por
 </tbody>
 </table>
 <p>Os parâmetros corrigidos permanecem em <code>[0,1]</code> nos três casos. Uma regressão
-adicional usa <code>F_1=u²/2+0.1v²</code>, com ambas as curvas curvas, e interseção
+adicional usa \(F_1=u^2/2+0.1v^2\), com ambas as curvas curvas, e interseção
 manufaturada <code>(0.4,-0.1)</code>; o erro fica abaixo de 1e-9. Entradas com vértices
 inconsistentes e orientação invertida não geram candidatos nesses testes.</p>
-<p>Para extremos reintegrados A e B e <code>rho=norma(A-B)</code>, mantém-se
-<code>U_M=(A+B)/2</code>. Em aritmética real, cada deslocamento tem norma <code>rho/2</code>, a
+<p>Para extremos reintegrados A e B e \(\rho=\|A-B\|\), mantém-se
+\(U_M=(A+B)/2\). Em aritmética real, cada deslocamento tem norma \(\rho/2\), a
 menor distância máxima possível aos dois extremos. Isso não limita o erro
 até a interseção exata. O diagnóstico <code>junction</code> registra extremos,
 deslocamentos, <code>halfResidual</code>, velocidades nos extremos e na média, e suas
@@ -457,7 +457,7 @@ e <code>(1.64378e-7,-4.66435e-7)</code>, respectivamente. A comparação do perf
 10009 valores de xi (malha e fronteiras) contra uma reconstrução auxiliar com
 A e B separados. Essa referência auxiliar não é uma solução RR fechada.
 O resultado mede o efeito numérico da junção e da reinterpolação por velocidade;
-não é erro contra solução exata, supremo contínuo nem limite por <code>rho/2</code>.
+não é erro contra solução exata, supremo contínuo nem limite por \(\rho/2\).
 No padrão, o erro de integração domina o deslocamento até a média.</p>
 <p>O estudo original foi repetido com passos de amostragem 0.08, 0.04 e 0.02,
 e integração 0.08, 0.04, 0.02 e 0.01 (24 combinações). Para amostragem 0.08,

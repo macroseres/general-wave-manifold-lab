@@ -16,9 +16,9 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <body>
 <main>
 <h1 id="derivada-tangencial-da-velocidade-de-choque">Tangential drift of the shock speed</h1>
-<p>Para <code>U_L</code> fixed and <code>U</code> on Hugoniot forward, be it <code>d=U-U_L</code> e <code>s=(d·(F(U)-F(U_L)))/(d·d)</code>. The scalar incidence is also observed. <code>H(U)=det(d,F(U)-F(U_L))=0</code>. At a regular point, <code>t=(-H_v,H_u)/||∇H||</code> is unit tangent.</p>
+<p>Para \(U_L\) fixed and \(U\) on Hugoniot forward, be it \(d=U-U_L\) e \(s=\frac{d\cdot(F(U)-F(U_L))}{d\cdot d}\). The scalar incidence is also observed. \(H(U)=\det\big(d,F(U)-F(U_L)\big)=0\). At a regular point, \(t=(-H_v,H_u)/\|\nabla H\|\) is unit tangent.</p>
 <p>Differentiating Rankine–Hugoniot identity along the curve, we obtain</p>
-<p><code>ds/dℓ = d·(DF(U)-sI)t / ||d||²</code>.</p>
+<p>\[\frac{ds}{d\ell}=\frac{d\cdot(DF(U)-sI)t}{\|d\|^2}\,.\]</p>
 <p>The module <code>liuTangentialSpeed.js</code> calculates this derivative analytically; <code>liuTangentialExtrema</code> It seeks changes in signal and small values on a oriented arc. The orientation of the tangent vector is aligned with the progression of the samples.</p>
 <p>The identified zeros are <strong>candidatos</strong>, non-extreme certified: points between samples may be missing, the tangent may be unique, and a sampled arc does not prove global connectivity. The diagnosis is added to the result of the study <code>refinedLiuInterior</code> in the field <code>tangential</code>, without changing the previous criteria of approval/rejection sampled.</p>
 

@@ -23,7 +23,7 @@ f=a_{20}u^2+a_{11}uv+a_{02}v^2+a_{10}u+a_{01}v,
 g=b_{20}u^2+b_{11}uv+b_{02}v^2+b_{10}u+b_{01}v.
 \]</p>
 <h2 id="carta-direcional">Carta direcional</h2>
-<p>A coordenada global experimental <code>theta</code> foi removida. Trabalhamos na carta
+<p>A coordenada global experimental \(\theta\) foi removida. Trabalhamos na carta
 \[
 r=(z,1),\qquad Z=1/z,
 \]
@@ -40,7 +40,7 @@ Com
 \[
 U_+-U_-=Y(z,1),
 \]
-a eliminação de <code>s</code> produz
+a eliminação de \(s\) produz
 \[
 P(z)\bar u+Q(z)\bar v+R(z)=0,
 \]
@@ -54,7 +54,7 @@ Q=b_{11}z^2+(2b_{02}-a_{11})z-2a_{02},
 \[
 R=b_{10}z^2+(b_{01}-a_{10})z-a_{01}.
 \]</p>
-<p>Se <code>D=P^2+Q^2&gt;0</code>, adotamos a seção geral
+<p>Se \(D=P^2+Q^2&gt;0\), adotamos a seção geral
 \[
 U^0=-\frac{R}{D}(P,Q)
 \]
@@ -75,14 +75,14 @@ U_\pm=\bar U\pm\frac{Y}{2}(z,1).
 s=\frac{r^TDF(\bar U)r}{r^Tr},\qquad r=(z,1).
 \]</p>
 <h2 id="superficie-caracteristica-e-coincidencia">Superfície característica e coincidência</h2>
-<p>A superfície característica é <code>\mathcal C = {Y=0}</code>. Nela, <code>U_-=U_+=\bar U</code>.</p>
-<p>O locus de coincidência é <code>\mathcal E\subset\mathcal C</code> e satisfaz adicionalmente
+<p>A superfície característica é \(\mathcal C=\{Y=0\}\). Nela, \(U_-=U_+=\bar U\).</p>
+<p>O locus de coincidência é \(\mathcal E\subset\mathcal C\) e satisfaz adicionalmente
 \[
 \Delta(\bar U)=0,
 \qquad
 \Delta=(A-D)^2+4BC,
 \]
-para <code>DF=[[A,B],[C,D]]</code>.</p>
+para \(DF=\begin{pmatrix}A&amp;B\\C&amp;D\end{pmatrix}\).</p>
 <h2 id="sonicas">Sônicas</h2>
 <p>As folhas não triviais são
 \[
@@ -90,11 +90,11 @@ para <code>DF=[[A,B],[C,D]]</code>.</p>
 \qquad
 \mathcal S^+:\det(DF(U_+)-sI)=0.
 \]
-Escrevendo <code>M_r=D(DF)[r]</code> e <code>A=DF(\bar U)-sI</code>, temos
+Escrevendo \(M_r=D(DF)[r]\) e \(A=DF(\bar U)-sI\), temos
 \[
 DF(U_\pm)-sI=A\pm\frac{Y}{2}M_r.
 \]
-Como <code>det A=0</code> sobre a característica,
+Como \(\det A=0\) sobre a característica,
 \[
 \det(A+tM_r)=tK+t^2\det M_r,
 \]
@@ -102,7 +102,7 @@ onde
 \[
 K=A_{11}(M_r)_{22}+(M_r)_{11}A_{22}-A_{12}(M_r)_{21}-(M_r)_{12}A_{21}.
 \]
-Retirando o fator trivial <code>Y=0</code>, as equações implícitas são
+Retirando o fator trivial \(Y=0\), as equações implícitas são
 \[
 \Psi_-=Y\det M_r-2K=0,
 \qquad
@@ -120,13 +120,13 @@ a equação característica reduz-se a
 B_1z\bar u+(1+B_2z-z^2)\bar v-cz^2=0,
 \]
 que é a carta usada no <code>wave-manifold-app</code>.</p>
-<p>A seção <code>U^0</code> escolhida no app geral é canônica (pé ortogonal). No app particular antigo a origem de <code>t</code> era uma seção especial ligada à coincidência. Portanto <code>tau</code> e o antigo <code>t</code> podem diferir por uma translação dependente de <code>z</code>, embora os estados físicos e as sônicas sejam os mesmos.</p>
+<p>A seção \(U^0\) escolhida no app geral é canônica (pé ortogonal). No app particular antigo a origem de \(t\) era uma seção especial ligada à coincidência. Portanto \(\tau\) e o antigo \(t\) podem diferir por uma translação dependente de \(z\), embora os estados físicos e as sônicas sejam os mesmos.</p>
 <h2 id="ramos-lento-e-rapido-da-caracteristica">Ramos lento e rápido da característica</h2>
-<p>Em cada ponto regular de <code>\mathcal C</code>, a direção <code>r=(z,1)</code> seleciona a velocidade característica <code>s</code>. A segunda velocidade é</p>
+<p>Em cada ponto regular de \(\mathcal C\), a direção \(r=(z,1)\) seleciona a velocidade característica \(s\). A segunda velocidade é</p>
 <p>\[\lambda_{\mathrm{other}}=\operatorname{tr}DF(\bar U)-s.\]</p>
-<p>Fora de <code>\mathcal E</code>, adotamos</p>
+<p>Fora de \(\mathcal E\), adotamos</p>
 <p>\[\mathcal C_s:\ s&lt;\lambda_{\mathrm{other}},\qquad \mathcal C_f:\ s&gt;\lambda_{\mathrm{other}}.\]</p>
-<p>Em <code>\mathcal E</code> as duas velocidades coincidem, portanto a distinção lento/rápido desaparece. Essa classificação é espectral e não depende do sinal de <code>z</code>.</p>
+<p>Em \(\mathcal E\) as duas velocidades coincidem, portanto a distinção lento/rápido desaparece. Essa classificação é espectral e não depende do sinal de \(z\).</p>
 <h2 id="campo-de-rarefacao-em-y0">Campo de rarefação em Y=0</h2>
 <p>Na superfície característica, escreva</p>
 <p>\[\bar U(\tau,z)=U^0(z)+\tau T(z),\qquad T=(-Q,P).\]</p>
@@ -149,23 +149,23 @@ que é a carta usada no <code>wave-manifold-app</code>.</p>
 <p>Se \(\det J_{\mathcal R}&lt;0\), o ponto é uma sela. As separatrizes finitas são iniciadas nas direções próprias de \(J_{\mathcal R}\) e integradas pelo campo de rarefação.</p>
 <p>A fronteira \(\hat z=\pm1\) <strong>não</strong> é classificada por simples avaliação numérica de \(z\to\infty\). A análise de singularidades no infinito deve ser feita na carta complementar \(Z=1/z\), com a dessingularização correspondente ao campo nessa carta.</p>
 <h2 id="carta-complementar-z-e-o-infinito-da-rarefacao">Carta complementar Z e o infinito da rarefação</h2>
-<p>Para estudar <code>z=∞</code> não avaliamos numericamente a carta <code>z</code>. Usamos <code>Z=1/z</code> e a direção <code>r_Z=(1,Z)</code>. Definimos</p>
-<p><code>P_Z(Z)=Z²P(1/Z)</code>, <code>Q_Z(Z)=Z²Q(1/Z)</code>, <code>R_Z(Z)=Z²R(1/Z)</code>.</p>
+<p>Para estudar \(z=\infty\) não avaliamos numericamente a carta \(z\). Usamos \(Z=1/z\) e a direção \(r_Z=(1,Z)\). Definimos</p>
+<p>\(P_Z(Z)=Z^2P(1/Z)\), \(Q_Z(Z)=Z^2Q(1/Z)\), \(R_Z(Z)=Z^2R(1/Z)\).</p>
 <p>A coordenada de fibra regular no infinito é</p>
-<p><code>η = τ/Z² = τ z²</code>,</p>
-<p>pois <code>(-Q(z),P(z)) = Z^{-2}(-Q_Z(Z),P_Z(Z))</code>. Assim</p>
-<p><code>Ubar = U0_Z(Z) + η(-Q_Z,P_Z)</code></p>
-<p>permanece regular em <code>Z=0</code> sempre que <code>P_Z²+Q_Z² != 0</code>.</p>
+<p>\[\eta=\tau/Z^2=\tau z^2\,,\]</p>
+<p>pois \((-Q(z),P(z))=Z^{-2}(-Q_Z(Z),P_Z(Z))\). Assim</p>
+<p>\[\bar U=U^0_Z(Z)+\eta(-Q_Z,P_Z)\]</p>
+<p>permanece regular em \(Z=0\) sempre que \(P_Z^2+Q_Z^2\ne0\).</p>
 <p>O campo de rarefação nesta carta é</p>
-<p><code>ηdot = det((1,Z), ∂_Z Ubar)</code>,</p>
-<p><code>Zdot = det(∂_η Ubar,(1,Z)) = -(P_Z+Z Q_Z)</code>.</p>
-<p>Logo <code>Z=0</code> é uma direção singular do campo projetivo somente quando <code>P_Z(0)=2 b20=0</code>. Quando a singularidade é isolada, o app resolve também <code>ηdot=0</code> e classifica o Jacobiano em <code>(η,Z)</code>. Esta classificação é feita na carta regular e não pela aparência da borda compactificada <code>zhat=±1</code>.</p>
+<p>\[\dot\eta=\det\big((1,Z),\partial_Z\bar U\big)\,,\]</p>
+<p>\[\dot Z=\det\big(\partial_\eta\bar U,(1,Z)\big)=-(P_Z+ZQ_Z)\,.\]</p>
+<p>Logo \(Z=0\) é uma direção singular do campo projetivo somente quando \(P_Z(0)=2b_{20}=0\). Quando a singularidade é isolada, o app resolve também \(\dot\eta=0\) e classifica o Jacobiano em \((\eta,Z)\). Esta classificação é feita na carta regular e não pela aparência da borda compactificada \(\hat z=\pm1\).</p>
 <h2 id="separatrizes-da-sela-no-infinito">Separatrizes da sela no infinito</h2>
-<p>Quando a singularidade em <code>Z=0</code> é uma sela, os autovetores do Jacobiano do campo <code>(etaDot,ZDot)</code> definem quatro ramos locais. Cada ramo é iniciado em <code>(eta_inf,0)+/- eps v_i</code> e integrado na carta Z, nunca diretamente em <code>z=+/-infinito</code>. Para exibição usa-se</p>
-<p><code>tau = eta Z^2</code>, <code>z=1/Z</code>, <code>zc=(2/pi) atan(z)</code>.</p>
-<p>Assim, ramos com <code>Z&gt;0</code> chegam ao bordo <code>zc=+1</code> e ramos com <code>Z&lt;0</code> ao bordo <code>zc=-1</code>. Esses dois bordos são cópias do mesmo ponto projetivo criado pelo corte da compactificação. A separação visual não cria singularidades adicionais.</p>
+<p>Quando a singularidade em \(Z=0\) é uma sela, os autovetores do Jacobiano do campo \((\dot\eta,\dot Z)\) definem quatro ramos locais. Cada ramo é iniciado em \((\eta_\infty,0)\pm\varepsilon v_i\) e integrado na carta Z, nunca diretamente em \(z=\pm\infty\). Para exibição usa-se</p>
+<p>\(\tau=\eta Z^2\), \(z=1/Z\), \(z_c=\tfrac2\pi\arctan z\).</p>
+<p>Assim, ramos com \(Z&gt;0\) chegam ao bordo \(z_c=+1\) e ramos com \(Z&lt;0\) ao bordo \(z_c=-1\). Esses dois bordos são cópias do mesmo ponto projetivo criado pelo corte da compactificação. A separação visual não cria singularidades adicionais.</p>
 <h2 id="carta-ativa-e-separatrizes-no-infinito">Carta ativa e separatrizes no infinito</h2>
-<p>Para <code>|zc| &gt;= 0.90</code>, a interface identifica <code>Z=1/z</code> como a carta ativa de inspeção. As separatrizes da sela em <code>Z=0</code> são integradas exclusivamente no campo regular <code>(eta,Z)</code>, com <code>eta=tau/Z^2</code>, e transportadas para <code>(tau,zc)</code> apenas para renderização. Os quatro semirramos <code>W^s_±, W^u_±</code> são mantidos separados; setas mostram a orientação. Os dois bordos <code>zc=±1</code> representam o mesmo ponto projetivo.</p>
+<p>Para \(|z_c|\ge0.90\), a interface identifica \(Z=1/z\) como a carta ativa de inspeção. As separatrizes da sela em \(Z=0\) são integradas exclusivamente no campo regular \((\eta,Z)\), com \(\eta=\tau/Z^2\), e transportadas para \((\tau,z_c)\) apenas para renderização. Os quatro semirramos \(W^s_\pm,W^u_\pm\) são mantidos separados; setas mostram a orientação. Os dois bordos \(z_c=\pm1\) representam o mesmo ponto projetivo.</p>
 <h2 id="organizacao-do-retrato-de-fase-v0.5.5">Organização do retrato de fase (v0.5.5)</h2>
 <p>A visualização separa as curvas integrais genéricas de \(\mathcal R\) das variedades invariantes das selas. Para cada sela finita, os ramos associados a autovalores negativos são mostrados como \(W^s_{\rm fin}\) e os associados a autovalores positivos como \(W^u_{\rm fin}\). Na carta complementar \((\eta,Z)\), a mesma convenção define \(W^s_\infty\) e \(W^u_\infty\).</p>
 <p>As singularidades são selecionáveis. Ao selecionar uma sela finita, a interface destaca somente seus quatro semirramos e mostra a carta, o Jacobiano, autovalores e autovetores. A sela projetiva no infinito pode ser selecionada por qualquer uma de suas duas representações nos bordos \(\hat z=\pm1\); ambas correspondem ao mesmo ponto em \(Z=0\).</p>
@@ -174,13 +174,13 @@ que é a carta usada no <code>wave-manifold-app</code>.</p>
 <h2 id="papeis-dos-estados-e-saturacoes-dev.24.15">Papéis dos estados e saturações (dev.24.15)</h2>
 <p>Os símbolos de estado têm papéis distintos e não devem ser identificados globalmente.</p>
 <ul>
-<li><code>U*</code> é um estado genérico de exploração em <code>U</code>; ele não é intrinsecamente esquerdo nem direito. Portanto possui as duas fibras <code>pi_-^{-1}(U*)</code> (forward) e <code>pi_+^{-1}(U*)</code> (backward).</li>
-<li><code>(U_L,U_R)</code> são os dados globais do problema de Riemann. A orientação inicial seleciona <code>pi_-^{-1}(U_L)</code> para ondas que saem de <code>U_L</code> e <code>pi_+^{-1}(U_R)</code> para ondas que chegam a <code>U_R</code>.</li>
-<li><code>(U_-(P),U_+(P))=(pi_-(P),pi_+(P))</code> são estados locais móveis associados a cada ponto <code>P in W</code>. Eles podem tornar-se estados intermediários numa sequência de ondas.</li>
+<li>\(U_*\) é um estado genérico de exploração em \(U\); ele não é intrinsecamente esquerdo nem direito. Portanto possui as duas fibras \(\pi_-^{-1}(U_*)\) (forward) e \(\pi_+^{-1}(U_*)\) (backward).</li>
+<li>\((U_L,U_R)\) são os dados globais do problema de Riemann. A orientação inicial seleciona \(\pi_-^{-1}(U_L)\) para ondas que saem de \(U_L\) e \(\pi_+^{-1}(U_R)\) para ondas que chegam a \(U_R\).</li>
+<li>\((U_-(P),U_+(P))=(\pi_-(P),\pi_+(P))\) são estados locais móveis associados a cada ponto \(P\in\mathcal W\). Eles podem tornar-se estados intermediários numa sequência de ondas.</li>
 </ul>
-<p>Para uma curva <code>Gamma subset W</code>, definimos as sementes das saturações por</p>
-<p><code>Sat_forw(Gamma) = union_{P in Gamma} pi_-^{-1}(U_-(P))</code>,</p>
-<p><code>Sat_back(Gamma) = union_{P in Gamma} pi_+^{-1}(U_+(P))</code>.</p>
+<p>Para uma curva \(\Gamma\subset\mathcal W\), definimos as sementes das saturações por</p>
+<p>\[\operatorname{Sat}_{\mathrm{forw}}(\Gamma)=\bigcup_{P\in\Gamma}\pi_-^{-1}(U_-(P))\,,\]</p>
+<p>\[\operatorname{Sat}_{\mathrm{back}}(\Gamma)=\bigcup_{P\in\Gamma}\pi_+^{-1}(U_+(P))\,.\]</p>
 <p>O núcleo desta versão formaliza a curva de estados fixos que indexa cada união. A discretização/meshing da superfície saturada não é feita no renderer e será implementada separadamente.</p>
 
 </main>

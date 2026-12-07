@@ -16,17 +16,17 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <body>
 <main>
 <h1 id="diagnostico-infinitesimal-de-contato-choquerarefacao">Diagnóstico infinitesimal de contato choque–rarefação</h1>
-<p>Para o fluxo quadrático geral, em um estado estritamente hiperbólico e para uma família simples i, sejam <code>r_i</code> um autovetor direito unitário e <code>l_i</code> um autovetor esquerdo. A Hessiana do fluxo é constante, e</p>
+<p>Para o fluxo quadrático geral, em um estado estritamente hiperbólico e para uma família simples i, sejam \(r_i\) um autovetor direito unitário e \(l_i\) um autovetor esquerdo. A Hessiana do fluxo é constante, e</p>
 <p>\[
 \nabla\lambda_i(U)\cdot r_i(U)
 =\frac{l_i(U)\cdot D^2F(U)[r_i(U),r_i(U)]}{l_i(U)\cdot r_i(U)}.
 \]</p>
-<p>Ao longo de um ramo local de Hugoniot parametrizado por <code>U(h)=U+h r_i+O(h²)</code>, a derivada da velocidade de choque na coincidência satisfaz</p>
+<p>Ao longo de um ramo local de Hugoniot parametrizado por \(U(h)=U+hr_i+O(h^2)\), a derivada da velocidade de choque na coincidência satisfaz</p>
 <p>\[
  s&#39;(0)=\tfrac12\nabla\lambda_i(U)\cdot r_i(U).
 \]</p>
-<p>O módulo <code>src/math/rarefaction/sonicContactDiagnostic.js</code> calcula as duas grandezas, confere consistência com o estimador por diferenças finitas e sinaliza apenas <strong>candidatos infinitesimais</strong> quando a derivada se aproxima de zero. É um cálculo na coincidência (amplitude nula). <strong>Não</strong> calcula a interseção de um ramo de Hugoniot com as superfícies sônicas <code>S⁺</code>/<code>S⁻</code> para saltos finitos, não identifica a orientação do choque composto e não testa admissibilidade entrópica.</p>
-<p>Os diagnósticos aparecem nos títulos dos marcadores amarelos no Espaço de estados. A implementação preserva a notação canônica <code>𝓕=X𝓖</code> e <code>𝓖=(DF(Ū)-sI)r</code> das etapas anteriores.</p>
+<p>O módulo <code>src/math/rarefaction/sonicContactDiagnostic.js</code> calcula as duas grandezas, confere consistência com o estimador por diferenças finitas e sinaliza apenas <strong>candidatos infinitesimais</strong> quando a derivada se aproxima de zero. É um cálculo na coincidência (amplitude nula). <strong>Não</strong> calcula a interseção de um ramo de Hugoniot com as superfícies sônicas \(S^+\)/\(S^-\) para saltos finitos, não identifica a orientação do choque composto e não testa admissibilidade entrópica.</p>
+<p>Os diagnósticos aparecem nos títulos dos marcadores amarelos no Espaço de estados. A implementação preserva a notação canônica \(\mathcal F=X\mathcal G\) e \(\mathcal G=(DF(\bar U)-sI)r\) das etapas anteriores.</p>
 <p>Testes: <code>tests/sonicContactDiagnostic.test.js</code>.</p>
 
 </main>

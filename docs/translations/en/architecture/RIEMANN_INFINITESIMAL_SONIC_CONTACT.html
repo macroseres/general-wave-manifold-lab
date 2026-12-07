@@ -16,17 +16,17 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <body>
 <main>
 <h1 id="diagnostico-infinitesimal-de-contato-choquerarefacao">Infinitesimal diagnosis of shock-rareaction contact</h1>
-<p>For the general quadratic flow, in a strictly hyperbolic state and for a simple family i, be it <code>r_i</code> a unitary right autovector and <code>l_i</code> The Hessian of the flow is constant, and</p>
+<p>For the general quadratic flow, in a strictly hyperbolic state and for a simple family i, be it \(r_i\) a unitary right autovector and \(l_i\) The Hessian of the flow is constant, and</p>
 <p>\[
 \nabla\lambda_i(U)\cdot r_i(U)
 =\frac{l_i(U)\cdot D^2F(U)[r_i(U),r_i(U)]}{l_i(U)\cdot r_i(U)}.
 \]</p>
-<p>Along a local branch of Hugoniot parameterized by <code>U(h)=U+h r_i+O(h²)</code>, the derivative of the shock speed in the coincidence satisfies</p>
+<p>Along a local branch of Hugoniot parameterized by \(U(h)=U+hr_i+O(h^2)\), the derivative of the shock speed in the coincidence satisfies</p>
 <p>\[
  s&#39;(0)=\tfrac12\nabla\lambda_i(U)\cdot r_i(U).
 \]</p>
-<p>The module <code>src/math/rarefaction/sonicContactDiagnostic.js</code> calculates the two quantities, gives consistency with the estimator by finite differences and signals only <strong>candidatos infinitesimais</strong> when the derivative approaches zero. <strong>No</strong> calculates the intersection of a Hugoniot branch with the sonic surfaces <code>S⁺</code>/<code>S⁻</code> for finite jumps, it does not identify the orientation of the compound shock and does not test entropic admissibility.</p>
-<p>The diagnoses appear in the titers of yellow markers in the space of states. The implementation preserves canonical notation <code>𝓕=X𝓖</code> e <code>𝓖=(DF(Ū)-sI)r</code> of the previous stages.</p>
+<p>The module <code>src/math/rarefaction/sonicContactDiagnostic.js</code> calculates the two quantities, gives consistency with the estimator by finite differences and signals only <strong>candidatos infinitesimais</strong> when the derivative approaches zero. <strong>No</strong> calculates the intersection of a Hugoniot branch with the sonic surfaces \(S^+\)/\(S^-\) for finite jumps, it does not identify the orientation of the compound shock and does not test entropic admissibility.</p>
+<p>The diagnoses appear in the titers of yellow markers in the space of states. The implementation preserves canonical notation \(\mathcal F=X\mathcal G\) e \(\mathcal G=(DF(\bar U)-sI)r\) of the previous stages.</p>
 <p>Testes: <code>tests/sonicContactDiagnostic.test.js</code>.</p>
 
 </main>

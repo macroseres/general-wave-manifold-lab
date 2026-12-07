@@ -16,17 +16,17 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <body>
 <main>
 <h1 id="ordenacao-necessaria-das-rarefacoes-de-riemann">Necessary ordering of Riemann rarefactions</h1>
-<p>For a family centered rarefaction <code>i</code>, the characteristic speed <code>lambda_i(U)</code> should increase from left to right in the autosimilar space <code>xi=x/t</code>. By continuing from <code>U_L</code> towards an intermediate state, we conserved the stretch of each branch in which <code>lambda_i</code> does not decrease. <code>U_R</code> backward, towards the intermediate state, we conserved the stretch in which <code>lambda_i</code> The criterion is not sufficient to build a feasible Riemann solution.</p>
+<p>For a family centered rarefaction \(i\), the characteristic speed \(\lambda_i(U)\) should increase from left to right in the autosimilar space \(\xi=x/t\). By continuing from \(U_L\) towards an intermediate state, we conserved the stretch of each branch in which \(\lambda_i\) does not decrease. \(U_R\) backward, towards the intermediate state, we conserved the stretch in which \(\lambda_i\) The criterion is not sufficient to build a feasible Riemann solution.</p>
 <p>The fields and the integration remain the ones of the same. <code>stateIntegralCurves.js</code>. <code>monotoneBranches.js</code> filter the prefix of each branch and record the speeds and the interruption ratio. The filter uses relative tolerance and interrupts in the first solved inversion; it does not automatically treat non-genuinely linear regions, composed waves, sonic transitions, shock entropy or continuation through degenerate points.</p>
-<p>The canonical notation of the system <code>mathcal F = X mathcal G</code>, com <code>mathcal G=(DF(bar U)-sI)r</code> in the finite letter.</p>
+<p>The canonical notation of the system \(\mathcal F=X\mathcal G\), com \(\mathcal G=(DF(\bar U)-sI)r\) in the finite letter.</p>
 <h2 id="gwml-t02-corretor-conjunto-rr-2026-10-26">GWML-T02 — corretor conjunto RR (2026-10-26)</h2>
 <p>The audit of the previous implementation identified that the RR constructor accepted
 <code>hit.point</code> of the intersection of polygons as intermediate state.
 <code>rarefactionJointCorrector.js</code>; the mixed chain broker solves another problem (Rankine-Hugoniot) and was not reused for RR.</p>
 <p>Now the polygons provide only seeds.
 <code>src/math/solution/rarefactionJointCorrector.js</code> reinstates the normalized fields in the state plane from the respective states of origin and resolves
-<code>R(s,t)=C_slow(s)-C_fast(t)=0</code> by Newton damped. Jacobian is calculated by finite differences of the discretized integration itself, with unilateral differences in the limits. The number of RK4 substeps is <code>ceil(s/integrationStep)</code>; thus, discretization is smooth by excerpts and Newton's universal quadratic convergence is not affirmed in the changes of this number.</p>
-<p>The initial signal comes from the branch and the orientation is propagated between the steps and the steps, including when the canonical convention of the autovector is changed. Both parameters are in the closed intervals of the branches provided; no attempt by Newton can extrapolate them. Absolute residue is recorded, divided by <code>1+max(norm(C_slow),norm(C_fast))</code>, parameters, limits, iterations, maximum integration step and transversality. The conditioning registered is the number of condition in standard 2 of the Jacobian normalized columns; the rejection by low transversality occurs even if the residue is already small. Stignation, failure of integration, damping or limit of iterations do not produce accepted candidate.</p>
+\(R(s,t)=C_{\mathrm{slow}}(s)-C_{\mathrm{fast}}(t)=0\) by Newton damped. Jacobian is calculated by finite differences of the discretized integration itself, with unilateral differences in the limits. The number of RK4 substeps is <code>ceil(s/integrationStep)</code>; thus, discretization is smooth by excerpts and Newton's universal quadratic convergence is not affirmed in the changes of this number.</p>
+<p>The initial signal comes from the branch and the orientation is propagated between the steps and the steps, including when the canonical convention of the autovector is changed. Both parameters are in the closed intervals of the branches provided; no attempt by Newton can extrapolate them. Absolute residue is recorded, divided by \(1+\max\big(\|C_{\mathrm{slow}}\|,\|C_{\mathrm{fast}}\|\big)\), parameters, limits, iterations, maximum integration step and transversality. The conditioning registered is the number of condition in standard 2 of the Jacobian normalized columns; the rejection by low transversality occurs even if the residue is already small. Stignation, failure of integration, damping or limit of iterations do not produce accepted candidate.</p>
 <p>The limits use the parameters effectively integrated, recorded in the literature.
 <code>stateIntegralCurves.js</code> and truncated next to the points by the monotonic filter. Legacy branches without parameters use the accumulated length of the strings as a conservative extension; this approximation may lose an intersection close to the end and does not exactly identify the parameterization of the continuous curve. The integrator also rejects estimated error above the minimum step.
 <code>boundedLength:true</code> strictly limits the length of arc; the pattern maintains the historical policy of stopping by string length, necessary for compatibility with the other constructors. <code>maxLength</code>
@@ -35,8 +35,8 @@ in the historical mode it can still be overcome by the last step.</p>
 <h3 id="reproducao-e-resultados-numericos">Reproduction and numerical results</h3>
 <p>Executar <code>node scripts/audit-rr-convergence.js</code> to obtain the 24 combinations of two flows, three sampling target spacings (<code>0.08,0.04,0.02</code>) and four maximum steps of the broker (<code>0.08,0.04,0.02,0.01</code>The source integration is the same in the three cases: RK4 with initial step <code>0.0025</code>, tolerance <code>1e-12</code>
 and limited length <code>1</code>. The polygons are obtained by decimation: the first point whose parametric distance to the last conserved reaches the target spacing is preserved, in addition to the final extreme. Effective spacing can exceed the target by a step of the source integration; thus, sampling varies without changing the source integration. The broker uses relative residue <code>1e-13</code> in this study (standard <code>1e-10</code>).</p>
-<p>The flows are <code>F=(u²/2, b20*u²+v²/2+2v)</code>, com <code>b20=0.5</code> ou <code>1</code>,
-<code>U_L=(0,0)</code> e <code>U_R=(0.5,0.5)</code>. The slow curve family satisfies the independent equation <code>dv/du=2*b20*u/(u-2-v)</code>, integrated in coordinate <code>u</code> with 4096 RK4 steps for the reference. <code>v_M</code> foi
+<p>The flows are \(F=\big(u^2/2,\;b_{20}u^2+v^2/2+2v\big)\), com <code>b20=0.5</code> ou <code>1</code>,
+\(U_L=(0,0)\) e \(U_R=(0.5,0.5)\). The slow curve family satisfies the independent equation \(\frac{dv}{du}=\frac{2b_{20}u}{u-2-v}\), integrated in coordinate \(u\) with 4096 RK4 steps for the reference. \(v_M\) foi
 respectivamente <code>1.11e-16</code> e <code>1.67e-16</code>, without being a strict limit of error. <code>(0.5,-0.0772420931221103)</code> e
 <code>(0.5,-0.15865927938711646)</code>.</p>
 <p>Results with sampling target spacing <code>0.08</code>:</p>
@@ -140,11 +140,11 @@ was updated to reflect these results.</p>
 <p>Validation of this closure: <code>npm run lint</code>, <code>npm run test</code> (812 tests, zero failures) and <code>npm run build</code> passed. The five new search tests cover invalid entries, absence of eligible pairs, seedless search, inconclusive results, integration failures, stop metadata, limits with pairs or pending seeds, exact exhaustion at the limit and compatibility of the array API. The existing rendering test covers the new panel, including the reasons for poor conditioning and the limit stop. There was no manual inspection in the browser; there is a pre-existing warning of bundle above 500 kB.</p>
 <h3 id="inspecao-visual-interativa-26102026">Interactive visual inspection — 26/10/2026</h3>
 <p>The application was inspected <code>http://192.168.50.73:5173/</code>, In the integrated navigator, with a viewport of approximately 1304 × 884 pixels, the public controls of coefficients, Riemann coordinates, chain selection, window adjustment, diagnosis and time were used; no internal data was injected on the page.</p>
-<p>Casos positivos: <code>F=(u²/2,b20*u²+v²/2+2v)</code>, <code>U_L=(0,0)</code>,
-<code>U_R=(0.5,0.5)</code>, com <code>b20=0.5</code> e <code>1</code>. The interface exhibited respectively
-<code>U_M=(0.50000,-0.077242)</code> e <code>(0.50000,-0.15866)</code>, compatible with the references in the shown precision. In the first case, the report registered a candidate, zero pending pairs and zero inconclusive cases. The selection in the plane was shared with the physical view; two blue fans, intermediate level and continuous profiles appeared. The edges were shown <code>[0,0.5]</code> e
+<p>Casos positivos: \(F=\big(u^2/2,\;b_{20}u^2+v^2/2+2v\big)\), \(U_L=(0,0)\),
+\(U_R=(0.5,0.5)\), com <code>b20=0.5</code> e <code>1</code>. The interface exhibited respectively
+\(U_M=(0.50000,-0.077242)\) e <code>(0.50000,-0.15866)</code>, compatible with the references in the shown precision. In the first case, the report registered a candidate, zero pending pairs and zero inconclusive cases. The selection in the plane was shared with the physical view; two blue fans, intermediate level and continuous profiles appeared. The edges were shown <code>[0,0.5]</code> e
 <code>[1.9228,2.5]</code>. The controls updated the profiles <code>t=0.25,0.5,1</code>. These observations do not measure the continuous error of the profile nor replace the previous numerical studies.</p>
-<p>Negative case: keeping <code>b20=0.5</code>, changed <code>U_R</code> para <code>(0.5,-0.5)</code>. The accessibility tree registered zero candidates and the message "No candidate found in the limited search", preserving the caveat that this does not show no evidence. The visual reading of this diagnosis had the access problem described below. Limit of candidates, integration failure and poor conditioning were not induced by the interface in this session; its evidence remains in automated tests.</p>
+<p>Negative case: keeping <code>b20=0.5</code>, changed \(U_R\) para <code>(0.5,-0.5)</code>. The accessibility tree registered zero candidates and the message "No candidate found in the limited search", preserving the caveat that this does not show no evidence. The visual reading of this diagnosis had the access problem described below. Limit of candidates, integration failure and poor conditioning were not induced by the interface in this session; its evidence remains in automated tests.</p>
 <p><strong>Result: completed inspection, pending full visual approval.</strong> Five problems were reproduced, without correcting the code in this session:</p>
 <table>
 <thead>
@@ -158,12 +158,12 @@ was updated to reflect these results.</p>
 <tr>
 <td>Alta</td>
 <td>The physical view preserves candidate of another flow</td>
-<td>Calculate RR in States with <code>b20=1</code>; in Parameters to change <code>0.5</code>; go directly to Physics. <code>v_M=-0.15866</code>, although the correct for the current flow is approximately <code>-0.077242</code>. Visiting States and returning to Physics updates the candidate. There must be explicit re-computation or invalidation before showing a profile for another flow.</td>
+<td>Calculate RR in States with <code>b20=1</code>; in Parameters to change <code>0.5</code>; go directly to Physics. \(v_M=-0.15866\), although the correct for the current flow is approximately <code>-0.077242</code>. Visiting States and returning to Physics updates the candidate. There must be explicit re-computation or invalidation before showing a profile for another flow.</td>
 </tr>
 <tr>
 <td>Average</td>
 <td>Subtitle of the plan classifies RR as S–R</td>
-<td>Select "Cadeia 1" RR". <code>U_L →S U_M →R U_R</code>. It should show two rarefactions, consistent with the selected chain.</td>
+<td>Select "Cadeia 1" RR". \(U_L\xrightarrow{S}U_M\xrightarrow{R}U_R\). It should show two rarefactions, consistent with the selected chain.</td>
 </tr>
 <tr>
 <td>Average</td>
@@ -192,13 +192,13 @@ was updated to reflect these results.</p>
 <ol>
 <li><strong>Other flow candidate:</strong> <code>App.jsx</code> associates the published set of candidates to the construction data (<code>p</code>, Riemann states, tau interval and fixed state). Different data invalidate the set during rendering, without waiting for an effect or a visit to the plan. <code>PhysicalSpaceDialog.jsx</code> hides the previous profiles and shows the action "Updating chains in states". No automatic reconfiguration of the solver was introduced in the physical environment. In repetition
 <code>b20=1 → Parâmetros → b20=0.5 → Físico</code>, The recovery button led to states and the updated candidate showed
-<code>v_M=-0.077242</code>, substituindo <code>-0.15866</code>.</li>
+\(v_M=-0.077242\), substituindo <code>-0.15866</code>.</li>
 <li><strong>Legenda RR:</strong> The selected chain is represented by
-<code>U_L →R_1 U_M →R_2 U_R</code>; the label S–R was eliminated for RR.</li>
+\(U_L\xrightarrow{R_1}U_M\xrightarrow{R_2}U_R\); the label S–R was eliminated for RR.</li>
 <li><strong>Physical expression:</strong> <code>PhysicalSolutionExpressions.jsx</code> started to represent the five excerpts: left state, first fan, intermediate level, second fan and right state. The intervals are derived from the two fans; non-finite velocities, internal inversions or overlaps of fans continue to prevent the presentation of the formula. R1 and R2 are numerical profiles, without closed formula or new admissibility statement.</li>
 <li><strong>Diagnostic panel:</strong> The inspection region received the same surface of the other panels, with a height limited to the window cell. The internal content can grow and the scientific header ceases to inherit the horizontal layout of the main header. Title and text were separated; the roll reached the readable RR report. In the observation of the DOM, the region had a height of 818 px for the content of 4561 px and effectively changed its rolling position.</li>
 <li><strong>Enquadramento:</strong> "Adjust to geometry" includes all the states and points of the selected chain fans, without applying to them the cut by quantiles used for the background geometry. <code>b20=1</code>, the complete arc and the state
-<code>U_M=(0.5,-0.15866)</code> started to stay inside the window.</li>
+\(U_M=(0.5,-0.15866)\) started to stay inside the window.</li>
 </ol>
 <p>The physical view was inspected again <code>t=0.25,0.5,1</code>, The session ended in the case
 <code>b20=0.5</code>, em <code>t=0.5</code>. The additional local evidence is in the same folder:
@@ -215,7 +215,7 @@ and the two documentary records of T02. The broker and its tolerances were not a
 <h3 id="revisao-complementar-27102026">Complementary review — 27/10/2026</h3>
 <p>A defect was confirmed: the rejection of polygonal fans before Newton eliminated recoverable seeds from the reintegrated characteristic curves. <code>sampled-fan-warning</code>, without anticipated veto. Acceptance continues to require correction within the branches intervals, checks of the reconstructed fans and ordering of the velocities. The search for branches not provided or proved complete was not expanded.</p>
 <p>To avoid accepting inconsistent branch data, the corrector compares the vertices provided with the reintegration in the respective parameters, covering the corrected prefix and the seed segment. <code>sourceBranchTolerance=2e-4</code> limits the deviation by <code>tolerância*(1+norma do vértice)</code>. Incompatibility is inconclusive, and integration failure has its own diagnosis. It is a numerical verification sampled, without continuous certification. Legacy branches without parameters use string lengths; their underestimation of the arc can make gross inconclusive data. This limit should not be interpreted as non-existence of the intersection.</p>
-<p>Reproduction: <code>node scripts/audit-rr-convergence.js --supplemental</code>. <code>F=(u²/2, k*u²+v²/2+2v)</code>, with states <code>(0,0)</code> e <code>(0.5,0.5)</code>. The branches are initially integrated with 0.0025 step and decimated preserving the arc parameters. The reference uses an independent EDO parameterized by u.</p>
+<p>Reproduction: <code>node scripts/audit-rr-convergence.js --supplemental</code>. \(F=\big(u^2/2,\;ku^2+v^2/2+2v\big)\), with states <code>(0,0)</code> e <code>(0.5,0.5)</code>. The branches are initially integrated with 0.0025 step and decimated preserving the arc parameters. The reference uses an independent EDO parameterized by u.</p>
 <table>
 <thead>
 <tr>
@@ -250,9 +250,9 @@ and the two documentary records of T02. The broker and its tolerances were not a
 </tr>
 </tbody>
 </table>
-<p>The corrected parameters remain in <code>[0,1]</code> in the three cases. <code>F_1=u²/2+0.1v²</code>, with both curves, and manufactured intersection <code>(0.4,-0.1)</code>; Inputs with inconsistent vertices and inverted orientation do not generate candidates in these tests.</p>
-<p>For reintegration extremes A and B <code>rho=norma(A-B)</code>, remains
-<code>U_M=(A+B)/2</code>. In real arithmetic, each displacement has norm <code>rho/2</code>, This does not limit the error until the exact intersection. <code>junction</code> registra extremos,
+<p>The corrected parameters remain in <code>[0,1]</code> in the three cases. \(F_1=u^2/2+0.1v^2\), with both curves, and manufactured intersection <code>(0.4,-0.1)</code>; Inputs with inconsistent vertices and inverted orientation do not generate candidates in these tests.</p>
+<p>For reintegration extremes A and B \(\rho=\|A-B\|\), remains
+\(U_M=(A+B)/2\). In real arithmetic, each displacement has norm \(\rho/2\), This does not limit the error until the exact intersection. <code>junction</code> registra extremos,
 deslocamentos, <code>halfResidual</code>, velocities at the extremes and at the average, and their differences signed. <code>roundoffAllowance</code> is a practical margin of rounding, without strict certification. <code>joinStateTolerance</code>
 (standard <code>null</code>, deactivated) limits the displacement of the junction separately from the relative tolerance of closure and the tolerance of grouping of candidates. If exceeded, the result is inconclusive; there are no additional automatic iterations.</p>
 <p>For k=0.5 and spacing 0.2:</p>
@@ -284,7 +284,7 @@ deslocamentos, <code>halfResidual</code>, velocities at the extremes and at the 
 </tbody>
 </table>
 <p>The signed changes of the velocities are <code>(8.77076e-15,-2.50910e-14)</code>
-e <code>(1.64378e-7,-4.66435e-7)</code>, respectively. The comparison of the profile uses 10009 values of xi (marque and borders) against an auxiliary reconstruction with separated A and B. This auxiliary reference is not a closed RR solution. The result measures the numerical effect of the junction and the reinterpolation by velocity; it is not an error against exact, continuous supreme solution or limit by <code>rho/2</code>. In the pattern, the integration error dominates the displacement to the average.</p>
+e <code>(1.64378e-7,-4.66435e-7)</code>, respectively. The comparison of the profile uses 10009 values of xi (marque and borders) against an auxiliary reconstruction with separated A and B. This auxiliary reference is not a closed RR solution. The result measures the numerical effect of the junction and the reinterpolation by velocity; it is not an error against exact, continuous supreme solution or limit by \(\rho/2\). In the pattern, the integration error dominates the displacement to the average.</p>
 <p>The original study was repeated with sampling steps 0.08, 0.04 and 0.02, and integration 0.08, 0.04, 0.02 and 0.01 (24 combinations). U_M decreases from 2,19834e-8 to 7,65094e-12 in k=0.5 and from 1,46031e-8 to 5,00108e-12 in K=1. The corresponding residues range from 6.94 to 6.33 and 16 and from 2.77 to 2.80 and 14. The stability in these samples does not prove global seed generation independence.</p>
 <p>Validation: <code>npm run lint</code>, <code>npm run test</code> (817 tests, zero failures) and
 <code>npm run build</code> passed; the pre-existing warning of bundle size remains. The five new tests cover coarse seeds, two non-retilinear curves, junction/profile, absolute budget and inconsistency of the branches. Automated rendering distinguishes polygonal caveats from rejections. There was no new interactive visual inspection in this review. The T02 can be closed in the delimited numerical scope: they remain seed-dependent local search, integration errors and interpolation without rigorous estimation and sampled checks, without continuous proof of monotonicity, overall completeness or entropic certification. The GWML-T03 was not initiated.</p>

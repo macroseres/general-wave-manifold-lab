@@ -16,9 +16,9 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <body>
 <main>
 <h1 id="derivada-tangencial-da-velocidade-de-choque">Derivada tangencial da velocidade de choque</h1>
-<p>Para <code>U_L</code> fixo e <code>U</code> sobre a Hugoniot forward, seja <code>d=U-U_L</code> e <code>s=(d·(F(U)-F(U_L)))/(d·d)</code>. A incidência escalar é <code>H(U)=det(d,F(U)-F(U_L))=0</code>. Em um ponto regular, <code>t=(-H_v,H_u)/||∇H||</code> é tangente unitária.</p>
+<p>Para \(U_L\) fixo e \(U\) sobre a Hugoniot forward, seja \(d=U-U_L\) e \(s=\frac{d\cdot(F(U)-F(U_L))}{d\cdot d}\). A incidência escalar é \(H(U)=\det\big(d,F(U)-F(U_L)\big)=0\). Em um ponto regular, \(t=(-H_v,H_u)/\|\nabla H\|\) é tangente unitária.</p>
 <p>Diferenciando a identidade Rankine–Hugoniot ao longo da curva, obtemos</p>
-<p><code>ds/dℓ = d·(DF(U)-sI)t / ||d||²</code>.</p>
+<p>\[\frac{ds}{d\ell}=\frac{d\cdot(DF(U)-sI)t}{\|d\|^2}\,.\]</p>
 <p>O módulo <code>liuTangentialSpeed.js</code> calcula esta derivada analiticamente; <code>liuTangentialExtrema</code> procura mudanças de sinal e valores pequenos sobre um arco orientado. A orientação do vetor tangente é alinhada com a progressão das amostras.</p>
 <p>Os zeros identificados são <strong>candidatos</strong>, não extremos certificados: podem faltar pontos entre amostras, a tangente pode ser singular, e um arco amostrado não prova conectividade global. O diagnóstico é acrescentado ao resultado de <code>refinedLiuInterior</code> no campo <code>tangential</code>, sem alterar os critérios anteriores de aprovação/rejeição amostrada.</p>
 

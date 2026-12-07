@@ -251,22 +251,22 @@ H_2=\begin{pmatrix}-C/3&amp;-D\\(1+B)/3&amp;C/3\end{pmatrix}.
 \gamma=(2b_{20},b_{11},b_{10}).
 \]</p>
 <p>So the homogeneous matrix of the conic is
-<code>C_Delta = alpha alpha^T + 2(beta gamma^T + gamma beta^T)</code> e</p>
+\(C_\Delta=\alpha\alpha^T+2(\beta\gamma^T+\gamma\beta^T)\) e</p>
 <p>\[
 \det C_\Delta=-4\det[\alpha;\beta;\gamma]^2.
 \]</p>
-<p>Identity stems from <code>C_Delta = S^T K S</code>, with S lines equal to alpha, beta, gamma and <code>K=[[1,0,0],[0,0,2],[0,2,0]]</code>, whose determinant is -4. The scale system increased in chapter 27 has the same lines, less permutation. Therefore, non-degenerate conic is equivalent to the stratum of stations (2.3), not homogenizable by the declared group.</p>
-<p>In the finite letter, use the P,Q,R of <code>charts/zChart.js</code>, <code>D=P²+Q²&gt;0</code> e
-<code>(u0,v0)=-R(P,Q)/D</code>. The field raised from <code>rarefaction/field.js</code> has the form</p>
+<p>Identity stems from \(C_\Delta=S^TKS\), with S lines equal to alpha, beta, gamma and \(K=\begin{pmatrix}1&amp;0&amp;0\\0&amp;0&amp;2\\0&amp;2&amp;0\end{pmatrix}\), whose determinant is -4. The scale system increased in chapter 27 has the same lines, less permutation. Therefore, non-degenerate conic is equivalent to the stratum of stations (2.3), not homogenizable by the declared group.</p>
+<p>In the finite letter, use the P,Q,R of <code>charts/zChart.js</code>, \(D=P^2+Q^2&gt;0\) e
+\((u_0,v_0)=-R(P,Q)/D\). The field raised from <code>rarefaction/field.js</code> has the form</p>
 <p>\[
 \dot\tau=a(z)\tau+b(z),\qquad\dot z=g(z),\qquad
 a=zP&#39;+Q&#39;,\quad b=zv_0&#39;-u_0&#39;,\quad g=-Q-zP=-\Psi(z,1).
 \]</p>
 <p>For real root of g in regular chart: if it does not cancel, the equilibrium is
-<code>tau=-b/a</code>; if a = 0 and b is different from zero, there is no equilibrium in this direction; if a = b = there is a line of equilibria. In the isolated equilibrium, the linearization is triangular with eigenvalues a and g'. This provides local criteria for saddle, node, loss of hyperbolicity and repeated eigenvalue. No foci or Hopf of this field are inferred; the laboratory's sonic fields are other objects. These general conditions have not yet been implemented in this panel.</p>
+\(\tau=-b/a\); if a = 0 and b is different from zero, there is no equilibrium in this direction; if a = b = there is a line of equilibria. In the isolated equilibrium, the linearization is triangular with eigenvalues a and g'. This provides local criteria for saddle, node, loss of hyperbolicity and repeated eigenvalue. No foci or Hopf of this field are inferred; the laboratory's sonic fields are other objects. These general conditions have not yet been implemented in this panel.</p>
 <p>The D=0 faults require distinguishing P=Q=0, R different from zero (absent fiber) from P=Q=R=0 (state plane in the direction). Parametrization failure does not prove the singularity of the incidence surface; verify its differential. The letter Z=1/z is mandatory: passage through infinity can be just a letter exchange, without geometric bifurcation.</p>
 <p>Among g roots, the leaves satisfy the linear equation
-<code>d tau/dz = (a/g) tau + b/g</code>. The global study should analyze the solutions, connections between separatrizes, transitions between letters and exceptional sectors. It has not been demonstrated that local conditions exhaust global borders.</p>
+\(\frac{d\tau}{dz}=\frac ag\tau+\frac bg\). The global study should analyze the solutions, connections between separatrizes, transitions between letters and exceptional sectors. It has not been demonstrated that local conditions exhaust global borders.</p>
 <p>Transient verification of the general analysis: 160 whole flows with ten varied coefficients; identity of the determinants with zero observed error; 3336 evaluations of the field with maximum normalized error 2.97e-15; 240 equilibria with maximum scalar residue 9.64e-14; 30 evaluations in the infinite direction with maximum error 3.56e-15. These are numerical evidences of consistency, not proof of identities or certification of completeness. The tests were performed without creating additional production files.</p>
 <h3 id="ponto-de-retomada-no-chatgpt">Resumption point in ChatGPT</h3>
 <p>Start from the ten coefficients and equivalences of chapters 27–29. It does not replace the general problem by the family (B,c), which serves only as an example. Next scientific deliveries: to symbolically audit the local criteria above; to cover multiple roots and exceptional fibers in both charts; to study the global connection conditions; only then to determine which boundaries can be overlapped with the two-dimensional cuts of the map. The classic homogeneous sector must have its hypotheses verified before importing Schaeffer–Shearer classifications. Preserve the distinction between algebraic orbits, local types, global foliations and physical admissibility. The visual integration of this section does not start the GWML-T03.</p>

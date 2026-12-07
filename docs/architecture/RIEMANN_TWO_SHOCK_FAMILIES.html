@@ -16,8 +16,8 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <body>
 <main>
 <h1 id="familias-caracteristicas-nas-cadeias-de-dois-choques">Famílias características nas cadeias de dois choques</h1>
-<p>Para uma cadeia <code>U_L -&gt; U_M -&gt; U_R</code>, os dois saltos precisam satisfazer Rankine–Hugoniot e suas velocidades devem ser estritamente ordenadas <code>s_1 &lt; s_2</code>.</p>
-<p>Em regiões estritamente hiperbólicas, o diagnóstico adicional exige um choque estrito de Lax da família lenta no primeiro salto e um choque estrito de Lax da família rápida no segundo. Para a família lenta, <code>lambda_s(U_-) &gt; s &gt; lambda_s(U_+)</code> e <code>s &lt; lambda_f(U_-), lambda_f(U_+)</code>. Para a família rápida, <code>lambda_f(U_-) &gt; s &gt; lambda_f(U_+)</code> e <code>s &gt; lambda_s(U_-), lambda_s(U_+)</code>.</p>
+<p>Para uma cadeia \(U_L\to U_M\to U_R\), os dois saltos precisam satisfazer Rankine–Hugoniot e suas velocidades devem ser estritamente ordenadas \(s_1&lt;s_2\).</p>
+<p>Em regiões estritamente hiperbólicas, o diagnóstico adicional exige um choque estrito de Lax da família lenta no primeiro salto e um choque estrito de Lax da família rápida no segundo. Para a família lenta, \(\lambda_s(U_-)&gt;s&gt;\lambda_s(U_+)\) e \(s&lt;\lambda_f(U_-),\lambda_f(U_+)\). Para a família rápida, \(\lambda_f(U_-)&gt;s&gt;\lambda_f(U_+)\) e \(s&gt;\lambda_s(U_-),\lambda_s(U_+)\).</p>
 <p>A classificação usa apenas autovalores nos extremos e um resíduo numérico de Rankine–Hugoniot. Não verifica Liu, perfis viscosos, ondas compostas, transições sônicas ou admissibilidade global. A classificação <code>ordered-lax-endpoint-candidate</code> não deve ser interpretada como solução certificada do problema de Riemann.</p>
 
 </main>
