@@ -15,6 +15,11 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 </head>
 <body>
 <main>
+<h2 id="v090">v0.9.0 — 07/12/2026</h2>
+<ul>
+<li>New finite-volume reference solver (MUSCL, Rusanov, RK2) that solves the Riemann problem for any quadratic flux and reads off the wave structure (rarefactions, shocks, contacts and composites), with a Lax check and a loss-of-hyperbolicity warning.</li>
+<li>Interval validators generalized to arbitrary 10-parameter quadratic fluxes: retries in swapped or reflected axis frames, a new curved two-rarefaction validator and exact shocks on coordinate lines. Across 14 test fluxes, certified solutions went from 178 to 308 of 485, with no increase in typical run time.</li>
+</ul>
 <h2 id="v089">v0.8.9 — 06/12/2026</h2>
 <ul>
 <li>Fixed mouse-wheel zoom on the Parameters map, which stopped working after switching sections in the side menu.</li>

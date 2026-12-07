@@ -15,6 +15,11 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 </head>
 <body>
 <main>
+<h2 id="v090">v0.9.0 — 07/12/2026</h2>
+<ul>
+<li>Novo solver de referência por volumes finitos (MUSCL, Rusanov, RK2) que resolve o problema de Riemann para qualquer fluxo quadrático e identifica a estrutura de ondas (rarefações, choques, contatos e compostas), com verificação de Lax e aviso de perda de hiperbolicidade.</li>
+<li>Validadores intervalares generalizados para fluxos quadráticos arbitrários de 10 parâmetros: tentativa em referenciais com eixos trocados ou refletidos, novo validador de duas rarefações curvas e choques exatos sobre retas coordenadas. Em testes com 14 fluxos, as soluções certificadas passaram de 178 para 308 de 485, sem aumento no tempo típico.</li>
+</ul>
 <h2 id="v089">v0.8.9 — 06/12/2026</h2>
 <ul>
 <li>Corrigido o zoom com a roda do mouse no mapa de Parâmetros, que parava de funcionar depois de trocar de seção no menu lateral.</li>
