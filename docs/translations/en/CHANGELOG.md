@@ -1,3 +1,7 @@
+## v0.8.2 — 06/12/2026
+
+- Fixed the blank Documentation reader: the reading frame now uses the app origin, because Chromium-based browsers could block the isolated frame. Links between documents still navigate through the app.
+
 ## v0.8.1 — 06/12/2026
 
 - Fixed the Manifold side menu: Surfaces, Curves, Points and the other items again show only their own section, instead of every section at once.

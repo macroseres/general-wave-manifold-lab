@@ -1,3 +1,7 @@
+## v0.8.2 — 06/12/2026
+
+- Corrigido o leitor da Documentação, que ficava em branco: o quadro de leitura usa a mesma origem do app, porque navegadores baseados em Chromium podiam bloquear o quadro isolado. Os links entre documentos continuam navegando pelo app.
+
 ## v0.8.1 — 06/12/2026
 
 - Corrigido o menu lateral da Variedade: Superfícies, Curvas, Pontos e os demais itens voltam a mostrar só a própria seção, em vez de todas as seções ao mesmo tempo.
