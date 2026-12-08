@@ -285,7 +285,8 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
   const sonicLabels=sonicConstructionNotation(sonicConstructionSeed?.index??'n')
   const reflectedSonicMarkers=(reflectedSonicReports??[]).flatMap(report=>report.points
     .filter(q=>reflectedSonicVisibility?.[q.id]===true)
-    .map(q=>({...q,color:'#45ef81',label:sonicIntersectionTex(q,report.sonicSide,true)})))
+    .map(q=>({...q,color:'#45ef81',label:sonicIntersectionTex(q,report.sonicSide,true),
+      fullTex:`${sonicIntersectionTex(q,report.sonicSide,true)}=${String.raw`(\mathcal H^{\mathrm{back}}(U_R))^\dagger\cap\mathcal S^{${report.sonicSide==='plus'?'+':'-'}}`}`})))
   const firstSlowInflection=seededCurves.find(q=>q.family==='slow'&&!q.kind&&(q.complete||q.status==='seed-on-inflection'))?.points.at(-1)
   const slowArcJunctionShownOnOrbit=firstSlowInflection&&intersectionPoints?.some(q=>
     (q.visible||q.explicitlyHidden)&&q.kind==='inflection'&&q.family==='s'&&Math.hypot(q.tau-firstSlowInflection.tau,q.zc-firstSlowInflection.zc)<.003)
@@ -295,8 +296,8 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     ...(firstSlowInflection&&showInflectionJunction&&!slowArcJunctionShownOnOrbit?[
       {...firstSlowInflection,Y:0,color:slowWaveArcColors.rarefaction,shape:'diamond',label:'J_{1,s}'},
     ]:[]),
-    ...(forwardPlusReport?.points??[]).filter(q=>forwardPlusPointVisibility?.[q.id]===true).map(q=>({...q,color:'#f472b6',label:sonicIntersectionTex(q,'plus')})),
-    ...(forwardSonicReport?.points??[]).filter(q=>forwardSonicPointVisibility?.[q.id]===true).map(q=>({...q,color:'#fbbf24',label:sonicIntersectionTex(q,'minus')})),
+    ...(forwardPlusReport?.points??[]).filter(q=>forwardPlusPointVisibility?.[q.id]===true).map(q=>({...q,color:'#f472b6',label:sonicIntersectionTex(q,'plus'),fullTex:`${sonicIntersectionTex(q,'plus')}=${String.raw`\mathcal H^{\mathrm{forw}}(U_L)\cap\mathcal S^{+}`}`})),
+    ...(forwardSonicReport?.points??[]).filter(q=>forwardSonicPointVisibility?.[q.id]===true).map(q=>({...q,color:'#fbbf24',label:sonicIntersectionTex(q,'minus'),fullTex:`${sonicIntersectionTex(q,'minus')}=${String.raw`\mathcal H^{\mathrm{forw}}(U_L)\cap\mathcal S^{-}`}`})),
     ...(showReflectedInflectionJunction&&rightJunctions.fastInflectionEnd?
       [{...rightJunctions.fastInflectionEnd,id:'fast-inflection-end',color:'#30d158',
         label:String.raw`(J_f)^\dagger`,shape:'diamond',callout:true,keepOffset:true,offsetX:-42,offsetY:18}]:[]),
@@ -632,11 +633,11 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
   const branchLabels=(branches,infinity,stable,unstable)=>branches.flatMap((branch,i)=>{
     if(!(branch.stable?stable:unstable)||branch.points.length<2||(infinity&&!branch.visibleInFiniteChart))return []
     const anchor=branch.points[Math.floor(branch.points.length*.5)]
-    const subscript=infinity?'\\infty':`E_{${branch.singularityIndex+1}}`
+    const subscript=infinity?'\\infty':String.raw`\Sigma_{${branch.singularityIndex+1}}`
     return [{...anchor,Y:infinity ? .062 : .043,id:`separatrix-${infinity}-${i}`,
       tex:`W^{${branch.stable?'s':'u'}}_{${subscript}}`,color:branch.stable?waveColors.rarefactionSlow:waveColors.rarefactionFast}]
   })
-  const equilibriumMarkers=compositeEquilibria.map((q,i)=>({...q,zc:q.zc??2*Math.atan(q.z)/Math.PI,tex:q.tex??`E_{-,${i+1}}`,color:'#f5f7fb'}))
+  const equilibriumMarkers=compositeEquilibria.map((q,i)=>({...q,zc:q.zc??2*Math.atan(q.z)/Math.PI,tex:q.tex??String.raw`\Sigma_{-,${i+1}}`,color:'#f5f7fb'}))
   const eventLocations=new Map()
   for(const q of compositeEvents){
     if(q.tau<tauMin||q.tau>tauMax||q.Y<YMin||q.Y>YMax)continue
@@ -653,10 +654,10 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     !compositeFolds.some(f=>Math.hypot(f.tau-q.tau,f.Y-q.Y,f.z-q.z)<1e-7)),...foldMarkers]
   const slowNonlocalEnd=showSlowNonlocalEnd?drawnSeededCurves.find(curve=>curve.kind==='nonlocal')?.endpoint:null
   const referencePointLabels=[
-    ...(showForwardCharacteristicPoint?referenceMarkers.forward.filter(q=>q.branch==='slow').map(q=>({...q,tex:'P_s',color:'#ff9f0a',callout:true,offsetX:20,offsetY:-30})):[]),
-    ...(showBackwardCharacteristicPoint?referenceMarkers.backward.filter(q=>q.branch==='fast').map(q=>({...q,tex:'P_f',color:'#30d158',callout:true,offsetX:20,offsetY:-30})):[]),
-    ...(showForwardFastCharacteristicPoint?characteristicMarkers.forward.filter(q=>q.branch==='fast').map(q=>({...q,tex:characteristicIntersectionNotation.forwardFast.point,color:'#ff9f0a',callout:true,offsetX:20,offsetY:-30})):[]),
-    ...(showBackwardSlowCharacteristicPoint?characteristicMarkers.backward.filter(q=>q.branch==='slow').map(q=>({...q,tex:characteristicIntersectionNotation.backwardSlow.point,color:'#30d158',callout:true,offsetX:20,offsetY:-30})):[]),
+    ...(showForwardCharacteristicPoint?referenceMarkers.forward.filter(q=>q.branch==='slow').map(q=>({...q,tex:'P_s',fullTex:`${characteristicIntersectionNotation.forwardSlow.point}=${characteristicIntersectionNotation.forwardSlow.fibre}\\cap ${characteristicIntersectionNotation.forwardSlow.family}`,color:'#ff9f0a',callout:true,offsetX:20,offsetY:-30})):[]),
+    ...(showBackwardCharacteristicPoint?referenceMarkers.backward.filter(q=>q.branch==='fast').map(q=>({...q,tex:'P_f',fullTex:`${characteristicIntersectionNotation.backwardFast.point}=${characteristicIntersectionNotation.backwardFast.fibre}\\cap ${characteristicIntersectionNotation.backwardFast.family}`,color:'#30d158',callout:true,offsetX:20,offsetY:-30})):[]),
+    ...(showForwardFastCharacteristicPoint?characteristicMarkers.forward.filter(q=>q.branch==='fast').map(q=>({...q,tex:characteristicIntersectionNotation.forwardFast.point,fullTex:`${characteristicIntersectionNotation.forwardFast.point}=${characteristicIntersectionNotation.forwardFast.fibre}\\cap ${characteristicIntersectionNotation.forwardFast.family}`,color:'#ff9f0a',callout:true,offsetX:20,offsetY:-30})):[]),
+    ...(showBackwardSlowCharacteristicPoint?characteristicMarkers.backward.filter(q=>q.branch==='slow').map(q=>({...q,tex:characteristicIntersectionNotation.backwardSlow.point,fullTex:`${characteristicIntersectionNotation.backwardSlow.point}=${characteristicIntersectionNotation.backwardSlow.fibre}\\cap ${characteristicIntersectionNotation.backwardSlow.family}`,color:'#30d158',callout:true,offsetX:20,offsetY:-30})):[]),
   ]
   const pointLabels=[
     ...(slowRarefactionCoincidence?[{...slowRarefactionCoincidence,Y:0,tex:notation.slowCoincidence,color:slowWaveArcColors.rarefaction}]:[]),
@@ -673,9 +674,13 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     }),
     ...branchLabels(finiteData?.separatrices??[],false,showFiniteStable,showFiniteUnstable),
     ...branchLabels(infinityBranches,true,showInfinityStable,showInfinityUnstable),
-    ...finiteSingularities.map((q,i)=>({...q,Y:0,tex:`E_{${i+1}}`,color:'#f5f7fb'})),
-    ...(hasInfinitySingularity?[-1,1].map(sign=>({tau:0,Y:0,zc:sign*.998,tex:`E_\\infty^{${sign<0?'-':'+'}}`,color:'#f5f7fb',offsetX:8,offsetY:sign>0?3:-19,keepOffset:true})):[]),
-    ...ksDs.map(q=>({...q,tex:String.raw`K_s\cap\mathcal{DS}`,color:slowWaveArcColors.composite})),
+    ...finiteSingularities.map((q,i)=>({...q,Y:0,tex:String.raw`\Sigma_{${i+1}}`,description:'Singularidade finita do campo de rarefação',color:'#f5f7fb'})),
+    ...(hasInfinitySingularity?[-1,1].map(sign=>({tau:0,Y:0,zc:sign*.998,tex:String.raw`\Sigma_\infty^{${sign<0?'-':'+'}}`,description:'Singularidade do campo de rarefação no infinito',color:'#f5f7fb',offsetX:8,offsetY:sign>0?3:-19,keepOffset:true})):[]),
+    ...ksDs.map((q,i)=>{
+      const tex=ksDs.length>1?String.raw`\mathrm{DS}_{${i+1},s}`:String.raw`\mathrm{DS}_s`
+      return {...q,tex,fullTex:tex+String.raw`=K_s\cap\mathcal{DS}`,
+        description:'Composta lenta na dupla sônica',color:slowWaveArcColors.composite}
+    }),
     ...(rarefactionJoin?[{tau:rarefactionJoin[0],Y:rarefactionJoin[1],zc:rarefactionJoin[2],tex:"P_{r,K}",color:"#ffcf70",callout:true,offsetX:-46,offsetY:-64}]:[]),
     ...(slowMiddlePosition?[{tau:slowMiddlePosition[0],Y:slowMiddlePosition[1],zc:slowMiddlePosition[2],tex:"P_{M,s}",color:"#ffffff",callout:true,offsetX:-48,offsetY:18}]:[]),
     ...fastEndpoints.map(q=>({...q,color:'#45ef81'})),
@@ -684,11 +689,13 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     ...(showSonicCharacteristic&&sonicCharacteristicPoint?[{tau:sonicCharacteristicPoint[0],Y:sonicCharacteristicPoint[1],zc:sonicCharacteristicPoint[2],
       tex:String.raw`Q_{${sonicConstructionSeed.index},\mathcal C}^{+}`,color:'#f472b6',callout:true,offsetX:22,offsetY:22}]:[]),
     ...(showSonicInflection&&sonicInflection?[{...sonicInflection,Y:0,tex:sonicLabels.inflectionPoint,color:sonicRarefactionColor,callout:true,offsetX:-24,offsetY:-28}]:[]),
-    ...(showSonicIntersection&&sonicCompositeEnd?[{...sonicCompositeEnd,tex:sonicComposite.intersection==='double-sonic'?
-      'K_s\\cap\\mathcal{DS}':String.raw`K_s\cap\mathcal H^{\mathrm{forw}}(Q_{${sonicConstructionSeed.index},\mathcal C}^{+})`,
+    ...(showSonicIntersection&&sonicCompositeEnd?[{...sonicCompositeEnd,fullTex:sonicComposite.intersection==='double-sonic'?String.raw`\mathrm{DS}_s=K_s\cap\mathcal{DS}`:null,
+      tex:sonicComposite.intersection==='double-sonic'?
+      String.raw`\mathrm{DS}_s`:String.raw`K_s\cap\mathcal H^{\mathrm{forw}}(Q_{${sonicConstructionSeed.index},\mathcal C}^{+})`,
       color:sonicCompositeColor,callout:true,offsetX:25,offsetY:-25}]:[]),
     ...(compositeBackwardEnd?[{...compositeBackwardEnd,
-      tex:compositeBackwardEnd.intersection==='double-sonic'?String.raw`\mathcal H^{\mathrm{back}}\cap\mathcal{DS}`:
+      fullTex:compositeBackwardEnd.intersection==='double-sonic'?String.raw`\mathrm{DS}^{\mathrm{back}}=\mathcal H^{\mathrm{back}}\cap\mathcal{DS}`:null,
+      tex:compositeBackwardEnd.intersection==='double-sonic'?String.raw`\mathrm{DS}^{\mathrm{back}}`:
         String.raw`\mathcal H^{\mathrm{back}}\cap\mathcal H^{\mathrm{forw}}(P_s)`,
       color:compositeBackwardColor,callout:true,offsetX:25,offsetY:25}]:[]),
     ...(compositeBackwardMiddle?[{id:'composite-backward-detail',tau:compositeBackwardMiddle[0],
@@ -1098,9 +1105,31 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
 
 const SceneMathLabel=memo(MathLabel)
 
+const labelTextShadow='-1px 0 #0b1018, 1px 0 #0b1018, 0 -1px #0b1018, 0 1px #0b1018, 0 1px 3px #0b1018'
+
+/** A point label: the symbol in the scene; symbol = intersection and a description on hover. */
+function ScenePointLabel({label,hovered,onHover}){
+  const parts=label.parts??[{tex:label.tex,color:label.color,fullTex:label.fullTex,description:label.description}]
+  const details=parts.filter(part=>part.fullTex||part.description)
+  return <div aria-label={`Etiqueta ${parts.map(part=>part.tex).join(', ')}`}
+    onPointerEnter={details.length?()=>onHover(true):undefined} onPointerLeave={details.length?()=>onHover(false):undefined}
+    style={{position:'absolute',left:label.x,top:label.y,pointerEvents:details.length?'auto':'none',cursor:details.length?'help':undefined,
+      zIndex:hovered?34:32,fontSize:13,whiteSpace:'nowrap',textShadow:labelTextShadow}}>
+    {parts.map((part,i)=><span key={i} style={{color:part.color}}>{i>0&&<span style={{color:'var(--gwml-text-secondary)'}}> · </span>}
+      <SceneMathLabel>{part.tex}</SceneMathLabel></span>)}
+    {hovered&&<div className="scenePointLabelCard" role="tooltip">
+      {details.map((part,i)=><div key={i}>
+        {part.fullTex&&<div style={{color:part.color}}><SceneMathLabel>{part.fullTex}</SceneMathLabel></div>}
+        {part.description&&<small>{part.description}</small>}
+      </div>)}
+    </div>}
+  </div>
+}
+
 const SceneScreenLabels=forwardRef(function SceneScreenLabels({showAxes},ref){
   const [pointLabelPositions,setPointPositions]=useState([])
   const [axisScreenPositions,setAxisPositions]=useState(null)
+  const [hoveredLabel,setHoveredLabel]=useState(null)
   useImperativeHandle(ref,()=>({setPointPositions,setAxisPositions}),[])
   return <>
     <svg aria-hidden="true" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:31}}>
@@ -1113,7 +1142,8 @@ const SceneScreenLabels=forwardRef(function SceneScreenLabels({showAxes},ref){
       <svg width="48" height="16" viewBox="0 0 48 16" aria-hidden="true">
         <polyline points={label.detailPath} pathLength="36" fill="none" stroke="currentColor" strokeWidth="2.4" strokeDasharray="12 12"/>
       </svg>
-    </div>:<div key={label.id} aria-label={`Etiqueta ${label.tex}`} style={{position:'absolute',left:label.x,top:label.y,pointerEvents:'none',zIndex:32,color:label.color,fontSize:13,whiteSpace:'nowrap',textShadow:'-1px 0 #0b1018, 1px 0 #0b1018, 0 -1px #0b1018, 0 1px #0b1018, 0 1px 3px #0b1018'}}><SceneMathLabel>{label.tex}</SceneMathLabel></div>)}
+    </div>:<ScenePointLabel key={label.id} label={label} hovered={hoveredLabel===label.id}
+      onHover={hovered=>setHoveredLabel(hovered?label.id:null)}/>)}
     {showAxes&&axisScreenPositions&&[
       {id:'tau',tex:String.raw`\tau`,name:'Eixo tau'},
       {id:'Y',tex:String.raw`Y`,name:'Eixo Y'},
@@ -1125,7 +1155,7 @@ const SceneScreenLabels=forwardRef(function SceneScreenLabels({showAxes},ref){
       const top=axis.y+(label.id==='zcPlus'?-25:label.id==='zcMinus'?5:-9)
       const reservedWidth=label.id.startsWith('zc')?48:18
       const overlaps=pointLabelPositions.some(point=>
-        point.x<axis.x+reservedWidth/2&&point.x+58>axis.x-reservedWidth/2&&point.y<top+18&&point.y+24>top)
+        point.x<axis.x+reservedWidth/2&&point.x+(point.width??58)>axis.x-reservedWidth/2&&point.y<top+18&&point.y+(point.height??24)>top)
       if(overlaps)return null
       return <div key={label.id} aria-label={label.name}
       title={label.id.startsWith('zc')?'z_c=(2/π) arctan z · z=±∞ nos bordos z_c=±1':undefined}

@@ -733,3 +733,6 @@
 .stateRarefactionSpeedOptions button{font-size:.75rem;padding:.25rem .45rem}
 .stateRarefactionSpeedOptions button[aria-pressed="true"]{outline:1px solid currentColor;outline-offset:-1px}
 .stateRarefactionSpeedChart ul{list-style:none;margin:0;padding:0;display:grid;gap:.2rem;font-variant-numeric:tabular-nums}
+/* Hover card of a 3D point label: symbol = intersection and a short description. */
+.scenePointLabelCard{position:absolute;top:calc(100% + 4px);left:0;min-width:160px;max-width:280px;padding:6px 8px;display:grid;gap:6px;white-space:normal;text-shadow:none;font-size:12px;line-height:1.4;background:var(--gwml-bg-elevated);border:1px solid var(--gwml-control-border);border-radius:6px;box-shadow:0 6px 18px rgb(0 0 0 / .35)}
+.scenePointLabelCard small{display:block;color:var(--gwml-text-secondary)}

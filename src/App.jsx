@@ -891,9 +891,9 @@ setSelectedSingularity(null)
  ],[p,tauMin,tauMax,YMin,YMax,compositeSeparatrixVisibility,plusFieldVisibility])
  const plusEquilibria=useMemo(()=>[
    ...(plusFieldVisibility.finite?finiteMinusCompositeEquilibria(p,tauMin,tauMax,-YMax,-YMin)
-     .map((point,i)=>({...point,Y:-point.Y,tex:`E_{+,${i+1}}`})):[]),
+     .map((point,i)=>({...point,Y:-point.Y,tex:String.raw`\Sigma_{+,${i+1}}`})):[]),
    ...(plusFieldVisibility.infinity?infinityMinusCompositeEquilibria(p)
-     .map(point=>({...point,tex:point.tex.replace('E_{-,','E_{+,')})):[]),
+     .map(point=>({...point,tex:point.tex.replace('\\Sigma_{-,','\\Sigma_{+,')})):[]),
  ],[p,tauMin,tauMax,YMin,YMax,plusFieldVisibility])
  const compositeEquilibria=useMemo(()=>showKMinusEquilibria?finiteMinusCompositeEquilibria(p,tauMin,tauMax,YMin,YMax):[],[showKMinusEquilibria,p,tauMin,tauMax,YMin,YMax])
  useEffect(()=>{

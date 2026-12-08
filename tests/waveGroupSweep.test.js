@@ -72,3 +72,14 @@ test('the marker moves along a fan in ξ, and a chain without the family has no 
   assert.equal(waveGroupSweep(ramp,'fast'),null)
   assert.equal(waveGroupSweep(null,'slow'),null)
 })
+
+test('a crossed shock appears as a jump between its two traces, only after the marker lands',()=>{
+  const sweep=waveGroupSweep(geometry,'fast')
+  const jump=sweep.steps.find(step=>step.kind==='jump')
+  assert.equal(waveGroupSweepFrame(sweep,(jump.start+jump.end)/2).jumps.length,0)
+  const landed=waveGroupSweepFrame(sweep,jump.end).jumps
+  assert.equal(landed.length,1)
+  // Backward group: from the near trace U_K to the far trace U_M.
+  assert.ok(close(landed[0].from,fastShock.to)&&close(landed[0].to,fastShock.from))
+  assert.equal(waveGroupSweepFrame(waveGroupSweep(geometry,'slow'),Infinity).jumps.length,1)
+})

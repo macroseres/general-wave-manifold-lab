@@ -1,37 +1,18 @@
 import {useRef} from 'react'
 import {useFrame,useThree} from '@react-three/fiber'
 import {Vector3} from 'three'
+import {intersectionTex} from '../config/scientificNotation.js'
+import {estimateLabelSize,mergeCoincidentLabels,separateLabels} from './scene/labelLayout.js'
 
-const labelHeight=24
-const labelWidth=58
-const clamp=(value,max)=>Math.max(0,Math.min(value,max))
-
-function separateLabels(labels,size){
-  const placed=[]
-  for(const projected of labels){
-    const nearby=labels.some(other=>other!==projected&&
-      Math.hypot(other.anchorX-projected.anchorX,other.anchorY-projected.anchorY)<labelWidth)
-    const label=nearby||projected.keepOffset?projected:{...projected,x:projected.anchorX+10,y:projected.anchorY-20}
-    const fits=(x,y)=>placed.every(other=>
-      Math.abs(other.x-x)>=labelWidth||Math.abs(other.y-y)>=labelHeight)&&
-      labels.every(other=>other===projected||other.anchorX<x-7||other.anchorX>x+labelWidth+7||
-        other.anchorY<y-7||other.anchorY>y+labelHeight+7)
-    let position
-    for(let ring=0;ring<=6&&!position;ring++){
-      const steps=ring===0?1:8
-      for(let step=0;step<steps;step++){
-        const angle=step*Math.PI/4
-        const x=clamp(label.x+Math.round(Math.cos(angle)*ring*30),size.width-labelWidth)
-        const y=58+clamp(label.y+Math.round(Math.sin(angle)*ring*30)-58,Math.max(0,size.height-labelHeight-100))
-        if(fits(x,y)){position={x,y};break}
-      }
-    }
-    if(position)placed.push({...label,...position,
-      callout:Boolean(label.detailPath)||(label.keepOffset&&label.callout)||
-        (nearby&&label.callout)||Math.hypot(position.x-label.x,position.y-label.y)>8})
-  }
-  return placed
+/** Symbol = intersection for the hover card, when the label names an intersection point. */
+function fullLabelTex(q){
+  if(q.fullTex)return q.fullTex
+  const intersection=intersectionTex(q.kind,q.family)
+  return intersection&&q.tex?`${q.tex}=${intersection}`:null
 }
+
+/** Intersections of two loci are landmarks; points of the wave construction come first. */
+const labelPriority=q=>q.priority??(q.kind&&!['inflection','coincidence'].includes(q.kind)&&intersectionTex(q.kind,q.family)?0:1)
 
 /** All point labels share a DOM overlay, like axis labels, and follow the camera. */
 export default function PointScreenAnchors({labels,axisScale,onPositions}){
@@ -63,9 +44,11 @@ export default function PointScreenAnchors({labels,axisScale,onPositions}){
           return `${(24+(dx*cos+dy*sin)*scale).toFixed(2)},${(8+(-dx*sin+dy*cos)*scale).toFixed(2)}`
         }).join(' ')
       }
-      return [{anchorX,anchorY,callout:q.callout,keepOffset:q.keepOffset,id:q.id??q.tex,tex:q.tex,color:q.color,x,y,detailPath}]
+      const {width,height}=detailPath?{width:62,height:36}:estimateLabelSize(q.tex)
+      return [{anchorX,anchorY,callout:q.callout,keepOffset:q.keepOffset,id:q.id??q.tex,tex:q.tex,color:q.color,x,y,detailPath,
+        width,height,priority:labelPriority(q),fullTex:fullLabelTex(q),description:q.description??q.inspectionLabel??null}]
     })
-    const positions=separateLabels(projected,size)
+    const positions=separateLabels(mergeCoincidentLabels(projected),size)
     const key=JSON.stringify(positions)
     if(key!==previous.current){previous.current=key;onPositions(positions)}
   })

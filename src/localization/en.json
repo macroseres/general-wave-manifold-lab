@@ -858,8 +858,6 @@
   "Duplo no cálculo numérico": "Double in numerical calculation",
   "é a superfície característica de salto nulo.": "is the characteristic surface of null jump.",
   "e separação estrita das famílias ao longo do segmento.": "and strict separation of families along the segment.",
-  "E_{-,\\infty}^{": "E_{-,\\infy}^",
-  "E_\\infty^{": "E_\\infy^{",
   "Editar no espaço de estados": "Editing in statespace",
   "Editar os coeficientes compartilhados": "Editing shared coefficients",
   "Editar os estados iniciais": "Editing the initial states",
@@ -2133,7 +2131,6 @@
   "Desenhar": "Draw",
   "Recomeçar": "Restart",
   "Parar": "Stop",
-  "O ponto amarelo percorre o grupo de ondas em ξ: fica parado nos estados constantes, segue as rarefações e salta nos choques sem deixar traço entre os dois estados.": "The yellow point sweeps the wave group in ξ: it rests at constant states, follows rarefactions and jumps across shocks without leaving a trace between the two states.",
   "A cadeia selecionada não tem onda desta família.": "The selected chain has no wave of this family.",
   "Desenho incremental do grupo de ondas": "Incremental drawing of the wave group",
   "Ponto que percorre o grupo de ondas": "Point sweeping the wave group",
@@ -2179,5 +2176,9 @@
   "Fluxo": "Flux",
   "Transformar": "Transform",
   "Para desenvolvedores": "For developers",
-  "Notação das interseções com a característica": "Notation for the intersections with the characteristic surface"
+  "Notação das interseções com a característica": "Notation for the intersections with the characteristic surface",
+  "Singularidade finita do campo de rarefação": "Finite singularity of the rarefaction field",
+  "Singularidade do campo de rarefação no infinito": "Singularity of the rarefaction field at infinity",
+  "O ponto amarelo percorre o grupo de ondas em ξ: fica parado nos estados constantes, segue as rarefações e salta nos choques. O choque não é traçado; uma seta curva fina só indica quais estados ele liga.": "The yellow point sweeps the wave group in ξ: it rests at constant states, follows rarefactions and jumps across shocks. The shock is not traced; a thin curved arrow only shows which states it connects.",
+  "Choque: seta simbólica entre os dois estados": "Shock: symbolic arrow between the two states"
 }

@@ -1,7 +1,7 @@
 import SceneVisibilityRow from './SceneVisibilityRow.jsx'
 import {reflectedFastArcColors,slowWaveArcColors} from '../config/waveColors.js'
 import {MathLabel} from './math/MathLabel.jsx'
-import {characteristicIntersectionNotation,notation,sonicConstructionNotation} from '../config/scientificNotation.js'
+import {characteristicIntersectionNotation,intersectionTex,notation,sonicConstructionNotation} from '../config/scientificNotation.js'
 import {sonicIntersectionTex} from '../geometry/state/forwardSonicIntersections.js'
 
 function PointDisclosure({title,open=false,children}){
@@ -20,22 +20,16 @@ function IntersectionStatus({state,count,pending,children}){
 
 export function IntegralIntersectionVisibility({points,states,pending,isVisible,onChange}){
   const groups=[
-    ['doubleSonic',null,String.raw`\mathcal{DS}\cap\mathcal J`,'Dupla sônica com a inflexão'],
-    ['doubleSonicBtMinus',null,String.raw`\mathcal{DS}\cap\mathcal{BT}^{-}`,'Interseção da dupla sônica com Bogdanov–Takens à esquerda'],
-    ['doubleSonicBtPlus',null,String.raw`\mathcal{DS}\cap\mathcal{BT}^{+}`,'Interseção da dupla sônica com Bogdanov–Takens à direita'],
-    ['hysteresisBtMinus',null,String.raw`\mathrm{Hys}^{-}\cap\mathcal{BT}^{-}`,'Interseção da histerese com Bogdanov–Takens à esquerda'],
-    ['hysteresisBtPlus',null,String.raw`\mathrm{Hys}^{+}\cap\mathcal{BT}^{+}`,'Interseção da histerese com Bogdanov–Takens à direita'],
-    ['hysteresisSecondaryMinus',null,String.raw`\mathrm{Hys}^{-}\cap\mathcal B^{-}`,'Interseção da histerese com a bifurcação secundária à esquerda'],
-    ['hysteresisSecondaryPlus',null,String.raw`\mathrm{Hys}^{+}\cap\mathcal B^{+}`,'Interseção da histerese com a bifurcação secundária à direita'],
-    ['inflectionCoincidence',null,String.raw`\mathcal J\cap\mathcal E`,'Inflexão com a coincidência'],
-    ...['s','f'].flatMap(family=>{
-      const curve=family==='s'?String.raw`\mathcal R_s(P_s)`:String.raw`\mathcal R_f(P_f)`
-      return [
-        ['inflection',family,String.raw`${curve}\cap\mathcal J`,'Inflexão'],
-        ['coincidence',family,String.raw`${curve}\cap\mathcal E`,'Coincidência'],
-      ]
-    }),
-  ]
+    ['doubleSonic',null,'Dupla sônica com a inflexão'],
+    ['doubleSonicBtMinus',null,'Interseção da dupla sônica com Bogdanov–Takens à esquerda'],
+    ['doubleSonicBtPlus',null,'Interseção da dupla sônica com Bogdanov–Takens à direita'],
+    ['hysteresisBtMinus',null,'Interseção da histerese com Bogdanov–Takens à esquerda'],
+    ['hysteresisBtPlus',null,'Interseção da histerese com Bogdanov–Takens à direita'],
+    ['hysteresisSecondaryMinus',null,'Interseção da histerese com a bifurcação secundária à esquerda'],
+    ['hysteresisSecondaryPlus',null,'Interseção da histerese com a bifurcação secundária à direita'],
+    ['inflectionCoincidence',null,'Inflexão com a coincidência'],
+    ...['s','f'].flatMap(family=>[['inflection',family,'Inflexão'],['coincidence',family,'Coincidência']]),
+  ].map(([kind,family,description])=>[kind,family,intersectionTex(kind,family),description])
   const resolved=groups.map(([kind,family,title,description])=>({kind,family,title,description,
     intersections:points.filter(point=>point.kind===kind&&(!family||point.family===family)),
     missingState:family==='s'&&!states.left?'U_L':family==='f'&&!states.right?'U_R':null,
@@ -218,7 +212,7 @@ export function WaveJunctionPointVisibility({
     ]],
     ['slow','Junções da onda lenta',[
       ['J_{1,s}','Rarefação na inflexão','#ffffff',showInflectionJunction,setShowInflectionJunction],
-      [String.raw`K_s\cap\mathcal{DS}`,'Composta lenta na dupla sônica',slowWaveArcColors.composite,showKsDs,setShowKsDs,
+      [String.raw`\mathrm{DS}_s=K_s\cap\mathcal{DS}`,'Composta lenta na dupla sônica',slowWaveArcColors.composite,showKsDs,setShowKsDs,
         hasKsDs?undefined:'Nenhuma interseção encontrada na composta atual.'],
     ]],
     ['fast','Junções da onda rápida',[

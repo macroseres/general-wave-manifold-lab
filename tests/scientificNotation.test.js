@@ -8,7 +8,7 @@ test('construction notation follows the selected sonic index and renders as math
   for(const index of [2,4]){
     const labels=sonicConstructionNotation(index)
     assert.equal(labels.seed,`Q_{${index}}^+`)
-    assert.equal(labels.inflectionPoint,`J_{s,${index}}^+`)
+    assert.equal(labels.inflectionPoint,`J_{${index},s}^+`)
     assert.ok(labels.rarefaction.includes(labels.characteristicPoint))
     assert.ok(labels.rarefaction.includes(labels.inflectionPoint))
     for(const tex of [...Object.values(labels),...Object.values(notation)])

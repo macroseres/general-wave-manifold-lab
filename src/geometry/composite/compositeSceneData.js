@@ -124,7 +124,7 @@ function canonicalCompositeEquilibria(p){
 export function infinityMinusCompositeEquilibria(p){
  const equilibrium=canonicalCompositeEquilibria(p)?.find(q=>!Number.isFinite(q.z))
  return equilibrium?[-1,1].map(zc=>({tau:0,Y:0,zc,
-  tex:`E_{-,\\infty}^{${zc<0?"-":"+"}}`} )):[]
+  tex:String.raw`\Sigma_{-,\infty}^{${zc<0?"-":"+"}}`} )):[]
 }
 
 export function finiteMinusCompositeEquilibria(p,tauMin,tauMax,YMin,YMax){

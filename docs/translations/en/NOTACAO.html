@@ -35,12 +35,22 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <tr><td>\(\mathcal W,\mathcal C,\mathcal C_s,\mathcal C_f\)</td><td>Wave variation, characteristic and its slow and fast parts.</td></tr>
 <tr><td>\(\mathcal S^-,\mathcal S^+,\mathcal E,\mathcal{DS}\)</td><td>Previous and posterior sonics, coincidence and double sonic.</td></tr>
 <tr><td>\(\mathcal J_s,\mathcal J_f;\ J_s,J_f\)</td><td>Places of inflection and points of infliction reached by the constructions. \(\mathcal J\) brings together the branches.</td></tr>
-<tr><td>\(Q_n^+,Q_{n,\mathcal C}^+,J_{s,n}^+\)</td><td>Intersection with \(\mathcal S^+\), corresponding intersection with the characteristic and inflection point of this construction. The index n follows the current selection and + indicates the posterior sonic.</td></tr>
+<tr><td>\(Q_n^+,Q_{n,\mathcal C}^+,J_{n,s}^+\)</td><td>Intersection with \(\mathcal S^+\), corresponding intersection with the characteristic and inflection point of this construction. The index n follows the current selection and + indicates the posterior sonic.</td></tr>
 <tr><td>\(P_{M,s},P_M\)</td><td>Intermediate endpoints on the slow and reflected fast waves. Both project to \(U_M\) under \(\pi_+\). They may coincide or lie on separate branches of the same fibre.</td></tr>
-<tr><td>\(E_s\)</td><td>Finite ending of the crescent rarefaction \(P_s\) In coincidence, it does not draw a final marker when it follows infinity.</td></tr>
+<tr><td>\(E_s\)</td><td>Finite end, on the coincidence, of the rarefaction from \(P_s\) with increasing speed. No end marker is drawn when it continues to infinity.</td></tr>
 <tr><td>\(\mathcal{BT}^\pm,\mathcal H\mathrm{ys}^\pm,\mathrm{Hopf}^\pm\)</td><td>BT curves, hysteresis and Hopf surfaces associated with each extreme.</td></tr>
 <tr><td>\(\mathcal M_{\mathrm{int}}\)</td><td>Intermediate surface of active construction.</td></tr>
+<tr><td>\(\Sigma_i,\Sigma_\infty^\pm,\Sigma_{\pm,i}\)</td><td>Singularities of the rarefaction field (finite and at infinity) and of the composite fields \(K_\pm\). The corresponding separatrices are \(W^{s}_{\Sigma_i}\) and \(W^{u}_{\Sigma_i}\).</td></tr>
+<tr><td>\(\mathrm{DS}_s,\mathrm{DS}^{\mathrm{back}}\)</td><td>Points where the slow composite \(K_s\) and the backward Hugoniot of the construction reach the double sonic locus.</td></tr>
 </tbody></table>
+<h2 id="pontos-de-intersecao">Names of intersection points</h2>
+<p>Intersection points follow a single rule. The scene shows only the symbol; hovering over the label shows the full equality, for example \(\mathrm{BT}^-_{1,\mathrm{DS}}=\mathcal{DS}\cap\mathcal{BT}^-\).</p>
+<ul>
+<li><strong>A wave curve meeting a locus.</strong> The point takes the letter of the locus and the family index: \(J_{1,s}=\mathcal R_s(P_s)\cap\mathcal J\), \(E_{1,s}=\mathcal R_s(P_s)\cap\mathcal E\), \(Q_i^\pm=\mathcal H^{\mathrm{forw}}(U_L)\cap\mathcal S^\pm\), \(P_s=\mathcal H^{\mathrm{forw}}(U_L)\cap\mathcal C_s\), \(\mathrm{DS}_s=K_s\cap\mathcal{DS}\).</li>
+<li><strong>Two loci.</strong> The point takes the letter of the more degenerate locus (\(\mathcal{BT}\) and \(\mathcal B\) before \(\mathcal J\), and \(\mathcal J\) before \(\mathcal{DS}\)) and the other locus as index: \(J_{1,\mathrm{DS}}=\mathcal{DS}\cap\mathcal J\), \(\mathrm{BT}^\pm_{1,\mathrm{DS}}=\mathcal{DS}\cap\mathcal{BT}^\pm\), \(\mathrm{BT}^\pm_{1,\mathrm{Hys}}=\mathcal H\mathrm{ys}^\pm\cap\mathcal{BT}^\pm\), \(\mathcal B^\pm_{1,\mathrm{Hys}}=\mathcal H\mathrm{ys}^\pm\cap\mathcal B^\pm\).</li>
+<li><strong>Reserved letters.</strong> \(E\) names only points on the coincidence \(\mathcal E\); singularities of the fields use \(\Sigma\).</li>
+<li><strong>Labels in the scene.</strong> Points that project within a few pixels of each other share one label, with the symbols separated by a dot. Points of the wave construction take precedence over crossings of loci; when space runs out, the latter keep only their marker.</li>
+</ul>
 <h2 id="padroes-de-tracado">Patterns of tracing</h2>
 <ul><li>Solid rarefaction, dashed shock, and dash-dot composite generating arc on the manifold.</li><li>Dotted intermediate connection in a neutral colour. Other auxiliary fibres retain their own line patterns.</li><li>In the state plane, a composite block keeps the solid rarefaction and the dashed sonic shock.</li><li>Line patterns identify curve types. Check admissibility in the chain diagnostics.</li></ul>
 <p><a href="mathematics/20-cadeias-riemann.html#exemplo-ks">notation applied to KS and KK</a></p>

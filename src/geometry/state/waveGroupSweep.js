@@ -79,22 +79,28 @@ function fanPrefix(step,s){
 
 /**
  * State of the drawing at time t of the sweep (same units as `duration`):
- * the marker, the fan pieces drawn so far and the constant states reached.
+ * the marker, the fan pieces drawn so far, the constant states reached and the
+ * shocks already crossed. A crossed shock is shown only by a symbolic arrow
+ * between its two traces (Plohr, §3), never by the shock branch.
  */
 export function waveGroupSweepFrame(sweep,t){
   if(!sweep)return null
   const time=Math.max(0,Math.min(t,sweep.duration))
   let marker=sweep.start
-  const fans=[],states=[]
+  const fans=[],states=[],jumps=[]
   for(const step of sweep.steps){
     if(step.start>time)break
     if(step.kind==='state'){states.push(step.state);marker=step.state;continue}
     // The marker pauses on the near trace of the shock, then jumps to the far one.
-    if(step.kind==='jump'){marker=time<step.end?step.from:step.to;continue}
+    if(step.kind==='jump'){
+      marker=time<step.end?step.from:step.to
+      if(time>=step.end)jumps.push({index:step.index,from:step.from,to:step.to})
+      continue
+    }
     const s=step.end>step.start?(time-step.start)/(step.end-step.start):1
     const piece=fanPrefix(step,Math.min(1,s))
     fans.push({index:step.index,points:piece.points})
     marker=piece.marker
   }
-  return {marker,fans,states,complete:time>=sweep.duration}
+  return {marker,fans,states,jumps,complete:time>=sweep.duration}
 }

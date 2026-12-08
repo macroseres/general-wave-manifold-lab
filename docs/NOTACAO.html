@@ -35,12 +35,22 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <tr><td>\(\mathcal W,\mathcal C,\mathcal C_s,\mathcal C_f\)</td><td>Variedade de ondas, característica e suas partes lenta e rápida.</td></tr>
 <tr><td>\(\mathcal S^-,\mathcal S^+,\mathcal E,\mathcal{DS}\)</td><td>Sônicas anterior e posterior, coincidência e dupla sônica.</td></tr>
 <tr><td>\(\mathcal J_s,\mathcal J_f;\ J_s,J_f\)</td><td>Lugares de inflexão e pontos de inflexão atingidos pelas construções. O controle global \(\mathcal J\) reúne os ramos.</td></tr>
-<tr><td>\(Q_n^+,Q_{n,\mathcal C}^+,J_{s,n}^+\)</td><td>Interseção com \(\mathcal S^+\), interseção correspondente com a característica e ponto de inflexão dessa construção. O índice n acompanha a seleção atual e + indica a sônica posterior.</td></tr>
+<tr><td>\(Q_n^+,Q_{n,\mathcal C}^+,J_{n,s}^+\)</td><td>Interseção com \(\mathcal S^+\), interseção correspondente com a característica e ponto de inflexão dessa construção. O índice n acompanha a seleção atual e + indica a sônica posterior.</td></tr>
 <tr><td>\(P_{M,s},P_M\)</td><td>Extremos intermediários nas ondas lenta e rápida refletida. Ambos projetam em \(U_M\) por \(\pi_+\). Podem coincidir ou pertencer a ramos separados da mesma fibra.</td></tr>
 <tr><td>\(E_s\)</td><td>Final finito da rarefação crescente de \(P_s\) na coincidência. Não se desenha um marcador final quando ela segue ao infinito.</td></tr>
 <tr><td>\(\mathcal{BT}^\pm,\mathcal H\mathrm{ys}^\pm,\mathrm{Hopf}^\pm\)</td><td>Curvas BT, histereses e superfícies de Hopf associadas a cada extremo.</td></tr>
 <tr><td>\(\mathcal M_{\mathrm{int}}\)</td><td>Superfície intermediária da construção ativa.</td></tr>
+<tr><td>\(\Sigma_i,\Sigma_\infty^\pm,\Sigma_{\pm,i}\)</td><td>Singularidades do campo de rarefação (finitas e no infinito) e dos campos compostos \(K_\pm\). As separatrizes correspondentes são \(W^{s}_{\Sigma_i}\) e \(W^{u}_{\Sigma_i}\).</td></tr>
+<tr><td>\(\mathrm{DS}_s,\mathrm{DS}^{\mathrm{back}}\)</td><td>Pontos onde a composta lenta \(K_s\) e a Hugoniot backward da construção chegam à dupla sônica.</td></tr>
 </tbody></table>
+<h2 id="pontos-de-intersecao">Nomes dos pontos de interseção</h2>
+<p>Os pontos de interseção seguem uma regra única. A cena mostra apenas o símbolo; ao passar o mouse sobre a etiqueta, aparece a igualdade completa, por exemplo \(\mathrm{BT}^-_{1,\mathrm{DS}}=\mathcal{DS}\cap\mathcal{BT}^-\).</p>
+<ul>
+<li><strong>Curva de onda com um lugar geométrico.</strong> O ponto recebe a letra do lugar e o índice da família: \(J_{1,s}=\mathcal R_s(P_s)\cap\mathcal J\), \(E_{1,s}=\mathcal R_s(P_s)\cap\mathcal E\), \(Q_i^\pm=\mathcal H^{\mathrm{forw}}(U_L)\cap\mathcal S^\pm\), \(P_s=\mathcal H^{\mathrm{forw}}(U_L)\cap\mathcal C_s\), \(\mathrm{DS}_s=K_s\cap\mathcal{DS}\).</li>
+<li><strong>Dois lugares geométricos.</strong> O ponto recebe a letra do lugar mais degenerado (\(\mathcal{BT}\) e \(\mathcal B\) antes de \(\mathcal J\), e \(\mathcal J\) antes de \(\mathcal{DS}\)) e, no índice, o outro lugar: \(J_{1,\mathrm{DS}}=\mathcal{DS}\cap\mathcal J\), \(\mathrm{BT}^\pm_{1,\mathrm{DS}}=\mathcal{DS}\cap\mathcal{BT}^\pm\), \(\mathrm{BT}^\pm_{1,\mathrm{Hys}}=\mathcal H\mathrm{ys}^\pm\cap\mathcal{BT}^\pm\), \(\mathcal B^\pm_{1,\mathrm{Hys}}=\mathcal H\mathrm{ys}^\pm\cap\mathcal B^\pm\).</li>
+<li><strong>Letras reservadas.</strong> \(E\) designa apenas pontos na coincidência \(\mathcal E\); as singularidades dos campos usam \(\Sigma\).</li>
+<li><strong>Etiquetas na cena.</strong> Pontos que se projetam a poucos pixels um do outro dividem uma etiqueta, com os símbolos separados por ponto. Os pontos da construção das ondas têm prioridade sobre os cruzamentos de lugares geométricos; quando falta espaço, estes ficam só com o marcador.</li>
+</ul>
 <h2 id="padroes-de-tracado">Padrões de traçado</h2>
 <ul><li>Rarefação contínua, choque tracejado e arco gerador composto em traço-ponto na Variedade.</li><li>Ligação intermediária pontilhada em cor neutra. As demais fibras auxiliares conservam seus traços próprios.</li><li>No 2D, o bloco composto mantém o traço contínuo da rarefação e o tracejado do choque sônico.</li><li>O traço identifica o tipo de curva. A admissibilidade é avaliada no diagnóstico da cadeia.</li></ul>
 <p><a href="mathematics/20-cadeias-riemann.html#exemplo-ks">notação aplicada à KS e à KK</a></p>
