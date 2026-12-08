@@ -2191,5 +2191,7 @@
   "Expressão da solução": "Solution expression",
   "Nenhuma cadeia para este par": "No chain for this pair",
   "Busque a cadeia em Cadeias para ver o diagrama x–t e os perfis.": "Search for the chain in Wave Chains to see the x–t diagram and the profiles.",
-  "Escolha uma órbita de velocidade monotônica na Variedade ou selecione uma cadeia em Cadeias.": "Choose an orbit with monotone speed in the Manifold or select a chain in Wave Chains."
+  "Escolha uma órbita de velocidade monotônica na Variedade ou selecione uma cadeia em Cadeias.": "Choose an orbit with monotone speed in the Manifold or select a chain in Wave Chains.",
+  "Estado em ξ do cursor físico": "State at ξ of the physical cursor",
+  "Salto em ξ: seta simbólica entre os dois estados": "Jump at ξ: symbolic arrow between the two states"
 }

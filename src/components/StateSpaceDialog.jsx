@@ -25,6 +25,7 @@ import {stateConstructionSearch} from '../math/solution/stateConstructionSearch.
 import {candidateStateGeometry} from '../geometry/state/candidateStateGeometry.js'
 import {waveGroupGeometry} from '../geometry/state/waveGroupGeometry.js'
 import {waveGroupSweep,waveGroupSweepFrame} from '../geometry/state/waveGroupSweep.js'
+import {similarityStateAtXi} from '../geometry/physical/similarityCursor.js'
 import InfoHint from './InfoHint.jsx'
 import {rejectedKKChains,rejectedSRChains,srChainClassifications} from '../geometry/state/riemannProblemSolution.js'
 import {classifyWaveChain} from '../math/solution/waveChainClassification.js'
@@ -444,6 +445,16 @@ function StatePlot({physical=null,statePointViewRef,restoredStatePointView,radia
   useEffect(()=>{if(activity==='physical')setShowPhysical(true)},[activity,setShowPhysical])
   const openPhysicalPanel=()=>{setActivity('physical');setActivityPanelOpen(true);setShowPhysical(true)}
   const openChainsPanel=()=>{setActivity('chains');setActivityPanelOpen(true)}
+  // ξ=x/t shared by the plane, the x–t diagram and the profiles (Plohr, §6).
+  // The physical cursor sets it; while the wave-group sweep runs, the sweep does.
+  const [storedXi,setStoredXi]=useState(null)
+  const physicalXi=storedXi?.profile===activeProfile?storedXi:null
+  const sweepXi=sweepFrame&&!sweepFrame.complete&&Number.isFinite(sweepFrame.xi)?{xi:sweepFrame.xi,source:'sweep'}:null
+  const sharedXi=sweepXi??physicalXi
+  const sweepDrivesXi=Boolean(sweepXi)
+  const setSharedXi=value=>setStoredXi(value?{...value,profile:activeProfile}:null)
+  const xiMarker=useMemo(()=>physicalVisible&&physicalXi&&!sweepDrivesXi?
+    similarityStateAtXi(activeProfile,physicalXi.xi,physicalXi.toleranceXi):null,[physicalVisible,physicalXi,sweepDrivesXi,activeProfile])
   const clampPhysicalWidth=width=>{
     const total=layoutRef.current?.getBoundingClientRect().width??1200
     return Math.round(Math.min(Math.max(PHYSICAL_MIN_WIDTH,width),Math.max(PHYSICAL_MIN_WIDTH,.62*total)))
@@ -2438,6 +2449,15 @@ function StatePlot({physical=null,statePointViewRef,restoredStatePointView,radia
         {!sweepFrame.complete&&<circle cx={sx({u:sweepFrame.marker[0],v:sweepFrame.marker[1]},view)} cy={sy({u:sweepFrame.marker[0],v:sweepFrame.marker[1]},view)}
           r="7" fill={WAVE_GROUP_COLOR} stroke="#fff" strokeWidth="2" aria-label="Ponto que percorre o grupo de ondas"/>}
       </g>}
+      {xiMarker&&<g data-plot-keep="" data-xi-marker={xiMarker.jump?'jump':'state'} className="stateXiMarker" pointerEvents="none"
+        aria-label="Estado em ξ do cursor físico" clipPath="url(#riemannActiveClip)">
+        {xiMarker.jump?<>
+          <ShockJumpArrow label="Salto em ξ: seta simbólica entre os dois estados"
+            from={[sx({u:xiMarker.left[0],v:xiMarker.left[1]},view),sy({u:xiMarker.left[0],v:xiMarker.left[1]},view)]}
+            to={[sx({u:xiMarker.right[0],v:xiMarker.right[1]},view),sy({u:xiMarker.right[0],v:xiMarker.right[1]},view)]}/>
+          {[xiMarker.left,xiMarker.right].map(([u,v],i)=><circle key={i} cx={sx({u,v},view)} cy={sy({u,v},view)} r="6.5"/>)}
+        </>:<circle cx={sx({u:xiMarker.state[0],v:xiMarker.state[1]},view)} cy={sy({u:xiMarker.state[0],v:xiMarker.state[1]},view)} r="6.5"/>}
+      </g>}
       {placement&&cursorPoint&&<g data-plot-keep="" aria-label={`Prévia de ${placement==='left'?'U L':'U R'}`} pointerEvents="none" opacity="0.55"><ScientificStateMarker side={placement} x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)} radius={STATE_MARKER_SIZE_2D.preview} fill={placement==='left'?'#ff9f0a':'#30d158'} preview/><StateMathAnnotation x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)+13} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)-13} tex={placement==='left'?String.raw`U_L`:String.raw`U_R`}/></g>}
       </g>
 </svg>
@@ -2483,7 +2503,7 @@ function StatePlot({physical=null,statePointViewRef,restoredStatePointView,radia
       <div className="statePhysicalResize" role="separator" aria-orientation="vertical" aria-label="Largura da coluna física"
         aria-valuenow={physicalWidth} aria-valuemin={PHYSICAL_MIN_WIDTH} tabIndex={0}
         onPointerDown={startPhysicalResize} onKeyDown={resizePhysicalByKey}/>
-      <Suspense fallback={null}><PhysicalSpaceDialog view="plots" {...physical} onOpenChains={openChainsPanel}/></Suspense>
+      <Suspense fallback={null}><PhysicalSpaceDialog view="plots" {...physical} onOpenChains={openChainsPanel} xi={sharedXi} onXiChange={setSharedXi}/></Suspense>
     </section>}
 </WorkspaceLayout>
   </div>

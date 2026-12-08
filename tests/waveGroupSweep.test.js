@@ -83,3 +83,23 @@ test('a crossed shock appears as a jump between its two traces, only after the m
   assert.ok(close(landed[0].from,fastShock.to)&&close(landed[0].to,fastShock.from))
   assert.equal(waveGroupSweepFrame(waveGroupSweep(geometry,'slow'),Infinity).jumps.length,1)
 })
+
+test('the sweep reports ξ=x/t of its marker, consistent with the self-similar solution (Plohr, §6)',async()=>{
+  const {evaluateSelfSimilarCandidate}=await import('../src/math/solution/riemannSelfSimilarCandidate.js')
+  const candidate=solveRiemannProblem(states,p,{model:'liu'}).candidates.find(q=>q.pattern==='SK')
+  for(const family of ['slow','fast']){
+    const sweep=waveGroupSweep(geometry,family)
+    let previous=null
+    for(let i=0;i<=40;i++){
+      const frame=waveGroupSweepFrame(sweep,sweep.duration*i/40)
+      assert.ok(Number.isFinite(frame.xi),family+' frame '+i)
+      // Forward groups run in increasing ξ, backward groups in decreasing ξ.
+      if(previous!==null)assert.ok(family==='slow'?frame.xi>=previous-1e-12:frame.xi<=previous+1e-12)
+      previous=frame.xi
+      const jumping=sweep.steps.some(step=>step.kind==='jump'&&step.xi===frame.xi)
+      if(!jumping)assert.ok(close(evaluateSelfSimilarCandidate(candidate,frame.xi),frame.marker),family+' ξ='+frame.xi)
+    }
+  }
+  const jump=waveGroupSweep(geometry,'fast').steps.find(step=>step.kind==='jump')
+  assert.equal(jump.xi,fastShock.speed)
+})

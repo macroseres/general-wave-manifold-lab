@@ -233,7 +233,7 @@ export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,tim
           r="3.5" fill={jump.color} className="physicalSlicePoint"/>)}
       </g>}
       <PhysicalYAxis min={0} max={tMax} x={P} y={sy} width={W-2*P}/>
-      <PhysicalDiagramCursor cursor={cursor} x={sx} y={sy} time={time}/>
+      <PhysicalDiagramCursor cursor={cursor} x={sx} y={sy} time={time} tMax={tMax} xMin={geometry.xMin} xMax={geometry.xMax}/>
       <PhysicalXAxis min={geometry.xMin} max={geometry.xMax} x={sx} y={sy(0)}/>
       <g fontSize="14" color="var(--gwml-text-primary)">
         <StateMathAnnotation x={W-P-8} y={H-11} tex="x"/>

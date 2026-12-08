@@ -96,6 +96,12 @@ test('RR and contact components render fans and distinct contact interfaces',asy
     assert.match(plots,/Diagrama/)
     assert.match(plots,/physical-time-range/)
     assert.doesNotMatch(plots,/Órbita ou cadeia|Abrir no 2D|physicalExpressionFormula/)
+    assert.doesNotMatch(plots,/data-physical-cursor-ray/)
+    // A shared ξ (from the plane or the sweep) draws the ray x=ξt and the profile cursor (Plohr, §6).
+    const synced=renderToStaticMarkup(createElement(PhysicalWorkspace,{p,tauMin:-1,tauMax:1,point:{tau:0,Y:0,zc:0},
+      hasRiemannStates:true,profileCandidates:[candidate],candidateIndex:0,xi:{xi:0,source:'sweep'},onXiChange:()=>{}}))
+    assert.match(synced,/data-physical-cursor-ray/)
+    assert.match(synced,/data-physical-cursor="profile"/)
     const details=renderToStaticMarkup(createElement(PhysicalWorkspace,{view:'details',p,tauMin:-1,tauMax:1,point:{tau:0,Y:0,zc:0},
       hasRiemannStates:true,profileCandidates:[candidate],candidateIndex:0}))
     assert.match(details,/physicalExpressionFormula/)

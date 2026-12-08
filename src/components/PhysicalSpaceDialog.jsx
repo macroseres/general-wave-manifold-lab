@@ -37,13 +37,24 @@ const sameProblem=(a,b)=>a&&b&&a.p===b.p&&a.left.every((x,i)=>x===b.left[i])&&a.
 export default function PhysicalSpaceDialog({
   view='plots',figure7Id,articleComposite,open=true,p,tauMin,tauMax,point,onSelectWavePoint,
   profileCandidates=[],solution=null,riemannStates=null,candidatesStale=false,candidateIndex=-1,hasRiemannStates=false,constructionRequested=false,onSelectCandidate,onOpenChains,
+  xi=null,onXiChange,
 }){
   const [tMax,setTMax]=useState(1)
   const [time,setTime]=useState(.5)
   const [showComparison,setShowComparison]=useState(null)
   const [showProfileComparison,setShowProfileComparison]=useState(false)
-  const [cursorPosition,setCursorPosition]=useState(null)
   const profileTime=Math.min(time,tMax)
+  // The cursor is stored as ξ=x/t. Inside Estados it is shared with the plane
+  // and the wave-group sweep (Plohr, §6); standalone it stays local.
+  const [localXi,setLocalXi]=useState(null)
+  const sharedXi=onXiChange?xi:localXi
+  const cursorPosition=useMemo(()=>Number.isFinite(sharedXi?.xi)?{x:sharedXi.xi*profileTime,
+    tolerance:(sharedXi.toleranceXi??0)*profileTime,keyboard:sharedXi.keyboard}:null,[sharedXi,profileTime])
+  const setCursorPosition=next=>{
+    const value=next?{xi:next.x/profileTime,toleranceXi:next.tolerance/profileTime,keyboard:Boolean(next.keyboard),source:'physical'}:null
+    if(onXiChange)onXiChange(value)
+    else setLocalXi(value)
+  }
   const stale=candidatesStale&&!articleComposite
   const selectedCandidate=articleComposite?.candidate??profileCandidates[candidateIndex]??null
   const awaitingChain=hasRiemannStates&&!articleComposite&&!profileCandidates.length
@@ -90,12 +101,12 @@ export default function PhysicalSpaceDialog({
     }
     if(nearest){
       const coincident=jumpTraces.filter(trace=>trace.speed===nearest.speed)
-      return {x:nearest.speed*profileTime,jump:true,left:coincident[0].left,right:coincident.at(-1).right}
+      return {x:nearest.speed*profileTime,xi:nearest.speed,jump:true,left:coincident[0].left,right:coincident.at(-1).right}
     }
     const xi=x/profileTime
     const sample=selectedCandidate?null:rarefactionStateAtXi(orbit,xi)
     const state=selectedCandidate?evaluateSelfSimilarCandidate(selectedCandidate,xi):sample&&[sample.u,sample.v]
-    return state?.every(Number.isFinite)?{x,state}:null
+    return state?.every(Number.isFinite)?{x,xi,state}:null
   },[cursorPosition,candidateWindow,fanWindow,jumpTraces,profileTime,selectedCandidate,orbit])
   const pointAt=event=>{
     const next=physicalPointerPosition(event)
@@ -251,7 +262,7 @@ function FanPlot({geometry,window:{xMin,xMax},solution,time,cursor,onSelectWaveP
           className={ray===rays[0]||ray===rays.at(-1)?'physicalRay physicalRayEdge':'physicalRay'}
           onClick={()=>onSelectWavePoint?.({tau:ray.tau,Y:0,zc:ray.zc})}/>)}
       <line x1={P} x2={W-P} y1={sy(time)} y2={sy(time)} className="physicalTimeSlice"/>
-      <PhysicalDiagramCursor cursor={cursor} x={sx} y={sy} time={time}/>
+      <PhysicalDiagramCursor cursor={cursor} x={sx} y={sy} time={time} tMax={tMax} xMin={xMin} xMax={xMax}/>
       <PhysicalYAxis min={0} max={tMax} x={P} y={sy} width={W-2*P}/>
       <PhysicalXAxis min={xMin} max={xMax} x={sx} y={sy(0)}/>
       <StateMathAnnotation x={W-P-8} y={H-15} tex="x"/>
