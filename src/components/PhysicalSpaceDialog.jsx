@@ -186,7 +186,7 @@ export default function PhysicalSpaceDialog({
         <WorkspaceRail className="gwmlActivityRail" ariaLabel="Categorias do espaço físico"
           items={sections} active={activity} onSelect={selectSection}/>
         <div className="physicalMain">
-          <WorkspaceDrawer as="section" className="physicalTop" aria-label="Controles do espaço físico">
+          <WorkspaceDrawer as="section" className="physicalTop" resizable={false} aria-label="Controles do espaço físico">
             <WorkspacePanelBody className="physicalControls">
               {!articleComposite&&<label className="physicalControl">
                 <span>Órbita ou cadeia</span>

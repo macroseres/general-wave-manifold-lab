@@ -2150,5 +2150,7 @@
   "O ponto amarelo percorre o grupo de ondas em ξ: fica parado nos estados constantes, segue as rarefações e salta nos choques sem deixar traço entre os dois estados.": "The yellow point sweeps the wave group in ξ: it rests at constant states, follows rarefactions and jumps across shocks without leaving a trace between the two states.",
   "A cadeia selecionada não tem onda desta família.": "The selected chain has no wave of this family.",
   "Desenho incremental do grupo de ondas": "Incremental drawing of the wave group",
-  "Ponto que percorre o grupo de ondas": "Point sweeping the wave group"
+  "Ponto que percorre o grupo de ondas": "Point sweeping the wave group",
+  "Largura do painel": "Panel width",
+  "Arraste para ajustar a largura do painel · duplo clique restaura": "Drag to adjust the panel width · double-click restores"
 }
