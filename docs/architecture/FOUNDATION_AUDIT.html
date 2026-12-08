@@ -21,7 +21,7 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 Date: 2026-10-07</p>
 </blockquote>
 <h2 id="result">Result</h2>
-<p>The Foundation refactor is structurally complete. The original <code>src/math/quadraticFlux.js</code> is now a compatibility facade and the mathematical implementation is split into domain modules.</p>
+<p>The Foundation refactor is structurally complete. The mathematical implementation is split into domain modules. The former compatibility facade <code>src/math/quadraticFlux.js</code> has been removed; all code imports the domain modules directly.</p>
 <h2 id="verified-structure">Verified structure</h2>
 <ul>
 <li><code>flux/</code>: quadratic flux, Jacobian, presets.</li>
