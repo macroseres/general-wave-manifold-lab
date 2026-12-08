@@ -1,0 +1,81 @@
+/**
+ * Isolation of one wave of the manifold construction in the 3D scene.
+ * Each mode shows the whole chosen wave: its arcs are drawn even when the
+ * panel leaves them unchecked, and its other layers keep the panel setting.
+ * The other waves, the intermediate connection and the auxiliary curves and
+ * markers are hidden. Surfaces stay under the surface-isolation control.
+ */
+export const WAVE_ISOLATION_MODES=[
+  {value:'all',label:'Todas'},
+  {value:'slow',label:'Onda lenta'},
+  {value:'fast',label:'Onda rápida'},
+  {value:'reflected',label:'Onda rápida refletida'},
+]
+
+const SLOW=['showForwardShockArc','showLeftSeededRarefaction','showNonlocalShock','showForwardNonlocalLead',
+  'showSlowNonlocalEnd','showSlowRarefactionCoincidence','showSeededKs','showFullPsRarefaction','showFullSlowComposite',
+  'showInflectionJunction','showSlowMiddlePoint','showForwardCharacteristicPoint','showKsDs','showRarefactionJoin']
+const SLOW_MAPS=['sonicConstructionVisibility','forwardSonicPointVisibility','forwardPlusPointVisibility']
+const FAST=['showFastMinus','showFastPlus','showFullFastComposite','showFastInflectionJunction',
+  'showRightSeededRarefaction','showBackwardMinusJunction']
+const REFLECTED=['showReflectedFastWave','showReflectedMinus','showReflectedPlus','showFullReflectedComposite',
+  'showReflectedLeftFibre','showReflectedRightFibre','showReflectedInflectionJunction','showBackwardCharacteristicPoint',
+  'showMiddlePoint']
+const MIDDLE=['showMiddleFibre','showIntermediateSurface','showCompositeForwardArc']
+const AUXILIARY=['showDS','showJ','showKMinus','showKPlus','showKMinusArrows','showRarefaction','showRareCurves',
+  'showCoincidence','showFiniteStable','showFiniteUnstable','showInfinityStable','showInfinityUnstable',
+  'showBTMinus','showBTPlus','showHysteresisMinus','showHysteresisPlus','showLeftRiemannFibre','showRightRiemannFibre',
+  'showForwardFastCharacteristicPoint','showBackwardSlowCharacteristicPoint']
+// Pieces of the KS wave drawing: 0 slow fan, 1 slow sonic shock, 2 connection,
+// 3 reflected fast shock, plus its points and the reflected arcs 'reflected-…'.
+const KS_SLOW=new Set(['0','1','PK','PMs','compositeRemainder','nonlocalShock'])
+function ksWave(id){
+  if(KS_SLOW.has(id))return 'slow'
+  if(id==='3'||id==='PM'||id.startsWith('reflected-'))return 'reflected'
+  return 'middle'
+}
+const MODES=new Set(['slow','fast','reflected'])
+const FAST_KINDS=['local-shock','rarefaction','composite','nonlocal-shock']
+// Arcs that make up each whole wave.
+const WHOLE={
+  // Arcs, and the points that bound them: P_s, J_{1,s}, E_s, K_s ∩ DS, the nonlocal end and P_{M,s}.
+  slow:{showForwardShockArc:true,showLeftSeededRarefaction:true,showNonlocalShock:true,showForwardNonlocalLead:true,showSeededKs:true,
+    showForwardCharacteristicPoint:true,showInflectionJunction:true,showSlowRarefactionCoincidence:true,showKsDs:true,
+    showSlowNonlocalEnd:true,showSlowMiddlePoint:true},
+  fast:{visibleFastArcs:Object.fromEntries(FAST_KINDS.map(kind=>[kind,true]))},
+  reflected:{showReflectedFastWave:true,hiddenReflectedArcs:{}},
+}
+
+export function waveIsolationProps(props,mode){
+  if(!MODES.has(mode))return props
+  const hidden={...props}
+  const off=keys=>{for(const key of keys)hidden[key]=false}
+  off(MIDDLE)
+  off(AUXILIARY)
+  if(mode!=='slow'){
+    off(SLOW)
+    for(const key of SLOW_MAPS)hidden[key]={}
+  }
+  if(mode!=='fast'){
+    off(FAST)
+    hidden.visibleFastArcs={}
+  }
+  if(mode!=='reflected'){
+    off(REFLECTED)
+    hidden.reflectedSonicVisibility={}
+  }
+  const ks=props.ksArcVisibility??{}
+  hidden.ksArcVisibility=Object.fromEntries([...new Set(['0','1','2','3','PK','PMs','PM',...Object.keys(ks)])]
+    .map(id=>[id,ksWave(id)===mode?ks[id]:false]))
+  // P_f starts both the fast wave and the reflected fast wave.
+  if(mode==='fast')hidden.showBackwardCharacteristicPoint=props.showBackwardCharacteristicPoint
+  Object.assign(hidden,WHOLE[mode])
+  hidden.intersectionPoints=[]
+  hidden.sharedLoci=[]
+  hidden.secondaryBifurcations={left:[],right:[]}
+  hidden.compositeSeparatrices=[]
+  hidden.compositeEquilibria=[]
+  hidden.compositeFolds=[]
+  hidden.compositeEvents=[]
+  return hidden
+}
