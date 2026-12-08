@@ -14,9 +14,7 @@ test('documentation reader keeps a same-origin sandbox and checks the message or
   assert.match(jsx, /'\?theme='\+theme/)
 })
 
-test('library pages apply the theme passed by the app', () => {
-  const plugin = read('../scripts/documentation-library.js')
-  assert.match(plugin, /new URLSearchParams\(location\.search\)\.get\('theme'\)/)
+test('library stylesheet defines the light theme and the no-theme fallback', () => {
   const css = read('../src/styles/documentation-library.css')
   assert.match(css, /:root\[data-theme="light"\]/)
   assert.match(css, /:root:not\(\[data-theme\]\)/)

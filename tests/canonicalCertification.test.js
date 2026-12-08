@@ -5,7 +5,7 @@ import { zChartCoefficients, fiber } from '../src/math/charts/zChart.js'
 import { ZChartCoefficients, fiberZ } from '../src/math/charts/reciprocalChart.js'
 import { waveState, rhResidual, eigenResidual } from '../src/math/manifold/waveState.js'
 import { directionalJacobian, sonicData, sonicImplicit, sonicDeterminant } from '../src/math/sonic/sonic.js'
-import { rarefactionField, rarefactionFieldZ } from '../src/math/rarefaction/field.js'
+import { rarefactionField, rarefactionFieldZ, rarefactionDirectionResidual } from '../src/math/rarefaction/field.js'
 
 const presets = [oldWavePreset(), { ...oldWavePreset(), a20: 1.9, b20: 0.3, a11: 0.2 },
   { a20: -0.7, a11: 0.6, a02: 1.2, a10: -0.4, a01: 0.3, b20: 0.8, b11: -0.5, b02: 0.2, b10: 1.1, b01: -0.6 }]
@@ -81,6 +81,7 @@ for (const [presetIndex, p] of presets.entries()) {
       if (a.kind !== 'regular') continue
       const du = [a.T[0] * a.tauDot + a.Uz[0] * a.zDot, a.T[1] * a.tauDot + a.Uz[1] * a.zDot]
       close(det(du, [z, 1]), 0)
+      assert.ok(rarefactionDirectionResidual(tau, z, p) < 1e-9)
       const Z = 1 / z, eta = tau / (Z * Z)
       const b = rarefactionFieldZ(eta, Z, p)
       assert.equal(b.kind, 'regular')

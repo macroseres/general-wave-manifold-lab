@@ -2,8 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {supplementalRRCase,rrJunctionStudy,referenceV} from '../scripts/audit-rr-convergence.js'
 import {searchRarefactionPairs} from '../src/math/solution/rarefactionPairCandidates.js'
-import {traceStateRarefaction} from '../src/math/rarefaction/stateIntegralCurves.js'
-import {riemannMonotoneRarefactions} from '../src/math/rarefaction/monotoneBranches.js'
 
 test('RR corrects coarse curved characteristic seeds despite polygonal fan warnings',()=>{
   for(const [b20,spacing] of [[.5,1],[.5,.4],[1,1]]){
@@ -18,19 +16,6 @@ test('RR corrects coarse curved characteristic seeds despite polygonal fan warni
     assert.equal(q.entropyCertified,false)
     assert.equal(search.report.complete,false)
   }
-})
-
-test('RR coarse seed correction also recovers a manufactured intersection with both curves bent',()=>{
-  const p={a20:.5,a11:0,a02:.1,a10:0,a01:0,b20:.5,b11:0,b02:.5,b10:0,b01:2},middle=[.4,-.1]
-  const fine={step:.001,tolerance:1e-14,maxSteps:10000,boundedLength:true}
-  const states={left:traceStateRarefaction(middle,p,'slow',-1,{...fine,maxLength:.3}).points.at(-1),
-    right:traceStateRarefaction(middle,p,'fast',-1,{...fine,maxLength:.4}).points.at(-1)}
-  const branches=riemannMonotoneRarefactions(states,p,{...fine,maxLength:.8}).map(b=>({...b,
-    points:[b.points[0],b.points.at(-1)],parameters:[0,b.parameters.at(-1)]}))
-  const {candidates,report}=searchRarefactionPairs(states,branches,p)
-  assert.equal(candidates.length,1)
-  assert.ok(report.diagnostics.some(d=>d.classification==='seed-warning'))
-  assert.ok(Math.hypot(...candidates[0].middle.map((v,i)=>v-middle[i]))<1e-9)
 })
 
 test('RR midpoint diagnostic separates endpoint displacement, integration error and profile perturbation',()=>{

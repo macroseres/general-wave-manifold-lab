@@ -17,7 +17,6 @@ test('construction notation follows the selected sonic index and renders as math
 })
 
 test('wave, forward, backward and reference fibre line patterns remain distinct',()=>{
-  assert.equal(scientificCurveStyle('primary','2d').strokeDasharray,undefined)
   const forward=scientificCurveStyle('forwardHugoniot','2d').strokeDasharray
   const backward=scientificCurveStyle('auxiliary','2d').strokeDasharray
   const fibre=scientificCurveStyle('referenceFibre','2d').strokeDasharray

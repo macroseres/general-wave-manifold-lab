@@ -1,4 +1,3 @@
-import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {traditionalShockSignatures} from '../scripts/traditional-shock-signatures.mjs'
@@ -124,28 +123,6 @@ test('C01: adjacent waves diagnose continuity and global speed ordering independ
   assert.equal(valid.entropyCertified,false)
 })
 
-test('C02-T01: both inspection panels receive coefficients and display uniform diagnostics without changing selection',()=>{
-  const inspection=readFileSync(new URL('../src/components/StateChainInspection.jsx',import.meta.url),'utf8')
-  const workspace=readFileSync(new URL('../src/components/StateSpaceDialog.jsx',import.meta.url),'utf8')
-  assert.match(inspection,/classifyWaveChain\(candidate,p,geometry\)/)
-  assert.match(inspection,/classification\.chainGeometry\.continuity\.status/)
-  assert.match(inspection,/classification\.chainGeometry\.speedOrdering\.status/)
-  assert.match(inspection,/classification\.waves\.map/)
-  assert.match(inspection,/sem prova distribucional ou certificação de entropia/)
-  assert.match(workspace,/<StateChainInspection candidate=\{activeProfile\} geometry=\{chainGeometry\} p=\{p\}/)
-  assert.match(workspace,/<StateChainInspection candidate=\{comparisonProfile\} geometry=\{comparisonGeometry\} p=\{p\}/)
-})
-
-test('C02-T02: uniform diagnostics remain individually labeled in narrow panels',()=>{
-  const inspection=readFileSync(new URL('../src/components/StateChainInspection.jsx',import.meta.url),'utf8')
-  for(const label of ['Conservação','Continuidade','Velocidades globais','Espectro:','Lax:','Liu:','Perfil viscoso:']){
-    assert.ok(inspection.includes(label),`missing diagnostic label: ${label}`)
-  }
-  assert.match(inspection,/overflowWrap:'anywhere'/)
-  assert.match(inspection,/classification\.waves\.map/)
-  assert.match(inspection,/classifyWaveChain\(candidate,p,geometry\)/)
-})
-
 test('C02-T03: inconclusive evidence does not reject a candidate',()=>{
   const result=assessWaveChain({construction:{status:'numerical-candidate'},weakSolution:{status:'unverified'},waves:[],chainGeometry:{junctions:[]}})
   assert.equal(result.status,'inconclusive')
@@ -161,17 +138,6 @@ test('C02-T03: necessary checks may pass without entropy certification',()=>{
   const result=assessWaveChain({construction:{status:'numerical-candidate'},weakSolution:{status:'necessary-rh-checks-passed'},
     chainGeometry:{junctions:[]},waves:[{index:0,type:'shock',conservation:{status:'numerically-compatible'},admissibility:{liu:{status:'not-evaluated'},viscousProfile:{status:'not-evaluated'}}}]})
   assert.equal(result.status,'inconclusive')
-})
-
-test('C02-T04: candidate selector displays triage without filtering or disabling candidates',()=>{
-  const workspace=readFileSync(new URL('../src/components/StateSpaceDialog.jsx',import.meta.url),'utf8')
-  assert.match(workspace,/classifyWaveChain\(candidate,p,candidate===activeProfile\?chainGeometry:candidateStateGeometry\(candidate,p\)\)/)
-  assert.match(workspace,/candidateAssessments\[i\]\?\.status==='incompatible'/)
-  assert.match(workspace,/candidateAssessments\[i\]\?\.status==='inconclusive'/)
-  assert.match(workspace,/Compatibilidade numérica/)
-  assert.match(workspace,/<select aria-label="Cadeia candidata para inspeção"[^>]*onChange=\{e=>selectChain\(Number\(e\.target\.value\)\)\}/)
-  assert.match(workspace,/const selectChain=index=>\{\s*if\(index===comparisonIndex\)setComparisonIndex\(-1\)\s*if\(index>=0\)revealSolution\(\)\s*onSelectCandidate\?\.\(index\)/)
-  assert.doesNotMatch(workspace,/allProfiles\.filter\(.*candidateAssessments/)
 })
 
 test('C03-T02: SS never duplicates a chain-level Liu status across two shocks',()=>{

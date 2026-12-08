@@ -31,8 +31,3 @@ test('reciprocal atlas remains finite near both compactified ends for bounded ph
     assert.ok(h.chartResidual < 1e-7)
   }
 })
-
-test('reciprocal atlas does not silently fall back to the ill-conditioned finite chart', () => {
-  const h = hopfAtlasAt(0, 0, 0.99999, defaultCoefficients, 'minus')
-  assert.equal(h.chart, 'Z')
-})

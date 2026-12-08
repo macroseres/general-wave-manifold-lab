@@ -63,24 +63,18 @@ test('geometry layer does not import rendering or UI modules',()=>{
 
 import { NUMERICAL_POLICY, numericalPolicySnapshot } from '../src/math/numerics/policy.js'
 
-test('numerical policy separates tolerances by semantic role',()=>{
-  assert.notEqual(NUMERICAL_POLICY.algebra.regularityTolerance, undefined)
-  assert.notEqual(NUMERICAL_POLICY.spectrum.coincidenceEventRelativeTolerance, undefined)
-  assert.notEqual(NUMERICAL_POLICY.rarefaction.orbitStep, undefined)
-  assert.notEqual(NUMERICAL_POLICY.rarefaction.adaptiveAbsoluteTolerance, undefined)
-  assert.notEqual(NUMERICAL_POLICY.rarefaction.adaptiveRelativeTolerance, undefined)
-  assert.notEqual(NUMERICAL_POLICY.rarefaction.adaptiveMinStep, undefined)
-  assert.notEqual(NUMERICAL_POLICY.rarefaction.orbitStagnationTolerance, undefined)
-  assert.notEqual(NUMERICAL_POLICY.charts.reciprocalBoundaryTolerance, undefined)
-  assert.notEqual(NUMERICAL_POLICY.sonic.determinantTolerance, undefined)
-})
-
-test('numerical policy snapshot is serializable and detached',()=>{
+test('numerical policy snapshot is serializable, detached and grouped by semantic role',()=>{
   const snapshot=numericalPolicySnapshot()
   assert.deepEqual(snapshot,NUMERICAL_POLICY)
   snapshot.rarefaction.orbitStep=999
   assert.notEqual(snapshot.rarefaction.orbitStep,NUMERICAL_POLICY.rarefaction.orbitStep)
   assert.doesNotThrow(()=>JSON.stringify(snapshot))
+  for(const [group,key] of [['algebra','regularityTolerance'],['spectrum','coincidenceEventRelativeTolerance'],
+    ['rarefaction','orbitStep'],['rarefaction','adaptiveAbsoluteTolerance'],['rarefaction','adaptiveRelativeTolerance'],
+    ['rarefaction','adaptiveMinStep'],['rarefaction','orbitStagnationTolerance'],
+    ['charts','reciprocalBoundaryTolerance'],['sonic','determinantTolerance']]){
+    assert.equal(typeof NUMERICAL_POLICY[group][key],'number',`${group}.${key}`)
+  }
 })
 
 test('Scene renderer does not integrate ODEs or evaluate sonic equations directly',()=>{
@@ -123,48 +117,9 @@ test('experiment schema v1 migrates domain to samplingDomain without changing va
   assert.equal('domain' in migrated.scientific,false)
 })
 
-
-test('traceability reflects resolved renderer debt and completed adaptive numerics',()=>{
-  const trace=fs.readFileSync(path.join(root,'docs','architecture','TRACEABILITY.html'),'utf8')
-  assert.match(trace,/geometry\/sonic\/surface\.js/)
-  assert.match(trace,/math\/rarefaction\/finiteSeparatrices\.js/)
-  assert.match(trace,/adaptive RK4 \+ event refinement implemented in dev\.19/i)
-  assert.equal(trace.includes('mesh currently sampled in `Scene.jsx`'),false)
-  assert.equal(trace.includes('finite separatrices are still reintegrated in `Scene.jsx`'),false)
-})
-
-test('foundation verification has no blocking FAIL and covers commitments 1 through 7',()=>{
-  const audit=fs.readFileSync(path.join(root,'docs','architecture','FOUNDATION_VERIFICATION.html'),'utf8')
-  for(let i=1;i<=7;i++) assert.match(audit,new RegExp(`<td>${i}</td>`))
-  assert.match(audit,/No blocking FAIL remains/)
-  assert.doesNotMatch(audit,/<td><strong>FAIL<\/strong><\/td>/)
-})
-
-test('current documentation recognizes dev.20 physical rarefaction view',()=>{
-  const trace=fs.readFileSync(path.join(root,'docs','architecture','TRACEABILITY.html'),'utf8')
-  const manual=fs.readFileSync(path.join(root,'docs','user-manual','01-spaces-and-views.html'),'utf8')
-  assert.match(trace,/Physical rarefaction realization in <code>\(x,t\)<\/code>/)
-  assert.match(trace,/rarefactionSolution\.js/)
-  assert.match(manual,/Physical space — implemented rarefaction view/)
-  assert.doesNotMatch(manual,/Physical space — planned view/)
-})
-
-test('Hugoniot closure audit has no blocking FAIL and keeps composites/Liu deferred',()=>{
-  const audit=fs.readFileSync(path.join(root,'docs/architecture/HUGONIOT_VERIFICATION.html'),'utf8')
-  assert.match(audit,/fixed-state Hugoniot block has no blocking FAIL/i)
-  assert.match(audit,/Liu\/general shock admissibility[\s\S]*DEFERRED/)
-  assert.match(audit,/General Riemann solver[\s\S]*DEFERRED/)
-})
-
-
 test('sonic rendering and public sonic API never solve the surface as Y(tau,z)',()=>{
   const surface=fs.readFileSync(path.join(root,'src/geometry/sonic/surface.js'),'utf8')
   const sonic=fs.readFileSync(path.join(root,'src/math/sonic/sonic.js'),'utf8')
   assert.doesNotMatch(surface,/yMinus|yPlus|\/\s*d\.detM|\/\s*detM/)
   assert.doesNotMatch(sonic,/yMinus|yPlus/)
-  // The renderer may evaluate the canonical implicit equation through cached
-  // sonicData coefficients. It must not reconstruct the surface as Y(tau,z).
-  assert.match(surface,/sonicData/)
-  assert.match(surface,/Y\s*\*\s*(?:b\.)?detM/)
-  assert.match(surface,/K/)
 })

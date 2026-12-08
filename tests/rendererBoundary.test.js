@@ -15,12 +15,3 @@ test('sonic mesh Three.js adapter is isolated from the scientific surface genera
   assert.match(adapter,/computeVertexNormals\(\)/)
   assert.doesNotMatch(source,/\b(?:from|import)\s*\(?\s*['"]three['"]|THREE\./)
 })
-
-test('sonic mesh adapter preserves indexed orientation and scene applies dagger without remeshing',()=>{
-  assert.match(adapter,/i%3===1\?-x:x/)
-  assert.match(adapter,/g\.setIndex\(new THREE\.Uint32BufferAttribute\(indices,1\)\)/)
-  assert.match(scene,/<group scale=\{\[1,-1,1\]\}>/)
-  assert.match(scene,/geometry=\{minusSlow\}[^>]*renderOrder=\{2\}/)
-  assert.match(scene,/geometry=\{minusFast\}[^>]*renderOrder=\{2\}/)
-  assert.doesNotMatch(scene,/makeSonicBufferGeometry\(splitPlus\./)
-})

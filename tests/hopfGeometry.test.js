@@ -79,7 +79,7 @@ test('Hopf emitted face interiors satisfy trace-zero within mesh tolerance',()=>
 })
 
 
-test('Hopf mesh approaches both compactified z ends with the requested viewport',()=>{
+test('Hopf mesh keeps every compactified z coordinate finite and strictly inside (-1,1)',()=>{
   const opts={tauMin:-1,tauMax:1,YMin:-6,YMax:6,side:'minus',nTau:42,nZ:100}
   const mesh=hopfSurfaceMesh(p,opts)
   assert.ok(mesh.positions.length>0)

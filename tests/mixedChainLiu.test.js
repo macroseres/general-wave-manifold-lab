@@ -12,7 +12,7 @@ test('non-RH shock is rejected before continuation',()=>{
 test('backward shock uses right-fixed orientation',()=>{
  const r=mixedChainLiuAtMiddle([0,0],[1,0],[1,-1],p,'rarefaction-shock',{maxSteps:3})
  assert.equal(r.entropyCertified,false)
- assert.ok(['arc-unresolved','endpoint-unresolved','liu-violation-detected','no-sampled-violation','inconclusive'].includes(r.status))
+ assert.equal(r.status,'arc-unresolved');assert.equal(r.reason,'target-not-reached')
 })
 test('only refined and eligible candidates enter continuation',()=>{
  const q={kind:'shock-rarefaction',middle:[1,0],evidence:{status:'mixed-ordered-lax-candidate'},refinement:{status:'unbracketed'}}

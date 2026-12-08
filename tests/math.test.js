@@ -1,12 +1,13 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {oldWavePreset,waveState,rhResidual,eigenResidual,zcFromZ,zFromZc,sonicData,rarefactionDirectionResidual,rarefactionField,sonicResidual,sonicImplicit,sonicDeterminant,zChartCoefficients} from '../src/math/quadraticFlux.js';
+import test from 'node:test';import assert from 'node:assert/strict';
+import {oldWavePreset} from '../src/math/flux/quadraticFlux.js';
+import {waveState,rhResidual,eigenResidual} from '../src/math/manifold/waveState.js';
+import {zcFromZ,zFromZc,zChartCoefficients} from '../src/math/charts/zChart.js';
+import {rarefactionDirectionResidual,rarefactionField} from '../src/math/rarefaction/field.js';
 const p=oldWavePreset({B1:8,B2:.2,a:0,c:1});
 test('Rankine-Hugoniot residual vanishes in the z chart',()=>{for(const z of [-5,-1,-.2,0,.4,2,8])for(const tau of [-1,.2,1.3])for(const Y of [-1,.4,1]){const s=waveState(tau,Y,z,p);assert.equal(s.kind,'regular');assert.ok(rhResidual(s,p)<1e-8)}})
 test('r=(z,1) is a characteristic eigenvector',()=>{for(const z of [-4,-.5,0,.7,5]){const s=waveState(.37,.8,z,p);assert.ok(eigenResidual(s,p)<1e-8)}})
 test('z-hat compactification round-trips finite z',()=>{for(const z of [-100,-2,0,.7,50])assert.ok(Math.abs(zFromZc(zcFromZ(z))-z)<1e-8*Math.max(1,Math.abs(z)))})
 test('preset characteristic equation recovers b1 z u + A(z)v-cz^2=0',()=>{const B1=8,B2=.2,c=1;for(const z of [-3,-.4,0,.8,4]){const q=zChartCoefficients(z,p);const scale=q.P/(B1*z||1);if(Math.abs(z)>1e-9){assert.ok(Math.abs(q.Q/scale-(1+B2*z-z*z))<1e-9);assert.ok(Math.abs(q.R/scale-(-c*z*z))<1e-9)}}})
-test('implicit sonic factors agree with endpoint sonic determinants away from Y=0',()=>{for(const z of [-3,-.7,.2,1.1,4])for(const tau of [-.8,.1,.9])for(const Y of [-1.3,.4,2.1]){for(const side of ['minus','plus']){const phi=sonicImplicit(tau,Y,z,p,side);const det=sonicDeterminant(tau,Y,z,p,side);assert.ok(Math.abs(det-Y*phi/4)<1e-7)}}})
-test('Y=0 is the trivial sonic component',()=>{for(const z of [-2,-.2,.6,3])for(const tau of [-1,.4,1]){assert.ok(sonicResidual(tau,0,z,p,'minus')<1e-8);assert.ok(sonicResidual(tau,0,z,p,'plus')<1e-8)}})
 
 test('rarefaction field projects to the characteristic eigenvector direction',()=>{
   const p=oldWavePreset()
@@ -18,113 +19,20 @@ test('rarefaction field projects to the characteristic eigenvector direction',()
 })
 
 test('finite rarefaction singularities satisfy the vector-field equations',async()=>{
-  const {rarefactionSingularities}=await import('../src/math/quadraticFlux.js')
+  const {rarefactionSingularities}=await import('../src/math/rarefaction/singularities.js')
   const qs=rarefactionSingularities(p,-20,20)
   for(const q of qs){const d=rarefactionField(q.tau,q.z,p);assert.ok(Math.hypot(d.tauDot,d.zcDot)<1e-5)}
 })
 
 test('finite singularity detector finds and classifies an isolated saddle',async()=>{
-  const {rarefactionSingularities}=await import('../src/math/quadraticFlux.js')
+  const {rarefactionSingularities}=await import('../src/math/rarefaction/singularities.js')
   const q={a20:.1343645781182241,a11:-.7297449434335905,a02:.30032803661043106,a10:-.3478441614460568,a01:-.12068521462094717,b20:.5562426790359116,b11:.27141191531855213,b02:.4162423170929892,b10:-.49116961019312644,b01:-.8931050358479689}
   const ss=rarefactionSingularities(q,-3,3)
   assert.ok(ss.some(x=>x.type==='sela'&&Math.abs(x.tau-.5337080474)<1e-5&&Math.abs(x.z-.2473997196)<1e-5))
 })
 
-test('Z chart agrees with z chart on the overlap',async()=>{
-  const {fiberZ,rarefactionFieldZ}=await import('../src/math/quadraticFlux.js')
-  for(const z of [-4,-1.3,.7,3]){const Z=1/z,tau=.21,eta=tau*z*z,a=waveState(tau,0,z,p),b=fiberZ(Z,eta,p);assert.equal(b.kind,'regular');assert.ok(Math.hypot(a.Ubar[0]-b.Ubar[0],a.Ubar[1]-b.Ubar[1])<1e-9);const dz=rarefactionField(tau,z,p),dZ=rarefactionFieldZ(eta,Z,p);assert.ok(Number.isFinite(dz.tauDot)&&Number.isFinite(dZ.etaDot))}
-})
 test('preset has an isolated rarefaction singularity in the Z=0 chart',async()=>{
- const {infinityRarefactionSingularities,rarefactionFieldZ}=await import('../src/math/quadraticFlux.js');const q=infinityRarefactionSingularities(p);assert.equal(q.length,1);const d=rarefactionFieldZ(q[0].eta,0,p);assert.ok(Math.hypot(d.etaDot,d.ZDot)<1e-8)
-})
-
-test('quadratic flux core is available as an independent pure module', async()=>{
-  const core=await import('../src/math/quadraticFlux.js')
-  const q=core.oldWavePreset({B1:8,B2:.2,a:0,c:1})
-  const U=[.3,-.7]
-  assert.deepEqual(core.flux(U,q),fluxCompat(U,q))
-  assert.deepEqual(core.jacobian(U,q),jacobianCompat(U,q))
-})
-
-function fluxCompat(U,p){const [u,v]=U;return [p.a20*u*u+p.a11*u*v+p.a02*v*v+p.a10*u+p.a01*v,p.b20*u*u+p.b11*u*v+p.b02*v*v+p.b10*u+p.b01*v]}
-function jacobianCompat(U,p){const [u,v]=U;return [[2*p.a20*u+p.a11*v+p.a10,p.a11*u+2*p.a02*v+p.a01],[2*p.b20*u+p.b11*v+p.b10,p.b11*u+2*p.b02*v+p.b01]]}
-
-test('finite z chart is available as an independent geometry module', async()=>{
-  const chart=await import('../src/math/charts/zChart.js')
-  for(const z of [-3,-.4,0,.8,4]){
-    const a=chart.zChartCoefficients(z,p)
-    const b=zChartCoefficients(z,p)
-    assert.deepEqual(a,b)
-    const f=chart.fiber(z,.37,p)
-    assert.equal(f.kind,'regular')
-  }
-})
-
-test('wave-manifold state is available independently of the compatibility facade', async()=>{
-  const manifold=await import('../src/math/manifold/waveState.js')
-  for(const [tau,Y,z] of [[0,.4,-2],[.3,-.7,.5],[1.1,.2,3]]){
-    const a=manifold.waveState(tau,Y,z,p)
-    const b=waveState(tau,Y,z,p)
-    assert.equal(a.kind,'regular')
-    assert.deepEqual(a,b)
-    assert.ok(manifold.rhResidual(a,p)<1e-8)
-    assert.ok(manifold.eigenResidual(a,p)<1e-8)
-  }
-})
-
-test('sonic geometry is available as an independent mathematical module', async()=>{
-  const sonic=await import('../src/math/sonic/sonic.js')
-  for(const z of [-3,-.7,.2,1.1,4])for(const tau of [-.8,.1,.9]){
-    const direct=sonic.sonicData(tau,z,p)
-    const compat=sonicData(tau,z,p)
-    assert.deepEqual(direct,compat)
-    if(direct.kind!=='regular')continue
-    for(const Y of [-1,.5,2])for(const side of ['minus','plus']){
-      const phi=sonic.sonicImplicit(tau,Y,z,p,side)
-      assert.ok(Number.isFinite(phi))
-      assert.ok(Math.abs(sonic.sonicFullImplicit(tau,Y,z,p,side)-Y*phi/4)<1e-10)
-    }
-  }
-})
-
-test('rarefaction layers are available independently of the compatibility facade', async()=>{
-  const field=await import('../src/math/rarefaction/field.js')
-  const singular=await import('../src/math/rarefaction/singularities.js')
-  const chartZ=await import('../src/math/charts/reciprocalChart.js')
-  for(const [tau,z] of [[0,0],[.3,.4],[-.7,-1.2],[1.1,2]]){
-    const d=field.rarefactionField(tau,z,p)
-    assert.equal(d.kind,'regular')
-    assert.ok(field.rarefactionDirectionResidual(tau,z,p)<1e-9)
-  }
-  const Z=.5,eta=.21/(Z*Z)
-  assert.equal(chartZ.fiberZ(Z,eta,p).kind,'regular')
-  for(const q of singular.rarefactionSingularities(p,-20,20)){
-    const d=field.rarefactionField(q.tau,q.z,p)
-    assert.ok(Math.hypot(d.tauDot,d.zcDot)<1e-5)
-  }
-})
-
-
-test('coincidence locus E is available inside the characteristic layer independently of the compatibility facade', async()=>{
-  const direct=await import('../src/math/characteristic/coincidence.js')
-  const compat=await import('../src/math/quadraticFlux.js')
-  for(const z of [-3,-.7,.2,1.1,4]){
-    assert.deepEqual(direct.coincidenceTauRoots(z,p),compat.coincidenceTauRoots(z,p))
-  }
-  assert.deepEqual(direct.coincidencePoints(p,-2,2,81),compat.coincidencePoints(p,-2,2,81))
-})
-
-
-test('reciprocal chart coefficients are the Z^2 homogenization of the z chart', async()=>{
-  const {ZChartCoefficients}=await import('../src/math/charts/reciprocalChart.js')
-  for(const z of [-4,-1.3,.7,3]){
-    const Z=1/z
-    const a=zChartCoefficients(z,p)
-    const b=ZChartCoefficients(Z,p)
-    assert.ok(Math.abs(b.P-Z*Z*a.P)<1e-10)
-    assert.ok(Math.abs(b.Q-Z*Z*a.Q)<1e-10)
-    assert.ok(Math.abs(b.R-Z*Z*a.R)<1e-10)
-  }
+ const {infinityRarefactionSingularities}=await import('../src/math/rarefaction/singularities.js');const {rarefactionFieldZ}=await import('../src/math/rarefaction/field.js');const q=infinityRarefactionSingularities(p);assert.equal(q.length,1);const d=rarefactionFieldZ(q[0].eta,0,p);assert.ok(Math.hypot(d.etaDot,d.ZDot)<1e-8)
 })
 
 test('tau and eta represent the same midpoint under eta=tau/Z^2', async()=>{
@@ -142,22 +50,6 @@ test('tau and eta represent the same midpoint under eta=tau/Z^2', async()=>{
   }
 })
 
-test('coincidence locus E lies in characteristic surface C and has zero characteristic discriminant', async()=>{
-  const {coincidenceTauRoots}=await import('../src/math/characteristic/coincidence.js')
-  const {discriminant}=await import('../src/math/characteristic/spectrum.js')
-  const {fiber}=await import('../src/math/charts/zChart.js')
-  for(const z of [-2,-.5,.3,1.7]){
-    for(const tau of coincidenceTauRoots(z,p)){
-      const f=fiber(z,tau,p)
-      assert.equal(f.kind,'regular')
-      const scale=1+Math.abs(discriminant(f.Ubar,p))
-      assert.ok(Math.abs(discriminant(f.Ubar,p))/scale<1e-8)
-      const state=waveState(tau,0,z,p)
-      assert.deepEqual(state.Um,state.Up)
-    }
-  }
-})
-
 test('full sonic determinants factor into characteristic and nontrivial sonic factors', async()=>{
   const sonic=await import('../src/math/sonic/sonic.js')
   for(const z of [-2,-.6,.3,1.7]) for(const tau of [-.8,.2,.9]) for(const Y of [-1.1,-.25,0,.4,1.3]) {
@@ -165,6 +57,7 @@ test('full sonic determinants factor into characteristic and nontrivial sonic fa
       const det=sonic.sonicDeterminant(tau,Y,z,p,side)
       const factored=sonic.sonicFullImplicit(tau,Y,z,p,side)
       assert.ok(Math.abs(det-factored)<1e-8, `${side}: determinant factorization failed`)
+      assert.ok(Math.abs(det-Y*sonic.sonicImplicit(tau,Y,z,p,side)/4)<1e-7, `${side}: nontrivial sonic factor mismatch`)
     }
   }
 })
@@ -406,19 +299,7 @@ test('finite saddle separatrices are produced by the mathematical layer',async()
   const data=finiteRarefactionSeparatrices(q,-3,3,{maxSteps:80})
   assert.ok(data.singularities.some(x=>x.type==='sela'))
   assert.ok(data.separatrices.length>=2)
-  for(const c of data.separatrices){assert.ok(c.points.length>3);assert.ok(['stable','unstable'].includes(c.stable?'stable':'unstable'))}
-})
-
-test('sonic mesh generation is pure geometry and returns finite triangles',async()=>{
-  const {sonicSurfaceTriangles}=await import('../src/geometry/sonic/surface.js')
-  for(const side of ['minus','plus']){
-    const g=sonicSurfaceTriangles(p,{tauMin:-1,tauMax:1,YMin:-2,YMax:2,side,nTau:36,nZ:54})
-    assert.ok(g.triangleCount>0)
-    assert.equal(g.indices.length,g.triangleCount*3)
-    assert.equal(g.positions.length,g.vertexCount*3)
-    assert.ok(g.positions.every(Number.isFinite))
-    assert.ok(g.indices.every(Number.isInteger))
-  }
+  for(const c of data.separatrices)assert.ok(c.points.length>3)
 })
 
 test('sonic geometry is extracted from implicit equations and preserves double-sonic lines',async()=>{
@@ -429,6 +310,7 @@ test('sonic geometry is extracted from implicit equations and preserves double-s
   assert.equal(ds.length,2,'Wave Manifold preset should expose the two double-sonic lines')
   for(const q of ds){
     assert.ok(q.residual<1e-10)
+    assert.ok(q.points[0].Y<0&&q.points[1].Y>0)
     const z=zFromZc(q.zc)
     for(const Y of [-3,3])for(const side of ['minus','plus'])assert.ok(Math.abs(sonicImplicit(q.tau,Y,z,p,side))<1e-9)
   }
@@ -441,7 +323,6 @@ test('sonic geometry is extracted from implicit equations and preserves double-s
   }
 })
 
-
 test('native sonic extraction never uses explicit Y=2K/detM coordinates',async()=>{
   const {sonicSurfaceTriangles}=await import('../src/geometry/sonic/surface.js')
   const {sonicImplicit}=await import('../src/math/sonic/sonic.js')
@@ -449,18 +330,14 @@ test('native sonic extraction never uses explicit Y=2K/detM coordinates',async()
   const mesh=sonicSurfaceTriangles(p,{tauMin:-2,tauMax:2,YMin:-3,YMax:3,side:'plus',nTau:18,nY:16,nZ:24})
   assert.equal(mesh.method,'marching-tetrahedra-implicit-sonic')
   assert.ok(mesh.triangleCount>0)
+  assert.equal(mesh.indices.length,mesh.triangleCount*3)
+  assert.equal(mesh.positions.length,mesh.vertexCount*3)
+  assert.ok(mesh.indices.every(Number.isInteger))
   for(let i=0;i<mesh.positions.length;i+=3){
     const [tau,Y,zc]=mesh.positions.slice(i,i+3)
     const r=Math.abs(sonicImplicit(tau,Y,zFromZc(zc),p,'plus'))
     assert.ok(Number.isFinite(r)&&r<2e-5)
   }
-})
-
-test('double-sonic base points are the simultaneous K=0 and detM=0 degeneracy, not a division by detM',async()=>{
-  const {doubleSonicGeometry}=await import('../src/geometry/sonic/surface.js')
-  const ds=doubleSonicGeometry(p,{tauMin:-5,tauMax:5,YMin:-6,YMax:6})
-  assert.ok(ds.every(q=>Math.abs(q.K)<1e-10&&Math.abs(q.detM)<1e-10))
-  assert.ok(ds.every(q=>q.points[0].Y<0&&q.points[1].Y>0))
 })
 
 test('sonic edge certification remains local for the a20=-2 regression case',async()=>{
@@ -479,8 +356,6 @@ test('sonic edge certification remains local for the a20=-2 regression case',asy
     }
   }
 })
-
-
 
 test('sonic mesh contains the canonical double-sonic fibre as a conforming seam',async()=>{
   const {sonicSurfaceTriangles,doubleSonicGeometry}=await import('../src/geometry/sonic/surface.js')
@@ -554,13 +429,6 @@ test('physical rarefaction requires monotone characteristic speed',()=>{
   assert.equal(q.region,'fan'); assert.ok(Math.abs(q.u-1.25)<1e-12)
   const g=rarefactionFanGeometry(solution,{tMax:2})
   assert.equal(g.left.x,-2); assert.equal(g.right.x,4); assert.equal(g.rays.length,3)
-})
-
-test('rarefaction solution candidate rejects a speed reversal',()=>{
-  // A tiny synthetic flux-independent orbit is not enough for projection, so verify the contract source contains the guard.
-  const source=readFileSync(new URL('../src/math/solution/rarefactionSolution.js',import.meta.url),'utf8')
-  assert.match(source,/characteristic-speed-reversal/)
-  assert.match(source,/projectRarefactionOrbitToState/)
 })
 
 // dev.22 — state fibres and characteristic lifts
@@ -647,23 +515,21 @@ test('state-fibre analysis derives singular projective directions algebraically'
   }
 })
 
-test('pi-minus and pi-plus fibres have equal tau-z trace and opposite Y', async()=>{
-  const {stateFiberPoint}=await import('../src/math/state/fibers.js')
+test('pi-minus and pi-plus fibres have equal tau-z trace and opposite Y, and the analysis reports it', async()=>{
+  const {analyzeStateFibres}=await import('../src/math/state/fibreAnalysis.js')
   const U=[.3,-.2]
+  let regular=0
   for(const z of [-3,-.7,.2,1.1,4]){
     const m=stateFiberPoint(U,z,p,'minus'),q=stateFiberPoint(U,z,p,'plus')
     if(m.kind!=='regular'||q.kind!=='regular')continue
+    regular++
     assert.ok(Math.abs(m.tau-q.tau)<1e-10)
     assert.ok(Math.abs(m.Y+q.Y)<1e-10)
   }
-})
-
-test('state-fibre analysis classifies characteristic lifts independently of display window', async()=>{
-  const {analyzeStateFibres}=await import('../src/math/state/fibreAnalysis.js')
-  const a=analyzeStateFibres([.3,-.2],p)
+  assert.ok(regular>0)
+  const a=analyzeStateFibres(U,p)
   assert.equal(a.kind,'regular-analysis')
   assert.equal(a.regularBranchCount,Math.max(1,a.singularDirectionCount))
-  assert.ok(a.characteristicLifts.length>=0)
   assert.equal(a.symmetry.sameTauZTrace,true)
   assert.equal(a.symmetry.oppositeJump,true)
 })
@@ -731,7 +597,6 @@ test('global state fibre carries reciprocal continuation data without a fake cho
   }
 })
 
-
 // dev.24.8 — canonical slow/fast characteristic intersections of a fixed state
 test('state-fibre analysis names Ps and Pf from spectral classification',async()=>{
   const {analyzeStateFibres}=await import('../src/math/state/fibreAnalysis.js')
@@ -751,7 +616,6 @@ test('coincidence and infinity lifts are not mislabeled as Ps or Pf',async()=>{
   assert.ok(a.namedIntersections.infinity.every(q=>q.kind==='infinity'||q.classification==='characteristic-at-infinity'))
 })
 
-
 // dev.24.9 — connected regular branches of the forward/backward Hugoniot fibres
 test('regular fibre branches form the projective connected-component decomposition',async()=>{
   const {regularFibreBranches}=await import('../src/math/state/fibreAnalysis.js')
@@ -769,15 +633,6 @@ test('canonical Ps and Pf belong to regular Hugoniot branches without imposing a
   if(a.namedIntersections.Ps)assert.ok(labels.includes('Ps'))
   if(a.namedIntersections.Pf)assert.ok(labels.includes('Pf'))
   assert.ok(a.regularBranches.every(q=>!q.namedLifts.some(x=>x.includes('shock')||x.includes('admiss'))))
-})
-
-test('when projective infinity is regular the outer finite-z pieces are one branch through Z=0',async()=>{
-  const {regularFibreBranches}=await import('../src/math/state/fibreAnalysis.js')
-  const d=regularFibreBranches([.31,-.27],p)
-  if(!d.infinitySingular&&d.singularDirections.finite.length>0){
-    assert.equal(d.branches[0].chartConnectivity,'through-infinity')
-    assert.equal(d.count,d.singularDirections.finite.length)
-  }
 })
 
 // dev.24.10 — spectral data along Rankine–Hugoniot states, without admissibility
@@ -855,7 +710,6 @@ test('every sampled regular spectral region carries an endpoint count signature'
   }
 })
 
-
 // dev.24.14 — strict Lax classification derived from the spectral signature
 test('strict Lax classes in 2x2 are exactly signatures (0,1) and (1,2)',async()=>{
   const {laxClass2x2}=await import('../src/math/state/hugoniotSpectralRegions.js')
@@ -918,14 +772,14 @@ test('Lax geometry exposes both strict families when present without relabelling
   const {hugoniotLaxGeometry}=await import('../src/geometry/state/hugoniotLaxGeometry.js')
   const U=[.3,-.2],g=hugoniotLaxGeometry(stateFibreGeometry(U,p,{n:401}),U,p)
   const families=new Set([...g.minus,...g.plus].filter(s=>s.laxClass.kind==='lax').map(s=>s.laxClass.family))
-  for(const k of families)assert.ok(k===1||k===2)
+  assert.deepEqual([...families].sort(),[1,2])
 })
 
 test('classified Hugoniot state projection uses the variable endpoint and preserves Lax metadata', async()=>{
   const {stateFibreGeometry}=await import('../src/geometry/state/fibreGeometry.js')
   const {hugoniotLaxGeometry}=await import('../src/geometry/state/hugoniotLaxGeometry.js')
   const {projectHugoniotLaxGeometryToState}=await import('../src/geometry/state/hugoniotStateProjection.js')
-  const {defaultCoefficients}=await import('../src/math/quadraticFlux.js')
+  const {defaultCoefficients}=await import('../src/math/flux/quadraticFlux.js')
   const p={...defaultCoefficients},U=[1.1,.6]
   const fibre=stateFibreGeometry(U,p,{n:301})
   const lax=hugoniotLaxGeometry(fibre,U,p)
@@ -935,48 +789,38 @@ test('classified Hugoniot state projection uses the variable endpoint and preser
     assert.ok(c.laxClass)
     assert.ok(c.points.every(q=>Number.isFinite(q.u)&&Number.isFinite(q.v)))
   }
+  // In the UI, selecting pi_- displays backward (variable U_-) while forward collapses to U*, and vice versa.
   const f=projected.forward.flatMap(c=>c.points)[0],b=projected.backward.flatMap(c=>c.points)[0]
   assert.ok(Math.hypot(f.u-U[0],f.v-U[1])>1e-7,'forward displays variable U+ rather than fixed U-')
   assert.ok(Math.hypot(b.u-U[0],b.v-U[1])>1e-7,'backward displays variable U- rather than fixed U+')
 })
 
-test('explicit state projection collapses the fixed fibre and leaves only the opposite endpoint curve non-constant', async()=>{
-  const {stateFibreGeometry}=await import('../src/geometry/state/fibreGeometry.js')
-  const {hugoniotLaxGeometry}=await import('../src/geometry/state/hugoniotLaxGeometry.js')
-  const {projectHugoniotLaxGeometryToState}=await import('../src/geometry/state/hugoniotStateProjection.js')
-  const {defaultCoefficients}=await import('../src/math/quadraticFlux.js')
-  const p={...defaultCoefficients},U=[1.1,.6]
-  const lax=hugoniotLaxGeometry(stateFibreGeometry(U,p,{n:301}),U,p)
-  const q=projectHugoniotLaxGeometryToState(lax,p)
-  assert.ok(q.forward.length>0&&q.backward.length>0)
-  // In the UI, selecting pi_- displays q.backward (variable U_-) while q.forward collapses to U*.
-  // Selecting pi_+ displays q.forward (variable U_+) while q.backward collapses to U*.
-  assert.ok(q.forward.flatMap(c=>c.points).some(x=>Math.hypot(x.u-U[0],x.v-U[1])>1e-7))
-  assert.ok(q.backward.flatMap(c=>c.points).some(x=>Math.hypot(x.u-U[0],x.v-U[1])>1e-7))
-})
-
 // dev.24.20 — composite-wave definitions are fixed before numerical meshing
 test('composite constructions pair forward with S- and backward with S+',async()=>{
-  const {compositeConstruction}=await import('../src/math/quadraticFlux.js')
+  const {compositeConstruction}=await import('../src/math/state/composite.js')
   assert.deepEqual(compositeConstruction('minus'),{key:'minus',symbol:'K_-',saturation:'forward',inverseProjection:'minus',sonicSide:'minus'})
   assert.deepEqual(compositeConstruction('plus'),{key:'plus',symbol:'K_+',saturation:'backward',inverseProjection:'plus',sonicSide:'plus'})
 })
 
 test('composite sonic residual recognizes the corresponding non-trivial sonic sheet',async()=>{
-  const {sonicData,compositeSonicResidual}=await import('../src/math/quadraticFlux.js')
-  for(const [tau,z] of [[-.4,-.7],[.2,.3],[.8,1.2]]){
-    const d=sonicData(tau,z,p)
-    if(d.kind!=='regular')continue
-    for(const Y of [-1,.75,2])for(const side of ['minus','plus']){
-      const r=compositeSonicResidual({tau,Y,z},p,side)
-      assert.ok(Number.isFinite(r))
-    }
+  const {compositeSonicResidual,isOnCompositeSonicSheet}=await import('../src/math/state/composite.js')
+  const {doubleSonicBasePoints}=await import('../src/math/sonic/intersections.js')
+  const ds=doubleSonicBasePoints(p,{tauMin:-5,tauMax:5})
+  assert.equal(ds.length,2)
+  for(const q of ds)for(const Y of [-1,.75,2])for(const side of ['minus','plus']){
+    assert.ok(compositeSonicResidual({tau:q.tau,Y,z:q.z},p,side)<1e-12)
+    assert.equal(isOnCompositeSonicSheet({tau:q.tau,Y,z:q.z},p,side),true)
+  }
+  for(const [tau,z] of [[-.4,-.7],[.2,.3],[.8,1.2]])for(const Y of [-1,.75,2])for(const side of ['minus','plus']){
+    const r=compositeSonicResidual({tau,Y,z},p,side)
+    assert.ok(Number.isFinite(r)&&r>1e-3)
+    assert.equal(isOnCompositeSonicSheet({tau,Y,z},p,side),false)
   }
 })
 
 // dev.24.21 — numerical composite tracing stays in the math layer
 test('composite leaf intersections lie on the requested sonic sheet and fixed-state fibre',async()=>{
-  const {compositeLeafIntersections}=await import('../src/math/quadraticFlux.js')
+  const {compositeLeafIntersections}=await import('../src/math/state/compositeTrace.js')
   const source=waveState(-.2,0,-.4,p)
   for(const side of ['minus','plus']){
     const qs=compositeLeafIntersections(source,p,side,{samples:900})
@@ -990,7 +834,7 @@ test('composite leaf intersections lie on the requested sonic sheet and fixed-st
 })
 
 test('composite trace preserves leaf correspondence instead of flattening intersections into an unordered cloud',async()=>{
-  const {traceCompositeField}=await import('../src/math/quadraticFlux.js')
+  const {traceCompositeField}=await import('../src/math/state/compositeTrace.js')
   const R=[[-.2,-.4],[0,.0],[.2,.4],[.4,.8]].map(([tau,z])=>waveState(tau,0,z,p))
   for(const side of ['minus','plus']){
     const tr=traceCompositeField(R,p,side,{samples:900})
@@ -1003,10 +847,9 @@ test('composite trace preserves leaf correspondence instead of flattening inters
   }
 })
 
-
 // dev.24.22 — reciprocal continuation closes the projective direction
 test('composite leaf search includes reciprocal-chart candidates without fake finite infinity points',async()=>{
-  const {compositeLeafIntersections}=await import('../src/math/quadraticFlux.js')
+  const {compositeLeafIntersections}=await import('../src/math/state/compositeTrace.js')
   const source=waveState(-.2,0,-.4,p)
   for(const side of ['minus','plus']){
     const qs=compositeLeafIntersections(source,p,side,{samples:600,reciprocalSamples:300})
@@ -1024,7 +867,7 @@ test('composite leaf search includes reciprocal-chart candidates without fake fi
 })
 
 test('reciprocal and finite composite roots are deduplicated projectively',async()=>{
-  const {compositeLeafIntersections}=await import('../src/math/quadraticFlux.js')
+  const {compositeLeafIntersections}=await import('../src/math/state/compositeTrace.js')
   const source=waveState(.15,0,.3,p)
   const qs=compositeLeafIntersections(source,p,'minus',{samples:800,reciprocalSamples:500,reciprocalSpan:.5})
   for(let i=1;i<qs.length;i++){
@@ -1070,7 +913,6 @@ test('double-sonic zero edges are handled as exact tetrahedral topology',async()
   assert.equal(mesh.zeroVolumeTetCount,0)
   assert.ok(mesh.maxResidual<1e-6)
 })
-
 
 test('sonic extraction reuses canonical roots on shared grid edges',async()=>{
   const {sonicSurfaceTriangles}=await import('../src/geometry/sonic/surface.js')

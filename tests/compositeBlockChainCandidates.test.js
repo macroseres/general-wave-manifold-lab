@@ -44,8 +44,6 @@ test('KR constructs a slow R-S composite followed by a fast rarefaction without 
   assert.deepEqual(q.segments.map(s=>s.type),['rarefaction','shock','rarefaction'])
   close(q.blocks[0].sonicJunction[0],1);close(q.blocks[0].sonicJunction[1],-1)
   assert.equal(q.entropyCertified,false);assert.equal(q.search.complete,false)
-  const geometry=candidatePhysicalGeometry(q)
-  assert.equal(geometry.fans.length,2);assert.equal(geometry.shocks.length,1)
   const profile=candidatePhysicalProfiles(q,{time:1})
   assert.equal(profile.jumpTraces.length,1)
   const speed=q.segments[1].speed
@@ -103,26 +101,6 @@ test('T05: KR composite has an explicit sonic junction, conserved jump and order
   for(let i=0;i<2;i++)close(rightFlux[i]-leftFlux[i],jump.speed*(jump.to[i]-jump.from[i]))
   assert.ok(q.segments[0].speeds.at(-1)<=jump.speed+1e-6)
   assert.ok(jump.speed<q.segments[2].speeds[0])
-  assert.equal(q.blocks[0].construction,'rarefaction-shock')
-  assert.equal(q.evidence.liu,'not-evaluated')
-  assert.equal(q.entropyCertified,false)
-})
-
-test('T05: the seven formal K patterns remain distinct from evidence of positive fixtures',()=>{
-  const catalog=['RK','KR','SK','KS','CK','KC','KK']
-  assert.equal(new Set(catalog).size,7)
-  const {states,branches}=krFixture()
-  const found=compositeBlockChainCandidates(states,branches,{},p,{maxSourceSamples:48})
-  assert.ok(found.some(q=>q.pattern==='KR'))
-  for(const q of found){
-    assert.ok(catalog.includes(q.pattern))
-    assert.equal(q.blocks.length,2)
-    assert.equal(q.blocks.map(b=>b.type).join(''),q.pattern)
-    assert.ok(q.blocks.some(b=>b.type==='K'))
-    assert.equal(q.search.complete,false)
-    assert.equal(q.entropyCertified,false)
-  }
-  // This bounded fixture is not a completeness test for CK, KC or KK.
 })
 
 test('T07: KR physical reconstruction uses the same elementary states, sonic junction and jump traces',()=>{

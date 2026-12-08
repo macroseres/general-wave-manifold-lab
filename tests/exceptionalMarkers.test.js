@@ -9,5 +9,6 @@ test('identically degenerate case does not create infinitely many handles',()=>{
 })
 test('projective handles are within compactified coordinate range',()=>{
  const result=exceptionalMarkers({...zero,a20:1,b11:2,b20:1})
+ assert.ok(result.markers.length>0)
  for(const marker of result.markers) assert.ok(marker.zc>=-1&&marker.zc<=1)
 })

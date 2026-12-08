@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {rrStudy} from '../scripts/audit-rr-convergence.js'
 import {refineRarefactionMiddleJoint,refineRarefactionIntersection,integrateCharacteristicLength,sampledArcLength} from '../src/math/solution/rarefactionJointCorrector.js'
 import {traceStateRarefaction} from '../src/math/rarefaction/stateIntegralCurves.js'
-import {rarefactionPairCandidates,evaluateRarefactionPair} from '../src/math/solution/rarefactionPairCandidates.js'
+import {rarefactionPairCandidates,evaluateRarefactionPair,searchRarefactionPairs} from '../src/math/solution/rarefactionPairCandidates.js'
 import {riemannMonotoneRarefactions} from '../src/math/rarefaction/monotoneBranches.js'
 import {candidatePhysicalProfiles} from '../src/geometry/physical/riemannCandidatePhysical.js'
 
@@ -90,5 +90,12 @@ test('RR recovers a manufactured intersection with both characteristic curves be
   assert.ok(q)
   assert.ok(Math.hypot(...q.middle.map((x,i)=>x-middle[i]))<1e-9)
   assert.ok(q.refinement.parameters.every((s,i)=>s>=0&&s<=q.refinement.bounds[i]))
+  // Coarse seeds: collapsing each branch to its two endpoints still recovers the intersection.
+  const coarse=riemannMonotoneRarefactions(states,general,{...fine,maxLength:.8}).map(b=>({...b,
+    points:[b.points[0],b.points.at(-1)],parameters:[0,b.parameters.at(-1)]}))
+  const {candidates,report}=searchRarefactionPairs(states,coarse,general)
+  assert.equal(candidates.length,1)
+  assert.ok(report.diagnostics.some(d=>d.classification==='seed-warning'))
+  assert.ok(Math.hypot(...candidates[0].middle.map((v,i)=>v-middle[i]))<1e-9)
 })
 

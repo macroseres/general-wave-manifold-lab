@@ -10,8 +10,5 @@ test('reports all requested refinement levels even without a localized intersect
   assert.equal(result.rows.length,3)
   assert.equal(result.status,'inconclusive')
   assert.ok(result.rows.every(r=>r.status==='root-not-localized'))
-})
-test('retains explicit no-entropy-certification status',()=>{
-  const result=mixedMiddleConvergence([2,0],[2.5,0],[0,0],p,{kind:'rarefaction-shock',family:'fast',sign:1,levels:2,maxLength:1})
   assert.equal(result.entropyCertified,false)
 })

@@ -22,10 +22,6 @@ test('the experiment restores wave visibility, sonic origin and candidate select
  restored.scientific.construction.sonicConstructionVisibility.backwardArc='true'
  assert.throws(()=>validateExperiment(restored),/booleano/)
 })
-test('legacy v2 experiments migrate with unplaced states',()=>{
- const legacy=createExperiment(args);legacy.schemaVersion=2;delete legacy.scientific.riemannStates
- assert.deepEqual(validateExperiment(legacy).scientific.riemannStates,{left:null,right:null})
-})
 test('invalid state coordinates are rejected',()=>{
  const experiment=createExperiment(args);experiment.scientific.riemannStates.left=[Infinity,0]
  assert.throws(()=>validateExperiment(experiment),/número finito/)

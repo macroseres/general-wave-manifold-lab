@@ -19,6 +19,6 @@ test('sensitivity may be explicitly disabled',()=>{
 test('reports unresolved perturbations at a tangential root',()=>{
   const result=refineHugoniotSegmentEndpoint([-1,1],[1,1],fixed,[0,1],p,{tolerance:0.1})
   assert.ok(result)
-  assert.ok(['unresolved-perturbation','locally-tracked'].includes(result.coefficientSensitivity.status))
+  assert.equal(result.coefficientSensitivity.status,'unresolved-perturbation')
   assert.equal(result.rootCondition,'near-tangential')
 })
