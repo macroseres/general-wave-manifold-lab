@@ -563,6 +563,18 @@
 /* Dragging states or panning must not select axis numbers or labels. */
 .stateSelectablePlot { user-select: none; -webkit-user-select: none; }
 
+/* Plohr viewing modes: only the frame, the states and the layers marked
+   data-plot-keep stay visible. visibility (not display) keeps shared clip paths valid. */
+.stateSelectablePlot[data-plot-mode] > :not([data-plot-keep]):not(.chartBg):not(.stateAxisGraduations):not(.chartAxis):not(defs):not([aria-label^="Borda do disco"]):not([data-scientific-marker-layer]),
+.stateSelectablePlot[data-plot-mode] > [data-scientific-marker-layer] > :not([data-plot-keep]) {
+  visibility: hidden;
+}
+/* Clip-path geometry inherits visibility; a hidden clip would hide the kept layers too. */
+.stateSelectablePlot[data-plot-mode] clipPath,
+.stateSelectablePlot[data-plot-mode] clipPath * {
+  visibility: visible;
+}
+
 .stateSelectablePlot :is(circle, polygon, .statePointMarker) {
   transform-box: fill-box;
   transform-origin: center;

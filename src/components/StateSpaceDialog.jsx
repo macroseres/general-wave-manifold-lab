@@ -97,6 +97,8 @@ const rarefactionStopLabels={
   'sample-limit':'fim da amostragem',
   'invalid-sample':'amostra inválida',
 }
+/** Legend entries kept when a Plohr viewing mode isolates the plot. */
+const PLOT_MODE_LEGEND=new Set(['left','right','wave-curve-slow','wave-curve-fast','wave-group'])
 const waveBranchLabels={rarefaction:'ramo de rarefação','local-shock':'ramo de choque local',composite:'ramo composto',
   'nonlocal-shock':'ramo de choque não local','shock-rarefaction':'choque seguido de rarefação'}
 const rarefactionLayers = [
@@ -331,6 +333,11 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const [showChain,setShowChain]=useWorkspacePreference('states.showChain',true)
   // Wave-group mode: only the states attained by the selected solution.
   const [showWaveGroup,setShowWaveGroup]=useWorkspacePreference('states.showWaveGroup',false)
+  // Plohr's viewing modes: isolate the wave curves, the wave group, or both, hiding every other layer.
+  const [plotMode,setPlotMode]=useWorkspacePreference('states.plotMode','all')
+  const plotIsolated=plotMode!=='all'
+  const waveCurvesMode=plotMode==='wave-curves'||plotMode==='curves-group'
+  const waveGroupMode=plotMode==='wave-group'||plotMode==='curves-group'
   const [showSolutionLabels,setShowSolutionLabels]=useWorkspacePreference('states.showSolutionLabels',true)
   const [showSlowWaveCurve,setShowSlowWaveCurve]=useWorkspacePreference('states.showSlowWaveCurve',false)
   const [showFastWaveCurve,setShowFastWaveCurve]=useWorkspacePreference('states.showFastWaveCurve',false)
@@ -338,10 +345,10 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const [chainJunctionVisibility,setChainJunctionVisibility]=useWorkspacePreference('states.showChainJunctions',{})
   const isChainJunctionVisible=index=>typeof chainJunctionVisibility==='boolean'
     ?chainJunctionVisibility:chainJunctionVisibility[index]??true
-  // Wave-curve and wave-group modes are independent (Plohr §3): selecting a solution reveals
-  // the chain only when the user is not already viewing the wave group alone.
-  const revealSolution=()=>{if(!showWaveGroup)setShowChain(true)}
-  const revealSolutionFromEffect=useEffectEvent(()=>{if(!showWaveGroup)setShowChain(true)})
+  // Finding or selecting a solution always shows its chain in the "Todas" view; the wave
+  // group alone (Plohr §3) is viewed through the plot mode selector, which hides the chain.
+  const revealSolution=()=>setShowChain(true)
+  const revealSolutionFromEffect=useEffectEvent(()=>setShowChain(true))
   useEffect(()=>{
     if(constructionRequested&&onProfileCandidates?.(allProfiles))revealSolutionFromEffect()
   },[allProfiles,constructionRequested,onProfileCandidates])
@@ -741,7 +748,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   }
   const appliedImportedChainFit=useRef(null)
   const fitImportedChain=useEffectEvent(()=>{
-    if(!showWaveGroup)setShowChain(true)
+    setShowChain(true)
     const anchorPoints=activeStates.filter(Array.isArray).map(([u,v])=>({u,v}))
     applyWindow(fittedWindow({...g,curves:[],projection:null,anchorPoints},null,
       [...chainGeometry.points,...chainGeometry.junctions]),{record:true})
@@ -1040,14 +1047,15 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const hugoniotKind='hugoniotLocus'
   // Wave-curve mode (Plohr §3): W_s(U_L) and W_f^back(U_R) built in the plane only.
   const waveCurveBranches=useMemo(()=>{
-    if(!showSlowWaveCurve&&!showFastWaveCurve)return []
-    const curves=stateWaveCurves({left:showSlowWaveCurve?riemannStates?.left:null,right:showFastWaveCurve?riemannStates?.right:null},p,radial?{}:{bounds:{uMin:view.uMin,uMax:view.uMax,vMin:view.vMin,vMax:view.vMax}})
+    const slow=plotIsolated?waveCurvesMode:showSlowWaveCurve,fast=plotIsolated?waveCurvesMode:showFastWaveCurve
+    if(!slow&&!fast)return []
+    const curves=stateWaveCurves({left:slow?riemannStates?.left:null,right:fast?riemannStates?.right:null},p,radial?{}:{bounds:{uMin:view.uMin,uMax:view.uMax,vMin:view.vMin,vMax:view.vMax}})
     return ['left','right'].flatMap(side=>(curves[side]?.branches??[]).flatMap((branch,i)=>{
       const points=branch.points.map(([u,v])=>({u,v}))
       return (radial?[points]:clipStatePolyline(points,view)).map((piece,j)=>({key:`wave-curve:${side}:${i}:${j}`,
         side,family:curves[side].family,kind:branch.kind,type:branch.type,points:piece}))
     })).filter(piece=>piece.points.length>1)
-  },[showSlowWaveCurve,showFastWaveCurve,riemannStates,p,radial,view])
+  },[showSlowWaveCurve,showFastWaveCurve,plotIsolated,waveCurvesMode,riemannStates,p,radial,view])
   // S_s(U_L), S_f^back(U_R): same stopping rule as the manifold arcs S_s[P_s], S_f[P_f] (σ monotone).
   const shockCurves=useMemo(()=>monotoneStateShockCurves(riemannStates,p,radial?{}:{bounds:{uMin:view.uMin,uMax:view.uMax,vMin:view.vMin,vMax:view.vMax}}),[riemannStates,p,radial,view])
   const visibleStateShocks=useMemo(()=>shockCurves.filter(c=>c.side==='left'?showLeftStateShock:showRightStateShock)
@@ -2056,6 +2064,15 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         </div><div className="workspaceToolbarGroup" role="group" aria-label="Projeções">
         <button type="button" title="Selecionar projeção π₋" aria-label="Projeção π₋" aria-pressed={stateProjection==='minus'} className={stateProjection==='minus'?'active':''} onClick={()=>setStateProjection('minus')}><MathLabel>{String.raw`\pi_-`}</MathLabel></button>
         <button type="button" title="Selecionar projeção π₊" aria-label="Projeção π₊" aria-pressed={stateProjection==='plus'} className={stateProjection==='plus'?'active':''} onClick={()=>setStateProjection('plus')}><MathLabel>{String.raw`\pi_+`}</MathLabel></button>
+        </div><div className="workspaceToolbarGroup" role="group" aria-label="Modo de visualização">
+        <label className="surfaceIsolationControl" title="Modo de visualização (Plohr)"><TablerNavIcon name="waves"/>
+          <select aria-label="Modo de visualização" value={plotMode} onChange={e=>setPlotMode(e.target.value)}>
+            <option value="all">Todas</option>
+            <option value="wave-curves">Curvas de onda</option>
+            <option value="wave-group" disabled={!activeProfile}>Grupo de ondas</option>
+            <option value="curves-group" disabled={!activeProfile}>Curvas + grupo</option>
+          </select>
+        </label>
         </div><div className="workspaceToolbarGroup" role="group" aria-label="Inspeção">
         <button type="button" title={activeProfile?'Animar ou pausar o fluxo da cadeia candidata':'Selecione uma cadeia candidata para animar'} aria-label="Animar fluxo da cadeia" aria-pressed={animateCandidateFlow} className={animateCandidateFlow?'active':''} disabled={!activeProfile||(!canAnimateShock&&!canAnimateRarefaction)} onClick={()=>setAnimateCandidateFlow(value=>!value)}><TablerNavIcon name={animateCandidateFlow?'pause':'play'}/></button>
         <button type="button" title="Mostrar coordenadas do cursor" aria-label="Mostrar coordenadas do cursor" aria-pressed={showCoordinates} className={showCoordinates?'active':''} onClick={()=>setShowCoordinates(v=>!v)}><TablerNavIcon name="crosshair"/></button>
@@ -2063,7 +2080,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       </div>{experimentSaveTool}</div></WorkspaceToolbar>
       {showCoordinates&&<output ref={cursorReadout} hidden className="state2dCoordinates" aria-label="Coordenadas do cursor"><MathLabel>u</MathLabel> = <span data-coordinate/> · <MathLabel>v</MathLabel> = <span data-coordinate/></output>}
       <style>{`@keyframes candidateFlowMarch { to { stroke-dashoffset: -36; } } .candidateFlowMarch { animation: candidateFlowMarch 1.2s linear infinite; } @media (prefers-reduced-motion: reduce) { .candidateFlowMarch { animation: none !important; } }`}</style>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" tabIndex="0" style={{cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip"><rect x={P} y={P} width={W-2*P} height={H-2*P}/></clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={P} y={P} width={W-2*P} height={H-2*P} fill="#0a84ff" opacity="0.035"/><path d={discriminantRegions.ellipticPolygons.map(poly=>`${pathData(poly,view)} Z`).join(' ')} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/>{discriminantRegions.segments.map((segment,i)=><path key={i} d={pathData(segment,view)} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>)}</g></g>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" data-plot-mode={plotIsolated?plotMode:undefined} tabIndex="0" style={{cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip"><rect x={P} y={P} width={W-2*P} height={H-2*P}/></clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={P} y={P} width={W-2*P} height={H-2*P} fill="#0a84ff" opacity="0.035"/><path d={discriminantRegions.ellipticPolygons.map(poly=>`${pathData(poly,view)} Z`).join(' ')} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/>{discriminantRegions.segments.map((segment,i)=><path key={i} d={pathData(segment,view)} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>)}</g></g>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
       {axisTicks(view.uMin,view.uMax).map(u=><g key={`u-${u}`}><line x1={sx({u,v:view.vMin},view)} x2={sx({u,v:view.vMin},view)} y1={H-P} y2={H-P+6} className="stateAxisTick"/><text x={sx({u,v:view.vMin},view)} y={H-P+23} textAnchor="middle" className="stateAxisTickLabel">{axisLabel(u)}</text></g>)}
       {axisTicks(view.vMin,view.vMax,6).map(v=><g key={`v-${v}`}><line x1={P-6} x2={P} y1={sy({u:view.uMin,v},view)} y2={sy({u:view.uMin,v},view)} className="stateAxisTick"/><text x={P-10} y={sy({u:view.uMin,v},view)+4} textAnchor="end" className="stateAxisTickLabel">{axisLabel(v)}</text></g>)}
       </g>}{showAxes&&!radial&&x0!==null&&<line x1={x0} x2={x0} y1={P} y2={H-P} className="chartAxis"/>}{showAxes&&!radial&&y0!==null&&<line x1={P} x2={W-P} y1={y0} y2={y0} className="chartAxis"/>}
@@ -2100,7 +2117,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
           </g>
         })}
       </g>}
-      {waveCurveBranches.length>0&&<g clipPath="url(#sharedLociClip)" aria-label="Curvas de onda" pointerEvents="none">
+      {waveCurveBranches.length>0&&<g data-plot-keep="" clipPath="url(#sharedLociClip)" aria-label="Curvas de onda" pointerEvents="none">
         {waveCurveBranches.map(c=><path key={c.key} d={pathData(c.points,view)} fill="none" stroke={waveFamilyColors[c.family]}
           {...scientificCurveStyle(c.type)} strokeWidth={2.2} data-wave-curve={c.side} data-wave-branch={c.kind}
           aria-label={(c.side==='left'?'Curva de onda lenta progressiva':'Curva de onda rápida retrógrada')+' · '+waveBranchLabels[c.kind]}/>)}
@@ -2198,7 +2215,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         {chainGeometry.junctions.map(([u,v],i)=>isChainJunctionVisible(i)&&<g key={i} data-chain-junction={i+1}><circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="5" fill="#ffd60a" stroke="#111" aria-label="Junção sônica da cadeia"/><StateMathAnnotation {...junctionLabels[i]} tex={sonicJunctionLabel(i,chainGeometry.junctions.length)}/></g>)}
         {pointVisibility.middle&&middleStates.map(([u,v],i)=><g key={'middle-'+i}><circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="6" fill="#0b1016" stroke="#bf5af2" strokeWidth="2"/><StateMathAnnotation {...middleLabels[i]} tex={middleTex(i)}/></g>)}
       </g>}
-      {activeProfile&&showWaveGroup&&<g pointerEvents="none" aria-label="Grupo de ondas da solução selecionada" clipPath="url(#riemannActiveClip)">
+      {activeProfile&&(plotIsolated?waveGroupMode:showWaveGroup)&&<g data-plot-keep="" pointerEvents="none" aria-label="Grupo de ondas da solução selecionada" clipPath="url(#riemannActiveClip)">
         {waveGroup.fans.map(fan=><path key={'fan-'+fan.index} d={pathData(fan.points.map(([u,v])=>({u,v})),view)} fill="none"
           stroke={WAVE_GROUP_COLOR} strokeWidth="3.2" strokeLinecap="round" aria-label="Trecho de rarefação atingido pela solução"/>)}
         {waveGroup.states.map(({state:[u,v]},i)=><circle key={'state-'+i} cx={sx({u,v},view)} cy={sy({u,v},view)} r="4.5"
@@ -2231,9 +2248,9 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       })}</g>
       {selectedProjectedCurve&&<path d={pathData(selectedProjectedCurve.points,view)} fill="none" style={{stroke:'var(--gwml-text-primary)'}} strokeWidth={scientificCurveStyle('selected').strokeWidth} strokeDasharray={selectedProjectedCurve.dash??scientificCurveStyle(selectedProjectedCurve.curveKind??'locus').strokeDasharray} strokeLinecap="round" opacity="0.95" pointerEvents="none" className="stateInspectedCurve" aria-label="Curva projetada selecionada"/>}
       {requestedProjectionVisible&&<g pointerEvents="none" role="img" aria-label={stateProjection==='minus'?'Projeção π menos do ponto 3D selecionado':'Projeção π mais do ponto 3D selecionado'}><circle cx={sx(requestedProjectionPoint,view)} cy={sy(requestedProjectionPoint,view)} r="14" fill="none" stroke="#64d2ff" strokeWidth="3"/><circle cx={sx(requestedProjectionPoint,view)} cy={sy(requestedProjectionPoint,view)} r="4" fill="#ffffff" stroke="#64d2ff" strokeWidth="1.5"/><StateMathAnnotation {...projectionLabel} tex={stateProjection==='minus'?String.raw`\pi_-(P)`:String.raw`\pi_+(P)`}/></g>}
-      {showAxes&&(radial?<><StateMathAnnotation x={W/2+DISK_RADIUS+12} y={H/2+4} tex={String.raw`\hat u`}/>
+      {showAxes&&<g data-plot-keep="">{radial?<><StateMathAnnotation x={W/2+DISK_RADIUS+12} y={H/2+4} tex={String.raw`\hat u`}/>
         <StateMathAnnotation x={W/2+7} y={P-9} tex={String.raw`\hat v`}/></>:
-        <><StateMathAnnotation x={W-P} y={H-15} textAnchor="end" tex="u"/><StateMathAnnotation x={P+8} y={P+17} tex="v"/></>)}      {boxZoomRect&&<rect x={boxZoomRect.x} y={boxZoomRect.y} width={boxZoomRect.width} height={boxZoomRect.height} fill="#64d2ff" fillOpacity="0.13" stroke="#64d2ff" strokeWidth="1.5" strokeDasharray="6 4" pointerEvents="none"/>}
+        <><StateMathAnnotation x={W-P} y={H-15} textAnchor="end" tex="u"/><StateMathAnnotation x={P+8} y={P+17} tex="v"/></>}</g>}      {boxZoomRect&&<rect data-plot-keep=""x={boxZoomRect.x} y={boxZoomRect.y} width={boxZoomRect.width} height={boxZoomRect.height} fill="#64d2ff" fillOpacity="0.13" stroke="#64d2ff" strokeWidth="1.5" strokeDasharray="6 4" pointerEvents="none"/>}
       {/* Camada superior: marcadores sempre acima das curvas, sem alterar os cálculos. */}
       <g data-scientific-marker-layer="true">
       {showProjectedSonicPoints&&(()=>{
@@ -2289,8 +2306,8 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       {pointVisibility.middle&&showLeftRiemannHugoniot&&showRightRiemannHugoniot&&shockCandidates.map((q,i)=>{const m={u:q.middle[0],v:q.middle[1]};return (radial||m.u>=view.uMin&&m.u<=view.uMax&&m.v>=view.vMin&&m.v<=view.vMax)?<g key={`middle:${i}`} pointerEvents="none"><circle cx={sx(m,view)} cy={sy(m,view)} r={STATE_MARKER_SIZE_2D.intersection} fill="#0b1016" stroke="#bf5af2" strokeWidth="1.7"/><circle cx={sx(m,view)} cy={sy(m,view)} r="1.35" fill="#bf5af2"/><StateMathAnnotation x={sx(m,view)+9} y={sy(m,view)+15} tex={`U_{M_{${i+1}}}`}/></g>:null})}
       {/* Imagem degenerada da fibra: π₋(H^forw(U_L))={U_L}; π₊(H^back(U_R))={U_R}. Independente da visibilidade dos estados. */}
       {((stateProjection==='minus'&&showLeftRiemannHugoniot&&!pointVisibility.left)||(stateProjection==='plus'&&showRightRiemannHugoniot&&!pointVisibility.right))&&(()=>{const side=stateProjection==='minus'?'left':'right';const coords=riemannStates?.[side];if(!coords)return null;const q={u:coords[0],v:coords[1]};return <g pointerEvents="none" aria-label={`Projeção pontual da fibra de ${side==='left'?'U L':'U R'}`}><ScientificStateMarker side={side} x={sx(q,view)} y={sy(q,view)} radius={STATE_MARKER_SIZE_2D.normal} fill={side==='left'?'#ff9f0a':'#30d158'}/><StateMathAnnotation {...endpointLabels[side]??labelPosition(q,side==='left'?3:2)} tex={side==='left'?String.raw`U_L`:String.raw`U_R`}/></g>})()}
-      {riemannStates&&['left','right'].filter(side=>pointVisibility[side]).map(side=>{const state=riemannStates[side];if(!state)return null;const q={u:state[0],v:state[1]};return (radial||q.u>=view.uMin&&q.u<=view.uMax&&q.v>=view.vMin&&q.v<=view.vMax)?<g key={side} data-state-marker={side} role="group" opacity={hoveredState===side?1:0.92} aria-label={side==='left'?'Estado inicial U L':'Estado inicial U R'}><ScientificStateMarker side={side} x={sx(q,view)} y={sy(q,view)} radius={hoveredState===side?STATE_MARKER_SIZE_2D.hovered:STATE_MARKER_SIZE_2D.normal} fill={side==='left'?'#ff9f0a':'#30d158'}/><StateMathAnnotation {...endpointLabels[side]??labelPosition(q,side==='left'?3:2)} tex={side==='left'?String.raw`U_L`:String.raw`U_R`}/></g>:null})}
-      {placement&&cursorPoint&&<g aria-label={`Prévia de ${placement==='left'?'U L':'U R'}`} pointerEvents="none" opacity="0.55"><ScientificStateMarker side={placement} x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)} radius={STATE_MARKER_SIZE_2D.preview} fill={placement==='left'?'#ff9f0a':'#30d158'} preview/><StateMathAnnotation x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)+13} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)-13} tex={placement==='left'?String.raw`U_L`:String.raw`U_R`}/></g>}
+      {riemannStates&&['left','right'].filter(side=>pointVisibility[side]).map(side=>{const state=riemannStates[side];if(!state)return null;const q={u:state[0],v:state[1]};return (radial||q.u>=view.uMin&&q.u<=view.uMax&&q.v>=view.vMin&&q.v<=view.vMax)?<g data-plot-keep="" key={side} data-state-marker={side} role="group" opacity={hoveredState===side?1:0.92} aria-label={side==='left'?'Estado inicial U L':'Estado inicial U R'}><ScientificStateMarker side={side} x={sx(q,view)} y={sy(q,view)} radius={hoveredState===side?STATE_MARKER_SIZE_2D.hovered:STATE_MARKER_SIZE_2D.normal} fill={side==='left'?'#ff9f0a':'#30d158'}/><StateMathAnnotation {...endpointLabels[side]??labelPosition(q,side==='left'?3:2)} tex={side==='left'?String.raw`U_L`:String.raw`U_R`}/></g>:null})}
+      {placement&&cursorPoint&&<g data-plot-keep="" aria-label={`Prévia de ${placement==='left'?'U L':'U R'}`} pointerEvents="none" opacity="0.55"><ScientificStateMarker side={placement} x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)} radius={STATE_MARKER_SIZE_2D.preview} fill={placement==='left'?'#ff9f0a':'#30d158'} preview/><StateMathAnnotation x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)+13} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)-13} tex={placement==='left'?String.raw`U_L`:String.raw`U_R`}/></g>}
       </g>
 </svg>
       <ScientificLegend environment="2d" showCompositePattern={Boolean(waveStudyVisible||waveCurveBranches.some(c=>c.type==='composite'))} showWavePatterns={Boolean(waveCurveBranches.length||waveStudyVisible||compositeVisible||showChain&&chainGeometry.segments.length||visibleStateShocks.length||selectedRarefactions.some(branch=>isStateRarefactionVisible(branch.side)))} items={[
@@ -2318,11 +2335,11 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         {id:'fast-shocks',tex:'S_f^{\\mathrm{back}}(U_R)',color:waveFamilyColors.fast,kind:'shock',visible:visibleStateShocks.some(c=>c.side==='right')},
         {id:'wave-curve-slow',tex:String.raw`\mathcal W_s(U_L)`,color:waveFamilyColors.slow,shape:'line',description:'Curva de onda lenta progressiva',visible:waveCurveBranches.some(c=>c.side==='left')},
         {id:'wave-curve-fast',tex:String.raw`\mathcal W_f^{\mathrm{back}}(U_R)`,color:waveFamilyColors.fast,shape:'line',description:'Curva de onda rápida retrógrada',visible:waveCurveBranches.some(c=>c.side==='right')},
-        {id:'wave-group',tex:String.raw`\overline U(\xi)`,color:WAVE_GROUP_COLOR,shape:'line',description:'Grupo de ondas',visible:Boolean(activeProfile&&showWaveGroup)},
+        {id:'wave-group',tex:String.raw`\overline U(\xi)`,color:WAVE_GROUP_COLOR,shape:'line',description:'Grupo de ondas',visible:Boolean(activeProfile&&(plotIsolated?waveGroupMode:showWaveGroup))},
         {id:'chain-contact',tex:'C',color:waveFamilyColors.contact,kind:'contact',visible:showChain&&chainGeometry.segments.some(segment=>segment.type==='contact')},
         ...chainGeometry.junctions.map((_,i)=>({id:`chain-junction-${i}`,tex:sonicJunctionLabel(i,chainGeometry.junctions.length),
           color:'#ffd60a',visible:showChain&&isChainJunctionVisible(i)}))
-      ]} chain={activeProfile&&showChain?{certified:candidateAssessments[selectedCandidateIndex]?.status==='validated',
+      ].filter(item=>!plotIsolated||PLOT_MODE_LEGEND.has(item.id))} chain={activeProfile&&showChain&&!plotIsolated?{certified:candidateAssessments[selectedCandidateIndex]?.status==='validated',
         tex:activeProfile.provenance?.figure7&&chainGeometry.segments.length<2
           ?chainGeometry.segments.length===0?'U_L=U_R':`U_L\\xrightarrow{${activeProfile.pattern}_1}U_R`
           :activeProfile.kind==='transitional-chain'?['U_L',...[...activeProfile.pattern].map((w,i)=>

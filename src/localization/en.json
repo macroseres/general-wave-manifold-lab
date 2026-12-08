@@ -2319,5 +2319,8 @@
   "Saída da janela de traçado": "Leaves the drawing window",
   "Locus de Hugoniot sem ponto finito": "Hugoniot locus without a finite point",
   "Limite numérico de pontos": "Numerical point limit",
-  "evidência numérica.": "numerical evidence."
+  "evidência numérica.": "numerical evidence.",
+  "Modo de visualização": "Viewing mode",
+  "Modo de visualização (Plohr)": "Viewing mode (Plohr)",
+  "Curvas + grupo": "Curves + group"
 }
