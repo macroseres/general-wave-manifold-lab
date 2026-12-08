@@ -10,7 +10,7 @@ export function NativeConstructionSection({ready,construction,onBuild,showHits,o
   return <details id="wave3d-native" className="inspectorSection" data-panel-category="waves" open>
     <summary>Construção na Variedade<InfoHint label="Sobre a construção na Variedade">Arcos lentos a partir de <MathLabel>{String.raw`P_s`}</MathLabel>, rápidos a partir de <MathLabel>{String.raw`P_f`}</MathLabel> refletidos, e todos os encontros de <MathLabel>{String.raw`\mathcal M_{\mathrm{int}}`}</MathLabel> com a onda rápida refletida, sem usar as cadeias de Estados. O encontro marcado na lista define a onda desenhada na cena.</InfoHint></summary>
     <div className="inspectorSectionBody">
-      <button type="button" disabled={!ready||status!=='idle'} onClick={onBuild}>Construir na Variedade</button>
+      <button type="button" className="gwmlPrimaryAction" disabled={!ready||status!=='idle'} onClick={onBuild}>Construir na Variedade</button>
       {!ready&&<p className="workspaceSectionStatus">Defina os dois estados de Riemann.</p>}
       {status==='pending'&&<p className="workspaceSectionStatus" role="status">Construindo…</p>}
       {status==='error'&&<p className="workspaceSectionStatus" role="alert">Falha na construção: {error}</p>}
@@ -36,7 +36,7 @@ export function NativeComparisonSection({nativeDone,solutionReady,comparison,req
   return <details id="wave3d-comparison" className="inspectorSection" data-panel-category="waves" open>
     <summary>Comparação com Estados</summary>
     <div className="inspectorSectionBody">
-      <button type="button" disabled={Boolean(missing)||requested} onClick={onCompare}>Comparar com Estados</button>
+      <button type="button" className="gwmlPrimaryAction" disabled={Boolean(missing)||requested} onClick={onCompare}>Comparar com Estados</button>
       {missing&&<p className="workspaceSectionStatus">{missing}</p>}
       {!missing&&requested&&comparison&&<>
         <ul className="nativeComparisonList">{comparison.chains.map(chain=><li key={chain.index}>

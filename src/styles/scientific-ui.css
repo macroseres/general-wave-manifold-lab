@@ -1,8 +1,8 @@
 /* Apple Pro Scientific — shared interaction and responsive behavior.
    Deliberately excludes scientific geometry, SVG trajectory colors and Three.js. */
 :root{
-  --gwml-control-radius: 7px;
-  --gwml-panel-radius: 10px;
+  --gwml-control-radius: var(--gwml-radius-md);
+  --gwml-panel-radius: var(--gwml-radius-md);
   --gwml-control-height: 34px;
   --gwml-motion-fast: 140ms;
   --gwml-math-leading: 1.6;
@@ -41,7 +41,7 @@
 @media (max-width: 700px) {
   .app{ min-height: 100dvh; height: 100dvh; }
   .app header{ height: auto; min-height: 64px; gap: 10px; flex-wrap: wrap; }
-  .app header h1{ font-size: 17px; }
+  .app header h1{ font-size: var(--gwml-fs-lg); }
   .app .headerActions{ width: 100%; }
   .app main{ grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(320px, 55dvh); overflow-y: auto; }
   .app aside:not(.info){ overflow: visible; border-right: 0; border-bottom: 1px solid var(--gwml-border-subtle); }
@@ -119,7 +119,7 @@
 .app :is(button,input,select):disabled{ opacity: .55; cursor: not-allowed; }
 .app :is(button,input,select)[aria-invalid="true"]{ border-color: var(--gwml-focus); }
 @media (max-width: 700px) {
-  .mathBlock{ font-size: 14px; }
+  .mathBlock{ font-size: var(--gwml-fs-md); }
 }
 
 /* Physical-space profiles: same mathematical candidate as the (x,t) fan. */
@@ -133,7 +133,7 @@
 .app > header > div:first-child{ min-width:220px; }
 .app .headerActions{ display:flex; flex:1; align-items:center; justify-content:flex-end;   min-width:0; }
 .app .primaryNavigation{ display:flex; align-items:center;   }
-.app .primaryNavigation .currentEnvironment{ padding:9px 11px; font-size:12px; font-weight:700; border:1px solid var(--gwml-accent); color:var(--gwml-text-primary); background:var(--gwml-bg-elevated); border-radius:var(--gwml-control-radius); white-space:nowrap; }
+.app .primaryNavigation .currentEnvironment{ padding:9px 11px; font-size:var(--gwml-fs-sm); font-weight:700; border:1px solid var(--gwml-accent); color:var(--gwml-text-primary); background:var(--gwml-bg-elevated); border-radius:var(--gwml-control-radius); white-space:nowrap; }
 .app .headerMenuItems{ position:absolute; right:0; top:calc(100% + 6px); min-width:200px; display:grid; gap:5px; padding:8px; border:1px solid var(--gwml-border-subtle); border-radius:var(--gwml-panel-radius); background:var(--gwml-bg-panel); box-shadow:0 14px 32px var(--gwml-shadow); z-index:20; }
 .app .headerMenuItems button{ text-align:left; width:100%; background:var(--gwml-bg-control); color:var(--gwml-text-primary); border:1px solid var(--gwml-border-subtle); }
 @media(max-width:700px) { .app > header{ padding:10px 12px; } .app .headerActions{ justify-content:flex-start; } .app .headerMenuItems{ right:auto; left:0; } .app .primaryNavigation{ width:100%; } }
@@ -165,23 +165,23 @@
 @media(min-width:761px){.stateWorkspaceGrid{transition:grid-template-columns .16s ease;}}
 @media(prefers-reduced-motion:reduce){.stateWorkspaceGrid{transition:none;}}
 .threeDMain .view{position:relative}
-.surfaceOpacityControl{display:inline-flex;align-items:center;gap:7px;margin-left:8px;font-size:11px;white-space:nowrap;color:inherit}
+.surfaceOpacityControl{display:inline-flex;align-items:center;gap:7px;margin-left:8px;font-size:var(--gwml-fs-xs);white-space:nowrap;color:inherit}
 .surfaceOpacityControl input{width:86px;min-width:65px;accent-color:#30d158;cursor:pointer}
 .surfaceOpacityControl output{min-width:29px;font-variant-numeric:tabular-nums}
 @media(max-width:700px){.surfaceOpacityControl{margin-left:0}.surfaceOpacityControl input{width:65px}}
 /* Phase 14.47: surface-family isolation, without affecting camera or curves. */
-.surfaceIsolationControl{display:inline-flex;align-items:center;gap:6px;margin-left:8px;font-size:11px;white-space:nowrap}
-.surfaceIsolationControl select{max-width:165px;padding:5px 7px;border-radius:6px;background:var(--gwml-bg-control);color:var(--gwml-text-primary);border:1px solid var(--gwml-border-subtle);cursor:pointer}
+.surfaceIsolationControl{display:inline-flex;align-items:center;gap:6px;margin-left:8px;font-size:var(--gwml-fs-xs);white-space:nowrap}
+.surfaceIsolationControl select{max-width:165px;padding:5px 7px;border-radius:var(--gwml-radius-sm);background:var(--gwml-bg-control);color:var(--gwml-text-primary);border:1px solid var(--gwml-border-subtle);cursor:pointer}
 @media(max-width:700px){.surfaceIsolationControl{margin-left:0}.surfaceIsolationControl select{max-width:135px}}
 .projectionInspectActions{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
-.projectionInspectActions button{flex:1 1 120px;min-height:34px;border:1px solid var(--border-color,rgba(150,165,185,.35));border-radius:8px;background:rgba(130,150,175,.12);color:inherit;cursor:pointer;padding:6px 9px;font:inherit}
+.projectionInspectActions button{flex:1 1 120px;min-height:34px;border:1px solid var(--border-color,rgba(150,165,185,.35));border-radius:var(--gwml-radius-md);background:rgba(130,150,175,.12);color:inherit;cursor:pointer;padding:6px 9px;font:inherit}
 .projectionInspectActions button:hover,.projectionInspectActions button:focus-visible{background:rgba(130,150,175,.24);outline-offset:2px}
-.projectedCurveProvenance{display:flex;flex-direction:column;align-items:flex-start;gap:7px;width:100%;margin-top:9px;padding:5px 10px 10px;border:1px solid rgba(140,160,180,.24);border-top-color:rgba(140,155,180,.22);border-radius:8px}
+.projectedCurveProvenance{display:flex;flex-direction:column;align-items:flex-start;gap:7px;width:100%;margin-top:9px;padding:5px 10px 10px;border:1px solid rgba(140,160,180,.24);border-top-color:rgba(140,155,180,.22);border-radius:var(--gwml-radius-md)}
 .projectedCurveProvenance small{line-height:1.5}
 .projectedCurveProvenance button{min-height:34px;cursor:pointer}
 
-.liftedSampleStatus{position:absolute;left:12px;top:12px;z-index:8;display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:calc(100% - 24px);background:light-dark(rgba(250,252,253,.95),rgba(12,22,36,.88));border:1px solid rgba(100,205,245,.48);border-radius:9px;padding:7px 10px;color:light-dark(#182633,#f3f8fc);font-size:12px;pointer-events:auto}
-.liftedSampleStatus button{border:1px solid rgba(100,205,245,.55);border-radius:7px;padding:5px 8px;background:rgba(100,205,245,.16);color:inherit;cursor:pointer}
+.liftedSampleStatus{position:absolute;left:12px;top:12px;z-index:8;display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:calc(100% - 24px);background:light-dark(rgba(250,252,253,.95),rgba(12,22,36,.88));border:1px solid rgba(100,205,245,.48);border-radius:var(--gwml-radius-md);padding:7px 10px;color:light-dark(#182633,#f3f8fc);font-size:var(--gwml-fs-sm);pointer-events:auto}
+.liftedSampleStatus button{border:1px solid rgba(100,205,245,.55);border-radius:var(--gwml-radius-md);padding:5px 8px;background:rgba(100,205,245,.16);color:inherit;cursor:pointer}
 
 .projectedCurveProvenance>summary{cursor:pointer;font-weight:600;min-height:30px;display:flex;align-items:center}
 .projectedCurveProvenance>summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
@@ -202,11 +202,11 @@
   border:0;border-radius:0;overflow:visible;background:transparent;
 }
 .stateExtraDiagnosticsContent .riemannLabSection + .riemannLabSection{border-top:1px solid var(--workspace-stroke)}
-.stateExtraDiagnosticsContent .riemannLabSection>summary>span{margin:2px 0 0;font-size:11px}
+.stateExtraDiagnosticsContent .riemannLabSection>summary>span{margin:2px 0 0;font-size:var(--gwml-fs-xs)}
 .stateExtraDiagnosticsContent .riemannLabContent{padding:8px;gap:6px}
 .riemannDiagnosticItem{min-width:0;border-top:1px solid var(--workspace-stroke)}
 .riemannDiagnosticItem>.stateProjectionControls{border:0;border-top:1px solid var(--workspace-stroke);border-radius:0}
-.riemannDiagnosticResult{display:grid;gap:7px;padding:8px;border-top:1px solid var(--workspace-stroke);font-size:12px;line-height:1.45}
+.riemannDiagnosticResult{display:grid;gap:7px;padding:8px;border-top:1px solid var(--workspace-stroke);font-size:var(--gwml-fs-sm);line-height:1.45}
 .riemannDiagnosticResult>.stateConstructionMetrics{margin:0}
 .riemannDiagnosticResult>small,.riemannDiagnosticMethod p{color:var(--gwml-text-secondary)}
 .riemannDiagnosticMethod p{margin:4px 0 0}
@@ -218,30 +218,30 @@
 .stateExtraDiagnosticsContent .stateSensitivityTable table{width:max-content;min-width:100%;max-width:none;font-variant-numeric:tabular-nums}
 .stateSensitivityTable :is(th,td){white-space:nowrap;overflow-wrap:normal;text-align:right}
 .stateSensitivityTable tr>:first-child{text-align:left}
-.stateGraphReading{display:grid;gap:10px;min-width:0;font-size:12px;line-height:1.4}
-.stateGraphReading h4{margin:0 0 5px;font-size:12px}
+.stateGraphReading{display:grid;gap:10px;min-width:0;font-size:var(--gwml-fs-sm);line-height:1.4}
+.stateGraphReading h4{margin:0 0 5px;font-size:var(--gwml-fs-sm)}
 .stateGraphReading ul{list-style:none;margin:0;padding:0}
 .stateGraphReading li{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:8px;padding:4px 0}
 .stateGraphReading li+li{border-top:1px solid var(--workspace-stroke)}
-.stateGraphReading svg{display:block;width:46px;height:22px;background:var(--gwml-chart-background);border-radius:4px}
+.stateGraphReading svg{display:block;width:46px;height:22px;background:var(--gwml-chart-background);border-radius:var(--gwml-radius-sm)}
 .stateGraphReading>small{color:var(--gwml-text-secondary)}
 .stateWaveOriginList{display:grid;gap:7px;list-style:none;margin:0;padding:0;min-width:0}
 .stateWaveOriginList>li{
   display:grid;gap:3px;padding:8px;min-width:0;border:1px solid var(--workspace-stroke);
-  border-inline-start:3px solid var(--wave-origin-color,var(--gwml-accent));border-radius:6px;
-  font-size:12px;line-height:1.4
+  border-inline-start:3px solid var(--wave-origin-color,var(--gwml-accent));border-radius:var(--gwml-radius-sm);
+  font-size:var(--gwml-fs-sm);line-height:1.4
 }
 .stateWaveOriginList>li>span:not(.mathLabel),.stateWaveOriginList>li>small{color:var(--gwml-text-secondary)}
 .stateExtraDiagnosticsContent .stateWindowNotice{margin:0;line-height:1.5}
 .stateExtraDiagnosticsContent .stateWindowNotice,.stateExtraDiagnosticsContent .localChartNote{overflow-wrap:anywhere}
 @media(min-width:1060px){
  .app>header{height:56px;min-height:56px;padding:5px 14px;gap:10px;flex-wrap:nowrap}
- .app>header h1{font-size:17px;line-height:1.15}
- .app>header p{font-size:10px;line-height:1.2;margin-top:2px}
+ .app>header h1{font-size:var(--gwml-fs-lg);line-height:1.15}
+ .app>header p{font-size:var(--gwml-fs-micro);line-height:1.2;margin-top:2px}
  .app .headerActions{gap:5px;flex-wrap:nowrap}
  .app .primaryNavigation{gap:4px;flex-wrap:nowrap}
  .app .primaryNavigation button,
-.app .primaryNavigation .currentEnvironment{padding:5px 9px;min-height:30px;font-size:11px}
+.app .primaryNavigation .currentEnvironment{padding:5px 9px;min-height:30px;font-size:var(--gwml-fs-xs)}
  .inlineWorkspaceDialog .stateExplorationBody{padding:8px 10px 8px;overflow:hidden}
  .stateWorkspaceGrid{gap:8px;}
 
@@ -249,7 +249,7 @@
 }
 @media(min-width:761px) and (max-width:1059px){
  .app>header{min-height:60px;padding:7px 12px;gap:8px}
- .app>header h1{font-size:17px}
+ .app>header h1{font-size:var(--gwml-fs-lg)}
  .app .headerActions{gap:5px}
  .app .primaryNavigation{gap:4px}
  .app .primaryNavigation button,
@@ -258,8 +258,8 @@
 @media(min-width:1060px){
  .stateWorkspaceGrid>.stateGraphStage{justify-content:flex-start;}
 }
-.state2dCoordinates{position:absolute;bottom:54px;left:12px;z-index:5;pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;padding:5px 9px;border-radius:6px;background:light-dark(rgba(250,252,253,.92),rgba(14,20,28,.82));border:1px solid rgba(140,160,180,.28);color:light-dark(#182633,#e7edf4);font-size:12px;font-variant-numeric:tabular-nums}
-@media(max-width:760px){.state2dCoordinates{bottom:48px;font-size:11px}}
+.state2dCoordinates{position:absolute;bottom:54px;left:12px;z-index:5;pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;padding:5px 9px;border-radius:var(--gwml-radius-sm);background:light-dark(rgba(250,252,253,.92),rgba(14,20,28,.82));border:1px solid rgba(140,160,180,.28);color:light-dark(#182633,#e7edf4);font-size:var(--gwml-fs-sm);font-variant-numeric:tabular-nums}
+@media(max-width:760px){.state2dCoordinates{bottom:48px;font-size:var(--gwml-fs-xs)}}
 .stateWorkspaceGrid>.stateGraphStage{
   box-sizing:border-box;
   isolation:isolate;
@@ -284,32 +284,32 @@
 .stateWorkspaceGrid .stateToolsDrawerContent button,.stateWorkspaceGrid .stateRightContent button{max-width:100%;}
 
 .statePanelSectionBody{display:flex;flex-direction:column;gap:10px;min-width:0}
-.statePanelHint{font-size:11px;color:var(--gwml-text-secondary);margin:0 2px 4px;line-height:1.4}
+.statePanelHint{font-size:var(--gwml-fs-xs);color:var(--gwml-text-secondary);margin:0 2px 4px;line-height:1.4}
 .statePanelSection .stateSelectionControls,
 .statePanelSection .stateProjectionControls{min-width:0;max-width:100%;margin:0}
-.statePanelSection .stateSelectionControls small,.statePanelSection .stateProjectionControls small{font-size:11px;line-height:1.45}
+.statePanelSection .stateSelectionControls small,.statePanelSection .stateProjectionControls small{font-size:var(--gwml-fs-xs);line-height:1.45}
 .statePanelSection button:focus-visible{outline:2px solid var(--gwml-accent,light-dark(#0876c8,#64d2ff));outline-offset:2px}
 .stateWorkspaceGrid .stateRightContent{gap:10px;}
-.stateSelectedSummary{display:flex;flex-direction:column;gap:8px;padding:10px 9px;border:1px solid var(--border,light-dark(#ccd5d9,#303944));border-radius:7px;min-width:0}
-.stateSelectedSummary>strong{font-size:12px}
-.stateSelectedSummary>small{font-size:11px;color:var(--muted,light-dark(#4a5f6d,#aeb5bd));line-height:1.45}
-.stateSelectedSummary>div{display:flex;justify-content:space-between;gap:7px;align-items:baseline;font-size:11px;min-width:0}
+.stateSelectedSummary{display:flex;flex-direction:column;gap:8px;padding:10px 9px;border:1px solid var(--border,light-dark(#ccd5d9,#303944));border-radius:var(--gwml-radius-md);min-width:0}
+.stateSelectedSummary>strong{font-size:var(--gwml-fs-sm)}
+.stateSelectedSummary>small{font-size:var(--gwml-fs-xs);color:var(--muted,light-dark(#4a5f6d,#aeb5bd));line-height:1.45}
+.stateSelectedSummary>div{display:flex;justify-content:space-between;gap:7px;align-items:baseline;font-size:var(--gwml-fs-xs);min-width:0}
 .stateSelectedSummary output{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right}
 .projectedCurveInspector {
   display:grid;gap:10px;min-width:0;padding:10px;
-  border:1px solid var(--workspace-stroke);border-radius:8px;
+  border:1px solid var(--workspace-stroke);border-radius:var(--gwml-radius-md);
 }
 .stateInspectionEmpty {
   display:grid;gap:5px;padding:6px 2px;
 }
 .stateInspectionEmpty small {
-  color:var(--gwml-text-secondary);font-size:12px;line-height:1.45;
+  color:var(--gwml-text-secondary);font-size:var(--gwml-fs-sm);line-height:1.45;
 }
 .projectedCurveInspector>button {
   min-height:34px;
 }
 .stateInspectionSummary{display:flex;flex-direction:column;gap:5px;min-width:0}
-.stateInspectionSummary>strong{font-size:14px}
+.stateInspectionSummary>strong{font-size:var(--gwml-fs-md)}
 .stateInspectionSummary .stateConstructionMetrics{margin:2px 0}
 .stateInspectionActions{display:flex;flex-wrap:wrap;gap:6px}
 .statePanelSection .stateSelectionControls{
@@ -322,27 +322,27 @@
  padding-block-start:12px;border-block-start:1px solid var(--workspace-stroke);
 }
 .statePanelSection .riemannStateHeader{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
-.statePanelSection .riemannStateHeader strong{font-size:13px;line-height:1.3}
-.statePanelSection .riemannStateHeader span{font-size:11px;color:var(--gwml-text-secondary);text-align:right}
+.statePanelSection .riemannStateHeader strong{font-size:var(--gwml-fs-md);line-height:1.3}
+.statePanelSection .riemannStateHeader span{font-size:var(--gwml-fs-xs);color:var(--gwml-text-secondary);text-align:right}
 .statePanelSection .riemannCoordinates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
-.statePanelSection .riemannCoordinates label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;font-size:11px}
+.statePanelSection .riemannCoordinates label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;font-size:var(--gwml-fs-xs)}
 .statePanelSection .riemannCoordinates input{text-align:right}
 .riemannStateActions{display:flex;flex-wrap:wrap;gap:6px}
 .riemannStateActions>button{flex:1 1 110px;white-space:normal}
 .riemannNudgeGrid,.riemannNudgePair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .riemannNudgeGrid{gap:10px}
-.stateProjectionSegment{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--border,light-dark(#ccd5d9,#303944));border-radius:10px}
-.stateProjectionSegment button{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:52px;padding:5px 4px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted,light-dark(#4a5f6d,#aeb5bd));font-size:11px;font-weight:650;line-height:1.25;text-align:center}
+.stateProjectionSegment{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--border,light-dark(#ccd5d9,#303944));border-radius:var(--gwml-radius-md)}
+.stateProjectionSegment button{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:52px;padding:5px 4px;border:1px solid transparent;border-radius:var(--gwml-radius-md);background:transparent;color:var(--muted,light-dark(#4a5f6d,#aeb5bd));font-size:var(--gwml-fs-xs);font-weight:650;line-height:1.25;text-align:center}
 .stateProjectionSegment button:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
 .stateProjectionSegment button[aria-pressed="true"]{background:var(--gwml-chrome-selection);color:var(--gwml-chrome-selected-text)}
 .stateProjectionSegment button:focus-visible{outline:2px solid var(--gwml-focus);outline-offset:2px}
-.stateDeltaLegend{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:10px;line-height:1.4;color:var(--muted,light-dark(#4a5f6d,#aeb5bd))}
+.stateDeltaLegend{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:var(--gwml-fs-micro);line-height:1.4;color:var(--muted,light-dark(#4a5f6d,#aeb5bd))}
 .stateDeltaLegend>span{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
 .stateDeltaLegend i{display:inline-block;width:8px;height:8px;border-radius:2px}
-.stateDeltaLegend small{flex:0 0 100%;font-size:10px;line-height:1.45}
+.stateDeltaLegend small{flex:0 0 100%;font-size:var(--gwml-fs-micro);line-height:1.45}
 .stateViewportFieldGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px;min-width:0}
-.stateViewportFieldGrid label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:550;min-width:0}
-.stateViewportFieldGrid input{width:100%;min-width:0;max-width:100%;height:33px;box-sizing:border-box;padding:5px 4px;font-size:11px;font-variant-numeric:tabular-nums;border-radius:6px}
+.stateViewportFieldGrid label{display:flex;flex-direction:column;gap:5px;font-size:var(--gwml-fs-xs);font-weight:550;min-width:0}
+.stateViewportFieldGrid input{width:100%;min-width:0;max-width:100%;height:33px;box-sizing:border-box;padding:5px 4px;font-size:var(--gwml-fs-xs);font-variant-numeric:tabular-nums;border-radius:var(--gwml-radius-sm)}
 .stateViewportFit{width:100%;min-height:32px;font-weight:600}
 .stateViewportFieldGrid input:focus-visible{outline:2px solid light-dark(#0876c8,#64d2ff);outline-offset:1px}
 
@@ -360,15 +360,15 @@
 .stateToolsDrawer[data-activity="physical"] .statePanelSection[data-activity-section="physical"],
 .stateToolsDrawer[data-activity="physical"] .statePhysicalDetails .statePanelSection {display:block}
 .stateXiMarker circle{fill:none;stroke:var(--gwml-text-primary);stroke-width:2.5;filter:drop-shadow(0 0 1.5px var(--gwml-bg-app))}
-.stateActivityRail button:focus-visible{outline:2px solid light-dark(#24744c,#77dca3);outline-offset:2px}
+.stateActivityRail button:focus-visible{outline:2px solid var(--gwml-focus);outline-offset:2px}
 @media(min-width:761px){
 #three-d-inspection>.workspaceDrawerScroll>details[data-panel-category]{display:none}
 #three-d-inspection[data-activity=point]>.workspaceDrawerScroll>details[data-panel-category=point],#three-d-inspection[data-activity=waves]>.workspaceDrawerScroll>details[data-panel-category=waves],#three-d-inspection[data-activity=singular]>.workspaceDrawerScroll>details[data-panel-category=singular],#three-d-inspection[data-activity=charts]>.workspaceDrawerScroll>details[data-panel-category=charts]{display:block}
 }
-.gwmlActivityRail button{display:grid;place-items:center;min-width:34px;min-height:34px;padding:4px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted,light-dark(#4a5f6d,#aeb5bd));font-size:17px;cursor:pointer}
+.gwmlActivityRail button{display:grid;place-items:center;min-width:34px;min-height:34px;padding:4px;border:1px solid transparent;border-radius:var(--gwml-radius-md);background:transparent;color:var(--muted,light-dark(#4a5f6d,#aeb5bd));font-size:var(--gwml-fs-lg);cursor:pointer}
 .gwmlActivityRail button:hover{background:rgba(130,150,170,.12);color:inherit}
-.gwmlActivityRail button.active{background:rgba(54,130,100,.12);border-color:#369765;color:light-dark(#24744c,#83e4ac)}
-.gwmlActivityRail button:focus-visible{outline:2px solid light-dark(#24744c,#83e4ac);outline-offset:2px}
+.gwmlActivityRail button.active{background:var(--gwml-chrome-selection);border-color:transparent;color:var(--gwml-chrome-selected-text)}
+.gwmlActivityRail button:focus-visible{outline:2px solid var(--gwml-focus);outline-offset:2px}
 @media(max-width:760px){.gwmlActivityRail{display:flex;gap:5px;flex-wrap:wrap;padding:5px}.gwmlActivityRail button{min-width:38px}.physicalSidebar .gwmlActivityRail{display:flex}}
 
 
@@ -388,14 +388,14 @@
 }
 
 .stateAxisTick{stroke:#778494;stroke-width:1;opacity:.65}
-.stateAxisTickLabel{fill:light-dark(#4e6270,#8d99a8);font-size:12px;font-variant-numeric:tabular-nums}
+.stateAxisTickLabel{fill:light-dark(#4e6270,#8d99a8);font-size:var(--gwml-fs-sm);font-variant-numeric:tabular-nums}
 .app>.gwmlTopbar{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;min-height:50px!important;height:50px!important;padding:5px 16px!important;gap:14px!important;background:var(--gwml-bg-panel);border-bottom:1px solid var(--gwml-chrome-divider)}
 .gwmlTopbarBrand{grid-column:1;display:flex;align-items:center;gap:9px;min-width:0;white-space:nowrap}
-.gwmlTopbarBrand>strong{font-size:14px;letter-spacing:.005em;overflow:hidden;text-overflow:ellipsis;color:var(--gwml-text-primary)}
-.gwmlBrandSymbol{color:var(--gwml-accent);font-size:23px;font-weight:700;line-height:1}
+.gwmlTopbarBrand>strong{font-size:var(--gwml-fs-md);letter-spacing:.005em;overflow:hidden;text-overflow:ellipsis;color:var(--gwml-text-primary)}
+.gwmlBrandSymbol{color:var(--gwml-accent);font-size:var(--gwml-fs-xl);font-weight:700;line-height:1}
 .app .gwmlTopbar .headerActions{display:contents}
 .app .gwmlTopbar .primaryNavigation{grid-column:2;justify-self:center;display:flex;align-items:center;gap:2px;padding:3px!important;background:var(--gwml-chrome-group);border:1px solid var(--gwml-chrome-divider);border-radius:var(--gwml-chrome-radius)}
-.app .gwmlTopbar .primaryNavigation button{border:0!important;background:transparent!important;color:var(--gwml-text-secondary);min-height:32px!important;padding:4px 12px!important;border-radius:var(--gwml-chrome-item-radius)!important;font-size:12px!important;white-space:nowrap}
+.app .gwmlTopbar .primaryNavigation button{border:0!important;background:transparent!important;color:var(--gwml-text-secondary);min-height:32px!important;padding:4px 12px!important;border-radius:var(--gwml-chrome-item-radius)!important;font-size:var(--gwml-fs-sm)!important;white-space:nowrap}
 .app .gwmlTopbar .primaryNavigation button:not(.currentEnvironment):hover{background:var(--gwml-chrome-hover)!important;color:var(--gwml-text-primary)}
 .app .gwmlTopbar .primaryNavigation button.currentEnvironment{
   position:relative;
@@ -418,12 +418,12 @@
 .app .gwmlTopbarIcon:hover{background:var(--gwml-bg-control)!important;color:var(--gwml-text-primary)}
 .app .gwmlTopbarIcon.currentEnvironment{color:var(--gwml-accent)}
 .gwmlVersionHeading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
-.gwmlVersionHeading strong{font-size:15px;line-height:1.3}
-.gwmlVersionHeading small{font-size:11px;opacity:.8;white-space:nowrap;font-variant-numeric:tabular-nums}
-.gwmlVersionPopover p{font-size:12px;margin:6px 0 12px}
+.gwmlVersionHeading strong{font-size:var(--gwml-fs-lg);line-height:1.3}
+.gwmlVersionHeading small{font-size:var(--gwml-fs-xs);opacity:.8;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gwmlVersionPopover p{font-size:var(--gwml-fs-sm);margin:6px 0 12px}
 .gwmlVersionPopover dl{display:grid;gap:7px;margin:0;padding-top:10px;border-top:1px solid var(--gwml-border-subtle)}
 .gwmlVersionPopover dl div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.gwmlVersionPopover dt{font-size:12px}
+.gwmlVersionPopover dt{font-size:var(--gwml-fs-sm)}
 .gwmlVersionPopover dd{margin:0;white-space:nowrap}
 .app .gwmlTopbar .experimentFileInput{display:none}
 .gwmlTopbarUtilities > .gwmlHoverMenu {flex-shrink:0}
@@ -433,7 +433,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--gwml-fs-sm);
   font-variant-numeric: tabular-nums;
   color: var(--gwml-text-secondary);
   text-align: end;
@@ -479,7 +479,7 @@
   transform: none !important;
   margin: 0 !important;
   padding: 0 !important;
-  border-radius: 4px;
+  border-radius: var(--gwml-radius-sm);
 }
 .app > .gwmlTopbar .gwmlTopbarBrand{
   min-width: 0;
@@ -508,7 +508,7 @@
 .gwmlHoverMenuSurface .headerMenuItems{display:grid;gap:5px;padding:8px}
 .gwmlHoverMenuSurface .headerMenuItems button{width:100%;text-align:left;background:var(--gwml-bg-control);color:var(--gwml-text-primary);border:1px solid var(--gwml-border-subtle)}
 .gwmlHoverMenuSurface .themeOptions{display:grid;gap:4px;padding-bottom:5px;border-bottom:1px solid var(--gwml-border-subtle)}
-.preferenceGroupTitle{padding:3px 6px;font-size:11px;font-weight:650;color:var(--gwml-text-secondary)}
+.preferenceGroupTitle{padding:3px 6px;font-size:var(--gwml-fs-xs);font-weight:650;color:var(--gwml-text-secondary)}
 .gwmlHoverMenuSurface .themeOptions button[aria-checked="true"]{
   background:var(--gwml-chrome-selection);
   color:var(--gwml-chrome-selected-text);
@@ -521,9 +521,9 @@
   position:absolute;inset-inline:12px;bottom:var(--workspace-pad,8px);z-index:30;
   display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;
   min-height:34px;padding:6px 12px;
-  border:1px solid var(--gwml-border-subtle);border-radius:7px;
+  border:1px solid var(--gwml-border-subtle);border-radius:var(--gwml-radius-md);
   background:color-mix(in srgb,var(--gwml-bg-panel) 96%,transparent);
-  color:var(--gwml-text-primary);font-size:11px;line-height:1.35;
+  color:var(--gwml-text-primary);font-size:var(--gwml-fs-xs);line-height:1.35;
 }
 .stateGraphStage > .scientificLegend{bottom:0}
 .scientificLegendTitle{font-weight:600;color:light-dark(#253748,#e2e8f0);flex:none}
@@ -534,27 +534,27 @@
 .scientificLegendSymbol.isLine{height:0;width:18px;border-top:2px solid var(--legend-color);border-radius:0;background:none}
 .scientificLegendChain{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 9px;flex:0 0 auto;max-width:100%;margin-inline-start:auto}
 .scientificLegendChain > .mathLabel{flex:none;line-height:1.5}
-.scientificLegendStatus{font-size:10px;color:light-dark(#475d6b,#cbd5e1);border:1px solid rgba(148,163,184,.35);border-radius:4px;padding:2px 5px}
+.scientificLegendStatus{font-size:var(--gwml-fs-micro);color:light-dark(#475d6b,#cbd5e1);border:1px solid rgba(148,163,184,.35);border-radius:var(--gwml-radius-sm);padding:2px 5px}
 .scientificLegend .katex{font-size:1em}
 .sceneWrap .sceneInspectionCompact {
   position:absolute; z-index:35;
   left:auto;right:18px;bottom:240px;
   box-sizing:border-box; width:max-content; max-width:min(260px,calc(100% - 24px));
   padding:7px 9px; border:1px solid rgba(148,163,184,.13);
-  border-radius:8px; background:light-dark(rgba(250,252,253,.96),rgba(17,24,39,.94));
-  color:light-dark(#182633,#f3f4f6); font-size:11px; line-height:1.28;
+  border-radius:var(--gwml-radius-md); background:light-dark(rgba(250,252,253,.96),rgba(17,24,39,.94));
+  color:light-dark(#182633,#f3f4f6); font-size:var(--gwml-fs-xs); line-height:1.28;
   box-shadow:0 4px 16px #0005;
 }
 .sceneWrap .sceneInspectionCompact > div + div { margin-top:2px; }
 .sceneWrap .sceneInspectionCompact > div:first-child { gap:8px !important; margin-bottom:4px; }
-.sceneWrap .sceneInspectionCompact > div:first-child strong { font-size:11px; }
+.sceneWrap .sceneInspectionCompact > div:first-child strong { font-size:var(--gwml-fs-xs); }
 .sceneWrap .sceneInspectionCompact button {
-  font-size:11px; line-height:1.2; padding:4px 7px;
-  border-radius:5px;
+  font-size:var(--gwml-fs-xs); line-height:1.2; padding:4px 7px;
+  border-radius:var(--gwml-radius-sm);
 }
 .sceneWrap .sceneInspectionCompact > button { margin-top:5px; }
 .sceneWrap .sceneInspectionCompact > div:first-child button { padding:2px 6px; }
-.sceneWrap .sceneInspectionCompact small { font-size:10px; line-height:1.3; }
+.sceneWrap .sceneInspectionCompact small { font-size:var(--gwml-fs-micro); line-height:1.3; }
 
 .sceneInspectionCompact > div:first-child,
 .projectiveFibreInspection > div:first-child {
@@ -670,7 +670,7 @@
   color: var(--gwml-text-primary);
   background: var(--gwml-bg-control);
   border: 1px solid var(--gwml-border-subtle);
-  border-radius: 5px;
+  border-radius: var(--gwml-radius-sm);
 }
 .gwmlHoverMenuSurface .chainExampleNote {
   grid-column: 1 / -1;
@@ -685,7 +685,7 @@
 .gwmlHoverMenuSurface .experimentSection {
   min-width: 0;
   border: 1px solid var(--gwml-border-subtle);
-  border-radius: 5px;
+  border-radius: var(--gwml-radius-sm);
 }
 .gwmlHoverMenuSurface .experimentSection > summary {
   padding: 7px 8px;
@@ -713,7 +713,7 @@
   max-width: calc(100% - 36px);
   padding: 10px 14px;
   border: 1px solid var(--gwml-border-subtle);
-  border-radius: 7px;
+  border-radius: var(--gwml-radius-md);
   background: var(--gwml-bg-panel);
   color: var(--gwml-text-primary);
   font-size: .85rem;
@@ -737,5 +737,20 @@
 .stateRarefactionSpeedOptions button[aria-pressed="true"]{outline:1px solid currentColor;outline-offset:-1px}
 .stateRarefactionSpeedChart ul{list-style:none;margin:0;padding:0;display:grid;gap:.2rem;font-variant-numeric:tabular-nums}
 /* Hover card of a 3D point label: symbol = intersection and a short description. */
-.scenePointLabelCard{position:absolute;top:calc(100% + 4px);left:0;min-width:160px;max-width:280px;padding:6px 8px;display:grid;gap:6px;white-space:normal;text-shadow:none;font-size:12px;line-height:1.4;background:var(--gwml-bg-elevated);border:1px solid var(--gwml-control-border);border-radius:6px;box-shadow:0 6px 18px rgb(0 0 0 / .35)}
+.scenePointLabelCard{position:absolute;top:calc(100% + 4px);left:0;min-width:160px;max-width:280px;padding:6px 8px;display:grid;gap:6px;white-space:normal;text-shadow:none;font-size:var(--gwml-fs-sm);line-height:1.4;background:var(--gwml-bg-elevated);border:1px solid var(--gwml-control-border);border-radius:var(--gwml-radius-sm);box-shadow:0 6px 18px rgb(0 0 0 / .35)}
 .scenePointLabelCard small{display:block;color:var(--gwml-text-secondary)}
+
+/* The one primary action of a panel: filled with the accent. */
+.app button.gwmlPrimaryAction:enabled {
+  background:var(--gwml-accent);color:var(--gwml-on-accent);border-color:transparent;font-weight:650;
+}
+.app button.gwmlPrimaryAction:enabled:hover {background:color-mix(in srgb,var(--gwml-accent) 86%,var(--gwml-text-primary))}
+
+:root[data-density="compact"] .app :is(button,select,input[type="number"]) {min-height:var(--gwml-control-height)}
+:root[data-density="compact"] .app .statePanelSection > summary,
+:root[data-density="compact"] .app .workspaceDisclosure > summary {padding-block:6px}
+:root[data-density="compact"] .app .statePanelSectionBody {gap:6px}
+:root[data-density="compact"] .workspaceToolbar button,
+:root[data-density="compact"] .workspaceToolbar .cameraMoreViews summary {height:var(--gwml-toolbar-control);min-height:var(--gwml-toolbar-control);min-width:var(--gwml-toolbar-control)}
+:root[data-density="compact"] .workspaceToolbar button:has(.tablerNavIcon) {width:var(--gwml-toolbar-control)}
+:root[data-density="compact"] .workspaceToolbar select {height:var(--gwml-toolbar-control)}

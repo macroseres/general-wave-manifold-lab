@@ -28,7 +28,7 @@
   width: min(1260px, 100%);
   height: min(900px, 100%);
   border: 1px solid var(--gwml-border-subtle);
-  border-radius: 12px;
+  border-radius: var(--gwml-radius-lg);
   overflow: hidden;
 }
 
@@ -42,7 +42,7 @@
   min-width: 0;
 }
 
-.physicalControl { display: grid; gap: 2px; min-width: 0; font-size: 12px; }
+.physicalControl { display: grid; gap: 2px; min-width: 0; font-size: var(--gwml-fs-sm); }
 .physicalControls > label.physicalControl { margin: 0; }
 .app .physicalHeaderActions button {
   border: 1px solid var(--gwml-border-subtle);
@@ -51,7 +51,7 @@
   height: 30px;
   min-height: 30px;
   padding-block: 0;
-  font-size: 11px;
+  font-size: var(--gwml-fs-xs);
 }
 .app .physicalHeaderActions button:hover { background: var(--gwml-chrome-hover); }
 .physicalControl :is(select,input[type="number"]) { width: 100%; min-width: 0; }
@@ -88,7 +88,7 @@
   min-height: max-content;
   overflow: hidden;
   border: 1px solid var(--gwml-border-subtle);
-  border-radius: 9px;
+  border-radius: var(--gwml-radius-md);
   background: var(--gwml-bg-panel);
 }
 
@@ -97,7 +97,7 @@
   padding: 14px;
   background: var(--gwml-bg-panel);
   border: 1px solid var(--gwml-border-subtle);
-  border-radius: 8px;
+  border-radius: var(--gwml-radius-md);
 }
 .physicalWorkspace .physicalPlots > .physicalCard {
   border: 0;
@@ -106,13 +106,13 @@
 }
 .physicalWorkspace .physicalPlots > .physicalProfilesArea { border-inline-start: 1px solid var(--gwml-border-subtle); }
 
-.physicalWorkspace h3 { margin: 0 0 8px; font-size: 15px; }
+.physicalWorkspace h3 { margin: 0 0 8px; font-size: var(--gwml-fs-lg); }
 .physicalWorkspace .localChartNote,
 .physicalWorkspace .physicalExpressionNote,
 .physicalWorkspace .physicalProfiles > p,
 .physicalWorkspace small { color: var(--gwml-text-secondary); }
 .physicalWorkspace .localChartNote { margin: 6px 0 0; }
-.physicalFigureNote { margin: 0; font-size: 12px; }
+.physicalFigureNote { margin: 0; font-size: var(--gwml-fs-sm); }
 .physicalDiagramHeading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
 .physicalDiagramHeading i { display: inline-block; width: 15px; vertical-align: middle; border-top: 1px dashed currentColor; }
 .physicalDiagramPanel svg:not(.katex svg),
@@ -123,7 +123,7 @@
 .physicalProfilePlot details > svg {
   background: var(--physical-chart);
   border: 1px solid var(--physical-chart-border);
-  border-radius: 6px;
+  border-radius: var(--gwml-radius-sm);
 }
 .physicalDiagramPanel > svg,
 .physicalDiagramPanel > div > svg { max-height: clamp(240px, 43vh, 440px); }
@@ -145,7 +145,7 @@
   opacity: .55;
   pointer-events: none;
 }
-.physicalAxisTicks { color: var(--physical-ticks); font-size: 13px; pointer-events: none; }
+.physicalAxisTicks { color: var(--physical-ticks); font-size: var(--gwml-fs-md); pointer-events: none; }
 .physicalAxisTicks line { stroke: currentColor; }
 .physicalAxisTicks text { fill: currentColor; }
 .physicalAxisTicks .physicalGridLine { opacity: .13; }
@@ -163,8 +163,8 @@
   padding: 6px 12px;
   background: var(--gwml-bg-panel);
   border: 1px solid var(--gwml-border-subtle);
-  border-radius: 6px;
-  font-size: 12px;
+  border-radius: var(--gwml-radius-sm);
+  font-size: var(--gwml-fs-sm);
 }
 .physicalCursorReadout > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .physicalCursorReadout > div > span:not(.mathLabel) { color: var(--gwml-text-secondary); }
@@ -176,7 +176,7 @@
   padding: 0;
   margin: 8px 0;
   list-style: none;
-  font-size: 12px;
+  font-size: var(--gwml-fs-sm);
 }
 .physicalWaveLegend li, .physicalSliceDetails dt { display: flex; align-items: center; gap: 6px; }
 .physicalWaveLegend i { display: block; width: 17px; border-top: 2px solid currentColor; }
@@ -191,17 +191,17 @@
 .physicalProfileGrid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
 .physicalProfilesArea .physicalProfileGrid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .physicalProfilePlot { min-width: 0; }
-.physicalProfilePlot > h3 { margin-bottom: 3px; font-size: 13px; }
+.physicalProfilePlot > h3 { margin-bottom: 3px; font-size: var(--gwml-fs-md); }
 .physicalProfilePlot > .workspaceDisclosure { margin-top: 6px; }
 .physicalWorkspace .physicalProfiles { margin: 0; }
-.physicalWorkspace .physicalProfiles > p { margin: 0 0 8px; font-size: 12px; }
+.physicalWorkspace .physicalProfiles > p { margin: 0 0 8px; font-size: var(--gwml-fs-sm); }
 
 .physicalExpressionsHeader { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
 .physicalExpressions { width: min(100%, 900px); justify-self: center; }
-.physicalExpressionStatus { color: var(--gwml-text-secondary); font-size: 12px; }
+.physicalExpressionStatus { color: var(--gwml-text-secondary); font-size: var(--gwml-fs-sm); }
 .physicalWorkspace .mathBlock { margin: 8px 0; padding: 5px 0; }
 .physicalExpressionFormula { border-top: 1px solid var(--gwml-border-subtle); padding-top: 6px; }
-.physicalExpressionNote { margin: 8px 0 0; font-size: 12px; line-height: 1.5; }
+.physicalExpressionNote { margin: 8px 0 0; font-size: var(--gwml-fs-sm); line-height: 1.5; }
 
 .physicalDetails { display: grid; gap: 8px; }
 .physicalAnalysisOverview { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
@@ -213,20 +213,20 @@
   gap: 6px 12px;
   margin: 0;
 }
-.physicalMetricGrid > div { padding: 8px 10px; background: var(--gwml-chrome-group); border-radius: 6px; min-width: 0; }
-.physicalMetricGrid dt, .physicalWaveSequence li > span { color: var(--gwml-text-secondary); font-size: 11px; line-height: 1.35; }
-.physicalMetricGrid dd { margin: 3px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.physicalMetricGrid > div { padding: 8px 10px; background: var(--gwml-chrome-group); border-radius: var(--gwml-radius-sm); min-width: 0; }
+.physicalMetricGrid dt, .physicalWaveSequence li > span { color: var(--gwml-text-secondary); font-size: var(--gwml-fs-xs); line-height: 1.35; }
+.physicalMetricGrid dd { margin: 3px 0 0; font-size: var(--gwml-fs-md); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .physicalWaveSequence {
   display: flex; flex-wrap: wrap; list-style: none; margin: 12px 0 0; padding: 0; gap: 6px;
 }
 .physicalWaveSequence li { padding: 3px 9px; border-inline-start: 2px solid var(--physical-shock); }
 .physicalWaveSequence li[data-kind="contact"] { border-inline-start-color: var(--physical-contact); }
 .physicalWaveSequence li[data-kind="rarefaction"] { border-inline-start-color: var(--physical-fan); }
-.physicalWaveSequence li > div { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.physicalEvidenceStatus { margin: 0 0 10px; font-size: 13px; }
+.physicalWaveSequence li > div { display: flex; align-items: center; gap: 8px; font-size: var(--gwml-fs-sm); }
+.physicalEvidenceStatus { margin: 0 0 10px; font-size: var(--gwml-fs-md); }
 .physicalEvidenceStatus[data-validated="true"] { color: var(--physical-fan); font-weight: 600; }
 .physicalComparisonTable { overflow: auto; max-width: 100%; }
-.physicalComparisonTable table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.physicalComparisonTable table { width: 100%; border-collapse: collapse; font-size: var(--gwml-fs-sm); }
 .physicalComparisonTable :is(th,td) { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--gwml-border-subtle); }
 .physicalComparisonTable tr[data-selected="true"] { background: var(--gwml-chrome-group); }
 .physicalComparisonTable small { display: block; margin-top: 2px; }
@@ -254,20 +254,20 @@
 
 .workspaceVisuallyHidden {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-.physicalSolutionStatus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; font-size: 13px; }
+.physicalSolutionStatus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; font-size: var(--gwml-fs-md); }
 .physicalSolutionStatus[data-status="multiple"] { color: var(--physical-shock); }
 .physicalReferences { margin-top: 10px; display: grid; gap: 10px; }
-.physicalReferences > h3 { margin: 0; font-size: 14px; }
-.physicalReferenceNote { margin: 0; font-size: 12px; line-height: 1.5; color: var(--gwml-text-secondary); }
+.physicalReferences > h3 { margin: 0; font-size: var(--gwml-fs-md); }
+.physicalReferenceNote { margin: 0; font-size: var(--gwml-fs-sm); line-height: 1.5; color: var(--gwml-text-secondary); }
 .physicalReferenceRow { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--gwml-border-subtle); }
 .physicalReferenceHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.physicalReferenceRow h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
+.physicalReferenceRow h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--gwml-fs-md); }
 .physicalReferenceRow h4 i { width: 22px; border-top: 2px dashed; }
-.physicalReferenceRow > small { color: var(--gwml-text-secondary); font-size: 11px; }
+.physicalReferenceRow > small { color: var(--gwml-text-secondary); font-size: var(--gwml-fs-xs); }
 .physicalReferenceActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .physicalReferenceEpsilon { display: flex; align-items: center; gap: 6px; }
 .physicalReferenceEpsilon input { width: 9em; }
-.physicalReferenceVerdict { margin: 0; font-size: 12px; }
+.physicalReferenceVerdict { margin: 0; font-size: var(--gwml-fs-sm); }
 .physicalReferenceVerdict[data-agrees="true"] { color: var(--physical-fan); }
 .physicalReferenceVerdict[data-agrees="false"] { color: var(--physical-shock); }
 .physicalReferenceLegend { margin: 0 0 6px; }
@@ -275,5 +275,18 @@
 /* Físico drawer in Estados: wide formulas and tables scroll inside the drawer. */
 .physicalDetailsPanel :is(.physicalComparisonTable,.physicalCard) {max-width:100%;overflow-x:auto;overflow-y:hidden}
 .physicalDetailsPanel .physicalAnalysisOverview {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-.physicalDetailsPanel :is(h2,h3) {margin:0 0 6px;font-size:13px;line-height:1.3}
+.physicalDetailsPanel :is(h2,h3) {margin:0 0 6px;font-size:var(--gwml-fs-md);line-height:1.3}
 .physicalDetailsPanel .physicalCard {margin-top:8px}
+
+/* Inside Estados: no card inside the column; hairlines separate the sections. */
+.physicalEmbedded :is(.physicalCard,.physicalExpressions,.isaacsonCompositeSummary,.physicalPlots) {
+  border:0;border-radius:0;background:transparent;padding-inline:0;
+}
+.physicalEmbedded .physicalPlots > .physicalCard {padding-inline:0}
+.physicalEmbedded .physicalContent > * + *,
+.physicalEmbedded .physicalPlots > .physicalCard + .physicalCard {border-top:1px solid var(--gwml-hairline)}
+.physicalEmbedded .physicalWorkspace .physicalPlots > .physicalProfilesArea,
+.physicalEmbedded .physicalPlots > .physicalProfilesArea {border-inline-start:0}
+.physicalEmbedded :is(.physicalDiagramPanel,.physicalProfilePlot) svg:not(.katex svg) {background:transparent;border:0}
+.physicalEmbedded .physicalChartBackground {fill:transparent}
+.physicalEmbedded {background:var(--gwml-bg-panel)}

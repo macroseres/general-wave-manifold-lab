@@ -1,3 +1,24 @@
+/* Apple Pro, refined: one type scale, three radii, a 4px spacing grid and a
+   neutral chrome with a single accent. Colour is reserved for scientific data
+   (src/config/waveColors.js); the interface never uses the curve hues. */
+:root {
+  --gwml-font-ui: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gwml-fs-micro: 10px;
+  --gwml-fs-xs: 11px;
+  --gwml-fs-sm: 12px;
+  --gwml-fs-md: 13px;
+  --gwml-fs-lg: 15px;
+  --gwml-fs-xl: 18px;
+  --gwml-radius-sm: 4px;
+  --gwml-radius-md: 8px;
+  --gwml-radius-lg: 12px;
+  --gwml-space-1: 4px;
+  --gwml-space-2: 8px;
+  --gwml-space-3: 12px;
+  --gwml-space-4: 16px;
+  --gwml-space-5: 20px;
+  --gwml-space-6: 24px;
+}
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -5,7 +26,7 @@
   --gwml-bg-panel: #191b20;
   --gwml-bg-elevated: #22252b;
   --gwml-bg-view: #0e1216;
-  --gwml-bg-header: #0b2029;
+  --gwml-bg-header: #131418;
   --gwml-bg-control: #292c33;
   --gwml-bg-note: #252318;
   --gwml-border-subtle: rgba(255,255,255,.12);
@@ -13,24 +34,26 @@
   --gwml-text-secondary: #b2beca;
   --gwml-control-hover: #293440;
   --gwml-control-border: #35414d;
-  --gwml-selection-bg: #1b352c;
-  --gwml-selection-border: #4d9b76;
-  --gwml-accent: #30d158;
+  --gwml-selection-bg: #2b313a;
+  --gwml-selection-border: #8fa6bc;
+  --gwml-accent: #a9bdd1;
   --gwml-focus: #64d2ff;
   --gwml-shadow: rgba(0,0,0,.45);
   --gwml-chart-background: #192129;
   --gwml-chart-text: #dce7eb;
   --gwml-chart-grid: #53636d;
   --gwml-overlay: rgba(4,10,15,.82);
-  --gwml-chrome-selection: #253a55;
-  --gwml-chrome-selected-text: #e0eeff;
+  --gwml-chrome-selection: #2d343e;
+  --gwml-chrome-selected-text: #f2f5f8;
   --gwml-chrome-hover: #292d35;
-  --gwml-chrome-accent: #70acff;
+  --gwml-chrome-accent: #a9bdd1;
   --gwml-chrome-divider: #30333b;
   --gwml-chrome-rail: #16181d;
   --gwml-chrome-group: #22252b;
-  --gwml-chrome-radius: 12px;
-  --gwml-chrome-item-radius: 8px;
+  --gwml-chrome-radius: var(--gwml-radius-lg);
+  --gwml-chrome-item-radius: var(--gwml-radius-md);
+  --gwml-hairline: rgba(255,255,255,.09);
+  --gwml-on-accent: #101318;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -38,7 +61,7 @@
   --gwml-bg-panel: #ffffff;
   --gwml-bg-elevated: #f6f7f9;
   --gwml-bg-view: #e9eef0;
-  --gwml-bg-header: #0f2e3a;
+  --gwml-bg-header: #f7f8fa;
   --gwml-bg-control: #ebedf1;
   --gwml-bg-note: #fff6d5;
   --gwml-border-subtle: #ccd5d9;
@@ -46,20 +69,31 @@
   --gwml-text-secondary: #52656d;
   --gwml-control-hover: #e0eaf0;
   --gwml-control-border: #b7c7d0;
-  --gwml-selection-bg: #e1f3e9;
-  --gwml-selection-border: #559674;
-  --gwml-accent: #248a3d;
+  --gwml-selection-bg: #e3e8ee;
+  --gwml-selection-border: #5b7186;
+  --gwml-accent: #3b5368;
   --gwml-focus: #0a84ff;
   --gwml-shadow: rgba(0,0,0,.14);
   --gwml-chart-background: #eef3f5;
   --gwml-chart-text: #34474f;
   --gwml-chart-grid: #78909a;
   --gwml-overlay: rgba(4,10,15,.76);
-  --gwml-chrome-selection: #dceaff;
-  --gwml-chrome-selected-text: #153b69;
+  --gwml-chrome-selection: #e1e6ec;
+  --gwml-chrome-selected-text: #17212b;
   --gwml-chrome-hover: #edf1f6;
-  --gwml-chrome-accent: #1765c5;
+  --gwml-chrome-accent: #3b5368;
   --gwml-chrome-divider: #e1e3e9;
   --gwml-chrome-rail: #f7f8fa;
   --gwml-chrome-group: #f4f5f7;
+  --gwml-hairline: rgba(15,25,35,.1);
+  --gwml-on-accent: #ffffff;
+}
+
+/* Compact density (Preferências → Densidade): instrument-style controls. */
+:root[data-density="compact"] {
+  --gwml-control-height: 28px;
+  --gwml-toolbar-control: 26px;
+  --gwml-space-2: 6px;
+  --gwml-space-3: 8px;
+  --gwml-space-4: 12px;
 }

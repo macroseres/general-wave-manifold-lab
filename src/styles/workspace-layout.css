@@ -193,7 +193,7 @@
 .workspaceLayout--docs[data-panel-expanded="false"] > .documentationDrawer.workspacePanelDrawer {display:none}
 .workspaceLayout--docs > .documentationWorkspace {
   grid-column:3;grid-row:1;min-width:0;min-height:0;height:100%;overflow-y:auto;
-  border:0;border-radius:7px;background:var(--workspace-bg);
+  border:0;border-radius:var(--gwml-radius-md);background:var(--workspace-bg);
 }
 .workspaceLayout--docs[data-panel-expanded="false"] > .documentationWorkspace {grid-column:2}
 @media(max-width:760px){
@@ -420,7 +420,7 @@
 }
 .workspaceLayout--states[data-panel-expanded="false"] > .statePhysicalColumn {grid-column:3}
 .statePhysicalColumn > .physicalEmbedded {
-  flex:1 1 auto;min-height:0;overflow:auto;padding:10px;border-radius:7px;
+  flex:1 1 auto;min-height:0;overflow:auto;padding:10px;border-radius:var(--gwml-radius-md);
   container-type:inline-size;display:grid;align-content:start;gap:10px;
 }
 .statePhysicalResize {position:absolute;inset-block:0;inset-inline-start:calc(-1 * var(--workspace-gap) - 3px);width:calc(var(--workspace-gap) + 6px);cursor:col-resize;z-index:2;touch-action:none}

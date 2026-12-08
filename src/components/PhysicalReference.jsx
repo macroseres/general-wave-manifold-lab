@@ -118,7 +118,7 @@ export function PhysicalReferencePanel({problem,entries,run,cancel,candidates,se
             <progress max="1" value={entry.progress??0} aria-label={'Progresso · '+referenceStyles[kind].label}/>
             <button type="button" onClick={()=>cancel(kind)}>Cancelar</button>
           </>:<button type="button" disabled={kind==='viscous'&&!validEpsilon}
-            onClick={()=>run(kind,kind==='viscous'?epsilon:null)}>{entry?'Recalcular':'Calcular'}</button>}
+            className={entry?undefined:'gwmlPrimaryAction'} onClick={()=>run(kind,kind==='viscous'?epsilon:null)}>{entry?'Recalcular':'Calcular'}</button>}
         </div>
       </div>
       <small>{description}</small>

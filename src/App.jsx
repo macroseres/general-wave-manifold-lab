@@ -113,6 +113,12 @@ export default function App(){
    document.documentElement.dataset.theme=resolvedTheme
    localStorage.setItem('gwml-theme',theme)
  },[resolvedTheme,theme])
+ // Compact density: smaller controls and gaps, for laptop screens.
+ const [density,setDensity]=useState(()=>localStorage.getItem('gwml-density')==='compact'?'compact':'comfortable')
+ useLayoutEffect(()=>{
+   document.documentElement.dataset.density=density
+   localStorage.setItem('gwml-density',density)
+ },[density])
  const [openHeaderMenu,setOpenHeaderMenu]=useState(null);
  const [showCharacteristicSlow,setShowCharacteristicSlow]=useState(true);const [showCharacteristicFast,setShowCharacteristicFast]=useState(true);const [showCoincidence,setShowCoincidence]=useState(true);const [profileSnapshot,setProfileSnapshot]=useState(null);const [solutionSnapshot,setSolutionSnapshot]=useState(null);const [selectedRiemannCandidate,setSelectedRiemannCandidate]=useState(-1);const [riemannStates,setRiemannStates]=useState({left:null,right:null});const changeRiemannState=(side,coords)=>{if(!['left','right'].includes(side)||!Array.isArray(coords)||coords.length!==2||!coords.every(Number.isFinite))return;setRiemannStates(prev=>({...prev,[side]:[...coords]}))};const [activeWorkspace,setActiveWorkspace]=useState(()=>restoreCompositeView()?'3d':'states');useEffect(()=>{setOpenHeaderMenu(null)},[activeWorkspace]);const [liftedInspection,setLiftedInspection]=useState(null);const [projectionRequest,setProjectionRequest]=useState(null);const inspectProjection=(side)=>{if(state.kind!=='regular')return;const coords=side==='minus'?state.Um:state.Up;if(!Array.isArray(coords)||!coords.every(Number.isFinite))return;setProjectionRequest(previous=>({side,coords:[...coords],minus:[...state.Um],plus:[...state.Up],nonce:(previous?.nonce??0)+1}));setActiveWorkspace('states')};const [activity3dLeft,setActivity3dLeft]=useState('waves');const [desktop3dControls,setDesktop3dControls]=useState(true);const [inspectionPicking,setInspectionPicking]=useState(false);const [inspectedSceneSelection,setInspectedSceneSelection]=useState(null);const [desktop3dInspection,setDesktop3dInspection]=useState(true);const [exploration3d,setExploration3d]=useState(false);const [selectedCurve3d,setSelectedCurve3d]=useState(null);const [manualOpen,setManualOpen]=useState(false),[localChartOpen,setLocalChartOpen]=useState(false),[p,setP]=useState(defaultCoefficients),[point,setPoint]=useState({tau:0,Y:0,zc:0}),[tauMin,setTauMin]=useState(-1),[tauMax,setTauMax]=useState(1),[YMin,setYMin]=useState(-6),[YMax,setYMax]=useState(6),[showSMinus,setShowSMinus]=useState(restoreCompositeView),[showSPlus,setShowSPlus]=useState(false),[showDS,setShowDS]=useState(false),[showJ,setShowJ]=useState(false),[showKMinus,setShowKMinus]=useState(restoreCompositeView),[showKPlus,setShowKPlus]=useState(false),[showRarefaction,setShowRarefaction]=useState(false),[showRareCurves,setShowRareCurves]=useState(false),[showFiniteStable,setShowFiniteStable]=useState(false),[showFiniteUnstable,setShowFiniteUnstable]=useState(false),[showInfinityStable,setShowInfinityStable]=useState(false),[showInfinityUnstable,setShowInfinityUnstable]=useState(false),[selectedSingularity,setSelectedSingularity]=useState(null),[axisScale,setAxisScale]=useState({tau:1.75,Y:.25,zc:2.55})
  const pendingExperiment=useRef(null)
@@ -1141,6 +1147,11 @@ setSelectedSingularity(null)
         <span className="preferenceGroupTitle">Tema</span>
         {[['light','Claro'],['dark','Escuro'],['auto','Automático']].map(([value,label])=><button key={value}
           type="button" role="menuitemradio" aria-checked={theme===value} onClick={()=>setTheme(value)}>{label}</button>)}
+      </div>
+      <div className="themeOptions" role="group" aria-label="Densidade">
+        <span className="preferenceGroupTitle">Densidade</span>
+        {[['comfortable','Confortável'],['compact','Compacta']].map(([value,label])=><button key={value}
+          type="button" role="menuitemradio" aria-checked={density===value} onClick={()=>setDensity(value)}>{label}</button>)}
       </div>
       <div className="themeOptions" role="group" aria-label="Idioma">
         <span className="preferenceGroupTitle">Idioma</span>

@@ -1353,7 +1353,7 @@ function StatePlot({physical=null,statePointViewRef,restoredStatePointView,radia
           </dl>}
         </>}
         <div className="chainPanelActions">
-          <button type="button" disabled={!hasRiemannStates} onClick={()=>{onBuildCandidates?.();setActivity('chains');setActivityPanelOpen(true)}}>
+          <button type="button" className="gwmlPrimaryAction" disabled={!hasRiemannStates} onClick={()=>{onBuildCandidates?.();setActivity('chains');setActivityPanelOpen(true)}}>
             {constructionRequested?'Refazer busca':'Buscar cadeias'}</button>
           {constructionRequested&&hasRiemannStates&&<button type="button" onClick={()=>setActivity('chains')}>Ver em Cadeias</button>}
         </div>
@@ -1729,7 +1729,7 @@ function StatePlot({physical=null,statePointViewRef,restoredStatePointView,radia
           <div className="chainPanelActions">
             <small role="status">{chainSearchMessage}</small>
             {hasRiemannStates
-              ?<button type="button" onClick={()=>onBuildCandidates?.()}>{constructionRequested?'Refazer busca':'Buscar cadeias'}</button>
+              ?<button type="button" className="gwmlPrimaryAction" onClick={()=>onBuildCandidates?.()}>{constructionRequested?'Refazer busca':'Buscar cadeias'}</button>
               :<button type="button" onClick={()=>setActivity('states')}>Definir estados</button>}
           </div>
           <label className="chainPanelField">
@@ -2146,7 +2146,7 @@ function StatePlot({physical=null,statePointViewRef,restoredStatePointView,radia
       </div>
     </WorkspaceDrawer>
     <div className="stateGraphStage" style={{position:"relative"}}>
-      <WorkspaceToolbar label="ferramentas 2D"><div className="workspaceToolbarActions" role="toolbar" aria-label="Ferramentas de navegação do gráfico 2D"><div className="workspaceToolbarGroup" role="group" aria-label="Seleção e zoom">
+      <WorkspaceToolbar label="ferramentas 2D" className="workspaceToolbar--docked"><div className="workspaceToolbarActions" role="toolbar" aria-label="Ferramentas de navegação do gráfico 2D"><div className="workspaceToolbarGroup" role="group" aria-label="Seleção e zoom">
         <button type="button" title="Selecionar estados no plano" aria-label="Selecionar estados" aria-pressed={!inspectCurves&&!boxZoomMode} className={!inspectCurves&&!boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(false);setInspectCurves(false);setOverlapHits([])}}>↖</button>
         <button type="button" disabled={radial} title="Ampliar" aria-label="Ampliar gráfico" onClick={()=>zoomAt(0.8)}>＋</button>
         <button type="button" disabled={radial} title="Reduzir" aria-label="Reduzir gráfico" onClick={()=>zoomAt(1.25)}>－</button>
