@@ -113,7 +113,8 @@ export function reflectedBackwardSonicIntersections(U,p,side){
 }
 
 export function sonicIntersectionTex(point,side,reflected=false){
-  const tex=`Q_{${point.index}}^${side==='plus'?'+':'-'}`
+  // Bold sign: a thin superscript + or - is unreadable in the small 3D labels.
+  const tex=`Q_{${point.index}}^{\\boldsymbol{${side==='plus'?'+':'-'}}}`
   return reflected?`(${tex})^\\dagger`:tex
 }
 
