@@ -754,3 +754,14 @@
 :root[data-density="compact"] .workspaceToolbar .cameraMoreViews summary {height:var(--gwml-toolbar-control);min-height:var(--gwml-toolbar-control);min-width:var(--gwml-toolbar-control)}
 :root[data-density="compact"] .workspaceToolbar button:has(.tablerNavIcon) {width:var(--gwml-toolbar-control)}
 :root[data-density="compact"] .workspaceToolbar select {height:var(--gwml-toolbar-control)}
+/* Compact density: beat the legacy/base sizes that outrank the generic rules above */
+:root[data-density="compact"] .app button {padding-block:4px}
+:root[data-density="compact"] .app .workspaceToolbar :is(button,.cameraMoreViews summary) {min-height:var(--gwml-toolbar-control)}
+:root[data-density="compact"] .workspaceLayout .workspacePanelDrawer :is(.workspaceDisclosure,.inspectorSection) > summary {min-height:var(--gwml-control-height);padding-block:4px}
+:root[data-density="compact"] .workspaceLayout .workspaceSubsection > summary {padding-block:5px}
+:root[data-density="compact"] .workspaceLayout--docs .documentationGroupTitle {padding-block:4px}
+:root[data-density="compact"] .workspaceLayout .workspacePanelDrawer label:not(.graphVisibilityControl):has(> input[type="checkbox"]):not(:has(> :is(span,small,strong))) {min-height:var(--gwml-control-height);padding-block:2px}
+:root[data-density="compact"] .workspaceLayout--docs .documentationGroupHeading {min-height:var(--gwml-control-height)}
+:root[data-density="compact"] .workspaceLayout--parameters .parametersControlSidebar button:not(.workspacePanelClose) {min-height:var(--gwml-control-height);padding-block:4px}
+:root[data-density="compact"] .workspaceLayout--parameters .parametersControlSidebar :is(input,select),
+:root[data-density="compact"] .workspaceLayout .workspacePanelDrawer input:not([type="checkbox"]):not([type="range"]) {min-height:var(--gwml-control-height);padding-block:3px}
