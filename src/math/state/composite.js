@@ -43,7 +43,7 @@ export function regularMinusCompositeDirection(P,Q,p,{checkEquilibrium=false}={}
   return direction.every(Number.isFinite)&&Math.hypot(...direction)>1e-9?direction:null
 }
 
-export const COMPOSITE_CONSTRUCTIONS = Object.freeze({
+const COMPOSITE_CONSTRUCTIONS = Object.freeze({
   minus: Object.freeze({
     key: 'minus',
     symbol: 'K_-',

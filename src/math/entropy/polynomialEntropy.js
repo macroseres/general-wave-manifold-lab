@@ -28,13 +28,13 @@ const scaled=(P,c)=>P.map(([a,i,j])=>[a*c,i,j])
 
 const ipow=(x,n)=>{let r=interval(1);for(let k=0;k<n;k++)r=mul(r,x);return r}
 /** Outward-rounded enclosure of P over the box U=[u-interval,v-interval]. */
-export function evaluateInterval(P,[u,v]){
+function evaluateInterval(P,[u,v]){
   let total=interval(0)
   for(const [c,i,j] of P)total=add(total,mul(interval(c),mul(ipow(u,i),ipow(v,j))))
   return total
 }
 
-export function fluxPartials(p){
+function fluxPartials(p){
   return {
     fu:polynomial([[2*p.a20,1,0],[p.a11,0,1],[p.a10,0,0]]),
     fv:polynomial([[p.a11,1,0],[2*p.a02,0,1],[p.a01,0,0]]),
@@ -117,7 +117,7 @@ export function entropyFlux(eta,p){
   return sum(fromU,fromV)
 }
 
-export const entropyHessian=eta=>{
+const entropyHessian=eta=>{
   const eu=derivative(eta,0),ev=derivative(eta,1)
   return [[derivative(eu,0),derivative(eu,1)],[derivative(ev,0),derivative(ev,1)]]
 }

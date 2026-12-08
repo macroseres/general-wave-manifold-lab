@@ -53,7 +53,7 @@ function residual(point, p, side) {
 
 // Newton correction in (tau,Y) at fixed zc: each inserted point remains
 // on BOTH the sonic surface and the BT trace-zero locus.
-export function projectBtPoint(point, p, side) {
+function projectBtPoint(point, p, side) {
   let q = [...point]
   for (let iteration = 0; iteration < 10; iteration++) {
     const f = residual(q, p, side)

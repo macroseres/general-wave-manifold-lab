@@ -39,7 +39,7 @@ export function profileField(from,speed,p,B=identityViscosity){
 }
 
 /** Real eigen-structure of a 2×2 matrix; complex pairs are reported as such. */
-export function eigen2(M){
+function eigen2(M){
   const tr=M[0][0]+M[1][1],det=M[0][0]*M[1][1]-M[0][1]*M[1][0]
   const disc=tr*tr/4-det
   if(disc<0)return {complex:true,real:tr/2,imaginary:Math.sqrt(-disc)}

@@ -3,7 +3,7 @@ import {computePhysicalReference,nearestCandidate} from '../math/solution/physic
 import {defaultViscosity} from '../math/solution/viscousReference.js'
 import {MathLabel} from './math/MathLabel.jsx'
 
-export const referenceStyles={
+const referenceStyles={
   viscous:{color:'var(--physical-viscous)',dash:'2 3',label:'Viscosa B = I'},
   rusanov:{color:'var(--physical-rusanov)',dash:'8 3 2 3',label:'Volumes finitos (Rusanov)'},
 }

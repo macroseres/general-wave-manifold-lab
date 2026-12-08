@@ -10,7 +10,7 @@ import { waveState } from '../../math/manifold/waveState.js'
 
 const finite=Number.isFinite
 
-export function projectHugoniotPointToState(q,p,side){
+function projectHugoniotPointToState(q,p,side){
   if(!q||![q.tau,q.Y,q.z].every(finite))return null
   const w=waveState(q.tau,q.Y,q.z,p)
   if(w.kind!=='regular')return null

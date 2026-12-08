@@ -1,12 +1,12 @@
 import { numericalPolicySnapshot } from '../math/numerics/policy.js'
 
-export const EXPERIMENT_SCHEMA = 'general-wave-manifold-lab/experiment'
-export const EXPERIMENT_SCHEMA_VERSION = 4
+const EXPERIMENT_SCHEMA = 'general-wave-manifold-lab/experiment'
+const EXPERIMENT_SCHEMA_VERSION = 4
 
 const COEFFICIENT_KEYS=['a20','a11','a02','a10','a01','b20','b11','b02','b10','b01']
 const ADDED_VISIBILITY_KEYS=['showDS','showJ','showKMinus','showKPlus']
 const VISIBILITY_KEYS=[...ADDED_VISIBILITY_KEYS,'showSMinus','showSPlus','showRarefaction','showRareCurves','showFiniteStable','showFiniteUnstable','showInfinityStable','showInfinityUnstable']
-export const WAVE_VISIBILITY_KEYS=[
+const WAVE_VISIBILITY_KEYS=[
   'showCharacteristicSlow','showCharacteristicFast','showCoincidence','showLeftRiemannHugoniot','showRightRiemannHugoniot',
   'showMinusStateFibre','showPlusStateFibre','showForwardCharacteristicPoint','showBackwardCharacteristicPoint',
   'showForwardFastCharacteristicPoint','showBackwardSlowCharacteristicPoint','showNonlocalShock','showSlowNonlocalEnd',

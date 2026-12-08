@@ -173,7 +173,7 @@ export function sampledHugoniotArc(curves,fixed,middle,{tolerance=0.025,curveId=
  * No straight chord is introduced across a missing part of the locus.
  * This is a geometric fallback, not a proof of shock admissibility.
  */
-export function stitchedHugoniotArc(curves,fixed,middle,{tolerance=0.025,fluxCoefficients=null}={}){
+function stitchedHugoniotArc(curves,fixed,middle,{tolerance=0.025,fluxCoefficients=null}={}){
   if(!valid(fixed)||!valid(middle))return null
   const joinTolerance=Math.min(tolerance*0.3,0.012)
   const segments=(curves??[]).map(c=>({id:c.id,points:(c.points??[]).map(xy)}))

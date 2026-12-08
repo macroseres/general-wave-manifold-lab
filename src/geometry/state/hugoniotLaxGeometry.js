@@ -8,7 +8,7 @@ import { fixedStateSpectralPoint, laxClass2x2 } from '../../math/state/hugoniotS
 
 const keyOf = c => c.kind==='lax' ? `lax-${c.family}` : c.kind
 
-export function classifyHugoniotPoint(U,p,side,q){
+function classifyHugoniotPoint(U,p,side,q){
   if(!q||!Number.isFinite(q.z))return {kind:'undefined',family:null,label:'indefinida'}
   const s=fixedStateSpectralPoint(U,q.z,p,side)
   return s.kind==='regular' ? laxClass2x2(s.spectral) : {kind:'undefined',family:null,label:'indefinida'}
@@ -19,7 +19,7 @@ export function classifyHugoniotPoint(U,p,side,q){
  * not create a geometric gap. Forward/backward identity is kept in `side` and
  * is independent of Lax family.
  */
-export function hugoniotLaxSegments(segments,U,p,side){
+function hugoniotLaxSegments(segments,U,p,side){
   const out=[]
   for(const points of segments||[]){
     let current=[],currentClass=null

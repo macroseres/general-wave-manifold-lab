@@ -16,7 +16,7 @@ export const STATE_MARKER_SHAPES_3D = Object.freeze({
 export const STATE_MARKER_SIZE_2D = Object.freeze({normal: 5.3, hovered: 6.7, preview: 5.3, intersection: 3.7})
 
 /** Semantic classification: origin and mathematical type are independent. */
-export const SCIENTIFIC_POINT_TYPES = Object.freeze({
+const SCIENTIFIC_POINT_TYPES = Object.freeze({
   state: {color: null, radius: 5.3, filled: true},
   intersection: {color: '#bf5af2', radius: 3.7, filled: false},
   sonicContact: {color: '#64d2ff', radius: 4.6, filled: false},

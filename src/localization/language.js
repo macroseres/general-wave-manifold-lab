@@ -7,7 +7,7 @@ const attributes=['aria-label','aria-description','alt','placeholder','title']
 const ignored='script,style,code,pre,math,.katex,[translate="no"]'
 const normalize=text=>text.replace(/\s+/gu,' ').trim()
 
-export function browserLanguage(languages=navigator.languages?.length?navigator.languages:[navigator.language]){
+function browserLanguage(languages=navigator.languages?.length?navigator.languages:[navigator.language]){
   for(const locale of languages??[]){
     if(!locale)continue
     const language=locale.toLowerCase().split('-')[0]
@@ -16,7 +16,7 @@ export function browserLanguage(languages=navigator.languages?.length?navigator.
   return 'en'
 }
 
-export function makeEnglishTranslator(messages){
+function makeEnglishTranslator(messages){
   const catalog=Object.fromEntries(Object.entries(messages).map(([key,value])=>[normalize(key),value.trim()]))
   const fragments=Object.keys(catalog).filter(key=>key.length>=4&&/\p{L}/u.test(key))
     .sort((a,b)=>b.length-a.length).map(key=>key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))

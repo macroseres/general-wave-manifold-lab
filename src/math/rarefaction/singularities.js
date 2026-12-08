@@ -23,7 +23,7 @@ function eigvec2(J, lambda) {
   return v.map(x => x / n)
 }
 
-export function rarefactionJacobian(tau, z, p) {
+function rarefactionJacobian(tau, z, p) {
   const zh = zcFromZ(z), h = NUMERICAL_POLICY.rarefaction.jacobianRelativeStep, ht = Math.max(h, h * (1 + Math.abs(tau))), hh = NUMERICAL_POLICY.rarefaction.jacobianChartStep
   const evalAt = (t, h) => {
     const zz = zFromZc(Math.max(-.999999, Math.min(.999999, h))), d = rarefactionField(t, zz, p)

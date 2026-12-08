@@ -14,7 +14,7 @@ import {classifySpectralDiagnostic} from './shockConfiguration.js'
 
 const finite=Number.isFinite
 
-export function spectralSignature(d){
+function spectralSignature(d){
   if(!d||d.kind!=='regular')return 'invalid'
   return `${d.minus.position}|${d.plus.position}`
 }

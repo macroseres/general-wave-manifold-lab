@@ -11,7 +11,7 @@ const mapState=(U,t)=>isState(U)?reflectAxesState(U,t):U
 const mapStates=(list,t)=>Array.isArray(list)?list.map(U=>mapState(U,t)):list
 
 /** Reflect every state the validators read; speeds are left unchanged. */
-export function reflectCandidate(candidate,t){
+function reflectCandidate(candidate,t){
   const mapped={...candidate,left:mapState(candidate.left,t),right:mapState(candidate.right,t),
     middle:mapState(candidate.middle,t)}
   if(Array.isArray(candidate.states))mapped.states=mapStates(candidate.states,t)
@@ -31,7 +31,7 @@ export function reflectEnclosure(enclosure,{swap,signs:[su,sv]}){
 }
 
 /** Map an interval enclosure of a reflected state back to the original axes. */
-export function unreflectEnclosure(enclosure,{swap,signs:[su,sv]}){
+function unreflectEnclosure(enclosure,{swap,signs:[su,sv]}){
   if(!Array.isArray(enclosure)||enclosure.length!==2)return enclosure
   const [x,y]=[su<0?I.neg(enclosure[0]):enclosure[0],sv<0?I.neg(enclosure[1]):enclosure[1]]
   return swap?[y,x]:[x,y]
@@ -59,7 +59,7 @@ function fanDisplacements(candidate){
  * Taylor flows and are skipped. Both axis orders are kept: which chart has
  * no pole is not known in advance. Without fans only the axis order matters.
  */
-export function candidateAxisFrames(candidate){
+function candidateAxisFrames(candidate){
   const fans=fanDisplacements(candidate)
   if(!fans.length)return axisReflections.filter(t=>t.signs[0]===1&&t.signs[1]===1)
   const score=t=>fans.reduce((sum,{family,delta})=>{

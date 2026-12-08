@@ -14,7 +14,7 @@ export function projectRight(state) {
   return { u: state.Up[0], v: state.Up[1] }
 }
 
-export function projectMean(state) {
+function projectMean(state) {
   if (state?.kind !== 'regular' || !Array.isArray(state.Ubar)) return null
   return { u: state.Ubar[0], v: state.Ubar[1] }
 }

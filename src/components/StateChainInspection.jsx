@@ -190,7 +190,7 @@ export function StateConstructionReports({reports,stateBranches}){
   </div>
 }
 
-export function CandidateChainSummary({candidate}){
+function CandidateChainSummary({candidate}){
   const segments=candidateSegments(candidate)
   const middle=candidate.middle??candidate.states?.[1]
   // A transitional chain has one intermediate state per junction.

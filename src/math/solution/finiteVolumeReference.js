@@ -24,7 +24,7 @@ export function characteristicSpeeds(U,p){
 }
 
 // Spectral radius bound, valid even where the eigenvalues are complex.
-export function speedBound(U,p){
+function speedBound(U,p){
   const [[a,b],[c,d]]=jacobian(U,p)
   const disc=(a-d)**2+4*b*c
   return Math.abs(a+d)/2+Math.sqrt(Math.abs(disc))/2

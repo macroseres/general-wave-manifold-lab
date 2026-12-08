@@ -7,12 +7,12 @@
  */
 import { projectLeft, projectRight } from './projections.js'
 
-export function genericState(U) {
+function genericState(U) {
   const q = Array.isArray(U) ? U : [U?.u, U?.v]
   return { kind: 'generic-state', U: [Number(q[0]), Number(q[1])] }
 }
 
-export function riemannData(UL, UR) {
+function riemannData(UL, UR) {
   return { kind: 'riemann-data', UL: genericState(UL).U, UR: genericState(UR).U }
 }
 

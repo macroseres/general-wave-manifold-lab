@@ -20,7 +20,7 @@ export const shockStopLabel=reason=>({
 }[reason]??`Continuação interrompida: ${reason}`)
 export const W=1040,H=680,P=64
 export const DISK_RADIUS=(H-2*P)/2
-export function radialState({u,v,atInfinity=false}){
+function radialState({u,v,atInfinity=false}){
   const norm=atInfinity?Math.hypot(u,v):Math.hypot(1,u,v)
   return [u/norm,v/norm]
 }

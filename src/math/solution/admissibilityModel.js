@@ -71,7 +71,7 @@ const pointBox=U=>U.map(x=>interval(x))
 const nearBox=(U,box)=>Array.isArray(box)&&box.length===2&&U.every((x,i)=>Array.isArray(box[i])&&
   box[i][0]-1e-5*(1+Math.abs(x))<=x&&x<=box[i][1]+1e-5*(1+Math.abs(x)))
 /** Interval data of a jump when an interval proof of the chain supplies them. */
-export function jumpEnclosure(wave,{validation,dataStates}={}){
+function jumpEnclosure(wave,{validation,dataStates}={}){
   const speed=wave?.admissibility?.liu?.speedEnclosure
   if(validation?.status!=='validated'||!Array.isArray(speed))return null
   const boxes=[validation.middleState,validation.sonicState,...(validation.sonicStates??[])]
@@ -82,7 +82,7 @@ export function jumpEnclosure(wave,{validation,dataStates}={}){
 }
 
 /** Entropy inequality of one jump for a declared pair (η, q). */
-export function entropyCriterion(wave,pair,context={}){
+function entropyCriterion(wave,pair,context={}){
   if(!wave||(wave.type!=='shock'&&wave.type!=='contact'))return {status:'not-applicable',certified:false}
   if(!pair?.eta)return {status:'unknown',certified:false,reason:'no-entropy-pair'}
   const {from,to,speed}=wave

@@ -16,7 +16,7 @@ import {fastWave,middleBackwardArc,nonlocalShockRarefactionHits,sampledIntermedi
  * from P_f = H_back(U_R) ∩ C_f, reflected by Y ↦ -Y. Either state may be
  * missing; its arcs are then empty.
  */
-export function nativeWaveArcs(states,p,{tauMin=-Infinity,tauMax=Infinity,waves}={}){
+function nativeWaveArcs(states,p,{tauMin=-Infinity,tauMax=Infinity,waves}={}){
   const {left,right}=states??{}
   const seeded=waves??buildSeededWaves3D({states,p,tauMin,tauMax,seedId:null})
   const markers=selectedHugoniotCharacteristicMarkers(states,p)
@@ -96,7 +96,7 @@ export function nativeRiemannConstruction(states,p,options={}){
  * curves are compared in the common right projection π₊, so the corrected
  * point satisfies π₊(slow point) = π₊(reflected fast point) in W.
  */
-export function refineNativeHit(hit,slowArc,fastArc,p){
+function refineNativeHit(hit,slowArc,fastArc,p){
   if(!slowArc||!fastArc)return null
   const slow=nativeArcEvaluator(slowArc,'slow',p),fast=nativeArcEvaluator(fastArc,'fast',p)
   if(!slow||!fast)return null
@@ -190,7 +190,7 @@ export function integralCurveOnSegment(a,b,t,p,family,{steps=64}={}){
 const letter={'local-shock':'S','nonlocal-shock':'S',rarefaction:'R',composite:'K'}
 
 /** Two-letter pattern read from the arcs carrying the hit, slow first. */
-export function nativePattern(slowKind,fastKind){
+function nativePattern(slowKind,fastKind){
   const a=letter[slowKind],b=letter[fastKind]
   return a&&b?a+b:null
 }

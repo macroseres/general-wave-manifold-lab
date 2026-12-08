@@ -20,7 +20,7 @@ const cross=(a,b)=>a[0]*b[1]-a[1]*b[0]
 const applyM=(M,x)=>[M[0][0]*x[0]+M[0][1]*x[1],M[1][0]*x[0]+M[1][1]*x[1]]
 
 /** Directional second derivative A₁(d) = D²F[d] of the quadratic flux (constant). */
-export function secondDerivative(d,p){
+function secondDerivative(d,p){
   return [[2*p.a20*d[0]+p.a11*d[1],p.a11*d[0]+2*p.a02*d[1]],
     [2*p.b20*d[0]+p.b11*d[1],p.b11*d[0]+2*p.b02*d[1]]]
 }

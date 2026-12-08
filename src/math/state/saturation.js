@@ -10,7 +10,7 @@
  */
 import { localEndpointStates } from './stateRoles.js'
 
-export function saturationSeeds(curve, direction = 'forward') {
+function saturationSeeds(curve, direction = 'forward') {
   if (!Array.isArray(curve)) return []
   if (direction !== 'forward' && direction !== 'backward') throw new Error(`unknown saturation direction: ${direction}`)
   const projection = direction === 'forward' ? 'minus' : 'plus'
