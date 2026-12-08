@@ -12,6 +12,8 @@ export const SCIENTIFIC_CURVE_RULES = Object.freeze({
   secondary: Object.freeze({ width2D: 1.1, width3D: 1.7 }),
   separatrix: Object.freeze({ width2D: 1.5, width3D: 2.3 }),
   auxiliary: Object.freeze({ width2D: 1.1, width3D: 1.7, dash2D: '7 5', dash3D: 0.10, gap3D: 0.065 }),
+  // Hugoniot loci are auxiliary: fine dots, never the dashes reserved for shock branches.
+  hugoniotLocus: Object.freeze({ width2D: 1.3, width3D: 1.7, dash2D: '1.5 3.5', dash3D: 0.02, gap3D: 0.06 }),
   reference: Object.freeze({ width2D: 1.0, width3D: 1.2, dash2D: '2 3', dash3D: 0.04, gap3D: 0.065 }),
   forwardHugoniot: Object.freeze({ width2D: 1.8, width3D: 2.3, dash2D: '9 3 1 3' }),
   referenceFibre: Object.freeze({ width2D: 1.8, width3D: 2.3, dash2D: '9 3 1 3 1 3' }),
@@ -20,9 +22,6 @@ export const SCIENTIFIC_CURVE_RULES = Object.freeze({
   // Geometric loci remain solid: color distinguishes the mathematical object.
   locus: Object.freeze({ width2D: 1.5, width3D: 2.0 }),
   specialLocus: Object.freeze({ width2D: 1.8, width3D: 2.5 }),
-  // Visual distinction between integral families, without suggesting admissibility.
-  integralSlow: Object.freeze({ width2D: 1.5, width3D: 2.1, dash2D: '9 4', dash3D: 0.13, gap3D: 0.055 }),
-  integralFast: Object.freeze({ width2D: 1.5, width3D: 2.1, dash2D: '2 4', dash3D: 0.035, gap3D: 0.055 }),
 })
 
 export function scientificCurveStyle(kind = 'primary', dimension = '2d') {

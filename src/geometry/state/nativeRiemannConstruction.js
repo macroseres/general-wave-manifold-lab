@@ -11,24 +11,19 @@ import {refineWaveIntersection} from '../../math/solution/waveIntersectionCorrec
 import {fastWave,middleBackwardArc,nonlocalShockRarefactionHits,sampledIntermediateIntersections} from './reflectedFastWave.js'
 
 /**
- * Intrinsic two-wave construction on the wave manifold, without a target
- * intermediate state.
- *
- * Slow arcs start at H_forw(U_L) ∩ C_s, fast arcs at H_back(U_R) ∩ C_f and are
- * reflected by Y ↦ -Y. Every point of M_int ∩ (fast wave)^† is kept, where
- * M_int is the backward saturation of the slow arcs (Chapter 20). Nothing
- * here reads a state-space Riemann candidate: a 2D solution is used only
- * afterwards, as a reference, by `matchNativeMiddle`.
+ * Wave arcs on the manifold: slow arcs from P_s = H_forw(U_L) ∩ C_s (local
+ * shocks, fan up to the inflection, composite, nonlocal shock) and fast arcs
+ * from P_f = H_back(U_R) ∩ C_f, reflected by Y ↦ -Y. Either state may be
+ * missing; its arcs are then empty.
  */
-export function nativeRiemannConstruction(states,p,{tauMin=-Infinity,tauMax=Infinity,waves}={}){
+export function nativeWaveArcs(states,p,{tauMin=-Infinity,tauMax=Infinity,waves}={}){
   const {left,right}=states??{}
-  if(!left||!right)return {status:'missing-state',slowArcs:[],reflectedArcs:[],hits:[]}
   const seeded=waves??buildSeededWaves3D({states,p,tauMin,tauMax,seedId:null})
   const markers=selectedHugoniotCharacteristicMarkers(states,p)
   const forwardSeed=markers.forward[0],backwardSeed=markers.backward[0]
   const slowArc=seeded.curves.find(curve=>curve.family==='slow'&&!curve.kind)
   const construction=slowChainConstruction(slowArc)
-  const shocks=forwardSeed?decreasingForwardShockArcs(left,forwardSeed,p):[]
+  const shocks=left&&forwardSeed?decreasingForwardShockArcs(left,forwardSeed,p):[]
   const slowArcs=[...shocks.map(points=>({kind:'local-shock',points,sourceState:left}))]
   let terminalNonlocal=null
   if(construction==='inflection'){
@@ -51,9 +46,25 @@ export function nativeRiemannConstruction(states,p,{tauMin=-Infinity,tauMax=Infi
       terminalNonlocal=nonlocalShock
     }
   }
-  const fast=backwardSeed?fastWave(right,backwardSeed,p,seeded.rightJunctions?.backwardMinus??[]):[]
+  const fast=right&&backwardSeed?fastWave(right,backwardSeed,p,seeded.rightJunctions?.backwardMinus??[]):[]
   const reflectedArcs=fast.map(arc=>({...arc,sourceState:arc.kind==='local-shock'?right:arc.sourceState,
     points:arc.points.map(q=>({...q,Y:-(q.Y??0)}))}))
+  return {construction,slowArcs,reflectedArcs,shocks,terminalNonlocal}
+}
+
+/**
+ * Intrinsic two-wave construction on the wave manifold, without a target
+ * intermediate state.
+ *
+ * Every point of M_int ∩ (fast wave)^† is kept, where M_int is the backward
+ * saturation of the slow arcs of `nativeWaveArcs` (Chapter 20). Nothing
+ * here reads a state-space Riemann candidate: a 2D solution is used only
+ * afterwards, as a reference, by `matchNativeMiddle`.
+ */
+export function nativeRiemannConstruction(states,p,options={}){
+  const {left,right}=states??{}
+  if(!left||!right)return {status:'missing-state',slowArcs:[],reflectedArcs:[],hits:[]}
+  const {construction,slowArcs,reflectedArcs,shocks,terminalNonlocal}=nativeWaveArcs(states,p,options)
   const slowPoints=slowArcs.map(arc=>arc.points)
   const reflectedPoints=reflectedArcs.map(arc=>arc.points)
   const raw=[

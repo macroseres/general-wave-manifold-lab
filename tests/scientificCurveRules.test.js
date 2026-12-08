@@ -21,7 +21,14 @@ test('loci especiais distinguem-se por espessura sem mudar cor ou tracejar', () 
   assert.equal(scientificCurveStyle(scientificLocusKind('DS'),'2d').strokeDasharray, undefined)
   assert.ok(scientificCurveStyle('specialLocus','3d').lineWidth > scientificCurveStyle('locus','3d').lineWidth)
 })
-test('famílias integrais usam padrões diferentes nas duas dimensões', () => {
-  assert.notEqual(scientificCurveStyle('integralSlow','2d').strokeDasharray, scientificCurveStyle('integralFast','2d').strokeDasharray)
-  assert.notEqual(scientificCurveStyle('integralSlow','3d').dashSize, scientificCurveStyle('integralFast','3d').dashSize)
+test('tracejado é do choque e traço e ponto da composta; a rarefação é contínua', () => {
+  assert.equal(scientificCurveStyle('rarefaction','2d').strokeDasharray, undefined)
+  assert.ok(scientificCurveStyle('shock','2d').strokeDasharray)
+  assert.notEqual(scientificCurveStyle('composite','2d').strokeDasharray, scientificCurveStyle('shock','2d').strokeDasharray)
+})
+test('lugar de Hugoniot é pontilhado e não se confunde com ramo de choque nem composta', () => {
+  const locus = scientificCurveStyle('hugoniotLocus','2d').strokeDasharray
+  assert.ok(locus)
+  assert.notEqual(locus, scientificCurveStyle('shock','2d').strokeDasharray)
+  assert.notEqual(locus, scientificCurveStyle('composite','2d').strokeDasharray)
 })

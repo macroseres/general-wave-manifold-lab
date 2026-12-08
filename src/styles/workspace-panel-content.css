@@ -936,7 +936,7 @@
 .sectorShockArc {fill:none;stroke:var(--spectral-ink,var(--gwml-text-secondary));stroke-width:2.5;vector-effect:non-scaling-stroke}
 .sectorBoundary,.sectorTrajectory {fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}
 .sectorBoundary {stroke:var(--gwml-text-secondary);stroke-dasharray:3 5}
-.sectorTrajectory {stroke:var(--gwml-accent);stroke-dasharray:7 4}
+.sectorTrajectory {stroke:var(--gwml-accent);stroke-dasharray:2 3}
 .sectorBoundaryPoint {fill:var(--gwml-bg-panel);stroke:var(--gwml-accent);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .isaacsonCompositeSummary h3 {margin:0 0 6px}
 .isaacsonCompositeSummary p {margin:6px 0}

@@ -50,8 +50,8 @@ export default function StateGraphReadingGuide(){
         {[
           ['rarefaction',rarefactionFieldSvgColor('slow'),'Curva integral lenta · linha contínua'],
           ['rarefaction',rarefactionFieldSvgColor('fast'),'Curva integral rápida · linha contínua'],
-          ['forwardHugoniot','#ff9f0a','Hugoniot direta · traço e ponto'],
-          ['auxiliary','#30d158','Hugoniot retrospectiva · tracejado'],
+          ['hugoniotLocus','#ff9f0a','Hugoniot direta · pontilhado'],
+          ['hugoniotLocus','#30d158','Hugoniot retrospectiva · pontilhado'],
           
         ].map(([kind,color,label])=><LegendRow key={label}
           sample={<line x1="3" x2="43" y1="11" y2="11" stroke={color} {...scientificCurveStyle(kind,'2d')}/>}>
