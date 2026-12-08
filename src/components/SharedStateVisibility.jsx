@@ -36,17 +36,26 @@ export function IntegralIntersectionVisibility({points,states,pending,isVisible,
       ]
     }),
   ]
-  return groups.map(([kind,family,title,description])=>{
-    const intersections=points.filter(point=>point.kind===kind&&(!family||point.family===family))
-    const missingState=family==='s'&&!states.left?'U_L':family==='f'&&!states.right?'U_R':null
+  const resolved=groups.map(([kind,family,title,description])=>({kind,family,title,description,
+    intersections:points.filter(point=>point.kind===kind&&(!family||point.family===family)),
+    missingState:family==='s'&&!states.left?'U_L':family==='f'&&!states.right?'U_R':null,
+    pending:Boolean(family)&&pending}))
+  // Groups known to be empty collapse into one line instead of a section each.
+  const isEmpty=group=>!group.missingState&&!group.pending&&group.intersections.length===0
+  const empty=resolved.filter(isEmpty)
+  return [...resolved.filter(group=>!isEmpty(group)).map(({title,description,intersections,missingState,pending:groupPending})=>{
     return <PointDisclosure key={title} open title={<MathLabel>{title}</MathLabel>}>
-      <IntersectionStatus state={missingState} pending={Boolean(family)&&pending} count={intersections.length}/>
+      <IntersectionStatus state={missingState} pending={groupPending} count={intersections.length}/>
       {intersections.map(point=><SceneVisibilityRow key={point.id} tex={point.label} color={point.color}
         label={`${description} · ${point.label}`} checked={isVisible(point)} onChange={event=>onChange(point.id,event.target.checked)}>
         {description}
       </SceneVisibilityRow>)}
     </PointDisclosure>
-  })
+  }),
+  empty.length>0&&<PointDisclosure key="empty-intersections" title="Sem interseções finitas">
+    <p className="workspaceSectionStatus emptyIntersectionList">{empty.map(({title},i)=><span key={title}>
+      {i>0&&' · '}<MathLabel>{title}</MathLabel></span>)}</p>
+  </PointDisclosure>]
 }
 
 export function HugoniotCharacteristicPointVisibility({showForwardFastCharacteristicPoint=false,setShowForwardFastCharacteristicPoint,showBackwardSlowCharacteristicPoint=false,setShowBackwardSlowCharacteristicPoint,showForwardCharacteristicPoint,setShowForwardCharacteristicPoint,showBackwardCharacteristicPoint,setShowBackwardCharacteristicPoint}){

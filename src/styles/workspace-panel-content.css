@@ -41,13 +41,13 @@
 .stateWaveBranchPanel small {color:var(--gwml-text-secondary);font-size:11px;line-height:1.45;overflow-wrap:anywhere}
 .stateWaveBranchPanel .workspaceSectionStatus {padding-block:0}
 .stateWaveBranchDetails {border-top:1px solid var(--workspace-stroke)}
-.stateProjectionReadout {display:grid;gap:5px;margin:0;font-size:12px}
-.stateProjectionReadout>div {
+.stateProjectionReadout,.stateSolutionReadout {display:grid;gap:5px;margin:0;font-size:12px}
+.stateProjectionReadout>div,.stateSolutionReadout>div {
   display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;
   padding:6px 8px;border:1px solid var(--workspace-stroke);border-radius:6px;
 }
 .stateProjectionReadout>div[data-active="true"] {border-color:var(--gwml-accent)}
-.stateProjectionReadout dd {margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.stateProjectionReadout dd,.stateSolutionReadout dd {margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .stateLocusProjection {padding:10px;font-size:12px}
 .stateLocusProjection>button {width:100%;margin-top:8px}
 .stateLocusList {gap:0}
@@ -954,3 +954,24 @@
   margin-inline-start:12px;
   padding-inline-start:8px;
 }
+
+/* InfoHint: an "i" beside a label; its explanation opens on hover, focus or click. */
+.infoHint {display:inline-flex;align-items:center;vertical-align:middle;margin-inline-start:5px}
+.infoHintButton {
+  display:inline-grid;place-items:center;flex:0 0 auto;
+  width:15px;height:15px;min-width:0;min-height:0;padding:0;
+  border:1px solid currentColor;border-radius:50%;
+  background:transparent;color:var(--gwml-text-secondary);
+  font:italic 700 10px/1 Georgia,'Times New Roman',serif;cursor:help;opacity:.75;
+}
+.infoHintButton:hover, .infoHintButton:focus-visible, .infoHintButton[aria-expanded="true"] {opacity:1;color:var(--gwml-accent)}
+.infoHintBubble {
+  position:fixed;z-index:60;visibility:hidden;pointer-events:none;
+  padding:8px 10px;border:1px solid var(--gwml-chrome-divider);border-radius:7px;
+  background:var(--gwml-bg-elevated);color:var(--gwml-text-primary);
+  box-shadow:0 8px 24px rgb(0 0 0 / .35);
+  font:400 12px/1.45 system-ui,sans-serif;font-style:normal;text-align:left;text-transform:none;letter-spacing:normal;white-space:normal;
+}
+.infoHintBubble[data-visible] {visibility:visible;pointer-events:auto}
+.stateSolutionSummary .chainPanelActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.stateSolutionSummary .chainPanelActions button{flex:1 1 auto}

@@ -1,4 +1,5 @@
 import {MathLabel} from './math/MathLabel.jsx'
+import InfoHint from './InfoHint.jsx'
 
 const format=U=>U?`(${U.map(x=>x.toPrecision(6)).join(', ')})`:'—'
 const slowKinds={'local-shock':'choque local','nonlocal-shock':'choque não local',rarefaction:'leque',composite:'composta'}
@@ -7,9 +8,8 @@ const slowKinds={'local-shock':'choque local','nonlocal-shock':'choque não loca
 export function NativeConstructionSection({ready,construction,onBuild,showHits,onShowHits,selectedHit=0,onSelectHit}){
   const {status,data,error}=construction
   return <details id="wave3d-native" className="inspectorSection" data-panel-category="waves" open>
-    <summary>Construção na Variedade</summary>
+    <summary>Construção na Variedade<InfoHint label="Sobre a construção na Variedade">Arcos lentos a partir de <MathLabel>{String.raw`P_s`}</MathLabel>, rápidos a partir de <MathLabel>{String.raw`P_f`}</MathLabel> refletidos, e todos os encontros de <MathLabel>{String.raw`\mathcal M_{\mathrm{int}}`}</MathLabel> com a onda rápida refletida, sem usar as cadeias de Estados. O encontro marcado na lista define a onda desenhada na cena.</InfoHint></summary>
     <div className="inspectorSectionBody">
-      <p className="workspaceSectionStatus">Arcos lentos a partir de <MathLabel>{String.raw`P_s`}</MathLabel>, rápidos a partir de <MathLabel>{String.raw`P_f`}</MathLabel> refletidos, e todos os encontros de <MathLabel>{String.raw`\mathcal M_{\mathrm{int}}`}</MathLabel> com a onda rápida refletida, sem usar as cadeias de Estados.</p>
       <button type="button" disabled={!ready||status!=='idle'} onClick={onBuild}>Construir na Variedade</button>
       {!ready&&<p className="workspaceSectionStatus">Defina os dois estados de Riemann.</p>}
       {status==='pending'&&<p className="workspaceSectionStatus" role="status">Construindo…</p>}
@@ -23,7 +23,6 @@ export function NativeConstructionSection({ready,construction,onBuild,showHits,o
               disabled={!hit.pattern} onChange={()=>onSelectHit?.(index)}/> <b>{hit.pattern??'?'}</b></label> · <MathLabel>{'U_M'}</MathLabel> = {format(hit.middle)}
             <span className="workspaceSectionStatus" style={{display:'block'}}>{slowKinds[hit.slowKind]??hit.slowKind} lenta · {slowKinds[hit.fastKind]??hit.fastKind} rápida · {hit.refined?'refinado nos arcos exatos':'amostrado'} · {hit.connected?'ligação na fibra backward':'sem ligação na fibra backward'}</span>
           </li>)}</ol>
-          <p className="workspaceSectionStatus">O encontro marcado define a onda desenhada na cena.</p>
           <label><input type="checkbox" checked={showHits} onChange={e=>onShowHits(e.target.checked)}/> Mostrar encontros na cena</label>
         </>}
       </>}

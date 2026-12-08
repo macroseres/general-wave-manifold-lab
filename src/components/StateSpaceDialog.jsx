@@ -25,6 +25,7 @@ import {stateConstructionSearch} from '../math/solution/stateConstructionSearch.
 import {candidateStateGeometry} from '../geometry/state/candidateStateGeometry.js'
 import {waveGroupGeometry} from '../geometry/state/waveGroupGeometry.js'
 import {waveGroupSweep,waveGroupSweepFrame} from '../geometry/state/waveGroupSweep.js'
+import InfoHint from './InfoHint.jsx'
 import {rejectedKKChains,rejectedSRChains,srChainClassifications} from '../geometry/state/riemannProblemSolution.js'
 import {classifyWaveChain} from '../math/solution/waveChainClassification.js'
 import {assessWaveChain} from '../math/solution/waveChainAssessment.js'
@@ -580,7 +581,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       (projectionRequest?.side!=='minus'&&projectionRequest?.side!=='plus'))return
     appliedProjectionRequest.current=projectionRequest
     setStateProjection(projectionRequest.side)
-    setActivity('projections')
+    setActivity('curves')
     setActivityPanelOpen(true)
   },[projectionRequest,setStateProjection,setActivity,setActivityPanelOpen])
   const DEFAULT_STATE_WINDOW={uMin:-5,uMax:5,vMin:-5,vMax:5}
@@ -1229,8 +1230,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         {id:'chains',label:'Cadeias',group:'Riemann',description:'Construir e inspecionar cadeias'},
         {id:'shocks',label:'Choques',group:'Ondas',description:'Ramos de choque nos estados'},
         {id:'arcs',label:'Rarefações',group:'Ondas',description:'Curvas integrais dos estados de Riemann'},
-        {id:'projections',label:'Projeções',group:'Gráfico',description:'Selecionar π₋ ou π₊ e comparar estados projetados'},
-        {id:'curves',label:'Lugares',group:'Gráfico',description:'Mostrar lugares geométricos projetados'},
+        {id:'curves',label:'Projeções',group:'Gráfico',description:'Escolher π₋ ou π₊ e mostrar lugares, Hugoniot e pontos projetados'},
         {id:'points',label:'Pontos',group:'Gráfico',description:'Mostrar marcadores e estados no plano'},
         {id:'fields',label:'Campos',group:'Gráfico',description:'Campo de rarefação e regiões de hiperbolicidade'},
         {id:'view',label:'Vista',group:'Gráfico',description:'Ajustar os limites da janela'},
@@ -1238,7 +1238,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       onSelect={id=>{if(activity===id)setActivityPanelOpen(v=>!v);else{setActivity(id);setActivityPanelOpen(true)}}}
       onCollapse={()=>setActivityPanelOpen(v=>!v)}/>
     <WorkspaceDrawer className="stateToolsDrawer" data-activity={activity} data-expanded={activityPanelOpen} aria-label="Ferramentas do espaço de estados">
-      {['projections','curves','points','arcs','shocks','fields'].includes(activity)&&<GraphVisibilityHeading/>}
+      {['curves','points','arcs','shocks','fields'].includes(activity)&&<GraphVisibilityHeading/>}
       <div className="stateToolsDrawerContent">
 
 
@@ -1264,10 +1264,28 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       </div>
     </div>)}
     </div></div></details>
-    <div className="statePanelSection stateConstructionActions" data-activity-section="states">
-      <button type="button" disabled={!riemannStates?.left||!riemannStates?.right} onClick={()=>{onBuildCandidates?.();setActivity('chains');setActivityPanelOpen(true)}}>Construir candidatos</button>
-      <small>Defina <MathLabel>U_L</MathLabel> e <MathLabel>U_R</MathLabel> no gráfico e construa e selecione uma cadeia em Cadeias.</small>
-    </div>
+    <details className="statePanelSection workspaceDisclosure stateSolutionSummary" data-activity-section="states" open>
+      <summary>Solução</summary>
+      <div className="statePanelSectionBody">
+        {!hasRiemannStates?<small className="statePanelHint">Defina <MathLabel>U_L</MathLabel> e <MathLabel>U_R</MathLabel> para buscar a solução.</small>
+        :!constructionRequested?<small className="statePanelHint">Nenhuma busca feita para estes estados.</small>
+        :<>
+          <small role="status">{selectionMessage(solutionSelection,allProfiles,admissibilityModel(admissibilityModelId))}</small>
+          {activeProfile&&<dl className="stateSolutionReadout">
+            <div><dt>Em exibição</dt><dd>Cadeia {selectedCandidateIndex+1} · {activeProfile.pattern??activeProfile.kind}</dd></div>
+            {activeProfile.kind!=='transitional-chain'&&(activeProfile.middle??activeProfile.states?.[1])&&<div>
+              <dt><MathLabel>U_M</MathLabel></dt>
+              <dd>({(activeProfile.middle??activeProfile.states[1]).map(x=>Number(x).toPrecision(6)).join(', ')})</dd>
+            </div>}
+          </dl>}
+        </>}
+        <div className="chainPanelActions">
+          <button type="button" disabled={!hasRiemannStates} onClick={()=>{onBuildCandidates?.();setActivity('chains');setActivityPanelOpen(true)}}>
+            {constructionRequested?'Refazer busca':'Buscar cadeias'}</button>
+          {constructionRequested&&hasRiemannStates&&<button type="button" onClick={()=>setActivity('chains')}>Ver em Cadeias</button>}
+        </div>
+      </div>
+    </details>
     <details className="statePanelSection workspaceDisclosure" data-activity-section="states" open>
       <summary>Curvas de onda</summary>
       <div className="statePanelSectionBody">
@@ -1279,30 +1297,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
           checked={showFastWaveCurve} disabled={!riemannStates?.right} onChange={e=>setShowFastWaveCurve(e.target.checked)}/>
       </div>
     </details>
-    <div className="statePanelSection stateLocusProjection" data-activity-section="curves">
-      <span>Projeção ativa <MathLabel>{stateProjection==='minus'?String.raw`\pi_-`:String.raw`\pi_+`}</MathLabel></span>
-      <button type="button" onClick={()=>setActivity('projections')}>Alterar projeção</button>
-    </div>
-    {locusGroups.map(({title,ids})=><details key={title} className="statePanelSection workspaceDisclosure" data-activity-section="curves" open>
-      <summary>{title}</summary>
-      <div className="statePanelSectionBody stateLocusList">
-        {ids.map(id=>{
-          const {tex,name,color}=locusPresentation[id]
-          const [visible,setVisible]=locusVisibility[id]??[]
-          const locus=visibleLoci.find(item=>item.id===id)
-          const paths=id==='J'?projectedInflection:locus?.projected[stateProjection]
-          const inView=locusLabelLayers.some(layer=>layer.id===id&&layer.data.length>0)
-          return <div className="stateLocusItem" key={id}>
-            <SceneVisibilityRow tex={tex} label={name} color={color} checked={Boolean(visible)}
-              disabled={!setVisible} onChange={e=>setVisible(e.target.checked)}/>
-            {visible&&!inView&&<small className="statePanelHint" role="status">
-              {paths?.length?'Fora da janela atual':'Sem traçado na amostragem atual'}
-            </small>}
-          </div>
-        })}
-      </div>
-    </details>)}
-    <details className="statePanelSection workspaceDisclosure" data-activity-section="projections" open>
+    <details className="statePanelSection workspaceDisclosure" data-activity-section="curves" open>
       <summary>Estado projetado</summary>
       <div className="statePanelSectionBody">
         <div className="stateProjectionSegment" role="group" aria-label="Projeção no plano de estados">
@@ -1318,34 +1313,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
           :<>O plano mostra os estados à direita dos saltos, <MathLabel>U_+</MathLabel>.</>}</small>
       </div>
     </details>
-    {generatorSettings&&(generatorProjections.length>0||activeProfile?.pattern==='KK')&&<details className="statePanelSection workspaceDisclosure" data-activity-section="projections" open>
-      <summary>{generatorSettings[2]}</summary>
-      <div className="statePanelSectionBody">
-        {generatorProjections.length>0?<SceneVisibilityRow
-          label={activeProfile.pattern==='KS'?'Arcos geradores da onda lenta':activeProfile.pattern==='SK'?'Arcos geradores da onda rápida refletida':'Arcos geradores das duas ondas'}
-          color={activeProfile.pattern==='KK'?undefined:waveFamilyColors[generatorProjections[0].family]} checked={showGeneratorProjection}
-          onChange={event=>{generatorSettings[1](event.target.checked);if(event.target.checked)setShowChain(true)}}/>:
-          <small>As projeções ficam disponíveis quando a construção 3D dos dois lados está confirmada.</small>}
-      </div>
-    </details>}
-    <details className="statePanelSection workspaceDisclosure" data-activity-section="projections" open>
-      <summary>Q projetados</summary>
-      <div className="statePanelSectionBody">
-        <SceneVisibilityRow tex={stateProjection==='plus'?'\\pi_+(Q_i)':'\\pi_-(Q_i)'}
-          label="Interseções com as sônicas" color="currentColor"
-          checked={showProjectedSonicPoints}
-          onChange={event=>(stateProjection==='plus'?setShowProjectedSonicPlus:setShowProjectedSonicMinus)(event.target.checked)}/>
-        {stateProjection==='minus'&&<small className="statePanelHint">
-          Na Hugoniot backward, <MathLabel>{'\\pi_-(Q_i)=\\pi_+(Q_i^\\dagger)'}</MathLabel>.
-        </small>}
-        <small className="statePanelHint">
-          <span style={{color:sonicSideColors.minus}}><MathLabel>{'Q_i^-\\in\\mathcal S^-'}</MathLabel></span>
-          {' · '}
-          <span style={{color:sonicSideColors.plus}}><MathLabel>{'Q_i^+\\in\\mathcal S^+'}</MathLabel></span>
-        </small>
-      </div>
-    </details>
-    {(projectedPair||requestedProjectionPoint)&&<details className="statePanelSection workspaceDisclosure" data-activity-section="projections" open>
+    {(projectedPair||requestedProjectionPoint)&&<details className="statePanelSection workspaceDisclosure" data-activity-section="curves" open>
       <summary>Ponto vindo da Variedade 3D</summary>
       <div className="statePanelSectionBody">
         <dl className="stateProjectionReadout">
@@ -1367,16 +1335,61 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         }}>Incluir projeção na janela</button>}
       </div>
     </details>}
-    <details className="statePanelSection workspaceDisclosure" data-activity-section="projections" open>
-      <summary>Hugoniot na projeção ativa</summary>
+    {locusGroups.map(({title,ids})=><details key={title} className="statePanelSection workspaceDisclosure" data-activity-section="curves" open>
+      <summary>{title}</summary>
+      <div className="statePanelSectionBody stateLocusList">
+        {ids.map(id=>{
+          const {tex,name,color}=locusPresentation[id]
+          const [visible,setVisible]=locusVisibility[id]??[]
+          const locus=visibleLoci.find(item=>item.id===id)
+          const paths=id==='J'?projectedInflection:locus?.projected[stateProjection]
+          const inView=locusLabelLayers.some(layer=>layer.id===id&&layer.data.length>0)
+          return <div className="stateLocusItem" key={id}>
+            <SceneVisibilityRow tex={tex} label={name} color={color} checked={Boolean(visible)}
+              disabled={!setVisible} onChange={e=>setVisible(e.target.checked)}/>
+            {visible&&!inView&&<small className="statePanelHint" role="status">
+              {paths?.length?'Fora da janela atual':'Sem traçado na amostragem atual'}
+            </small>}
+          </div>
+        })}
+      </div>
+    </details>)}
+    {generatorSettings&&(generatorProjections.length>0||activeProfile?.pattern==='KK')&&<details className="statePanelSection workspaceDisclosure" data-activity-section="curves" open>
+      <summary>{generatorSettings[2]}</summary>
       <div className="statePanelSectionBody">
-        <small className="statePanelHint">{stateProjection==='minus'
+        {generatorProjections.length>0?<SceneVisibilityRow
+          label={activeProfile.pattern==='KS'?'Arcos geradores da onda lenta':activeProfile.pattern==='SK'?'Arcos geradores da onda rápida refletida':'Arcos geradores das duas ondas'}
+          color={activeProfile.pattern==='KK'?undefined:waveFamilyColors[generatorProjections[0].family]} checked={showGeneratorProjection}
+          onChange={event=>{generatorSettings[1](event.target.checked);if(event.target.checked)setShowChain(true)}}/>:
+          <small>As projeções ficam disponíveis quando a construção 3D dos dois lados está confirmada.</small>}
+      </div>
+    </details>}
+    <details className="statePanelSection workspaceDisclosure" data-activity-section="curves" open>
+      <summary>Q projetados</summary>
+      <div className="statePanelSectionBody">
+        <SceneVisibilityRow tex={stateProjection==='plus'?'\\pi_+(Q_i)':'\\pi_-(Q_i)'}
+          label="Interseções com as sônicas" color="currentColor"
+          checked={showProjectedSonicPoints}
+          onChange={event=>(stateProjection==='plus'?setShowProjectedSonicPlus:setShowProjectedSonicMinus)(event.target.checked)}/>
+        {stateProjection==='minus'&&<small className="statePanelHint">
+          Na Hugoniot backward, <MathLabel>{'\\pi_-(Q_i)=\\pi_+(Q_i^\\dagger)'}</MathLabel>.
+        </small>}
+        <small className="statePanelHint">
+          <span style={{color:sonicSideColors.minus}}><MathLabel>{'Q_i^-\\in\\mathcal S^-'}</MathLabel></span>
+          {' · '}
+          <span style={{color:sonicSideColors.plus}}><MathLabel>{'Q_i^+\\in\\mathcal S^+'}</MathLabel></span>
+        </small>
+      </div>
+    </details>
+    <details className="statePanelSection workspaceDisclosure" data-activity-section="curves" open>
+      <summary>Hugoniot na projeção ativa<InfoHint label="Sobre a Hugoniot na projeção ativa">{stateProjection==='minus'
           ?<>Fixe <MathLabel>U_R</MathLabel> para traçar os estados esquerdos que podem se conectar a ele pela condição de Rankine–Hugoniot.</>
-          :<>Fixe <MathLabel>U_L</MathLabel> para traçar os estados direitos que podem se conectar a ele pela condição de Rankine–Hugoniot.</>}</small>
+          :<>Fixe <MathLabel>U_L</MathLabel> para traçar os estados direitos que podem se conectar a ele pela condição de Rankine–Hugoniot.</>}
+          {' '}A curva verifica a relação de salto. A admissibilidade exige critérios adicionais.</InfoHint></summary>
+      <div className="statePanelSectionBody">
         <StateHugoniotVisibility projection={stateProjection} {...{showLeftRiemannHugoniot,setShowLeftRiemannHugoniot,showRightRiemannHugoniot,setShowRightRiemannHugoniot}}/>
         {!(stateProjection==='minus'?riemannStates?.right:riemannStates?.left)&&
           <button type="button" onClick={()=>setActivity('states')}>Definir estado de referência</button>}
-        <small className="statePanelHint">A curva verifica a relação de salto. A admissibilidade exige critérios adicionais.</small>
       </div>
     </details>
     <details className="statePanelSection workspaceDisclosure" data-activity-section="shocks" open>
@@ -1408,9 +1421,8 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       </div>
     </details>
     <details className="statePanelSection workspaceDisclosure" data-activity-section="shocks" open>
-      <summary>Choques transicionais (B = I)</summary>
+      <summary>Choques transicionais (B = I)<InfoHint label="Sobre os choques transicionais">Saltos sela → sela com perfil viscoso de U<sub>t</sub>+F(U)<sub>x</sub>=U<sub>xx</sub>. São pontos isolados do locus de Hugoniot, procurados em todo o locus pela separação das variedades invariantes.</InfoHint></summary>
       <div className="statePanelSectionBody">
-        <small className="statePanelHint">Saltos sela → sela com perfil viscoso de U<sub>t</sub>+F(U)<sub>x</sub>=U<sub>xx</sub>. São pontos isolados do locus de Hugoniot, procurados em todo o locus pela separação das variedades invariantes.</small>
         <div className="chainPanelActions">
           <button type="button" disabled={!riemannStates?.left&&!riemannStates?.right} onClick={searchTransitional}>
             {transitional?'Procurar de novo':'Procurar choques transicionais'}</button>
@@ -1561,8 +1573,8 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       <summary>Curvas integrais</summary>
       <div className="statePanelSectionBody">
         <SceneVisibilityRow tex={String.raw`R_s,\,R_f`} label="Campo de rarefação" color="#87cefa"
-          checked={showRarefactionField} onChange={e=>setShowRarefactionField(e.target.checked)}/>
-        <small className="statePanelHint">As curvas integrais seguem as direções características nas regiões hiperbólicas do plano.</small>
+          checked={showRarefactionField} onChange={e=>setShowRarefactionField(e.target.checked)}
+          description="As curvas integrais seguem as direções características nas regiões hiperbólicas do plano."/>
         {showRarefactionField&&visibleCurves.length===0&&<small className="statePanelHint" role="status">Nenhum trecho amostrado na janela atual.</small>}
       </div>
     </details>
@@ -1605,9 +1617,8 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       </div>
     </details>}
     <details className="statePanelSection workspaceDisclosure" data-activity-section="view" open>
-      <summary>Navegação do gráfico</summary>
+      <summary>Navegação do gráfico<InfoHint label="Como navegar no gráfico">Arraste o fundo para mover o plano. Use a roda para ampliar ou reduzir no ponto do cursor.</InfoHint></summary>
       <div className="statePanelSectionBody">
-        <small className="statePanelHint">Arraste o fundo para mover o plano. Use a roda para ampliar ou reduzir no ponto do cursor.</small>
         <div className="stateViewportActions">
           <button type="button" className="stateViewportFit" onClick={fitGeometry}>Ajustar à geometria</button>
           <button type="button" disabled={radial||!windowHistory.length} onClick={restorePreviousWindow}>Voltar à janela anterior</button>
@@ -1664,14 +1675,13 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
               :<button type="button" onClick={()=>setActivity('states')}>Definir estados</button>}
           </div>
           <label className="chainPanelField">
-            <span>Critério de admissibilidade</span>
+            <span>Critério de admissibilidade<InfoHint label="Sobre o critério escolhido">{admissibilityModel(admissibilityModelId).description}</InfoHint></span>
             <select aria-label="Critério de admissibilidade" value={admissibilityModelId}
               onChange={e=>{setAdmissibilityModelId(e.target.value);onSelectCandidate?.(-1)}}>
               {admissibilityModels.map(model=><option key={model.id} value={model.id} disabled={!model.available}>
                 {model.label}{model.available?'':' · em preparação'}</option>)}
             </select>
           </label>
-          <small className="statePanelHint">{admissibilityModel(admissibilityModelId).description}</small>
           {problemEntropy&&<small className="statePanelHint" role="status">{entropyMessage(problemEntropy)}</small>}
           {constructionRequested&&hasRiemannStates&&<div className="chainPanelActions" role="status">
             <small>{selectionMessage(solutionSelection,allProfiles,admissibilityModel(admissibilityModelId))}</small>
@@ -1716,7 +1726,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
             color={WAVE_GROUP_COLOR} checked={showWaveGroup} disabled={!activeProfile} onChange={e=>setShowWaveGroup(e.target.checked)}/>
           <div className="chainPanelActions" data-wave-group-sweep="">
             <label className="chainPanelField">
-              <span>Desenhar grupo de ondas</span>
+              <span>Desenhar grupo de ondas<InfoHint label="Sobre o desenho do grupo de ondas">O ponto amarelo percorre o grupo de ondas em ξ: fica parado nos estados constantes, segue as rarefações e salta nos choques sem deixar traço entre os dois estados.</InfoHint></span>
               <select aria-label="Grupo de ondas a desenhar" value={sweepFamily} onChange={e=>setSweepFamily(e.target.value)}>
                 <option value="slow">Lento · de U_L, ξ crescente</option>
                 <option value="fast">Rápido · de U_R, ξ decrescente</option>
@@ -1726,9 +1736,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
               <button type="button" onClick={startSweep} disabled={!sweep}>{sweepTime===null?'Desenhar':'Recomeçar'}</button>
               <button type="button" onClick={stopSweep} disabled={sweepTime===null}>Parar</button>
             </div>
-            <small>{sweep
-              ?'O ponto amarelo percorre o grupo de ondas em ξ: fica parado nos estados constantes, segue as rarefações e salta nos choques sem deixar traço entre os dois estados.'
-              :'A cadeia selecionada não tem onda desta família.'}</small>
+            {!sweep&&<small role="status">A cadeia selecionada não tem onda desta família.</small>}
           </div>
           <SceneVisibilityRow label="Rótulos da solução" description="Nomes dos estados intermediários e das junções sônicas."
             checked={showSolutionLabels} disabled={!activeProfile} onChange={e=>setShowSolutionLabels(e.target.checked)}/>

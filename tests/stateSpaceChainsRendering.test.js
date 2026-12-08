@@ -117,7 +117,7 @@ test('RR and contact components render fans and distinct contact interfaces',asy
     for(const riemannStates of [{left:[0,-1]},{right:[1,.25]}]){
       const partial=renderToStaticMarkup(createElement(StateSpace,{open:true,inline:true,state:{kind:'degenerate'},
         p,tauMin:-1,tauMax:1,riemannStates,constructionRequested:false,figure7Active:true,statePanelRequest:{figure7:'a'}}))
-      assert.match(partial,/Construir candidatos/)
+      assert.match(partial,/Buscar cadeias/)
     }
     const rrPlane=renderToStaticMarkup(createElement(StateSpace,{open:true,inline:true,state:{kind:'degenerate'},
       p,tauMin:-1,tauMax:1,showRarefaction:false,riemannStates:{left:[0,-1],right:[1,.25]},selectedCandidateIndex:0}))
@@ -132,7 +132,7 @@ test('RR and contact components render fans and distinct contact interfaces',asy
     assert.doesNotMatch(plane,/Selecionar U estrela|Fibras do estado fixado|Estado fixado/)
     assert.match(plane,/aria-label="Coordenadas de estado esquerdo"/)
     assert.match(plane,/aria-label="Coordenadas do estado intermediário da cadeia"/)
-    assert.match(plane,/data-activity-section="projections"/)
+    assert.match(plane,/data-activity-section="curves"/)
     assert.match(plane,/<input(?=[^>]*type="checkbox")(?=[^>]*aria-label="Hugoniot forward de U L")(?=[^>]*checked="")[^>]*>/)
     assert.doesNotMatch(plane,/<input[^>]*aria-label="Hugoniot backward de U R"/)
     assert.equal((plane.match(/aria-label="Curva de contato selecionada"/g)??[]).length,2)
@@ -158,7 +158,7 @@ test('RR and contact components render fans and distinct contact interfaces',asy
     assert.match(selected,/Origem de cada onda/)
     assert.match(selected,/Hugoniot na junção sônica/)
     const pending=renderToStaticMarkup(createElement(StateSpace,{...props,constructionRequested:false,selectedCandidateIndex:0}))
-    assert.match(pending,/Construir candidatos/)
+    assert.match(pending,/Buscar cadeias/)
     assert.match(pending,/Aguardando construção/)
     assert.doesNotMatch(pending,/aria-label="Cadeia candidata selecionada"/)
     assert.doesNotMatch(pending,/Cadeia candidata para inspeção|Inspeção conjunta da cadeia candidata|Mostrar construção selecionada/)
