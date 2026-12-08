@@ -1,9 +1,10 @@
 /**
  * Isolation of one wave of the manifold construction in the 3D scene.
- * Each mode shows the whole chosen wave: its arcs are drawn even when the
- * panel leaves them unchecked, and its other layers keep the panel setting.
- * The other waves, the intermediate connection and the auxiliary curves and
- * markers are hidden. Surfaces stay under the surface-isolation control.
+ * Each mode draws the whole wave, not cut at P_{M,s} or P_M, and hides the
+ * other waves, the intermediate connection and the auxiliary curves and
+ * markers; the app turns on the arcs and points of the
+ * chosen wave in the panel when the mode is selected, so the checkboxes match
+ * what is drawn. Surfaces stay under the surface-isolation control.
  */
 export const WAVE_ISOLATION_MODES=[
   {value:'all',label:'Todas'},
@@ -35,16 +36,6 @@ function ksWave(id){
   return 'middle'
 }
 const MODES=new Set(['slow','fast','reflected'])
-const FAST_KINDS=['local-shock','rarefaction','composite','nonlocal-shock']
-// Arcs that make up each whole wave.
-const WHOLE={
-  // Arcs, and the points that bound them: P_s, J_{1,s}, E_s, K_s ∩ DS, the nonlocal end and P_{M,s}.
-  slow:{showForwardShockArc:true,showLeftSeededRarefaction:true,showNonlocalShock:true,showForwardNonlocalLead:true,showSeededKs:true,
-    showForwardCharacteristicPoint:true,showInflectionJunction:true,showSlowRarefactionCoincidence:true,showKsDs:true,
-    showSlowNonlocalEnd:true,showSlowMiddlePoint:true},
-  fast:{visibleFastArcs:Object.fromEntries(FAST_KINDS.map(kind=>[kind,true]))},
-  reflected:{showReflectedFastWave:true,hiddenReflectedArcs:{}},
-}
 
 export function waveIsolationProps(props,mode){
   if(!MODES.has(mode))return props
@@ -52,6 +43,11 @@ export function waveIsolationProps(props,mode){
   const off=keys=>{for(const key of keys)hidden[key]=false}
   off(MIDDLE)
   off(AUXILIARY)
+  // Whole waves: nothing is cut at P_{M,s} or P_M, which belong to the intermediate
+  // connection, so the selected solution does not reach the isolated scene.
+  Object.assign(hidden,{middleCandidate:null,ksConnection:null,ssLocalShock:null,hasSSSlowSegment:false,
+    ssReflectedNonlocal:null,checkIntermediateAvailability:false,previewWaveStage:null,
+    showSlowMiddlePoint:false,showMiddlePoint:false,showRarefactionJoin:false})
   if(mode!=='slow'){
     off(SLOW)
     for(const key of SLOW_MAPS)hidden[key]={}
@@ -69,7 +65,6 @@ export function waveIsolationProps(props,mode){
     .map(id=>[id,ksWave(id)===mode?ks[id]:false]))
   // P_f starts both the fast wave and the reflected fast wave.
   if(mode==='fast')hidden.showBackwardCharacteristicPoint=props.showBackwardCharacteristicPoint
-  Object.assign(hidden,WHOLE[mode])
   hidden.intersectionPoints=[]
   hidden.sharedLoci=[]
   hidden.secondaryBifurcations={left:[],right:[]}
@@ -78,4 +73,15 @@ export function waveIsolationProps(props,mode){
   hidden.compositeFolds=[]
   hidden.compositeEvents=[]
   return hidden
+}
+
+/** Sonic points reached by the ends of the decreasing slow local shock S_s:
+ * its speed stops decreasing on the sonic surface (Bethe–Wendroff). */
+export function sonicEndIds(shockArcs,points,tolerance=.02){
+  const ends=(shockArcs??[]).filter(arc=>arc.length>1).map(arc=>{
+    const end=arc.at(-1),before=arc.at(-2)
+    // The arc stops within one sample of the extremum.
+    return {end,reach:Math.max(tolerance,3*Math.hypot(end.tau-before.tau,end.Y-before.Y,end.zc-before.zc))}
+  })
+  return (points??[]).filter(q=>ends.some(({end,reach})=>Math.hypot(q.tau-end.tau,q.Y-end.Y,q.zc-end.zc)<reach)).map(q=>q.id)
 }
