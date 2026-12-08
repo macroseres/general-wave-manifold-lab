@@ -15,6 +15,15 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 </head>
 <body>
 <main>
+<h2 id="v0110">v0.11.0 — 08/12/2026</h2>
+<ul>
+<li>Step-by-step drawing of one wave group in State space (Plohr, §5): the slow group starts at U_L with increasing ξ and the fast group starts at U_R with decreasing ξ. The yellow point rests at constant states, follows rarefactions and jumps across shocks; each shock is marked only by a thin bowed arrow between its two states, never by the shock branch.</li>
+<li>Side panels reorganized: Projections and Loci are one activity, a solution summary sits at the top of States, shock and rarefaction branches have distinct titles, diagnostics are grouped as “Avançado”, the problem data opens the Waves activity in the Manifold, Parameters are grouped as Editar and Formas, and developer documentation is set apart in the index.</li>
+<li>Long panel texts become hints behind an “i” button. The rail is narrower and the side panel can be resized (drag, keyboard or double click).</li>
+<li>Intersection points are named by a single rule, stated on the Notation page. Singularities of the fields are now Σ (E is kept for the coincidence), and K_s ∩ DS and H^back ∩ DS become DS_s and DS^back.</li>
+<li>3D Manifold labels use their own size, merge when their points coincide on screen and give priority to the points of the wave construction. Hovering a label shows the full equality (symbol = intersection) and a description.</li>
+<li>Empty intersection groups in Points collapse into one line, the Singularities and Charts sections open by default, Palmeiras gets a rail icon, and technical terms are fixed in the English translation (for example, “carta” is a chart).</li>
+</ul>
 <h2 id="v0100">v0.10.0 — 08/12/2026</h2>
 <ul>
 <li>Riemann solutions are selected by a declared admissibility model: Liu (default), Lax, weak solution, a polynomial entropy pair (with convexity proved by interval arithmetic) or a viscous profile with B = I. The Chains panel states whether there is exactly one admissible chain, several or none confirmed.</li>
