@@ -271,3 +271,9 @@
 .physicalReferenceVerdict[data-agrees="true"] { color: var(--physical-fan); }
 .physicalReferenceVerdict[data-agrees="false"] { color: var(--physical-shock); }
 .physicalReferenceLegend { margin: 0 0 6px; }
+
+/* Físico drawer in Estados: wide formulas and tables scroll inside the drawer. */
+.physicalDetailsPanel :is(.physicalComparisonTable,.physicalCard) {max-width:100%;overflow-x:auto;overflow-y:hidden}
+.physicalDetailsPanel .physicalAnalysisOverview {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.physicalDetailsPanel :is(h2,h3) {margin:0 0 6px;font-size:13px;line-height:1.3}
+.physicalDetailsPanel .physicalCard {margin-top:8px}

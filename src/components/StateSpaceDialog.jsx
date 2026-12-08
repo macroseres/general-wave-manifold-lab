@@ -60,7 +60,7 @@ import RarefactionSearchReport from './RarefactionSearchReport.jsx'
 import DiagnosticResult from './DiagnosticResult.jsx'
 import StateGraphReadingGuide from './StateGraphReadingGuide.jsx'
 import StateMiddleSensitivity from './StateMiddleSensitivity.jsx'
-import {useEffect, useEffectEvent, useMemo, useRef, useState} from 'react'
+import {Suspense, lazy, useEffect, useEffectEvent, useMemo, useRef, useState} from 'react'
 import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import {annotatedConstructionRarefactions} from '../math/solution/stateConstructionSampling.js'
 import {locateRarefactionDecrease} from '../math/rarefaction/rarefactionDecrease.js'
@@ -229,7 +229,10 @@ function useInflectionProjection(p,visible,uMin,uMax,vMin,vMax,radial){
   return useMemo(()=>visible?stateInflectionProjection(p,coverage,{radial}):[],[visible,p,coverage,radial])
 }
 
-export default function StateSpaceDialog({statePointViewRef,restoredStatePointView,onRestoreStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,chainExample=null,statePanelRequest=null,importedChainFit=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},locusWindow,btCurveMode,sonicMeshMode,open,onClose,inline=false,state,p,tauMin,tauMax,riemannStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,selectedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
+const PhysicalSpaceDialog=lazy(()=>import('./PhysicalSpaceDialog.jsx'))
+const PHYSICAL_MIN_WIDTH=320
+
+export default function StateSpaceDialog({physical=null,statePointViewRef,restoredStatePointView,onRestoreStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,chainExample=null,statePanelRequest=null,importedChainFit=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},locusWindow,btCurveMode,sonicMeshMode,open,onClose,inline=false,state,p,tauMin,tauMax,riemannStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,selectedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   useEffect(()=>{if(!open||inline)return undefined;const key=e=>{if(e.key==='Escape'&&!e.defaultPrevented)onClose()};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[open,onClose,inline])
   const [showRarefactionField,setShowRarefactionField]=useWorkspacePreference('states.showRarefactionField', false)
   const data=useMemo(()=>{
@@ -244,7 +247,7 @@ export default function StateSpaceDialog({statePointViewRef,restoredStatePointVi
   const rightHugoniot=useMemo(()=>riemannHugoniotCurve(rightState,p,'backward'),[rightState,p])
   const riemannHugoniot=useMemo(()=>({left:leftHugoniot,right:rightHugoniot}),[leftHugoniot,rightHugoniot])
   if(!open)return null
-  return <div className={inline?"inlineWorkspaceBackdrop":"localChartBackdrop"} onPointerDown={inline?undefined:onClose}><section className={inline?"localChartDialog inlineWorkspaceDialog":"localChartDialog"} onPointerDown={e=>e.stopPropagation()} aria-modal={inline?undefined:"true"} role="dialog" aria-label="Espaço de estados (u, v)">{!inline&&<header><h2 id="state-space-title">Espaço de estados (u, v)</h2><button onClick={onClose}>Fechar</button></header>}{!data?<div className="localChartBody"><p>O ponto atual não possui uma fibra regular para definir a janela do espaço de estados.</p></div>:<StatePlot statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={onRestoreStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGenerators} ksConnection={ksConnection} tauMin={tauMin} tauMax={tauMax} showRarefactionField={showRarefactionField} setShowRarefactionField={setShowRarefactionField} chainExample={chainExample} statePanelRequest={statePanelRequest} importedChainFit={importedChainFit} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={onBuildCandidates} showJ={showJ} sharedLoci={sharedLoci} locusVisibility={locusVisibility} locusWindow={locusWindow} btCurveMode={btCurveMode} sonicMeshMode={sonicMeshMode} geometry={data} riemannHugoniot={riemannHugoniot} riemannStates={riemannStates} onChangeRiemannState={onChangeRiemannState} onProfileCandidates={onProfileCandidates} onSolutionSelection={onSolutionSelection} selectedCandidateIndex={selectedCandidateIndex} onSelectCandidate={onSelectCandidate} projectionRequest={projectionRequest} onInspectWavePoint3D={onInspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={onTogglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p}/>}</section></div>
+  return <div className={inline?"inlineWorkspaceBackdrop":"localChartBackdrop"} onPointerDown={inline?undefined:onClose}><section className={inline?"localChartDialog inlineWorkspaceDialog":"localChartDialog"} onPointerDown={e=>e.stopPropagation()} aria-modal={inline?undefined:"true"} role="dialog" aria-label="Espaço de estados (u, v)">{!inline&&<header><h2 id="state-space-title">Espaço de estados (u, v)</h2><button onClick={onClose}>Fechar</button></header>}{!data?<div className="localChartBody"><p>O ponto atual não possui uma fibra regular para definir a janela do espaço de estados.</p></div>:<StatePlot physical={physical} statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={onRestoreStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGenerators} ksConnection={ksConnection} tauMin={tauMin} tauMax={tauMax} showRarefactionField={showRarefactionField} setShowRarefactionField={setShowRarefactionField} chainExample={chainExample} statePanelRequest={statePanelRequest} importedChainFit={importedChainFit} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={onBuildCandidates} showJ={showJ} sharedLoci={sharedLoci} locusVisibility={locusVisibility} locusWindow={locusWindow} btCurveMode={btCurveMode} sonicMeshMode={sonicMeshMode} geometry={data} riemannHugoniot={riemannHugoniot} riemannStates={riemannStates} onChangeRiemannState={onChangeRiemannState} onProfileCandidates={onProfileCandidates} onSolutionSelection={onSolutionSelection} selectedCandidateIndex={selectedCandidateIndex} onSelectCandidate={onSelectCandidate} projectionRequest={projectionRequest} onInspectWavePoint3D={onInspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={onTogglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p}/>}</section></div>
 }
 
 // Distinct from the family colors of wave curves (Plohr, visualization note).
@@ -296,7 +299,7 @@ function selectionMessage(selection,profiles,model){
   return prefix+'todas as cadeias encontradas violam o critério.'
 }
 
-function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,tauMin,tauMax,showRarefactionField,setShowRarefactionField,chainExample=null,statePanelRequest=null,importedChainFit=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},locusWindow,btCurveMode,sonicMeshMode,geometry:g,riemannHugoniot,riemannStates:initialStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,p,selectedCandidateIndex:requestedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
+function StatePlot({physical=null,statePointViewRef,restoredStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,tauMin,tauMax,showRarefactionField,setShowRarefactionField,chainExample=null,statePanelRequest=null,importedChainFit=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},locusWindow,btCurveMode,sonicMeshMode,geometry:g,riemannHugoniot,riemannStates:initialStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,p,selectedCandidateIndex:requestedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   const riemannStates=initialStates??EMPTY_RIEMANN_STATES
   const [admissibilityModelPreference,setAdmissibilityModelId]=useWorkspacePreference('states.admissibilityModel',defaultAdmissibilityModel)
   const admissibilityModelId=admissibilityModel(admissibilityModelPreference).id
@@ -433,6 +436,38 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const isStateRarefactionVisible=side=>side==='left'?showLeftStateRarefaction:showRightStateRarefaction
   const [activity,setActivity]=useWorkspacePreference('states.activity', 'states')
   const [activityPanelOpen,setActivityPanelOpen]=useWorkspacePreference('states.activityPanelOpen', true)
+  // Físico: x–t diagram and profiles of the selected chain, in a column beside the plane.
+  const [showPhysical,setShowPhysical]=useWorkspacePreference('states.showPhysical',false)
+  const [physicalWidth,setPhysicalWidth]=useWorkspacePreference('states.physicalWidth',520)
+  const physicalVisible=Boolean(physical&&showPhysical)
+  const layoutRef=useRef(null)
+  useEffect(()=>{if(activity==='physical')setShowPhysical(true)},[activity,setShowPhysical])
+  const openPhysicalPanel=()=>{setActivity('physical');setActivityPanelOpen(true);setShowPhysical(true)}
+  const openChainsPanel=()=>{setActivity('chains');setActivityPanelOpen(true)}
+  const clampPhysicalWidth=width=>{
+    const total=layoutRef.current?.getBoundingClientRect().width??1200
+    return Math.round(Math.min(Math.max(PHYSICAL_MIN_WIDTH,width),Math.max(PHYSICAL_MIN_WIDTH,.62*total)))
+  }
+  const startPhysicalResize=event=>{
+    const layout=layoutRef.current
+    if(!layout)return
+    event.preventDefault()
+    const handle=event.currentTarget
+    handle.setPointerCapture?.(event.pointerId)
+    const right=layout.getBoundingClientRect().right-Number.parseFloat(getComputedStyle(layout).paddingRight||'0')
+    const move=moveEvent=>setPhysicalWidth(clampPhysicalWidth(right-moveEvent.clientX))
+    const stop=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',stop);handle.removeEventListener('pointercancel',stop)}
+    handle.addEventListener('pointermove',move)
+    handle.addEventListener('pointerup',stop)
+    handle.addEventListener('pointercancel',stop)
+  }
+  const resizePhysicalByKey=event=>{
+    const step=event.shiftKey?60:20
+    if(event.key==='ArrowLeft')setPhysicalWidth(width=>clampPhysicalWidth(width+step))
+    else if(event.key==='ArrowRight')setPhysicalWidth(width=>clampPhysicalWidth(width-step))
+    else return
+    event.preventDefault()
+  }
   const appliedStatePanelRequest=useRef(null)
   useEffect(()=>{
     if(!statePanelRequest||appliedStatePanelRequest.current===statePanelRequest)return
@@ -1248,7 +1283,8 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const segmentKinds=chainSegmentColorKeys(activeProfile,chainGeometry.segments)
   arrowObstacles.push(...occupiedLabels)
   return <div className="localChartBody stateExplorationBody">
-    <WorkspaceLayout kind="states" expanded={activityPanelOpen} className="stateWorkspaceGrid" data-activity={activity} data-expanded={activityPanelOpen}>
+    <WorkspaceLayout ref={layoutRef} kind="states" expanded={activityPanelOpen} className="stateWorkspaceGrid" data-activity={activity} data-expanded={activityPanelOpen}
+      data-physical={physicalVisible?'true':'false'} style={physicalVisible?{'--state-physical-width':physicalWidth+'px'}:undefined}>
     <WorkspaceRail className="stateActivityRail" ariaLabel="Categorias de ferramentas do espaço de estados"
       active={activity} expanded={activityPanelOpen}
       items={[{id:'states',label:'Estados',group:'Riemann',description:'Editar os estados iniciais'},
@@ -1259,6 +1295,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         {id:'points',label:'Pontos',group:'Gráfico',description:'Mostrar marcadores e estados no plano'},
         {id:'fields',label:'Campos',group:'Gráfico',description:'Campo de rarefação e regiões de hiperbolicidade'},
         {id:'view',label:'Vista',group:'Gráfico',description:'Ajustar os limites da janela'},
+        ...(physical?[{id:'physical',label:'Físico',group:'Análise',description:'Solução física (x, t): expressão e análises'}]:[]),
         {id:'inspection',label:'Inspeção',group:'Análise',description:'Examinar curvas e diagnósticos científicos'}]}
       onSelect={id=>{if(activity===id)setActivityPanelOpen(v=>!v);else{setActivity(id);setActivityPanelOpen(true)}}}
       onCollapse={()=>setActivityPanelOpen(v=>!v)}/>
@@ -1671,7 +1708,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         {windowStorageMessage&&<small role="status" className="statePanelHint">{windowStorageMessage}</small>}
       </div>
     </details>
-      {figure7Active&&activity==='chains'&&<IsaacsonFigure7 id={figure7Id} states={riemannStates} request={statePanelRequest}
+      {figure7Active&&activity==='chains'&&<IsaacsonFigure7 id={figure7Id} states={riemannStates} request={statePanelRequest} onOpenPhysical={physical?openPhysicalPanel:undefined}
         profiles={allProfiles} index={selectedCandidateIndex} onSelectCandidate={onSelectCandidate}
         onMoveRight={target=>{revealSolution();onChangeRiemannState?.('right',target)}}
         onPlace={()=>{setPlacement('right');setInspectCurves(false);setBoxZoomMode(false);svgRef.current?.focus()}}/>}
@@ -1784,6 +1821,9 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
           <StateConstructionReports reports={reports} stateBranches={construction.stateBranches}/>
         </div>
       </details>
+      {physical&&activity==='physical'&&<div className="statePanelSection statePhysicalDetails" data-activity-section="physical">
+        <Suspense fallback={null}><PhysicalSpaceDialog view="details" {...physical} onOpenChains={openChainsPanel}/></Suspense>
+      </div>}
       </div></WorkspaceDrawer>
     <WorkspaceDrawer as="aside" className="stateRightPanel" aria-label="Inspeção científica do espaço de estados">
       <div className="stateRightContent">
@@ -1792,7 +1832,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         onVisibility={(key,visible)=>setWaveVisibility(previous=>({...previous,[key]:visible}))}
         onSelect={statePanelRequest.selectWaveFigure}/>}
       {compositeVisible&&<>
-        <IsaacsonCompositeSummary study={articleComposite} onNavigate={statePanelRequest?.openPhysical} navigateLabel="Ver a composta no Físico"/>
+        <IsaacsonCompositeSummary study={articleComposite} onNavigate={physical?openPhysicalPanel:undefined} navigateLabel="Ver a composta no Físico"/>
         <IsaacsonFigure5Guide/>
       </>}
       {sectorVisible&&<Figure3SectorInspection left={riemannStates.left} arcs={visibleClassifiedArcs}
@@ -2129,7 +2169,11 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         </div><div className="workspaceToolbarGroup" role="group" aria-label="Projeções">
         <button type="button" title="Selecionar projeção π₋" aria-label="Projeção π₋" aria-pressed={stateProjection==='minus'} className={stateProjection==='minus'?'active':''} onClick={()=>setStateProjection('minus')}><MathLabel>{String.raw`\pi_-`}</MathLabel></button>
         <button type="button" title="Selecionar projeção π₊" aria-label="Projeção π₊" aria-pressed={stateProjection==='plus'} className={stateProjection==='plus'?'active':''} onClick={()=>setStateProjection('plus')}><MathLabel>{String.raw`\pi_+`}</MathLabel></button>
-        </div><div className="workspaceToolbarGroup" role="group" aria-label="Modo de visualização">
+        </div>{physical&&<div className="workspaceToolbarGroup" role="group" aria-label="Solução física">
+        <button type="button" title={physicalVisible?'Ocultar a solução física (x, t)':'Mostrar a solução física (x, t) ao lado do plano'}
+          aria-label="Solução física (x, t)" aria-pressed={physicalVisible} className={physicalVisible?'active':''}
+          onClick={()=>setShowPhysical(value=>!value)}><TablerNavIcon name="physical"/></button>
+        </div>}<div className="workspaceToolbarGroup" role="group" aria-label="Modo de visualização">
         <label className="surfaceIsolationControl" title="Modo de visualização (Plohr)"><TablerNavIcon name="waves"/>
           <select aria-label="Modo de visualização" value={plotMode} onChange={e=>setPlotMode(e.target.value)}>
             <option value="all">Todas</option>
@@ -2435,6 +2479,12 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
           :`U_L\\xrightarrow{${(activeProfile.pattern??'SS')[0]}_1}U_M\\xrightarrow{${(activeProfile.pattern??'SS')[1]}_2}U_R`}:null}/>
 
     </div>
+    {physicalVisible&&<section className="statePhysicalColumn" aria-label="Solução física (x, t)">
+      <div className="statePhysicalResize" role="separator" aria-orientation="vertical" aria-label="Largura da coluna física"
+        aria-valuenow={physicalWidth} aria-valuemin={PHYSICAL_MIN_WIDTH} tabIndex={0}
+        onPointerDown={startPhysicalResize} onKeyDown={resizePhysicalByKey}/>
+      <Suspense fallback={null}><PhysicalSpaceDialog view="plots" {...physical} onOpenChains={openChainsPanel}/></Suspense>
+    </section>}
 </WorkspaceLayout>
   </div>
 }

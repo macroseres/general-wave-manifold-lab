@@ -356,7 +356,9 @@
 .stateToolsDrawer[data-activity="shocks"] .statePanelSection[data-activity-section="shocks"],
 .stateToolsDrawer[data-activity="fields"] .statePanelSection[data-activity-section="fields"],
 .stateToolsDrawer[data-activity="view"] .statePanelSection[data-activity-section="view"],
-.stateToolsDrawer[data-activity="chains"] .statePanelSection[data-activity-section="chains"] {display:block}
+.stateToolsDrawer[data-activity="chains"] .statePanelSection[data-activity-section="chains"],
+.stateToolsDrawer[data-activity="physical"] .statePanelSection[data-activity-section="physical"],
+.stateToolsDrawer[data-activity="physical"] .statePhysicalDetails .statePanelSection {display:block}
 .stateActivityRail button:focus-visible{outline:2px solid light-dark(#24744c,#77dca3);outline-offset:2px}
 @media(min-width:761px){
 #three-d-inspection>.workspaceDrawerScroll>details[data-panel-category]{display:none}

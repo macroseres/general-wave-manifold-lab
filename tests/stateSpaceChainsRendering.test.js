@@ -81,15 +81,26 @@ test('RR and contact components render fans and distinct contact interfaces',asy
       assert.doesNotMatch(expression,/Não há expressão por trechos|katex-error/)
     }
     const {default:PhysicalWorkspace}=await server.ssrLoadModule('/src/components/PhysicalSpaceDialog.jsx')
-    const stale=renderToStaticMarkup(createElement(PhysicalWorkspace,{open:true,inline:true,p,
+    const stale=renderToStaticMarkup(createElement(PhysicalWorkspace,{p,onOpenChains:()=>{},
       tauMin:-1,tauMax:1,point:{tau:0,Y:0,zc:0},profileCandidates:[candidate],candidateIndex:0,candidatesStale:true}))
     assert.match(stale,/candidatos anteriores foram invalidados/)
-    assert.match(stale,/Atualizar cadeias em Estados/)
+    assert.match(stale,/Abrir Cadeias/)
     assert.doesNotMatch(stale,/Perfil candidato|Estado intermediário U_M/)
-    const waiting=renderToStaticMarkup(createElement(PhysicalWorkspace,{open:true,inline:true,p,hasRiemannStates:true,
+    const waiting=renderToStaticMarkup(createElement(PhysicalWorkspace,{p,hasRiemannStates:true,
       tauMin:-1,tauMax:1,point:{tau:0,Y:0,zc:0},profileCandidates:[]}))
     assert.match(waiting,/Cadeia ainda não construída/)
     assert.doesNotMatch(waiting,/Órbita de rarefação selecionada|Leque de rarefação no espaço físico/)
+    // Inside Estados: the plots column has no chain selector; the drawer holds expression and analyses.
+    const plots=renderToStaticMarkup(createElement(PhysicalWorkspace,{p,tauMin:-1,tauMax:1,point:{tau:0,Y:0,zc:0},
+      hasRiemannStates:true,profileCandidates:[candidate],candidateIndex:0}))
+    assert.match(plots,/Diagrama/)
+    assert.match(plots,/physical-time-range/)
+    assert.doesNotMatch(plots,/Órbita ou cadeia|Abrir no 2D|physicalExpressionFormula/)
+    const details=renderToStaticMarkup(createElement(PhysicalWorkspace,{view:'details',p,tauMin:-1,tauMax:1,point:{tau:0,Y:0,zc:0},
+      hasRiemannStates:true,profileCandidates:[candidate],candidateIndex:0}))
+    assert.match(details,/physicalExpressionFormula/)
+    assert.match(details,/Análises/)
+    assert.doesNotMatch(details,/physical-time-range/)
     const html=renderToStaticMarkup(createElement(Physical,{candidate,tMax:1,time:.5}))
     assert.equal((html.match(/<polygon /g)??[]).length,2)
     assert.doesNotMatch(html,/NaN|Infinity|Não foi possível/)

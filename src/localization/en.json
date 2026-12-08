@@ -2180,5 +2180,16 @@
   "Singularidade finita do campo de rarefação": "Finite singularity of the rarefaction field",
   "Singularidade do campo de rarefação no infinito": "Singularity of the rarefaction field at infinity",
   "O ponto amarelo percorre o grupo de ondas em ξ: fica parado nos estados constantes, segue as rarefações e salta nos choques. O choque não é traçado; uma seta curva fina só indica quais estados ele liga.": "The yellow point sweeps the wave group in ξ: it rests at constant states, follows rarefactions and jumps across shocks. The shock is not traced; a thin curved arrow only shows which states it connects.",
-  "Choque: seta simbólica entre os dois estados": "Shock: symbolic arrow between the two states"
+  "Choque: seta simbólica entre os dois estados": "Shock: symbolic arrow between the two states",
+  "Solução física (x, t)": "Physical solution (x, t)",
+  "Solução física": "Physical solution",
+  "Ocultar a solução física (x, t)": "Hide the physical solution (x, t)",
+  "Mostrar a solução física (x, t) ao lado do plano": "Show the physical solution (x, t) beside the plane",
+  "Largura da coluna física": "Physical column width",
+  "Solução física (x, t): expressão e análises": "Physical solution (x, t): expression and analyses",
+  "Sem cadeia selecionada: as expressões e as análises aparecem depois da busca em Cadeias.": "No chain selected: the expressions and analyses appear after the search in Wave Chains.",
+  "Expressão da solução": "Solution expression",
+  "Nenhuma cadeia para este par": "No chain for this pair",
+  "Busque a cadeia em Cadeias para ver o diagrama x–t e os perfis.": "Search for the chain in Wave Chains to see the x–t diagram and the profiles.",
+  "Escolha uma órbita de velocidade monotônica na Variedade ou selecione uma cadeia em Cadeias.": "Choose an orbit with monotone speed in the Manifold or select a chain in Wave Chains."
 }

@@ -26,6 +26,7 @@ const paths = {
   singular: <><path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/><circle cx="12" cy="12" r="2"/></>,
   charts: <><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/></>,
   profiles: <path d="M2 12c3-9 5 9 10 0s7-9 10 0"/>,
+  physical: <path d="M3 20h18M12 20 4 6m8 14V4m0 16 8-14"/>,
   time: <><path d="M6 3h12M6 21h12M7 3v4a5 5 0 0 0 2 4l3 1 3-1a5 5 0 0 0 2-4V3M7 21v-4a5 5 0 0 1 2-4l3-1 3 1a5 5 0 0 1 2 4v4"/></>,
   settings: <><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="16" cy="17" r="2" fill="currentColor" stroke="none"/></>,
   save: <path d="M6 4h11l3 3v13H4V4h2m2 0v5h8V4m1 16v-6H7v6"/>,

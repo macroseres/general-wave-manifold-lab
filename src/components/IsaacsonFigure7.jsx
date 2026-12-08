@@ -1,7 +1,7 @@
 import {figure7Cases,figure7Source} from '../experiment/isaacsonFigure7.js'
 import {MathLabel} from './math/MathLabel.jsx'
 
-export default function IsaacsonFigure7({id,states,request,profiles,index,onSelectCandidate,onMoveRight,onPlace}){
+export default function IsaacsonFigure7({id,states,request,profiles,index,onSelectCandidate,onMoveRight,onPlace,onOpenPhysical}){
   const example=figure7Cases[id]
   const candidate=profiles[index]
   return <section className="isaacsonCompositeSummary" aria-label="Experimento interativo da Figura 7">
@@ -29,7 +29,7 @@ export default function IsaacsonFigure7({id,states,request,profiles,index,onSele
     </p>
     {candidate?.provenance?.label&&<small>Representação por um salto com a velocidade comum, equivalente no plano físico.</small>}
     {!candidate&&<small>A busca numérica não reconstruiu uma cadeia neste ponto.</small>}
-    <p><button type="button" disabled={!candidate} onClick={request.openFigure7Physical}>Ver perfil no Físico</button></p>
+    <p><button type="button" disabled={!candidate} onClick={onOpenPhysical}>Ver perfil no Físico</button></p>
     <a href={figure7Source} target="_blank" rel="noreferrer">Figura 7 no artigo</a>
   </section>
 }
