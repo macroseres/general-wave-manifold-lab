@@ -560,6 +560,9 @@
 }
 .sceneInspectionCompact > div:first-child:active {cursor:grabbing}
 
+/* Dragging states or panning must not select axis numbers or labels. */
+.stateSelectablePlot { user-select: none; -webkit-user-select: none; }
+
 .stateSelectablePlot :is(circle, polygon, .statePointMarker) {
   transform-box: fill-box;
   transform-origin: center;

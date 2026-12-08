@@ -84,8 +84,9 @@ function shockAt(anchor,theta,p,family){
  * family's Lax inequalities and σ moves monotonically away from λ(anchor).
  * The oriented speed d·σ (d = +1 left, −1 right) must not increase along the branch.
  */
-function followShockBranch(anchor,theta0,sense,p,family,side,bounds,options,{start=null}={}){
+function followShockBranch(anchor,theta0,sense,p,family,side,bounds,options,{start=null,monotoneOnly=false}={}){
   const d=side==='left'?1:-1
+  const thetas=[start?start.theta:theta0]
   const anchorLambda=stateCharacteristicDirection(anchor,p,family)?.lambda
   const points=start?[start.point]:[[...anchor]],speeds=start?[start.speed]:[anchorLambda]
   let theta=theta0,dTheta=1e-3,previous=start,stop='max-points'
@@ -107,6 +108,17 @@ function followShockBranch(anchor,theta0,sense,p,family,side,bounds,options,{sta
     // A pole of r(θ) sends V to infinity and back with the opposite sign of r.
     if(previous&&Math.sign(next.r)!==Math.sign(previous.r)){stop='pole';break}
     if(!inBounds(next.point,bounds)){stop='window';points.push(next.point);speeds.push(next.speed);break}
+    if(monotoneOnly){
+      // Only the monotonicity of σ is imposed, as on the manifold fibre S_s[P_s].
+      if(d*(next.speed-speeds.at(-1))>=0){
+        const sonic=speedExtremum(anchor,thetas.at(-2)??thetas.at(-1),next.theta,p,family,d)
+        if(sonic&&points.length>1&&distance(sonic.point,points.at(-1))>0){points.push(sonic.point);speeds.push(sonic.speed)}
+        return {points,speeds,stop:'sonic',sonic:sonic??previous}
+      }
+      points.push(next.point);speeds.push(next.speed);thetas.push(next.theta)
+      previous=next;theta=next.theta
+      continue
+    }
     if(!next.hyperbolic){stop='hyperbolicity';break}
     if(d*(next.speed-speeds.at(-1))>options.speedTolerance*(1+Math.abs(next.speed))){stop='liu';break}
     if(!lax(next)){
@@ -123,11 +135,23 @@ function followShockBranch(anchor,theta0,sense,p,family,side,bounds,options,{sta
       }
       stop='lax';break
     }
-    points.push(next.point);speeds.push(next.speed)
+    points.push(next.point);speeds.push(next.speed);thetas.push(next.theta)
     previous=next;theta=next.theta
     if(d*(anchorLambda-next.speed)<-options.speedTolerance){stop='lax';break}
   }
   return {points,speeds,stop}
+}
+
+/** Minimum of d·σ on the Hugoniot angles [a,b] by golden section: the sonic state,
+ * where σ = λ at the far state (Bethe–Wendroff). */
+function speedExtremum(anchor,a,b,p,family,d){
+  const g=(Math.sqrt(5)-1)/2,value=t=>{const q=shockAt(anchor,t,p,family);return q?d*q.speed:Infinity}
+  let x1=b-g*(b-a),x2=a+g*(b-a),f1=value(x1),f2=value(x2)
+  for(let i=0;i<80&&Math.abs(b-a)>1e-14;i++){
+    if(f1<f2){b=x2;x2=x1;f2=f1;x1=b-g*(b-a);f1=value(x1)}
+    else{a=x1;x1=x2;f1=f2;x2=a+g*(b-a);f2=value(x2)}
+  }
+  return shockAt(anchor,(a+b)/2,p,family)
 }
 
 function characteristicAngle(anchor,p,family){
@@ -136,16 +160,34 @@ function characteristicAngle(anchor,p,family){
 }
 
 /** Local shock branch: the half of H(anchor) through the anchor where σ moves away from λ. */
-function localShockBranch(anchor,p,family,side,bounds,options){
+function localShockBranch(anchor,p,family,side,bounds,options,{monotoneOnly=false}={}){
   const theta0=characteristicAngle(anchor,p,family)
   if(theta0===null)return null
   const d=side==='left'?1:-1,anchorLambda=stateCharacteristicDirection(anchor,p,family).lambda
   for(const sense of [1,-1]){
     const probe=shockAt(anchor,theta0+sense*1e-4,p,family)
     if(!probe?.hyperbolic||d*(anchorLambda-probe.speed)<=0)continue
-    return followShockBranch(anchor,theta0,sense,p,family,side,bounds,options)
+    return followShockBranch(anchor,theta0,sense,p,family,side,bounds,options,{monotoneOnly})
   }
   return null
+}
+
+/**
+ * Shock branch S_s(U_L) (side 'left') or S_f^back(U_R) (side 'right') in the state
+ * plane, with the stopping rule of the manifold arc S_s[P_s]: follow the anchor's
+ * Hugoniot locus from the anchor while d·σ strictly decreases, up to the sonic state
+ * (extremum of σ, located by golden section), a pole of the locus or the window.
+ * No Lax test is imposed; it is a 2D construction, no manifold data is used.
+ */
+export function stateShockBranch(anchor,p,side,options={}){
+  if(!valid(anchor)||!['left','right'].includes(side))return null
+  const settings={...defaults,...options}
+  const family=side==='left'?'slow':'fast'
+  const bounds=expandedBounds(settings.bounds??defaultBounds(anchor))
+  const traced=localShockBranch(anchor,p,family,side,bounds,settings,{monotoneOnly:true})
+  if(!traced||traced.points.length<2)return null
+  return {side,family,anchor:[...anchor],points:traced.points.map(q=>[...q]),speeds:traced.speeds,stop:traced.stop,
+    sonic:traced.stop==='sonic'&&traced.sonic?[...traced.sonic.point]:null}
 }
 
 /** Composite branch: sonic partners of the fan states, from the inflection back to the datum. */

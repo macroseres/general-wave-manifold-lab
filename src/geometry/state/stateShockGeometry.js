@@ -1,4 +1,5 @@
 import {classifyLaxShock} from '../../math/solution/twoShockFamilyEvidence.js'
+import {stateShockBranch} from '../../math/solution/stateWaveCurves.js'
 
 const valid=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
 
@@ -27,6 +28,24 @@ export function stateShockGeometry(states,branches,p){
     }
     if(points.length>1)curves.push({id:branch.id,side,family:branch.family,points,
       termination:{...termination,lastVerified:[points.at(-1).u,points.at(-1).v]},entropyCertified:false})
+  }
+  return curves
+}
+
+/** Drawn shock branches S_s(U_L) and S_f^back(U_R), with the stopping rule of the
+ * manifold arcs S_s[P_s] and S_f[P_f]: σ strictly monotone along the exact Hugoniot
+ * locus, ending at the sonic state, a pole or the drawing window. */
+export function monotoneStateShockCurves(states,p,{bounds}={}){
+  const curves=[]
+  for(const side of ['left','right']){
+    const fixed=states?.[side]
+    if(!valid(fixed))continue
+    const branch=stateShockBranch(fixed,p,side,bounds?{bounds}:{})
+    if(!branch)continue
+    const points=branch.points.map(([u,v],i)=>({u,v,speed:branch.speeds[i]}))
+    curves.push({id:`state-shock-${side}`,side,family:branch.family,points,
+      termination:{reason:branch.stop,lastVerified:[...branch.points.at(-1)],firstRejected:null},
+      sonic:branch.sonic,entropyCertified:false})
   }
   return curves
 }

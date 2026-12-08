@@ -12,6 +12,11 @@ export const shockStopLabel=reason=>({
   'singular-gradient':'Gradiente singular na continuação numérica',
   'corrector-failed':'Falha do corretor numérico',
   'loop-detected':'Retorno numérico a um trecho já visitado',
+  sonic:'Ponto sônico: σ atinge o extremo (σ = λ)',
+  pole:'Polo do locus de Hugoniot',
+  window:'Saída da janela de traçado',
+  'hugoniot-gap':'Locus de Hugoniot sem ponto finito',
+  'max-points':'Limite numérico de pontos',
 }[reason]??`Continuação interrompida: ${reason}`)
 export const W=1040,H=680,P=64
 export const DISK_RADIUS=(H-2*P)/2

@@ -20,7 +20,7 @@ import {locusGroups,locusPresentation,projectBtPaths,projectedBtDiskLoci,project
 import {stateRarefactionGeometry} from '../geometry/state/stateRarefactionGeometry.js'
 import {stateShockBranches} from '../math/solution/stateShockBranches.js'
 import {stateWaveCurves} from '../math/solution/stateWaveCurves.js'
-import {stateShockGeometry} from '../geometry/state/stateShockGeometry.js'
+import {monotoneStateShockCurves} from '../geometry/state/stateShockGeometry.js'
 import {stateConstructionSearch} from '../math/solution/stateConstructionSearch.js'
 import {candidateStateGeometry} from '../geometry/state/candidateStateGeometry.js'
 import {waveGroupGeometry} from '../geometry/state/waveGroupGeometry.js'
@@ -273,7 +273,6 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const selectedRarefactions=useMemo(()=>stateRarefactionGeometry(riemannStates,stateRarefactions),[riemannStates,stateRarefactions])
   const directJump=useMemo(()=>directShockDiagnostic(riemannStates?.left,riemannStates?.right,p),[riemannStates,p])
   const shockBranches=useMemo(()=>stateShockBranches(riemannStates,p),[riemannStates,p])
-  const shockCurves=useMemo(()=>stateShockGeometry(riemannStates,shockBranches,p),[riemannStates,shockBranches,p])
   const [showLeftStateShock,setShowLeftStateShock]=useWorkspacePreference('states.showLeftStateShock',false)
   const [showRightStateShock,setShowRightStateShock]=useWorkspacePreference('states.showRightStateShock',false)
   const [showTransitional,setShowTransitional]=useWorkspacePreference('states.showTransitionalShocks',true)
@@ -333,7 +332,8 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   // Wave-group mode: only the states attained by the selected solution.
   const [showWaveGroup,setShowWaveGroup]=useWorkspacePreference('states.showWaveGroup',false)
   const [showSolutionLabels,setShowSolutionLabels]=useWorkspacePreference('states.showSolutionLabels',true)
-  const [showWaveCurves,setShowWaveCurves]=useWorkspacePreference('states.showWaveCurves',false)
+  const [showSlowWaveCurve,setShowSlowWaveCurve]=useWorkspacePreference('states.showSlowWaveCurve',false)
+  const [showFastWaveCurve,setShowFastWaveCurve]=useWorkspacePreference('states.showFastWaveCurve',false)
   const waveGroup=useMemo(()=>waveGroupGeometry(chainGeometry),[chainGeometry])
   const [chainJunctionVisibility,setChainJunctionVisibility]=useWorkspacePreference('states.showChainJunctions',{})
   const isChainJunctionVisible=index=>typeof chainJunctionVisibility==='boolean'
@@ -890,7 +890,8 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
     if(!coords)return
     if(placement){onChangeRiemannState?.(placement,coords);setPlacement(null);setCursorPoint(null);return}
     const side=hitState(coords)
-    if(side){dragging.current=side;startDragPreview(side,riemannStates?.[side]);setHoveredState(side);e.currentTarget.setPointerCapture?.(e.pointerId)}
+    // preventDefault keeps the drag from starting a text selection over labels and inputs.
+    if(side){dragging.current=side;startDragPreview(side,riemannStates?.[side]);setHoveredState(side);e.currentTarget.setPointerCapture?.(e.pointerId);e.preventDefault()}
     else startPan(e)
   }
   const movePointer=e=>{
@@ -1039,14 +1040,16 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const hugoniotKind='hugoniotLocus'
   // Wave-curve mode (Plohr §3): W_s(U_L) and W_f^back(U_R) built in the plane only.
   const waveCurveBranches=useMemo(()=>{
-    if(!showWaveCurves)return []
-    const curves=stateWaveCurves(riemannStates??{},p,radial?{}:{bounds:{uMin:view.uMin,uMax:view.uMax,vMin:view.vMin,vMax:view.vMax}})
+    if(!showSlowWaveCurve&&!showFastWaveCurve)return []
+    const curves=stateWaveCurves({left:showSlowWaveCurve?riemannStates?.left:null,right:showFastWaveCurve?riemannStates?.right:null},p,radial?{}:{bounds:{uMin:view.uMin,uMax:view.uMax,vMin:view.vMin,vMax:view.vMax}})
     return ['left','right'].flatMap(side=>(curves[side]?.branches??[]).flatMap((branch,i)=>{
       const points=branch.points.map(([u,v])=>({u,v}))
       return (radial?[points]:clipStatePolyline(points,view)).map((piece,j)=>({key:`wave-curve:${side}:${i}:${j}`,
         side,family:curves[side].family,kind:branch.kind,type:branch.type,points:piece}))
     })).filter(piece=>piece.points.length>1)
-  },[showWaveCurves,riemannStates,p,radial,view])
+  },[showSlowWaveCurve,showFastWaveCurve,riemannStates,p,radial,view])
+  // S_s(U_L), S_f^back(U_R): same stopping rule as the manifold arcs S_s[P_s], S_f[P_f] (σ monotone).
+  const shockCurves=useMemo(()=>monotoneStateShockCurves(riemannStates,p,radial?{}:{bounds:{uMin:view.uMin,uMax:view.uMax,vMin:view.vMin,vMax:view.vMax}}),[riemannStates,p,radial,view])
   const visibleStateShocks=useMemo(()=>shockCurves.filter(c=>c.side==='left'?showLeftStateShock:showRightStateShock)
     .flatMap(c=>clipStatePolyline(c.points,view).map((points,i)=>({...c,points,key:`shock:${c.id}:${i}`}))),
     [shockCurves,showLeftStateShock,showRightStateShock,view])
@@ -1229,9 +1232,12 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
     <details className="statePanelSection workspaceDisclosure" data-activity-section="states" open>
       <summary>Curvas de onda</summary>
       <div className="statePanelSectionBody">
-        <SceneVisibilityRow label="Curvas de onda" tex={String.raw`\mathcal W_s(U_L),\ \mathcal W_f^{\mathrm{back}}(U_R)`}
-          description="Todos os estados que um grupo de ondas lento alcança a partir de U_L e de onde um grupo rápido alcança U_R. Rarefação contínua, choque tracejado, composta traço e ponto."
-          checked={showWaveCurves} disabled={!riemannStates?.left&&!riemannStates?.right} onChange={e=>setShowWaveCurves(e.target.checked)}/>
+        <SceneVisibilityRow label="Curva de onda lenta progressiva" tex={String.raw`\mathcal W_s(U_L)`}
+          description="Todos os estados que um grupo de ondas lento alcança a partir de U_L. Rarefação contínua, choque tracejado, composta traço e ponto."
+          checked={showSlowWaveCurve} disabled={!riemannStates?.left} onChange={e=>setShowSlowWaveCurve(e.target.checked)}/>
+        <SceneVisibilityRow label="Curva de onda rápida retrógrada" tex={String.raw`\mathcal W_f^{\mathrm{back}}(U_R)`}
+          description="Todos os estados de onde um grupo de ondas rápido alcança U_R. Rarefação contínua, choque tracejado, composta traço e ponto."
+          checked={showFastWaveCurve} disabled={!riemannStates?.right} onChange={e=>setShowFastWaveCurve(e.target.checked)}/>
       </div>
     </details>
     <div className="statePanelSection stateLocusProjection" data-activity-section="curves">
@@ -1347,12 +1353,12 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
             <SceneVisibilityRow label={label} tex={tex} color={color} checked={visible}
               disabled={!curves.length} onChange={e=>setVisible(e.target.checked)}/>
             <p className="workspaceSectionStatus">{!hasAnchor?<>Defina <MathLabel>{anchor}</MathLabel> para traçar os ramos.</>:
-              !curves.length?'Nenhum ramo verificado na busca limitada.':
-                curves.length===1?'1 ramo verificado':`${curves.length} ramos verificados`}</p>
+              !curves.length?'Nenhum ramo de choque local a partir deste estado.':
+                curves.length===1?'1 ramo':`${curves.length} ramos`}</p>
             {curves.map(({id,termination},i)=><details key={id} className="stateWaveBranchDetails">
               <summary>Ramo {i+1} · {shockStopLabel(termination.reason)}</summary>
               <dl className="stateConstructionAssessmentFields">
-                <div><dt>Última amostra verificada</dt><dd>({termination.lastVerified.map(value=>value.toPrecision(6)).join(', ')})</dd></div>
+                <div><dt>{termination.reason==='sonic'?'Estado sônico':'Último ponto'}</dt><dd>({termination.lastVerified.map(value=>value.toPrecision(6)).join(', ')})</dd></div>
                 {termination.firstRejected&&<div><dt>Primeira amostra rejeitada</dt><dd>({termination.firstRejected.map(value=>value.toPrecision(6)).join(', ')})</dd></div>}
               </dl>
               {termination.firstRejected&&<small>A fronteira fica por localizar entre as duas amostras.</small>}
@@ -1384,9 +1390,9 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
     <details className="statePanelSection workspaceDisclosure" data-activity-section="shocks">
       <summary>Como interpretar os ramos</summary>
       <div className="statePanelSectionBody">
-        <small>O traçado parte do estado de referência e segue enquanto Rankine–Hugoniot e Lax são verificados nas amostras. A admissibilidade entrópica e o critério de Liu exigem verificações adicionais.</small>
-        <small>O quadrado vazio marca a última amostra verificada. A borda do gráfico pode ocultar parte do ramo.</small>
-        <small>A busca usa até {shockBranches.limits.maxSteps} passos por ramo e raio de {shockBranches.limits.maxRadius} vezes a escala dos estados.</small>
+        <small>O ramo segue o locus de Hugoniot exato do estado de referência, a partir dele, enquanto a velocidade do choque σ varia de forma estritamente monótona: decresce no ramo lento e cresce no ramo rápido retrospectivo. É a mesma regra dos arcos de choque local na Variedade, aplicada só no plano de estados.</small>
+        <small>O ramo termina no estado sônico, onde σ atinge o extremo e σ = λ, num polo do locus ou na saída da janela. O quadrado vazio marca esse término; o estado sônico é localizado por refinamento.</small>
+        <small>A desigualdade de Lax não é imposta ao longo do ramo; a admissibilidade de cada choque é avaliada na construção das cadeias.</small>
       </div>
     </details>
     <details className="statePanelSection workspaceDisclosure" data-activity-section="arcs" open>
@@ -2103,7 +2109,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         {visibleStateShocks.map(c=><path key={c.key} d={pathData(c.points,view)} fill="none" stroke={waveFamilyColors[c.side==='left'?'slow':'fast']} {...scientificCurveStyle('shock')} aria-label={c.side==='left'?'Ramo de choque lento de U L':'Ramo de choque rápido para U R'}><title>{`${c.side==='left'?'S₁(U_L)':'S₂ retrospectiva(U_R)'} · RH e Lax de extremos numericamente compatíveis; entropia não certificada.`}</title></path>)}
         {shockCurves.filter(c=>c.side==='left'?showLeftStateShock:showRightStateShock).map(c=>{
           const [u,v]=c.termination.lastVerified
-          return <rect className="statePointMarker" key={`stop-${c.id}`} x={sx({u,v},view)-4} y={sy({u,v},view)-4} width="8" height="8" fill="#0b1016" stroke={waveFamilyColors[c.side==='left'?'slow':'fast']} strokeWidth="1.8" aria-label="Término do arco de choque"><title>{`${shockStopLabel(c.termination.reason)} · última amostra verificada (${u.toPrecision(6)}, ${v.toPrecision(6)}); fronteira matemática não certificada.`}</title></rect>
+          return <rect className="statePointMarker" key={`stop-${c.id}`} x={sx({u,v},view)-4} y={sy({u,v},view)-4} width="8" height="8" fill="#0b1016" stroke={waveFamilyColors[c.side==='left'?'slow':'fast']} strokeWidth="1.8" aria-label="Término do arco de choque"><title>{`${shockStopLabel(c.termination.reason)} · (${u.toPrecision(6)}, ${v.toPrecision(6)}); evidência numérica.`}</title></rect>
         })}
       </g>}
       {showTransitional&&transitionalList.length>0&&<g clipPath="url(#sharedLociClip)" aria-label="Choques transicionais" pointerEvents="none">

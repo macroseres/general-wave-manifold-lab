@@ -71,3 +71,58 @@ test('a missing state gives a missing curve',()=>{
   assert.ok(curves.left)
   assert.equal(curves.right,null)
 })
+
+// S_s(U_L) and S_f^back(U_R) drawn in the state plane follow the stopping rule of the
+// manifold arcs S_s[P_s] and S_f[P_f]; the manifold is used here only as a reference.
+import {stateShockBranch} from '../src/math/solution/stateWaveCurves.js'
+import {decreasingForwardShockArcs,monotoneShockArcs} from '../src/geometry/state/fibreGeometry.js'
+import {selectedHugoniotCharacteristicMarkers} from '../src/geometry/state/fibreCharacteristicMarkers.js'
+
+function manifoldShockStates(side,U){
+  const markers=selectedHugoniotCharacteristicMarkers({[side]:U},p)
+  const arcs=side==='left'?decreasingForwardShockArcs(U,markers.forward[0],p):
+    monotoneShockArcs(U,markers.backward.find(q=>q.branch==='fast'),p,'plus',1)
+  // U_+ - U_- = Y (z, 1) on the fibre; the anchor is U_- on the left, U_+ on the right.
+  const g=side==='left'?1:-1
+  return arcs.map(arc=>arc.map(q=>({state:[U[0]+g*q.Y*q.z,U[1]+g*q.Y],speed:q.s})))
+}
+
+function polylineDistance(q,points){
+  let best=Infinity
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],ab=[b[0]-a[0],b[1]-a[1]],len=ab[0]**2+ab[1]**2
+    const t=len>0?Math.max(0,Math.min(1,((q[0]-a[0])*ab[0]+(q[1]-a[1])*ab[1])/len)):0
+    best=Math.min(best,Math.hypot(a[0]+t*ab[0]-q[0],a[1]+t*ab[1]-q[1]))
+  }
+  return best
+}
+
+test('state-plane shock branches coincide with the manifold arcs S_s[P_s] and S_f[P_f]',()=>{
+  const bounds={uMin:-30,uMax:30,vMin:-30,vMax:30}
+  for(const [side,U] of [['left',[1,1]],['left',[2,-1]],['left',[-1,-2]],['right',[-1,2]],['right',[1,.5]]]){
+    const plane=stateShockBranch(U,p,side,{bounds})
+    const manifold=manifoldShockStates(side,U)
+    assert.equal(manifold.length,1,`${side} ${U}`)
+    const inside=manifold[0].filter(q=>q.state.every(x=>Math.abs(x)<30))
+    assert.ok(inside.length>10)
+    for(const q of inside)assert.ok(polylineDistance(q.state,plane.points)<5e-3,`${side} ${U} ${q.state}`)
+    const d=side==='left'?1:-1
+    for(let i=1;i<plane.speeds.length;i++)assert.ok(d*(plane.speeds[i]-plane.speeds[i-1])<0)
+  }
+})
+
+test('the state-plane shock branch ends at the sonic state where the manifold arc ends',()=>{
+  const U=[2,-1],plane=stateShockBranch(U,p,'left',{})
+  const end=manifoldShockStates('left',U)[0].at(-1)
+  assert.equal(plane.stop,'sonic')
+  assert.ok(Math.hypot(plane.sonic[0]-end.state[0],plane.sonic[1]-end.state[1])<5e-3)
+  assert.ok(Math.abs(plane.speeds.at(-1)-end.speed)<1e-4)
+  // Bethe–Wendroff: dσ = 0 exactly where σ equals a characteristic speed at the far state.
+  const gap=Math.min(...['slow','fast'].map(f=>Math.abs(plane.speeds.at(-1)-stateCharacteristicDirection(plane.sonic,p,f).lambda)))
+  assert.ok(gap<1e-5)
+})
+
+test('no local shock branch on either construction at the degenerate datum (0,-1)',()=>{
+  assert.equal(stateShockBranch([0,-1],p,'left',{}),null)
+  assert.equal(manifoldShockStates('left',[0,-1]).length,0)
+})
