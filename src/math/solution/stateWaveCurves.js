@@ -278,3 +278,55 @@ export function nearestOnWaveCurve(curve,U){
   }
   return best
 }
+
+function segmentCrossing(a,b,c,d){
+  const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0]
+  if(Math.abs(den)<=1e-300)return null
+  const q=[c[0]-a[0],c[1]-a[1]],t=(q[0]*s[1]-q[1]*s[0])/den,w=(q[0]*r[1]-q[1]*r[0])/den
+  if(t<0||t>1||w<0||w>1)return null
+  return {point:[a[0]+t*r[0],a[1]+t*r[1]],t,w}
+}
+
+/**
+ * Intersections of W_s(U_L) and W_f^back(U_R) in the state plane: the candidate
+ * intermediate states U_M of the wave-curve method, each with the branch of
+ * either curve that carries it. Sampled polylines only, so a crossing is located
+ * to the sampling resolution; touching branches are not detected.
+ */
+export function waveCurveIntersections(left,right,{tolerance=1e-6}={}){
+  const leftBranches=left?.branches??[],rightBranches=right?.branches??[]
+  if(!leftBranches.length||!rightBranches.length)return []
+  // Spatial hash of the backward curve's segments.
+  const segments=[]
+  for(const [j,b] of rightBranches.entries())for(let k=1;k<b.points.length;k++)
+    segments.push({branch:j,k,a:b.points[k-1],b:b.points[k]})
+  if(!segments.length)return []
+  const lengths=segments.map(q=>distance(q.a,q.b)).sort((x,y)=>x-y)
+  const cell=Math.max(4*lengths[Math.floor(lengths.length/2)],1e-9)
+  const key=(i,j)=>i+','+j,grid=new Map()
+  for(const [n,q] of segments.entries()){
+    for(let i=Math.floor(Math.min(q.a[0],q.b[0])/cell);i<=Math.floor(Math.max(q.a[0],q.b[0])/cell);i++)
+      for(let j=Math.floor(Math.min(q.a[1],q.b[1])/cell);j<=Math.floor(Math.max(q.a[1],q.b[1])/cell);j++){
+        const k=key(i,j);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n)
+      }
+  }
+  const found=[]
+  for(const [i0,b] of leftBranches.entries())for(let k=1;k<b.points.length;k++){
+    const a=b.points[k-1],c=b.points[k],tested=new Set()
+    for(let i=Math.floor(Math.min(a[0],c[0])/cell);i<=Math.floor(Math.max(a[0],c[0])/cell);i++)
+      for(let j=Math.floor(Math.min(a[1],c[1])/cell);j<=Math.floor(Math.max(a[1],c[1])/cell);j++)
+        for(const n of grid.get(key(i,j))??[]){
+          if(tested.has(n))continue
+          tested.add(n)
+          const q=segments[n],hit=segmentCrossing(a,c,q.a,q.b)
+          if(!hit)continue
+          // The data themselves are endpoints of their own curves, not intermediate states.
+          if(distance(hit.point,left.anchor)<=tolerance*(1+Math.hypot(...left.anchor))||
+            distance(hit.point,right.anchor)<=tolerance*(1+Math.hypot(...right.anchor)))continue
+          if(found.some(f=>distance(f.point,hit.point)<=Math.max(tolerance,1e-9)*(1+Math.hypot(...hit.point))))continue
+          const rb=rightBranches[q.branch]
+          found.push({point:hit.point,left:{kind:b.kind,type:b.type,index:i0},right:{kind:rb.kind,type:rb.type,index:q.branch}})
+        }
+  }
+  return found
+}

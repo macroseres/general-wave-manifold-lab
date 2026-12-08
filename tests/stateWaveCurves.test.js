@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {defaultCoefficients} from '../src/math/flux/quadraticFlux.js'
 import {solveRiemannProblem} from '../src/geometry/state/riemannProblemSolution.js'
-import {stateWaveCurve,stateWaveCurves,nearestOnWaveCurve} from '../src/math/solution/stateWaveCurves.js'
+import {stateWaveCurve,stateWaveCurves,nearestOnWaveCurve,waveCurveIntersections} from '../src/math/solution/stateWaveCurves.js'
 import {stateCharacteristicDirection} from '../src/math/rarefaction/stateIntegralCurves.js'
 
 const p={...defaultCoefficients}
@@ -15,6 +15,8 @@ const KNOWN=[
   [[-1,-2],[-1,2],'RK','rarefaction','composite'],
   [[1,1],[-1,2],'SS','local-shock','local-shock'],
   [[2,-1],[0,-3],'SS','nonlocal-shock','local-shock'],
+  // Plohr §4: slow shock, then a fast shock followed by a fast fan.
+  [[-1,-1.5],[-1,2],'SK','local-shock','composite'],
 ]
 
 for(const [left,right,pattern,leftKind,rightKind] of KNOWN){
@@ -29,8 +31,20 @@ for(const [left,right,pattern,leftKind,rightKind] of KNOWN){
     assert.ok(onRight.distance<3e-3,`U_M on W_f^back(U_R): ${onRight.distance}`)
     assert.equal(onLeft.kind,leftKind)
     assert.equal(onRight.kind,rightKind)
+    // The crossing computed from the two curves alone recovers U_M and its branches.
+    const crossings=waveCurveIntersections(curves.left,curves.right)
+    const hit=crossings.find(q=>Math.hypot(q.point[0]-M[0],q.point[1]-M[1])<3e-3)
+    assert.ok(hit,`crossing at U_M among ${JSON.stringify(crossings.map(q=>q.point))}`)
+    assert.deepEqual([hit.left.kind,hit.right.kind],[leftKind,rightKind])
   })
 }
+
+test('the data are not reported as crossings and a missing curve gives none',()=>{
+  const left=[0,-1],right=[1,.5],curves=stateWaveCurves({left,right},p,{bounds})
+  for(const q of waveCurveIntersections(curves.left,curves.right))
+    for(const U of [left,right])assert.ok(Math.hypot(q.point[0]-U[0],q.point[1]-U[1])>1e-6)
+  assert.deepEqual(waveCurveIntersections(curves.left,null),[])
+})
 
 test('branch types follow Plohr: fans solid, shocks dashed, composites dash-dot',()=>{
   const curve=stateWaveCurve([1,1],p,'left',{bounds})

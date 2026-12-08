@@ -4,7 +4,7 @@ const format=U=>U?`(${U.map(x=>x.toPrecision(6)).join(', ')})`:'—'
 const slowKinds={'local-shock':'choque local','nonlocal-shock':'choque não local',rarefaction:'leque',composite:'composta'}
 
 /** Intrinsic construction on the wave manifold, independent of the state-space chains. */
-export function NativeConstructionSection({ready,construction,onBuild,showHits,onShowHits}){
+export function NativeConstructionSection({ready,construction,onBuild,showHits,onShowHits,selectedHit=0,onSelectHit}){
   const {status,data,error}=construction
   return <details id="wave3d-native" className="inspectorSection" data-panel-category="waves" open>
     <summary>Construção na Variedade</summary>
@@ -18,9 +18,12 @@ export function NativeConstructionSection({ready,construction,onBuild,showHits,o
         <p className="workspaceSectionStatus">{data.hits.length?`${data.hits.length} encontro(s) na Variedade.`:'Nenhum encontro entre as ondas construídas.'}</p>
         {data.hits.length>0&&<>
           <ol className="nativeHitList">{data.hits.map((hit,index)=><li key={index}>
-            <b>{hit.pattern??'?'}</b> · <MathLabel>{'U_M'}</MathLabel> = {format(hit.middle)}
+            {/* The selected hit is the wave drawn in the scene; the state-space chains do not enter. */}
+            <label><input type="radio" name="native-hit" checked={index===(selectedHit<data.hits.length?selectedHit:0)}
+              disabled={!hit.pattern} onChange={()=>onSelectHit?.(index)}/> <b>{hit.pattern??'?'}</b></label> · <MathLabel>{'U_M'}</MathLabel> = {format(hit.middle)}
             <span className="workspaceSectionStatus" style={{display:'block'}}>{slowKinds[hit.slowKind]??hit.slowKind} lenta · {slowKinds[hit.fastKind]??hit.fastKind} rápida · {hit.refined?'refinado nos arcos exatos':'amostrado'} · {hit.connected?'ligação na fibra backward':'sem ligação na fibra backward'}</span>
           </li>)}</ol>
+          <p className="workspaceSectionStatus">O encontro marcado define a onda desenhada na cena.</p>
           <label><input type="checkbox" checked={showHits} onChange={e=>onShowHits(e.target.checked)}/> Mostrar encontros na cena</label>
         </>}
       </>}

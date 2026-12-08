@@ -7,6 +7,7 @@ import {sectorState} from './experiment/isaacsonFigure3Sectors.js'
 import WaveChainOverview3D from './components/WaveChainOverview3D.jsx'
 import {useSeededWaves3D} from './hooks/useSeededWaves3D.js'
 import {useNativeRiemannConstruction,useRiemannComparison} from './hooks/useRiemannProblem.js'
+import {nativeSceneCandidate} from './geometry/state/nativeRiemannConstruction.js'
 import {NativeComparisonSection,NativeConstructionSection} from './components/NativeConstructionPanel.jsx'
 import {fastWave,middleBackwardArc,reflectedSSNonlocalPath,twoShockFibreArc,twoShockMiddleLift} from './geometry/state/reflectedFastWave.js'
 import {ksCompositeTailToJunction,nativeKSConnection} from './geometry/state/nativeKSConnection.js'
@@ -345,14 +346,29 @@ export default function App(){
  const candidatesStale=Boolean(profileSnapshot&&profileSnapshot.inputs!==profileInputs);
  const profileCandidates=profileSnapshot?.inputs===profileInputs?profileSnapshot.candidates:[];
  const displayedCandidateIndex=figure7Active&&selectedRiemannCandidate<0&&profileCandidates.length?0:selectedRiemannCandidate
- const selectedSceneCandidate=profileCandidates[displayedCandidateIndex]
+ // Chain selected in Estados: it drives the 2D drawing and the comparison only.
+ const stateCandidate=profileCandidates[displayedCandidateIndex]
+ // Each space builds on its own request; the comparison is a separate later step.
+ const [nativeInputs,setNativeInputs]=useState(null)
+ const [comparisonInputs,setComparisonInputs]=useState(null)
+ const [showNativeHits,setShowNativeHits]=useState(true)
+ // Loaded examples build in both spaces at once, each from the same data only.
+ const nativeConstruction=useNativeRiemannConstruction(profileInputs,nativeInputs===profileInputs||figure7Active||Boolean(chainExample))
+ const [nativeHitIndex,setNativeHitIndex]=useState(0)
+ const nativeHits=nativeConstruction.data?.hits??[]
+ const nativeHit=nativeHits[nativeHitIndex]??nativeHits[0]??null
+ // The 3D draws the wave of its own construction: pattern and U_M come from the selected
+ // manifold hit, never from a state-space chain.
+ const selectedSceneCandidate=useMemo(()=>nativeSceneCandidate(riemannStates,nativeHit),[riemannStates,nativeHit])
  const selectedSS=selectedSceneCandidate?.kind==='two-shock'
  const selectedSK=selectedSceneCandidate?.pattern==='SK'
  const selectedSR=selectedSceneCandidate?.pattern==='SR'
  const selectedKK=selectedSceneCandidate?.pattern==='KK'
  const autoNativeConnection=selectedSK||selectedSR||selectedKK
- const ksConnection=useMemo(()=>(activeWorkspace==='3d'||activeWorkspace==='states')?nativeKSConnection(riemannStates,selectedSceneCandidate,p):null,
+ const ksConnection=useMemo(()=>activeWorkspace==='3d'?nativeKSConnection(riemannStates,selectedSceneCandidate,p):null,
    [activeWorkspace,riemannStates,selectedSceneCandidate,p])
+ const ksStateConnection=useMemo(()=>activeWorkspace==='states'?nativeKSConnection(riemannStates,stateCandidate,p):null,
+   [activeWorkspace,riemannStates,stateCandidate,p])
  const [ksArcPreferences,setKSArcPreferences]=useState(null)
  const ksArcVisibility=ksArcPreferences?.candidate===selectedSceneCandidate?ksArcPreferences?.values??{}:{}
  const setKSArc=(index,visible)=>setKSArcPreferences(old=>({candidate:selectedSceneCandidate,
@@ -366,11 +382,6 @@ export default function App(){
    setNativeGeneratorProjection(source?{candidate:selectedSceneCandidate,p,source}:null)
  },[selectedSceneCandidate,p])
  const selectRiemannCandidate=setSelectedRiemannCandidate
- // Each space builds on its own request; the comparison is a separate later step.
- const [nativeInputs,setNativeInputs]=useState(null)
- const [comparisonInputs,setComparisonInputs]=useState(null)
- const [showNativeHits,setShowNativeHits]=useState(true)
- const nativeConstruction=useNativeRiemannConstruction(profileInputs,nativeInputs===profileInputs)
  const stateSolution=profileSnapshot?.inputs===profileInputs?profileSnapshot:null
  const nativeComparison=useRiemannComparison(profileInputs,comparisonInputs===profileInputs,nativeConstruction.data,stateSolution)
  const nativeHitMarkers=useMemo(()=>!showNativeHits||!nativeConstruction.data?[]:
@@ -898,7 +909,7 @@ setSelectedSingularity(null)
  // Keep the hidden workspace mounted without recomputing its geometry on 3D edits.
  const lastStateSpacePanel=useRef(null)
  const stateSpacePanel=stateSpaceActive?(
-   <StateSpaceDialog statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={setRestoredStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGeneratorProjection?.candidate===selectedSceneCandidate&&nativeGeneratorProjection?.p===p?nativeGeneratorProjection.source:null} ksConnection={ksConnection} showJ={showJ} sharedLoci={visibleSharedLoci} locusVisibility={stateLocusVisibility} locusWindow={activeWorkspace==='states'?stateLocusWindow:null} sonicMeshMode={sonicMeshMode} chainExample={chainExample} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={buildCandidates} inline open onClose={()=>setActiveWorkspace('3d')} statePanelRequest={statePanelRequest} importedChainFit={importedChainFit?.inputs===profileInputs?importedChainFit:null} state={state} projectionRequest={projectionRequest} onInspectWavePoint3D={inspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={togglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p} tauMin={tauMin} tauMax={tauMax} showRarefaction={showRareCurves} riemannStates={riemannStates} onChangeRiemannState={figure7Active?(side,coords)=>{if(side==='right')changeRiemannState(side,coords)}:changeRiemannState} onProfileCandidates={updateProfileCandidates} onSolutionSelection={setSolutionSnapshot} selectedCandidateIndex={displayedCandidateIndex} onSelectCandidate={selectRiemannCandidate}/>
+   <StateSpaceDialog statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={setRestoredStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGeneratorProjection?.candidate===stateCandidate&&nativeGeneratorProjection?.p===p?nativeGeneratorProjection.source:null} ksConnection={ksStateConnection} showJ={showJ} sharedLoci={visibleSharedLoci} locusVisibility={stateLocusVisibility} locusWindow={activeWorkspace==='states'?stateLocusWindow:null} sonicMeshMode={sonicMeshMode} chainExample={chainExample} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={buildCandidates} inline open onClose={()=>setActiveWorkspace('3d')} statePanelRequest={statePanelRequest} importedChainFit={importedChainFit?.inputs===profileInputs?importedChainFit:null} state={state} projectionRequest={projectionRequest} onInspectWavePoint3D={inspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={togglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p} tauMin={tauMin} tauMax={tauMax} showRarefaction={showRareCurves} riemannStates={riemannStates} onChangeRiemannState={figure7Active?(side,coords)=>{if(side==='right')changeRiemannState(side,coords)}:changeRiemannState} onProfileCandidates={updateProfileCandidates} onSolutionSelection={setSolutionSnapshot} selectedCandidateIndex={displayedCandidateIndex} onSelectCandidate={selectRiemannCandidate}/>
  ):lastStateSpacePanel.current
  // The panel element is new on every render, so this runs after every render while active.
  useLayoutEffect(()=>{
@@ -1231,7 +1242,7 @@ setSelectedSingularity(null)
   nonlocalShock={slowNonlocalShock} nonlocalSonicStart={slowNonlocalSonicStart}
   {...{showNonlocalShock,setShowNonlocalShock,showIntermediateSurface,setShowIntermediateSurface}}
   junctionVisibility={waveJunctionVisibility}/>:<>
-<NativeConstructionSection ready={Boolean(riemannStates.left&&riemannStates.right)} construction={nativeConstruction} onBuild={()=>{setNativeInputs(profileInputs);setComparisonInputs(null)}} showHits={showNativeHits} onShowHits={setShowNativeHits}/><NativeComparisonSection nativeDone={nativeConstruction.status==='done'} solutionReady={Boolean(stateSolution)} comparison={nativeComparison} requested={comparisonInputs===profileInputs} onCompare={()=>setComparisonInputs(profileInputs)}/>{(selectedSS||slowArc3D||showShockConstruction)&&<details id="wave3d-slow" className="inspectorSection" data-panel-category="waves" open><summary>Onda lenta</summary><div className="inspectorSectionBody"><SeededRarefactionVisibility selectedSS={selectedSS} hasSSSlowSegment={trimSSSlowShock} trimmedNotation={trimmedWaveNotation.slow} {...{showForwardNonlocalLead,setShowForwardNonlocalLead}} slowNonlocalShock={slowNonlocalShock} slowNonlocalSonicStart={slowNonlocalSonicStart} slowNonlocalEndTex={slowNonlocalEndTex} {...{showSlowNonlocalEnd,setShowSlowNonlocalEnd,showSlowRarefactionCoincidence,setShowSlowRarefactionCoincidence}} showForwardShockArc={showForwardShockArc} setShowForwardShockArc={setShowForwardShockArc} slowArc={slowArc3D} slowConstruction={slowConstruction} {...{showNonlocalShock,setShowNonlocalShock,showSeededKs,setShowSeededKs,showFullPsRarefaction,setShowFullPsRarefaction,showLeftSeededRarefaction,setShowLeftSeededRarefaction,showRightSeededRarefaction,setShowRightSeededRarefaction}}/>{showInflectionConstruction&&<WaveJunctionPointVisibility section="slow" {...waveJunctionVisibility}/>}
+<NativeConstructionSection ready={Boolean(riemannStates.left&&riemannStates.right)} construction={nativeConstruction} selectedHit={nativeHitIndex} onSelectHit={setNativeHitIndex} onBuild={()=>{setNativeInputs(profileInputs);setComparisonInputs(null);setNativeHitIndex(0)}} showHits={showNativeHits} onShowHits={setShowNativeHits}/><NativeComparisonSection nativeDone={nativeConstruction.status==='done'} solutionReady={Boolean(stateSolution)} comparison={nativeComparison} requested={comparisonInputs===profileInputs} onCompare={()=>setComparisonInputs(profileInputs)}/>{(selectedSS||slowArc3D||showShockConstruction)&&<details id="wave3d-slow" className="inspectorSection" data-panel-category="waves" open><summary>Onda lenta</summary><div className="inspectorSectionBody"><SeededRarefactionVisibility selectedSS={selectedSS} hasSSSlowSegment={trimSSSlowShock} trimmedNotation={trimmedWaveNotation.slow} {...{showForwardNonlocalLead,setShowForwardNonlocalLead}} slowNonlocalShock={slowNonlocalShock} slowNonlocalSonicStart={slowNonlocalSonicStart} slowNonlocalEndTex={slowNonlocalEndTex} {...{showSlowNonlocalEnd,setShowSlowNonlocalEnd,showSlowRarefactionCoincidence,setShowSlowRarefactionCoincidence}} showForwardShockArc={showForwardShockArc} setShowForwardShockArc={setShowForwardShockArc} slowArc={slowArc3D} slowConstruction={slowConstruction} {...{showNonlocalShock,setShowNonlocalShock,showSeededKs,setShowSeededKs,showFullPsRarefaction,setShowFullPsRarefaction,showLeftSeededRarefaction,setShowLeftSeededRarefaction,showRightSeededRarefaction,setShowRightSeededRarefaction}}/>{showInflectionConstruction&&<WaveJunctionPointVisibility section="slow" {...waveJunctionVisibility}/>}
 </div></details>}
 {showShockConstruction&&<SonicConstructionVisibility nonlocalShock={sonicConstructionGeometry?.nonlocalShock} slowConstruction={slowConstruction} points={forwardPlusReport.points} seed={sonicConstructionSeed}
   onSelect={setSonicConstructionSeedId} visibility={sonicConstructionVisibility}

@@ -111,6 +111,11 @@ function refineTwoCompositeHit(source,arc,states,fast,hit,p){
 }
 
 export function twoShockMiddleLift(candidate,p){
+  // A hit of the manifold construction already carries both lifts.
+  if(candidate?.kind==='two-shock'&&candidate.status==='native-construction'){
+    const {position,slowPosition}=candidate.native??{}
+    return position&&slowPosition?{middle:candidate.middle,position,slowPosition}:null
+  }
   if(candidate?.kind!=='two-shock'||candidate.status!=='sampled-candidate'||candidate.states?.length!==3)return null
   const [left,middle,right]=candidate.states
   const slow=liftHugoniotSample(left,middle,p)

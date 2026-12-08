@@ -204,3 +204,18 @@ export function matchNativeMiddle(construction,middle,{tolerance=1e-6}={}){
   const best=sorted[0]
   return {matched:Boolean(best&&distance(best)<=scale),distance:best?distance(best):Infinity,hit:best??null}
 }
+
+/**
+ * Scene description of one intrinsic hit: the pattern read from the arcs that
+ * carry it and its intermediate state, in the shape the 3D wave drawing reads.
+ * It comes from the manifold construction only; no state-space chain enters.
+ */
+export function nativeSceneCandidate(states,hit){
+  const {left,right}=states??{}
+  const ok=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
+  if(!hit?.pattern||!ok(left)||!ok(right)||!ok(hit.middle))return null
+  return {kind:hit.pattern==='SS'?'two-shock':'two-wave',pattern:hit.pattern,status:'native-construction',
+    left,right,middle:hit.middle,states:[left,hit.middle,right],
+    native:{position:hit.position,slowPosition:hit.slowPosition,slowKind:hit.slowKind,fastKind:hit.fastKind,
+      connected:Boolean(hit.connected),refined:Boolean(hit.refined)}}
+}

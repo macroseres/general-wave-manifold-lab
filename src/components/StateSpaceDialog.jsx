@@ -19,7 +19,7 @@ import SceneVisibilityRow from './SceneVisibilityRow.jsx'
 import {locusGroups,locusPresentation,projectBtPaths,projectedBtDiskLoci,projectedBtLoci,projectedCoincidenceLocus,projectedDoubleSonicLocus,projectedHysteresisLoci,projectedSecondaryBifurcationLoci,stateInflectionProjection} from '../geometry/sharedProjectedLoci.js'
 import {stateRarefactionGeometry} from '../geometry/state/stateRarefactionGeometry.js'
 import {stateShockBranches} from '../math/solution/stateShockBranches.js'
-import {stateWaveCurves} from '../math/solution/stateWaveCurves.js'
+import {stateWaveCurves,waveCurveIntersections} from '../math/solution/stateWaveCurves.js'
 import {monotoneStateShockCurves} from '../geometry/state/stateShockGeometry.js'
 import {stateConstructionSearch} from '../math/solution/stateConstructionSearch.js'
 import {candidateStateGeometry} from '../geometry/state/candidateStateGeometry.js'
@@ -98,7 +98,7 @@ const rarefactionStopLabels={
   'invalid-sample':'amostra inválida',
 }
 /** Legend entries kept when a Plohr viewing mode isolates the plot. */
-const PLOT_MODE_LEGEND=new Set(['left','right','wave-curve-slow','wave-curve-fast','wave-group'])
+const PLOT_MODE_LEGEND=new Set(['left','right','wave-curve-slow','wave-curve-fast','wave-curve-crossing','wave-group'])
 const waveBranchLabels={rarefaction:'ramo de rarefação','local-shock':'ramo de choque local',composite:'ramo composto',
   'nonlocal-shock':'ramo de choque não local','shock-rarefaction':'choque seguido de rarefação'}
 const rarefactionLayers = [
@@ -1046,16 +1046,22 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   // a Hugoniot locus is an auxiliary locus and is drawn with fine dots.
   const hugoniotKind='hugoniotLocus'
   // Wave-curve mode (Plohr §3): W_s(U_L) and W_f^back(U_R) built in the plane only.
-  const waveCurveBranches=useMemo(()=>{
+  const waveCurves=useMemo(()=>{
     const slow=plotIsolated?waveCurvesMode:showSlowWaveCurve,fast=plotIsolated?waveCurvesMode:showFastWaveCurve
-    if(!slow&&!fast)return []
-    const curves=stateWaveCurves({left:slow?riemannStates?.left:null,right:fast?riemannStates?.right:null},p,radial?{}:{bounds:{uMin:view.uMin,uMax:view.uMax,vMin:view.vMin,vMax:view.vMax}})
+    if(!slow&&!fast)return null
+    return stateWaveCurves({left:slow?riemannStates?.left:null,right:fast?riemannStates?.right:null},p,radial?{}:{bounds:{uMin:view.uMin,uMax:view.uMax,vMin:view.vMin,vMax:view.vMax}})
+  },[showSlowWaveCurve,showFastWaveCurve,plotIsolated,waveCurvesMode,riemannStates,p,radial,view])
+  // Wave-curve method (Plohr §4): U_M = W_s(U_L) ∩ W_f^back(U_R), from the two curves alone.
+  const waveCurveCrossings=useMemo(()=>waveCurves?.left&&waveCurves?.right?waveCurveIntersections(waveCurves.left,waveCurves.right):[],[waveCurves])
+  const waveCurveBranches=useMemo(()=>{
+    const curves=waveCurves
+    if(!curves)return []
     return ['left','right'].flatMap(side=>(curves[side]?.branches??[]).flatMap((branch,i)=>{
       const points=branch.points.map(([u,v])=>({u,v}))
       return (radial?[points]:clipStatePolyline(points,view)).map((piece,j)=>({key:`wave-curve:${side}:${i}:${j}`,
         side,family:curves[side].family,kind:branch.kind,type:branch.type,points:piece}))
     })).filter(piece=>piece.points.length>1)
-  },[showSlowWaveCurve,showFastWaveCurve,plotIsolated,waveCurvesMode,riemannStates,p,radial,view])
+  },[waveCurves,radial,view])
   // S_s(U_L), S_f^back(U_R): same stopping rule as the manifold arcs S_s[P_s], S_f[P_f] (σ monotone).
   const shockCurves=useMemo(()=>monotoneStateShockCurves(riemannStates,p,radial?{}:{bounds:{uMin:view.uMin,uMax:view.uMax,vMin:view.vMin,vMax:view.vMax}}),[riemannStates,p,radial,view])
   const visibleStateShocks=useMemo(()=>shockCurves.filter(c=>c.side==='left'?showLeftStateShock:showRightStateShock)
@@ -1171,7 +1177,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
     occupiedLabels.push({left,right:left+labelWidth,top:y-17,bottom:y+8})
     return position
   }
-  const showChainLabels=activeProfile&&(showChain||showWaveGroup)&&showSolutionLabels
+  const showChainLabels=activeProfile&&(plotIsolated?waveGroupMode:showChain||showWaveGroup)&&showSolutionLabels
   const endpointLabels={}
   for(const side of ['left','right']){
     const state=riemannStates[side]
@@ -1180,7 +1186,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   }
   const middleStates=activeStates.slice(1,-1).filter(Array.isArray)
   const middleTex=i=>middleStates.length>1?`U_${i+1}`:'U_M'
-  const middleLabels=middleStates.map(U=>showChainLabels&&(pointVisibility.middle||!showChain)?reserveLabel(U,2,26):null)
+  const middleLabels=middleStates.map(U=>showChainLabels&&(pointVisibility.middle||!showChain||plotIsolated)?reserveLabel(U,2,26):null)
   const junctionLabels=showChainLabels?chainGeometry.junctions.map((point,i)=>isChainJunctionVisible(i)?reserveLabel(point,4+i%2,32):null):[]
   const tangencyLabels=Object.fromEntries(plottedContacts.map(({index,point:{u,v}})=>[index,reserveLabel([u,v],0,42)]))
   const projectionLabel=requestedProjectionVisible?reserveLabel([requestedProjectionPoint.u,requestedProjectionPoint.v],6,48):null
@@ -2220,8 +2226,9 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
           stroke={WAVE_GROUP_COLOR} strokeWidth="3.2" strokeLinecap="round" aria-label="Trecho de rarefação atingido pela solução"/>)}
         {waveGroup.states.map(({state:[u,v]},i)=><circle key={'state-'+i} cx={sx({u,v},view)} cy={sy({u,v},view)} r="4.5"
           fill={WAVE_GROUP_COLOR} stroke="#111" strokeWidth="1" aria-label="Estado constante atingido pela solução"/>)}
-        {!showChain&&middleStates.map((U,i)=>middleLabels[i]&&<StateMathAnnotation key={'group-middle-'+i} {...middleLabels[i]} tex={middleTex(i)}/>)}
-        {!showChain&&chainGeometry.junctions.map((U,i)=>junctionLabels[i]&&<StateMathAnnotation key={'group-junction-'+i} {...junctionLabels[i]} tex={sonicJunctionLabel(i,chainGeometry.junctions.length)}/>)}
+        {/* Isolated modes hide the chain, so the group carries the labels. */}
+        {(plotIsolated||!showChain)&&middleStates.map((U,i)=>middleLabels[i]&&<StateMathAnnotation key={'group-middle-'+i} {...middleLabels[i]} tex={middleTex(i)}/>)}
+        {(plotIsolated||!showChain)&&chainGeometry.junctions.map((U,i)=>junctionLabels[i]&&<StateMathAnnotation key={'group-junction-'+i} {...junctionLabels[i]} tex={sonicJunctionLabel(i,chainGeometry.junctions.length)}/>)}
       </g>}
       {rarefactionDecrease&&<g clipPath="url(#riemannActiveClip)"><RarefactionDecreaseMarks diagnostic={rarefactionDecrease}
         project={([u,v])=>[sx({u,v},view),sy({u,v},view)]}/></g>}
@@ -2307,6 +2314,15 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       {/* Imagem degenerada da fibra: π₋(H^forw(U_L))={U_L}; π₊(H^back(U_R))={U_R}. Independente da visibilidade dos estados. */}
       {((stateProjection==='minus'&&showLeftRiemannHugoniot&&!pointVisibility.left)||(stateProjection==='plus'&&showRightRiemannHugoniot&&!pointVisibility.right))&&(()=>{const side=stateProjection==='minus'?'left':'right';const coords=riemannStates?.[side];if(!coords)return null;const q={u:coords[0],v:coords[1]};return <g pointerEvents="none" aria-label={`Projeção pontual da fibra de ${side==='left'?'U L':'U R'}`}><ScientificStateMarker side={side} x={sx(q,view)} y={sy(q,view)} radius={STATE_MARKER_SIZE_2D.normal} fill={side==='left'?'#ff9f0a':'#30d158'}/><StateMathAnnotation {...endpointLabels[side]??labelPosition(q,side==='left'?3:2)} tex={side==='left'?String.raw`U_L`:String.raw`U_R`}/></g>})()}
       {riemannStates&&['left','right'].filter(side=>pointVisibility[side]).map(side=>{const state=riemannStates[side];if(!state)return null;const q={u:state[0],v:state[1]};return (radial||q.u>=view.uMin&&q.u<=view.uMax&&q.v>=view.vMin&&q.v<=view.vMax)?<g data-plot-keep="" key={side} data-state-marker={side} role="group" opacity={hoveredState===side?1:0.92} aria-label={side==='left'?'Estado inicial U L':'Estado inicial U R'}><ScientificStateMarker side={side} x={sx(q,view)} y={sy(q,view)} radius={hoveredState===side?STATE_MARKER_SIZE_2D.hovered:STATE_MARKER_SIZE_2D.normal} fill={side==='left'?'#ff9f0a':'#30d158'}/><StateMathAnnotation {...endpointLabels[side]??labelPosition(q,side==='left'?3:2)} tex={side==='left'?String.raw`U_L`:String.raw`U_R`}/></g>:null})}
+      {waveCurveCrossings.length>0&&<g data-plot-keep="" pointerEvents="none" aria-label="Interseções das curvas de onda">
+        {waveCurveCrossings.map(({point:[u,v],left,right},i)=>(radial||u>=view.uMin&&u<=view.uMax&&v>=view.vMin&&v<=view.vMax)&&<g key={'crossing-'+i} data-wave-crossing={left.kind+'×'+right.kind}>
+          <circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="7" fill="none" style={{stroke:'var(--gwml-text-primary)'}} strokeWidth="1.8" vectorEffect="non-scaling-stroke"/>
+          <path d={`M${sx({u,v},view)-4} ${sy({u,v},view)}h8M${sx({u,v},view)} ${sy({u,v},view)-4}v8`} style={{stroke:'var(--gwml-text-primary)'}} strokeWidth="1.2"/>
+          <title>{`U_M = W_s(U_L) ∩ W_f^back(U_R) · ${waveBranchLabels[left.kind]} × ${waveBranchLabels[right.kind]} · (${u.toPrecision(6)}, ${v.toPrecision(6)})`}</title>
+          {/* The selected solution labels its own U_M; label the crossing only without it. */}
+          {!(activeProfile&&(plotIsolated?waveGroupMode:showChain||showWaveGroup))&&<StateMathAnnotation x={sx({u,v},view)+10} y={sy({u,v},view)+20} tex={waveCurveCrossings.length>1?`U_{M,${i+1}}`:'U_M'}/>}
+        </g>)}
+      </g>}
       {placement&&cursorPoint&&<g data-plot-keep="" aria-label={`Prévia de ${placement==='left'?'U L':'U R'}`} pointerEvents="none" opacity="0.55"><ScientificStateMarker side={placement} x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)} radius={STATE_MARKER_SIZE_2D.preview} fill={placement==='left'?'#ff9f0a':'#30d158'} preview/><StateMathAnnotation x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)+13} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)-13} tex={placement==='left'?String.raw`U_L`:String.raw`U_R`}/></g>}
       </g>
 </svg>
@@ -2335,6 +2351,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         {id:'fast-shocks',tex:'S_f^{\\mathrm{back}}(U_R)',color:waveFamilyColors.fast,kind:'shock',visible:visibleStateShocks.some(c=>c.side==='right')},
         {id:'wave-curve-slow',tex:String.raw`\mathcal W_s(U_L)`,color:waveFamilyColors.slow,shape:'line',description:'Curva de onda lenta progressiva',visible:waveCurveBranches.some(c=>c.side==='left')},
         {id:'wave-curve-fast',tex:String.raw`\mathcal W_f^{\mathrm{back}}(U_R)`,color:waveFamilyColors.fast,shape:'line',description:'Curva de onda rápida retrógrada',visible:waveCurveBranches.some(c=>c.side==='right')},
+        {id:'wave-curve-crossing',tex:String.raw`U_M\in\mathcal W_s\cap\mathcal W_f^{\mathrm{back}}`,color:'var(--gwml-text-primary)',shape:'ring',description:'Interseção das curvas de onda',visible:waveCurveCrossings.length>0},
         {id:'wave-group',tex:String.raw`\overline U(\xi)`,color:WAVE_GROUP_COLOR,shape:'line',description:'Grupo de ondas',visible:Boolean(activeProfile&&(plotIsolated?waveGroupMode:showWaveGroup))},
         {id:'chain-contact',tex:'C',color:waveFamilyColors.contact,kind:'contact',visible:showChain&&chainGeometry.segments.some(segment=>segment.type==='contact')},
         ...chainGeometry.junctions.map((_,i)=>({id:`chain-junction-${i}`,tex:sonicJunctionLabel(i,chainGeometry.junctions.length),
