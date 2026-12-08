@@ -97,3 +97,42 @@
   --gwml-space-3: 8px;
   --gwml-space-4: 12px;
 }
+
+/* Semantic tokens shared by both themes. */
+:root {
+  --gwml-bg-floating: light-dark(rgba(250,251,252,.95), rgba(22,24,29,.92));
+  --gwml-fill-subtle: light-dark(rgba(15,25,35,.04), rgba(255,255,255,.05));
+  --gwml-fill-hover: light-dark(rgba(15,25,35,.08), rgba(255,255,255,.09));
+  --gwml-danger: light-dark(#c4372f, #ff7269);
+  --gwml-positive: light-dark(#216647, #8fe0b7);
+  --gwml-info-border: color-mix(in srgb, var(--gwml-focus) 50%, transparent);
+  --gwml-info-fill: color-mix(in srgb, var(--gwml-focus) 16%, transparent);
+  --gwml-shadow-floating: 0 4px 16px var(--gwml-shadow);
+  --gwml-shadow-drawer: 5px 0 12px var(--gwml-shadow);
+  --gwml-shadow-dialog: 0 20px 70px var(--gwml-shadow);
+  /* Markers drawn over any background keep a fixed white core and dark ring. */
+  --gwml-marker-fill: #ffffff;
+  --gwml-marker-stroke: #111827;
+  /* Scientific data. The interface never uses these hues. */
+  --gwml-data-stable: #5eead4;
+  --gwml-data-unstable: #f08080;
+  --gwml-data-inspected: light-dark(#233e56, #dce7eb);
+  --gwml-data-applied: light-dark(#275dad, #83b4ff);
+  --gwml-data-reference: light-dark(#0b6b78, #6bddf4);
+  --gwml-data-profile: light-dark(#1c59a5, #8bb8fa);
+  --gwml-data-comparison: light-dark(#526678, #a7b3c5);
+  --gwml-data-fan: light-dark(#26796e, #76b8aa);
+  --gwml-data-shock: light-dark(#935913, #e0ad6b);
+  --gwml-data-contact: light-dark(#755498, #b9a2e3);
+  --gwml-data-viscous: light-dark(#b02f6c, #f291c0);
+  --gwml-data-rusanov: light-dark(#5b6d12, #bfd36a);
+  --gwml-data-one-shock: light-dark(#13569f, #65aeff);
+  --gwml-data-two-shock: light-dark(#b32b49, #ff7181);
+  --gwml-data-compressive: light-dark(#137030, #6de38d);
+  --gwml-data-crossing: light-dark(#6940a8, #c4a6ff);
+  --gwml-data-one-expansive: light-dark(#946100, #fac745);
+  --gwml-data-two-expansive: light-dark(#007583, #61e2e3);
+  --gwml-data-expansive: light-dark(#a33a75, #f596c9);
+  --gwml-chart-axis: light-dark(#8d929b, #676d78);
+  --gwml-chart-ticks: light-dark(#505763, #aab0bd);
+}

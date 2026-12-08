@@ -339,7 +339,7 @@
     width: min(var(--workspace-drawer), calc(100vw - var(--workspace-rail) - 3 * var(--workspace-pad)));
     max-width: 100%;
     z-index: 4;
-    box-shadow: 5px 0 12px rgb(0 0 0 / 0.24);
+    box-shadow: var(--gwml-shadow-drawer);
   }
 }
 @media (max-width: 480px) {
@@ -374,7 +374,7 @@
   .workspaceLayout--states[data-activity="inspection"] > .stateRightPanel,
   .workspaceLayout--docs > .documentationDrawer {
     isolation: isolate;
-    box-shadow: 5px 0 12px rgb(0 0 0 / 0.24);
+    box-shadow: var(--gwml-shadow-drawer);
   }
   .workspaceLayout--states[data-panel-expanded="false"] > .stateToolsDrawer,
   .workspaceLayout--docs[data-panel-expanded="false"] > .documentationDrawer {
@@ -401,7 +401,7 @@
   background:transparent;transition:background .12s;
 }
 .workspaceDrawerResize:hover::after, .workspaceDrawerResize:focus-visible::after,
-.gwmlResizingDrawer .workspaceDrawerResize::after {background:var(--gwml-accent, #0a84ff)}
+.gwmlResizingDrawer .workspaceDrawerResize::after {background:var(--gwml-accent)}
 .workspaceDrawerResize:focus-visible {outline:none}
 /* While dragging, keep the column cursor and stop text selection everywhere. */
 .gwmlResizingDrawer, .gwmlResizingDrawer * {cursor:col-resize !important;user-select:none !important}
@@ -425,7 +425,7 @@
 }
 .statePhysicalResize {position:absolute;inset-block:0;inset-inline-start:calc(-1 * var(--workspace-gap) - 3px);width:calc(var(--workspace-gap) + 6px);cursor:col-resize;z-index:2;touch-action:none}
 .statePhysicalResize::after {content:'';position:absolute;inset-block:8px;left:50%;width:2px;transform:translateX(-50%);border-radius:1px;background:transparent}
-.statePhysicalResize:hover::after,.statePhysicalResize:focus-visible::after {background:var(--gwml-focus,#0876c8)}
+.statePhysicalResize:hover::after,.statePhysicalResize:focus-visible::after {background:var(--gwml-focus)}
 .statePhysicalResize:focus-visible {outline:none}
 @media (max-width:1024px) {
   .workspaceLayout--states[data-physical="true"].stateWorkspaceGrid {

@@ -6,17 +6,17 @@
 
 .physicalWorkspace {
   --physical-space: clamp(12px, 2vw, 24px);
-  --physical-chart: light-dark(#f7f8fa, #121316);
-  --physical-chart-border: light-dark(#e2e5e9, #2b2e35);
-  --physical-axis: light-dark(#8d929b, #676d78);
-  --physical-ticks: light-dark(#505763, #aab0bd);
-  --physical-profile: light-dark(#1c59a5, #8bb8fa);
-  --physical-comparison: light-dark(#526678, #a7b3c5);
-  --physical-fan: light-dark(#26796e, #76b8aa);
-  --physical-shock: light-dark(#935913, #e0ad6b);
-  --physical-contact: light-dark(#755498, #b9a2e3);
-  --physical-viscous: light-dark(#b02f6c, #f291c0);
-  --physical-rusanov: light-dark(#5b6d12, #bfd36a);
+  --physical-chart: var(--gwml-chart-background);
+  --physical-chart-border: var(--gwml-border-subtle);
+  --physical-axis: var(--gwml-chart-axis);
+  --physical-ticks: var(--gwml-chart-ticks);
+  --physical-profile: var(--gwml-data-profile);
+  --physical-comparison: var(--gwml-data-comparison);
+  --physical-fan: var(--gwml-data-fan);
+  --physical-shock: var(--gwml-data-shock);
+  --physical-contact: var(--gwml-data-contact);
+  --physical-viscous: var(--gwml-data-viscous);
+  --physical-rusanov: var(--gwml-data-rusanov);
   height: 100%;
   min-width: 0;
   min-height: 0;

@@ -6,8 +6,8 @@
 .curveInspectionHandle:active {cursor:grabbing}
 .curveInspectionHandle[data-anchor-point]::after { visibility:hidden; }
 .curveInspectionHandle::after {
-  content:"";width:7px;height:7px;border-radius:50%;background:#fff;
-  box-shadow:0 0 0 1px #101820;pointer-events:none;
+  content:"";width:7px;height:7px;border-radius:50%;background:var(--gwml-marker-fill);
+  box-shadow:0 0 0 1px var(--gwml-marker-stroke);pointer-events:none;
 }
 .workspaceToolbar {
   position:absolute;z-index:20;top:12px;right:12px;
