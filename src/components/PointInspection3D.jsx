@@ -77,7 +77,7 @@ export default function PointInspection3D({point,curveName,note,picking,hasSelec
         </div>
       </>:<p>Estados e velocidade indisponíveis nesta fibra.</p>}
     </Section>
-    <Section title="Interseções com a característica">
+    <Section title="Notação das interseções com a característica">
       <dl className="pointInspectionMetrics pointInspectionIntersections">
         {Object.values(characteristicIntersectionNotation).map(({point,fibre,family,alias})=>
           <div key={point}>

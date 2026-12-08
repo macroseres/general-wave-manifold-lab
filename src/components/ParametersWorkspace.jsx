@@ -22,7 +22,8 @@ import {parameterExamples,parameterFilterOptions,filterParameterExamples,diagnos
 const coefficientText = key => String(key).replace(/\d/g, digit => '₀₁₂₃₄₅₆₇₈₉'[Number(digit)])
 const coefficientLatex = (key) => key==='ρ' ? String.raw`\rho` : String(key).replace(/^([ab])(\d)(\d)$/, (_, letter, i, j) => `${letter}_{${i}${j}}`)
 const normalizedAxes=['b20','b10']
-const parameterPanelByActivity={settings:'flux',arcs:'normalization',palmeiras:'palmeiras',singular:'schaefferShearer',geometry:'transform',charts:'diagram',reference:'reference'}
+/** Rail entries: the id is the panel it opens; icon picks the rail glyph. */
+const parameterPanels=new Set(['flux','reference','transform','normalization','palmeiras','schaefferShearer','map'])
 
 const canonicalCoefficientLabels={
  a20:'a=2a_{20}',a11:'b=a_{11}',a02:String.raw`a_{02}=\tfrac12`,
@@ -325,7 +326,8 @@ export default function ParametersWorkspace({p,setP}){
 
  const spectralLabel={'strictly-hyperbolic':'Hiperbólico estrito',elliptic:'Elíptico','coincidence-near':'Próximo da coincidência'}
  const selectPanel=id=>{
-  const next=parameterPanelByActivity[id]
+  if(!parameterPanels.has(id))return
+  const next=id
   if((next==='normalization')!==normalized){setSpan(next==='normalization'?3:2);setDiagramCenter(null);setInspectedCell(null)}
   setActivePanel(next);setSidebarOpen(true)
  }
@@ -339,8 +341,8 @@ export default function ParametersWorkspace({p,setP}){
  return <div className="parametersWorkspace parametersWorkspace--unified workspaceLayout workspaceLayout--parameters">
   <div className="parametersUnifiedLayout">
    <WorkspaceRail
-    items={[{id:'settings',label:'Fluxo',group:'Editar',description:'Editar os coeficientes compartilhados'},{id:'reference',label:'Referência',group:'Editar',description:'Guardar, comparar e restaurar o fluxo'},{id:'geometry',label:'Transformar',group:'Editar',description:'Preparar e aplicar uma transformação afim'},{id:'arcs',label:'Normalizar',group:'Formas',description:'Normalização da parte linear'},{id:'palmeiras',label:'Palmeiras',group:'Formas',description:'Editar a forma normal de Palmeiras'},{id:'singular',label:'Schaeffer–Shearer',group:'Formas',description:'Segunda normalização e mapa dos casos I–IV'},{id:'charts',label:'Mapa',group:'Formas',description:'Escolher os eixos e a região do mapa de parâmetros'}]}
-    active={Object.keys(parameterPanelByActivity).find(id=>parameterPanelByActivity[id]===activePanel)}
+    items={[{id:'flux',icon:'settings',label:'Fluxo',group:'Editar',description:'Editar os coeficientes compartilhados'},{id:'reference',icon:'reference',label:'Referência',group:'Editar',description:'Guardar, comparar e restaurar o fluxo'},{id:'transform',icon:'geometry',label:'Transformar',group:'Editar',description:'Preparar e aplicar uma transformação afim'},{id:'normalization',icon:'arcs',label:'Normalizar',group:'Formas',description:'Normalização da parte linear'},{id:'palmeiras',label:'Palmeiras',group:'Formas',description:'Editar a forma normal de Palmeiras'},{id:'schaefferShearer',icon:'singular',label:'Schaeffer–Shearer',group:'Formas',description:'Segunda normalização e mapa dos casos I–IV'},{id:'map',icon:'charts',label:'Mapa',group:'Formas',description:'Escolher os eixos e a região do mapa de parâmetros'}]}
+    active={activePanel}
     expanded={sidebarOpen}
     onSelect={selectPanel}
     onCollapse={()=>setSidebarOpen(v=>!v)}
@@ -428,7 +430,7 @@ export default function ParametersWorkspace({p,setP}){
       <details className="workspaceDisclosure" open><summary>Transformação afim</summary><div className="statePanelSectionBody"><p><MathLabel>{String.raw`U=AV+U_0,\quad\det A\ne0`}</MathLabel></p><fieldset className="workspaceControlGroup"><legend>Matriz <MathLabel>A</MathLabel> · mudança de base</legend><div className="parametersMatrix">{A.map((row,i)=>row.map((x,j)=><label className="sceneNumericRow" key={`${i}${j}`}><MathLabel>{`A_{${i+1}${j+1}}`}</MathLabel><input aria-label={`Entrada A ${i+1}, ${j+1}`} type="number" step="any" value={x} onChange={e=>setMatrix(i,j,Number(e.target.value))}/></label>))}</div></fieldset><fieldset className="workspaceControlGroup"><legend>Vetor <MathLabel>{String.raw`U_0`}</MathLabel> · translação</legend><div className="parametersMatrix">{t.map((x,i)=><label className="sceneNumericRow" key={i}><MathLabel>{`(U_0)_{${i+1}}`}</MathLabel><input aria-label={`Componente ${i+1} da translação`} type="number" step="any" value={x} onChange={e=>setT(old=>old.map((v,j)=>i===j?Number(e.target.value):v))}/></label>)}</div></fieldset><p><MathLabel>{String.raw`\det A`}</MathLabel>: {preview?preview.determinant.toPrecision(6):'não invertível'}</p><p className="parametersSidebarHint">Confira os coeficientes abaixo antes de aplicar ao fluxo compartilhado.</p><button className="parametersPrimaryAction" disabled={!preview} onClick={apply}>Aplicar transformação</button><button onClick={()=>{setA([[1,0],[0,1]]);setT([0,0])}}>Identidade</button>{error&&<p role="status">{error}</p>}</div></details>
       <details className="workspaceDisclosure"><summary>Prévia dos coeficientes</summary><div className="statePanelSectionBody">{preview?<div className="parametersCoefficients">{coefficientKeys.map(k=><span key={k}><MathLabel>{coefficientLatex(k)}</MathLabel>: {preview.coefficients[k].toPrecision(6)}</span>)}</div>:<p>Transformação não invertível.</p>}</div></details>
      </>}
-     {activePanel==='diagram'&&<>
+     {activePanel==='map'&&<>
       <details className="workspaceDisclosure" open><summary>Eixos do mapa</summary><div className="statePanelSectionBody"><DiagramAxisSelector label="Eixo horizontal" value={axes[0]} otherAxis={axes[1]} onSelect={key=>selectAxis(0,key)}/>
       <DiagramAxisSelector label="Eixo vertical" value={axes[1]} otherAxis={axes[0]} onSelect={key=>selectAxis(1,key)}/></div></details><details className="workspaceDisclosure" open><summary>Região de amostragem</summary><div className="statePanelSectionBody"><label>Raio da janela em cada eixo<input type="number" min="0.000001" step="any" value={span} onChange={e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v>0)setSpan(v);setInspectedCell(null)}}/></label><small>A janela se estende por esse valor para cada lado do centro.</small></div></details>
       <details className="workspaceDisclosure"><summary>Intervalos do mapa</summary><div className="statePanelSectionBody"><p>Centro: ({center.map(v=>Number(v).toPrecision(4)).join(', ')})</p><p>Intervalos: [{xMin.toPrecision(4)}, {xMax.toPrecision(4)}] × [{yMin.toPrecision(4)}, {yMax.toPrecision(4)}].</p><button type="button" onClick={()=>{setDiagramCenter(null);setInspectedCell(null)}}>Centralizar nos parâmetros atuais</button></div></details>

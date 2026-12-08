@@ -20,7 +20,7 @@ export default function WorkspaceRail({items,active,expanded=true,onSelect,onCol
       <button type="button" className={active===item.id&&expanded?'active':''}
       data-activity-id={item.id} aria-label={item.label} aria-pressed={active===item.id&&expanded} title={item.description||item.label}
       onKeyDown={event=>handleNavigationKeyDown(event,index)}
-      onClick={()=>onSelect(item.id)}><span className="workspaceRailIcon"><TablerNavIcon name={item.id}/></span><span className="workspaceRailLabel">{item.label}</span></button></Fragment>)}
+      onClick={()=>onSelect(item.id)}><span className="workspaceRailIcon"><TablerNavIcon name={item.icon??item.id}/></span><span className="workspaceRailLabel">{item.label}</span></button></Fragment>)}
     </div>
     {onCollapse&&<button type="button" className="workspaceRailCollapse" aria-label={expanded?'Recolher painel':'Expandir painel'} aria-expanded={expanded} title={expanded?'Recolher painel':'Expandir painel'} onClick={onCollapse}><span className={`workspaceRailCollapseGlyph ${expanded?'':'workspaceRailCollapseGlyph--expand'}`} aria-hidden="true" /></button>}
   </nav>
