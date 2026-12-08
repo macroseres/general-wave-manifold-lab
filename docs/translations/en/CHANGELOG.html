@@ -15,6 +15,18 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 </head>
 <body>
 <main>
+<h2 id="v0100">v0.10.0 — 08/12/2026</h2>
+<ul>
+<li>Riemann solutions are selected by a declared admissibility model: Liu (default), Lax, weak solution, a polynomial entropy pair (with convexity proved by interval arithmetic) or a viscous profile with B = I. The Chains panel states whether there is exactly one admissible chain, several or none confirmed.</li>
+<li>Transitional (saddle–saddle) shocks are located on the Hugoniot locus, and new chains with one transitional shock (RTR, RTS, STR, STS) can be selected by the viscous-profile model.</li>
+<li>Composite waves in all four orientations, including the outer ones where the shock touches the datum and is sonic at its other end. Of the 485 diagnostic problems, 19 that had no chain now have one.</li>
+<li>More complete chain search: near-sonic transitional shocks at folds of the fibre scan, fans that end at a speed reversal, very weak sonic neighbours, and duplicate solutions counted once.</li>
+<li>The physical workspace has viscous and finite-volume (Rusanov) numerical references, overlaid on the chain profiles, ranked by plateau deviation and following the admissibility model chosen in Chains.</li>
+<li>Manifold: intrinsic construction of the intermediate state, separate from State space (“Construir na Variedade”), with a later comparison step (“Comparar com Estados”). The 3D wave now comes from the selected manifold hit.</li>
+<li>State space following Plohr: wave curves W_s(U_L) and W_f^back(U_R), the wave group of the solution, the U_M crossing marked, and viewing modes in the 2D graph toolbar.</li>
+<li>New “Isolar onda” selector in the 3D Manifold (all, slow, fast, reflected fast). Each wave is drawn whole with the points that bound it, and the panel checks the visible arcs and points. Sonic point labels show their sign in bold.</li>
+<li>Cleanup: useless or duplicated tests removed (1319 → 1205), unused modules and exports deleted, the <code>src/math/quadraticFlux.js</code> facade removed, and 185 orphaned translations and PNG copies of the documentation figures dropped.</li>
+</ul>
 <h2 id="v090">v0.9.0 — 07/12/2026</h2>
 <ul>
 <li>New finite-volume reference solver (MUSCL, Rusanov, RK2) that solves the Riemann problem for any quadratic flux and reads off the wave structure (rarefactions, shocks, contacts and composites), with a Lax check and a loss-of-hyperbolicity warning.</li>

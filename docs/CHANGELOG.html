@@ -15,6 +15,18 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 </head>
 <body>
 <main>
+<h2 id="v0100">v0.10.0 — 08/12/2026</h2>
+<ul>
+<li>Seleção da solução de Riemann por um modelo de admissibilidade declarado: Liu (padrão), Lax, solução fraca, par de entropia polinomial (com convexidade provada por intervalos) ou perfil viscoso com B = I. O painel de Cadeias informa se há uma única cadeia admissível, várias ou nenhuma confirmada.</li>
+<li>Choques transicionais (sela–sela) localizados no lugar de Hugoniot e novas cadeias com um choque transicional (RTR, RTS, STR, STS), selecionáveis pelo modelo de perfil viscoso.</li>
+<li>Ondas compostas nas quatro orientações, incluindo as externas em que o choque toca o dado e é sônico na outra ponta. Nos 485 problemas de diagnóstico, 19 que não tinham cadeia passam a ter uma.</li>
+<li>Busca mais completa de cadeias: choques transicionais quase sônicos em dobras da varredura de fibras, leques que terminam em reversão de velocidade, vizinhos sônicos muito fracos e soluções duplicadas contadas uma só vez.</li>
+<li>Espaço físico com referências numéricas viscosa e de volumes finitos (Rusanov), sobrepostas aos perfis das cadeias e ordenadas pelo desvio dos platôs, seguindo o modelo de admissibilidade escolhido em Cadeias.</li>
+<li>Variedade: construção intrínseca do estado intermediário, separada do Espaço de estados (“Construir na Variedade”), com comparação posterior (“Comparar com Estados”). A onda 3D passa a vir do encontro escolhido na variedade.</li>
+<li>Espaço de estados segundo Plohr: curvas de onda W_s(U_L) e W_f^back(U_R), grupo de ondas da solução, cruzamento U_M marcado e modos de visualização na barra do gráfico 2D.</li>
+<li>Novo seletor “Isolar onda” na Variedade 3D (todas, lenta, rápida, rápida refletida). Cada onda aparece inteira, com os pontos que a delimitam, e o painel marca os arcos e pontos visíveis. Os rótulos dos pontos sônicos mostram o sinal em negrito.</li>
+<li>Limpeza: testes inúteis ou duplicados removidos (1319 → 1205), módulos e exports sem uso apagados, a fachada <code>src/math/quadraticFlux.js</code> removida, 185 traduções órfãs e cópias PNG das figuras da documentação eliminadas.</li>
+</ul>
 <h2 id="v090">v0.9.0 — 07/12/2026</h2>
 <ul>
 <li>Novo solver de referência por volumes finitos (MUSCL, Rusanov, RK2) que resolve o problema de Riemann para qualquer fluxo quadrático e identifica a estrutura de ondas (rarefações, choques, contatos e compostas), com verificação de Lax e aviso de perda de hiperbolicidade.</li>
