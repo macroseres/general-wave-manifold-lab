@@ -69,6 +69,9 @@ test('the sonic end of S_s is checked in the panel, so it stays when the mode go
   assert.ok(app.includes('setForwardPlusPointVisibility(visible(plusEnds))'))
   // A slow wave built from a sonic point starts at the end of S_s and shows every piece.
   assert.ok(app.includes("if(slowConstruction==='sonic-shock'){"))
+  // Q_k^- joins K_s to the nonlocal shock; the forward lead to it is auxiliary.
+  assert.ok(app.includes('if(slowNonlocalSonicStart)setForwardSonicPointVisibility(visible([slowNonlocalSonicStart.id]))'))
+  assert.ok(app.includes('setShowForwardNonlocalLead(false)'))
 })
 
 test('fast and reflected modes keep only their own wave',()=>{

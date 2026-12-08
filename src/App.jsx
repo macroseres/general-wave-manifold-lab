@@ -606,10 +606,11 @@ export default function App(){
          composite:true,compositeIntersection:true,forwardArc:true,backwardFromComposite:true,
          backwardFromCompositeEnd:true,terminalNonlocalShock:true,terminalNonlocalShockEnd:true}))
      }
-     // S_s ends on S^+ (Bethe–Wendroff). The forward Hugoniot from P_s to the sonic point Q^- where the
-     // nonlocal shock is seeded is an auxiliary arc, not a wave: its speed rises and falls, so it is turned off.
+     // S_s ends on S^+ (Bethe–Wendroff). The composite K_s ends on S^- at Q_k^-, where its speed reaches
+     // lambda_s(U_L), and the nonlocal shock starts there: Q_k^- is the junction K_s -> S_s^nl and is shown.
+     // The forward Hugoniot from P_s to that Q_k^- is an auxiliary arc, not a wave: its speed rises and falls.
      setShowForwardNonlocalLead(false)
-     if(slowNonlocalSonicStart)setForwardSonicPointVisibility(old=>({...old,[slowNonlocalSonicStart.id]:false}))
+     if(slowNonlocalSonicStart)setForwardSonicPointVisibility(visible([slowNonlocalSonicStart.id]))
    }
    if(mode==='fast')setVisibleFastArcs({'local-shock':true,rarefaction:true,composite:true,'nonlocal-shock':true})
    if(mode==='reflected'){setHiddenReflectedArcs({});setShowReflectedFastWave(true)}
