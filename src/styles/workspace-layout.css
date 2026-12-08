@@ -311,8 +311,7 @@
 .workspaceLayout--3d #three-d-controls[data-activity="surfaces"] > .continuousSidebarPanel > .workspaceDrawerScroll > details[data-panel-category="surfaces"],
 .workspaceLayout--3d #three-d-controls[data-activity="curves"] > .continuousSidebarPanel > .workspaceDrawerScroll > details[data-panel-category="curves"],
 .workspaceLayout--3d #three-d-controls[data-activity="fields"] > .continuousSidebarPanel > .workspaceDrawerScroll > details[data-panel-category="fields"],
-.workspaceLayout--3d #three-d-controls[data-activity="view"] > .continuousSidebarPanel > .workspaceDrawerScroll > details[data-panel-category="view"],
-.workspaceLayout--3d #three-d-controls[data-activity="states"] > .continuousSidebarPanel > .workspaceDrawerScroll > details[data-panel-category="states"] {display:block}
+.workspaceLayout--3d #three-d-controls[data-activity="view"] > .continuousSidebarPanel > .workspaceDrawerScroll > details[data-panel-category="view"] {display:block}
 
 .workspaceLayout--3d #three-d-controls > .continuousSidebarPanel::before,
 .workspaceLayout--3d #three-d-controls > .continuousSidebarPanel::after {content:none;display:none}

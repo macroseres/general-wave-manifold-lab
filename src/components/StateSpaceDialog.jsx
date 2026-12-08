@@ -1393,7 +1393,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       </div>
     </details>
     <details className="statePanelSection workspaceDisclosure" data-activity-section="shocks" open>
-      <summary>Ramos no gráfico</summary>
+      <summary>Ramos de choque<InfoHint label="Como interpretar os ramos de choque">O ramo segue o locus de Hugoniot exato do estado de referência, a partir dele, enquanto a velocidade do choque σ varia de forma estritamente monótona: decresce no ramo lento e cresce no ramo rápido retrospectivo. É a mesma regra dos arcos de choque local na Variedade, aplicada só no plano de estados.<br/><br/>O ramo termina no estado sônico, onde σ atinge o extremo e σ = λ, num polo do locus ou na saída da janela. O quadrado vazio marca esse término; o estado sônico é localizado por refinamento.<br/><br/>A desigualdade de Lax não é imposta ao longo do ramo; a admissibilidade de cada choque é avaliada na construção das cadeias.</InfoHint></summary>
       <div className="statePanelSectionBody">
         {[
           {side:'left',tex:'S_s(U_L)',anchor:'U_L',label:'Choques lentos',color:waveFamilyColors.slow,visible:showLeftStateShock,setVisible:setShowLeftStateShock},
@@ -1438,16 +1438,8 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         </>}
       </div>
     </details>
-    <details className="statePanelSection workspaceDisclosure" data-activity-section="shocks">
-      <summary>Como interpretar os ramos</summary>
-      <div className="statePanelSectionBody">
-        <small>O ramo segue o locus de Hugoniot exato do estado de referência, a partir dele, enquanto a velocidade do choque σ varia de forma estritamente monótona: decresce no ramo lento e cresce no ramo rápido retrospectivo. É a mesma regra dos arcos de choque local na Variedade, aplicada só no plano de estados.</small>
-        <small>O ramo termina no estado sônico, onde σ atinge o extremo e σ = λ, num polo do locus ou na saída da janela. O quadrado vazio marca esse término; o estado sônico é localizado por refinamento.</small>
-        <small>A desigualdade de Lax não é imposta ao longo do ramo; a admissibilidade de cada choque é avaliada na construção das cadeias.</small>
-      </div>
-    </details>
     <details className="statePanelSection workspaceDisclosure" data-activity-section="arcs" open>
-      <summary>Ramos no gráfico</summary>
+      <summary>Ramos de rarefação<InfoHint label="Como interpretar os ramos de rarefação">A velocidade da onda lenta cresce a partir de <MathLabel>U_L</MathLabel>. O ramo rápido é traçado no sentido inverso a partir de <MathLabel>U_R</MathLabel>. No sentido físico, em direção a <MathLabel>U_R</MathLabel>, sua velocidade cresce.<br/><br/>O traçado para na primeira interrupção da verificação amostrada. Contatos de velocidade constante são classificados separadamente. A monotonicidade contínua e a admissibilidade entrópica exigem verificações adicionais.</InfoHint></summary>
       <div className="statePanelSectionBody">
         <SceneVisibilityRow label="Rarefações lentas" tex="R_s(U_L)" color={waveFamilyColors.slow}
           checked={showLeftStateRarefaction} disabled={!selectedRarefactions.some(branch=>branch.side==='left')}
@@ -1461,7 +1453,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       </div>
     </details>
     <details className="statePanelSection workspaceDisclosure" data-activity-section="arcs">
-      <summary>Diagnóstico dos ramos</summary>
+      <summary className="advancedSummary">Avançado · diagnóstico dos ramos</summary>
       <div className="statePanelSectionBody">
         {[
           {side:'left',anchor:'U_L',label:'Rarefações lentas'},
@@ -1487,15 +1479,8 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         <small>Os pontos amarelos marcam possíveis perdas de não linearidade genuína. Em campos linearmente degenerados, a condição pode valer ao longo de toda a curva.</small>
       </div>
     </details>
-    <details className="statePanelSection workspaceDisclosure" data-activity-section="arcs">
-      <summary>Como interpretar os ramos</summary>
-      <div className="statePanelSectionBody">
-        <small>A velocidade da onda lenta cresce a partir de <MathLabel>U_L</MathLabel>. O ramo rápido é traçado no sentido inverso a partir de <MathLabel>U_R</MathLabel>. No sentido físico, em direção a <MathLabel>U_R</MathLabel>, sua velocidade cresce.</small>
-        <small>O traçado para na primeira interrupção da verificação amostrada. Contatos de velocidade constante são classificados separadamente. A monotonicidade contínua e a admissibilidade entrópica exigem verificações adicionais.</small>
-      </div>
-    </details>
     <details className="statePanelSection workspaceDisclosure" data-activity-section="points" open>
-      <summary>Estados de Riemann</summary>
+      <summary>Marcadores de <MathLabel>U_L</MathLabel> e <MathLabel>U_R</MathLabel></summary>
       <div className="statePanelSectionBody">
         {[
           {id:'left',tex:'U_L',name:'Estado esquerdo',color:'#ff9f0a'},
@@ -1607,7 +1592,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
       </div>
     </details>
     {showDiscriminant&&<details className="statePanelSection workspaceDisclosure" data-activity-section="fields">
-      <summary>Diagnósticos do contorno e da coincidência</summary>
+      <summary className="advancedSummary">Avançado · contorno e coincidência</summary>
       <div className="statePanelSectionBody">
         {showDiscriminant&&coincidenceAudit&&<div className="stateDeltaLegend" role="status"><strong>Verificação <MathLabel>{String.raw`\mathcal E\Rightarrow\Delta=0`}</MathLabel></strong>{['minus','plus'].map(side=>{const a=coincidenceAudit[side];return <small key={side}><MathLabel>{side==='minus'?String.raw`\pi_-`:String.raw`\pi_+`}</MathLabel>: {a.inWindow} amostras na janela · {a.status==='no-samples'?'sem amostras para verificar':a.status==='sample-consistent'?`resíduos compatíveis (máx. ${a.maximumRelativeResidual.toExponential(2)})`:`${a.offLocus} amostras fora da tolerância (máx. ${a.maximumRelativeResidual.toExponential(2)})`}</small>})}<small>Diagnóstico numérico unidirecional: resíduos pequenos não demonstram que toda a curva Δ=0 esteja representada em 3D. A janela 3D pode limitar o levantamento.</small></div>}
         {showDiscriminant&&coincidenceCoverage&&<div className="stateDeltaLegend" role="status"><strong>Verificação <MathLabel>{String.raw`\Delta=0\Rightarrow\mathcal E`}</MathLabel></strong>{['minus','plus'].map(side=>{const a=coincidenceCoverage[side];return <small key={side}><MathLabel>{side==='minus'?String.raw`\pi_-`:String.raw`\pi_+`}</MathLabel>: {a.status==='no-contour'?'sem segmentos Δ=0 detectados':a.status==='no-lift'?`sem segmentos projetados de ℰ (${a.contourSegments} segmentos de Δ=0)`:`${a.covered}/${a.contourSegments} segmentos de Δ=0 próximos da projeção de ℰ`}</small>})}<small>Comparação por distância, tolerância de duas células da malha. Diagnóstico local e aproximado; não detecta zeros isolados nem certifica levantamento global.</small></div>}
@@ -1769,7 +1754,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         </div>
       </details>}
       <details className="statePanelSection workspaceDisclosure" data-activity-section="chains">
-        <summary>Diagnósticos das buscas e limites</summary>
+        <summary className="advancedSummary">Avançado · buscas e limites</summary>
         <div className="statePanelSectionBody">
           <StateConstructionReports reports={reports} stateBranches={construction.stateBranches}/>
         </div>
@@ -1853,7 +1838,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
     {(riemannStates?.left||riemannStates?.right)&&<div className="stateSelectedSummary" aria-label="Estados selecionados"><strong>Estados no plano</strong>
       {['left','right'].map(side=>riemannStates?.[side]&&<div key={side}><span><MathLabel>{side==='left'?String.raw`U_L`:String.raw`U_R`}</MathLabel></span><output>({riemannStates[side][0].toPrecision(5)}, {riemannStates[side][1].toPrecision(5)})</output></div>)}
     </div>}
-      <details className="stateExtraDiagnostics"><summary>Diagnósticos do problema de Riemann</summary><div className="stateExtraDiagnosticsContent"><small className="statePanelHint">Abra um tema para consultar as verificações numéricas.</small>
+      <details className="stateExtraDiagnostics"><summary className="advancedSummary">Avançado · problema de Riemann</summary><div className="stateExtraDiagnosticsContent"><small className="statePanelHint">Abra um tema para consultar as verificações numéricas.</small>
     {placement&&<p className="stateWindowNotice" role="status">Posicionando <MathLabel>{placement==='left'?'U_L':'U_R'}</MathLabel> — mova o mouse sobre o plano, clique para fixar ou pressione Esc para cancelar.</p>}
     {!radial&&riemannStates&&['left','right'].some(side=>{const state=riemannStates[side];if(!state)return false;const [u,v]=state;return u<view.uMin||u>view.uMax||v<view.vMin||v>view.vMax})&&<p className="stateWindowNotice">Um dos estados de Riemann está fora da janela atual. Ajuste os limites (u,v).</p>}
     <section className="riemannDiagnosticLab" aria-label="Diagnósticos matemáticos do problema de Riemann">

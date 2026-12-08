@@ -975,3 +975,6 @@
 .infoHintBubble[data-visible] {visibility:visible;pointer-events:auto}
 .stateSolutionSummary .chainPanelActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .stateSolutionSummary .chainPanelActions button{flex:1 1 auto}
+/* Advanced (diagnostic) sections: closed by default and visually secondary. */
+summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
+.documentationIndexDivider{margin:14px 8px 4px;padding-top:10px;border-top:1px solid var(--workspace-stroke);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--gwml-text-secondary)}

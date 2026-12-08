@@ -163,6 +163,7 @@ export default function DocumentationWorkspace({language='pt',translate=identity
      const isOpen=active==='search'||openGroups.includes(group.key)
      const current=group.entries.some(entry=>entry.href===currentHref)
      return <div className={`documentationIndexGroup${current?' documentationIndexGroup--current':''}`} key={group.key}>
+      {group.key==='architecture'&&<p className="documentationIndexDivider">Para desenvolvedores</p>}
       <div className="documentationGroupHeading">
        <button type="button" className="documentationGroupTitle" aria-expanded={isOpen} disabled={active==='search'}
         onClick={()=>setOpenGroups(old=>isOpen?old.filter(key=>key!==group.key):[...old,group.key])}>

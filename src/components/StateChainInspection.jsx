@@ -283,7 +283,7 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
         </div>
       </details>
     }):segments.map((segment,index)=>renderSegment(segment,index))}
-    {classification&&<details><summary>Diagnóstico da cadeia</summary>
+    {classification&&<details><summary className="advancedSummary">Avançado · diagnóstico da cadeia</summary>
       <div style={{display:'grid',gap:8,minWidth:0,overflowWrap:'anywhere'}}>
         <div role="status"><strong>Síntese das verificações</strong><div>{assessmentLabel}</div>{assessment.reasons.map((reason,i)=><div key={i}>{reason}</div>)}<div><small>Critério de admissibilidade: {model.label}</small></div>{assessment.notes?.map((note,i)=><div key={'n'+i}><small>{note}</small></div>)}</div>
         <div><strong>Conservação</strong><div>{diagnosticLabel(classification.weakSolution.status)}</div></div>

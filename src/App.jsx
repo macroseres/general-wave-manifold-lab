@@ -82,7 +82,6 @@ const sonicMeshMode='original'
 const sonicRenderMode='transparent'
 
 const threeDTools=[
- {id:'states',label:'Estados',group:'Riemann',description:'Estados iniciais'},
  {id:'waves',label:'Ondas',group:'Riemann',description:'Ramos, junções e cadeias candidatas'},
  {id:'surfaces',label:'Superfícies',group:'Geometria'},
  {id:'curves',label:'Curvas',group:'Geometria'},
@@ -1251,7 +1250,7 @@ setSelectedSingularity(null)
       {(side==="minus"||visible)&&<details className="workspaceSubsection" onToggle={e=>{
         const open=e.currentTarget.open
         setCompositeAuditOpen(previous=>previous[side]===open?previous:{...previous,[side]:open})
-      }}><summary>Avançado · diagnóstico</summary><div className="workspaceSubsectionBody">
+      }}><summary className="advancedSummary">Avançado · diagnóstico</summary><div className="workspaceSubsectionBody">
         {side==="minus"&&<SceneVisibilityRow label="Eventos de continuação do campo composto" color="#fbbf24" checked={showKMinusEvents} onChange={e=>setShowKMinusEvents(e.target.checked)}/>}
         {visible&&<ContinuationAuditPanel minus={compositeDiagnostics.minus} plus={compositeDiagnostics.plus} showMinus={side==='minus'} showPlus={side==='plus'}>
           <CompositeDiagnostic label={<MathLabel>{tex}</MathLabel>} data={compositeDiagnostics[side]}/>
@@ -1259,14 +1258,7 @@ setSelectedSingularity(null)
       </div></details>}
     </div>
   </details>
-})}<details className="sidebarSection workspacePanelSection workspaceDisclosure" open data-panel-category="states">
- <summary>Dados do problema</summary>
- <div className="sidebarSectionBody">
-  {['left','right'].map(side=><p key={side}><MathLabel>{side==='left'?'U_L':'U_R'}</MathLabel> {riemannStates[side]?'('+riemannStates[side].map(value=>Number(value.toPrecision(7))).join(', ')+')':'a definir'}</p>)}
-  <div className="stateConstructionActions"><button type="button" onClick={()=>openStatePanel('states')}>Editar no espaço de estados</button></div>
- </div>
-</details>
-</ContinuousSidebarPanel><WorkspaceDrawer as="aside" id="three-d-inspection" scrollBody className="info inspectorPanel workspacePanelDrawer" data-activity={activity3dLeft} aria-label="Inspeção da variedade tridimensional no painel esquerdo">{activity3dLeft==='waves'&&<GraphVisibilityHeading/>}<PointInspection3D note={inspectedSceneSelection?.note} curveName={inspectionPicking&&inspectedSceneSelection?.sample===point?inspectedSceneSelection.label:null} picking={inspectionPicking} hasSelection={inspectionPicking&&inspectedSceneSelection?.sample===point} {...{point,z,p,state,delta,sonic,rare,inspectProjection}} spectrum={hugoniotSpectrum}/><details className="inspectorSection" data-panel-category="waves" open><summary>Percurso da cadeia</summary><div className="inspectorSectionBody">
+})}</ContinuousSidebarPanel><WorkspaceDrawer as="aside" id="three-d-inspection" scrollBody className="info inspectorPanel workspacePanelDrawer" data-activity={activity3dLeft} aria-label="Inspeção da variedade tridimensional no painel esquerdo">{activity3dLeft==='waves'&&<GraphVisibilityHeading/>}<PointInspection3D note={inspectedSceneSelection?.note} curveName={inspectionPicking&&inspectedSceneSelection?.sample===point?inspectedSceneSelection.label:null} picking={inspectionPicking} hasSelection={inspectionPicking&&inspectedSceneSelection?.sample===point} {...{point,z,p,state,delta,sonic,rare,inspectProjection}} spectrum={hugoniotSpectrum}/><details className="inspectorSection" data-panel-category="waves" open><summary>Dados do problema</summary><div className="inspectorSectionBody">{['left','right'].map(side=><p key={side}><MathLabel>{side==='left'?'U_L':'U_R'}</MathLabel> {riemannStates[side]?'('+riemannStates[side].map(value=>Number(value.toPrecision(7))).join(', ')+')':'a definir'}</p>)}<div className="stateConstructionActions"><button type="button" onClick={()=>openStatePanel('states')}>Editar no espaço de estados</button></div></div></details><details className="inspectorSection" data-panel-category="waves" open><summary>Percurso da cadeia</summary><div className="inspectorSectionBody">
   <WaveChainOverview3D pattern={selectedSceneCandidate?.pattern??selectedSceneCandidate?.kind}
     hasStates={Boolean(riemannStates.left&&riemannStates.right)}
     geometry={{middle:trimmedWaveNotation.middle,connected:trimmedWaveNotation.connected,diagnostic:trimmedWaveNotation.diagnostic,status:
@@ -1275,7 +1267,7 @@ setSelectedSingularity(null)
       trimmedWaveNotation.middle?'Ligação intermediária aberta nesta carta.':
       'Ligação intermediária ainda indisponível.'}}
     onPreviewStage={setPreviewWaveStage} onFit={()=>setChainFitRequest({...trimmedWaveNotation.diagnostic.bounds})}
-    onOpenChains={()=>openStatePanel('chains')} onEditStates={()=>setActivity3dLeft('states')}/>
+    onOpenChains={()=>openStatePanel('chains')} onEditStates={()=>openStatePanel('states')}/>
  </div></details>
 {ksSceneConnection?<KSWaveSections connection={ksSceneConnection} reflectedArcs={trimmedWaveNotation.ksReflected??[]} visibility={ksArcVisibility} onToggle={setKSArc}
   compositeEndTex={ksCompositeEndTex} middleColor={intermediateHugoniotColor(resolvedTheme==='light')}

@@ -13,7 +13,7 @@ export default function HopfReciprocalDiagnostic({p}) {
   const [Z,setZ]=useState(0)
   const result=useMemo(()=>projectReciprocalHopfPoint(free,X,Z,p,side,{view}),[free,X,Z,p,side,view])
   return <details className="inspectorSection" id="hopf-reciprocal-diagnostic" data-panel-category="charts">
-    <summary>Hopf — carta recíproca (diagnóstico)</summary>
+    <summary className="advancedSummary">Avançado · Hopf na carta recíproca</summary>
     <div className="inspectorSectionBody hopfReciprocalDiagnostic">
       <small>Amostra um ponto da carta <MathLabel>Z=1/z</MathLabel>, inclusive <MathLabel>Z=0</MathLabel>. Não altera a cena 3D.</small>
       <label>Superfície<select value={side} onChange={e=>setSide(e.target.value)}><option value="minus">Hopf⁻</option><option value="plus">Hopf⁺</option></select></label>

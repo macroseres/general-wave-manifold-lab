@@ -339,7 +339,7 @@ export default function ParametersWorkspace({p,setP}){
  return <div className="parametersWorkspace parametersWorkspace--unified workspaceLayout workspaceLayout--parameters">
   <div className="parametersUnifiedLayout">
    <WorkspaceRail
-    items={[{id:'settings',label:'Fluxo',description:'Editar os coeficientes compartilhados'},{id:'arcs',label:'Normalizar',description:'Normalização da parte linear'},{id:'palmeiras',label:'Palmeiras',description:'Editar a forma normal de Palmeiras'},{id:'singular',label:'Schaeffer–Shearer',description:'Segunda normalização e mapa dos casos I–IV'},{id:'charts',label:'Diagrama',description:'Escolher os eixos e a região do mapa'},{id:'geometry',label:'Transformar',description:'Preparar e aplicar uma transformação afim'},{id:'reference',label:'Referência',description:'Guardar, comparar e restaurar o fluxo'}]}
+    items={[{id:'settings',label:'Fluxo',group:'Editar',description:'Editar os coeficientes compartilhados'},{id:'reference',label:'Referência',group:'Editar',description:'Guardar, comparar e restaurar o fluxo'},{id:'geometry',label:'Transformar',group:'Editar',description:'Preparar e aplicar uma transformação afim'},{id:'arcs',label:'Normalizar',group:'Formas',description:'Normalização da parte linear'},{id:'palmeiras',label:'Palmeiras',group:'Formas',description:'Editar a forma normal de Palmeiras'},{id:'singular',label:'Schaeffer–Shearer',group:'Formas',description:'Segunda normalização e mapa dos casos I–IV'},{id:'charts',label:'Mapa',group:'Formas',description:'Escolher os eixos e a região do mapa de parâmetros'}]}
     active={Object.keys(parameterPanelByActivity).find(id=>parameterPanelByActivity[id]===activePanel)}
     expanded={sidebarOpen}
     onSelect={selectPanel}
@@ -375,7 +375,7 @@ export default function ParametersWorkspace({p,setP}){
        </div>}
        {exampleMessage&&<p role="status">{exampleMessage}</p>}
       </div></details>
-      <details className="workspaceDisclosure"><summary>Diagnóstico global</summary><div className="statePanelSectionBody">
+      <details className="workspaceDisclosure"><summary className="advancedSummary">Avançado · diagnóstico global</summary><div className="statePanelSectionBody">
        <dl className="parametersDiagnosticList">
         <div><dt>Geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></dt><dd>{conic.type} — {conic.realLocus}</dd></div>
         <div><dt>Existe <MathLabel>{String.raw`\Delta>0`}</MathLabel>?</dt><dd>{truth(globalSigns.positive)}</dd></div>
@@ -389,7 +389,7 @@ export default function ParametersWorkspace({p,setP}){
         <small>{globalSigns.evidence==='numerically-inconclusive'?'Inconclusivo perto de degenerações.':'Classificação algébrica com tolerância numérica; não é certificação simbólica.'}</small>
        </div></details>
       </div></details>
-      <details className="workspaceDisclosure"><summary>Diagnóstico local</summary><div className="statePanelSectionBody">
+      <details className="workspaceDisclosure"><summary className="advancedSummary">Avançado · diagnóstico local</summary><div className="statePanelSectionBody">
        <dl className="parametersDiagnosticList">
         <div><dt>Estado <MathLabel>(u,v)</MathLabel></dt><dd>({sample.join(', ')})</dd></div>
         <div><dt>Regime espectral</dt><dd>{spectralLabel[localSpectral.regime]}</dd></div>
