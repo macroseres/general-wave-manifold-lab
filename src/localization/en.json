@@ -2139,5 +2139,16 @@
   "Modo de visualização (Plohr)": "Viewing mode (Plohr)",
   "Curvas + grupo": "Curves + group",
   "Interseções das curvas de onda": "Wave-curve intersections",
-  "Interseção das curvas de onda": "Wave-curve intersection"
+  "Interseção das curvas de onda": "Wave-curve intersection",
+  "Desenhar grupo de ondas": "Draw wave group",
+  "Grupo de ondas a desenhar": "Wave group to draw",
+  "Lento · de U_L, ξ crescente": "Slow · from U_L, increasing ξ",
+  "Rápido · de U_R, ξ decrescente": "Fast · from U_R, decreasing ξ",
+  "Desenhar": "Draw",
+  "Recomeçar": "Restart",
+  "Parar": "Stop",
+  "O ponto amarelo percorre o grupo de ondas em ξ: fica parado nos estados constantes, segue as rarefações e salta nos choques sem deixar traço entre os dois estados.": "The yellow point sweeps the wave group in ξ: it rests at constant states, follows rarefactions and jumps across shocks without leaving a trace between the two states.",
+  "A cadeia selecionada não tem onda desta família.": "The selected chain has no wave of this family.",
+  "Desenho incremental do grupo de ondas": "Incremental drawing of the wave group",
+  "Ponto que percorre o grupo de ondas": "Point sweeping the wave group"
 }

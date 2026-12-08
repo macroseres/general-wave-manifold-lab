@@ -24,6 +24,7 @@ import {monotoneStateShockCurves} from '../geometry/state/stateShockGeometry.js'
 import {stateConstructionSearch} from '../math/solution/stateConstructionSearch.js'
 import {candidateStateGeometry} from '../geometry/state/candidateStateGeometry.js'
 import {waveGroupGeometry} from '../geometry/state/waveGroupGeometry.js'
+import {waveGroupSweep,waveGroupSweepFrame} from '../geometry/state/waveGroupSweep.js'
 import {rejectedKKChains,rejectedSRChains,srChainClassifications} from '../geometry/state/riemannProblemSolution.js'
 import {classifyWaveChain} from '../math/solution/waveChainClassification.js'
 import {assessWaveChain} from '../math/solution/waveChainAssessment.js'
@@ -247,6 +248,8 @@ export default function StateSpaceDialog({statePointViewRef,restoredStatePointVi
 
 // Distinct from the family colors of wave curves (Plohr, visualization note).
 const WAVE_GROUP_COLOR='#fde047'
+// Sweep units per second: a constant state rests one unit, a rarefaction takes three.
+const WAVE_GROUP_SWEEP_RATE=1.2
 const EMPTY_RIEMANN_STATES=Object.freeze({left:null,right:null})
 
 const boxText=box=>box?box.map(([a,b])=>'['+a.toPrecision(3)+', '+b.toPrecision(3)+']').join(' × '):''
@@ -342,6 +345,28 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
   const [showSlowWaveCurve,setShowSlowWaveCurve]=useWorkspacePreference('states.showSlowWaveCurve',false)
   const [showFastWaveCurve,setShowFastWaveCurve]=useWorkspacePreference('states.showFastWaveCurve',false)
   const waveGroup=useMemo(()=>waveGroupGeometry(chainGeometry),[chainGeometry])
+  // Plohr §5: incremental drawing of one wave group, swept in ξ.
+  const [sweepFamily,setSweepFamily]=useWorkspacePreference('states.waveGroupSweepFamily','fast')
+  const sweep=useMemo(()=>waveGroupSweep(chainGeometry,sweepFamily),[chainGeometry,sweepFamily])
+  // The clock belongs to one sweep: a new chain or family stops the drawing.
+  const [sweepClock,setSweepClock]=useState(null)
+  const sweepTime=sweep&&sweepClock?.sweep===sweep?sweepClock.time:null
+  const sweepFrame=sweepTime===null?null:waveGroupSweepFrame(sweep,sweepTime)
+  const sweepRunning=sweepTime!==null&&sweepTime<sweep.duration
+  const startSweep=()=>sweep&&setSweepClock({sweep,time:0,origin:performance.now()})
+  const stopSweep=()=>setSweepClock(null)
+  useEffect(()=>{
+    if(!sweepRunning)return
+    let frame
+    // Time follows the wall clock from the start, so slow frames do not slow the sweep.
+    const tick=now=>{
+      setSweepClock(clock=>clock?.sweep===sweep
+        ?{...clock,time:Math.min(sweep.duration,Math.max(0,now-clock.origin)/1000*WAVE_GROUP_SWEEP_RATE)}:clock)
+      frame=requestAnimationFrame(tick)
+    }
+    frame=requestAnimationFrame(tick)
+    return ()=>cancelAnimationFrame(frame)
+  },[sweepRunning,sweep])
   const [chainJunctionVisibility,setChainJunctionVisibility]=useWorkspacePreference('states.showChainJunctions',{})
   const isChainJunctionVisible=index=>typeof chainJunctionVisibility==='boolean'
     ?chainJunctionVisibility:chainJunctionVisibility[index]??true
@@ -1689,6 +1714,22 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
             onChange={e=>setShowChain(e.target.checked)}/>
           <SceneVisibilityRow label="Grupo de ondas" description="Só os estados atingidos: pontos e trechos de rarefação; choques apenas como saltos."
             color={WAVE_GROUP_COLOR} checked={showWaveGroup} disabled={!activeProfile} onChange={e=>setShowWaveGroup(e.target.checked)}/>
+          <div className="chainPanelActions" data-wave-group-sweep="">
+            <label className="chainPanelField">
+              <span>Desenhar grupo de ondas</span>
+              <select aria-label="Grupo de ondas a desenhar" value={sweepFamily} onChange={e=>setSweepFamily(e.target.value)}>
+                <option value="slow">Lento · de U_L, ξ crescente</option>
+                <option value="fast">Rápido · de U_R, ξ decrescente</option>
+              </select>
+            </label>
+            <div className="chainPanelNavigation">
+              <button type="button" onClick={startSweep} disabled={!sweep}>{sweepTime===null?'Desenhar':'Recomeçar'}</button>
+              <button type="button" onClick={stopSweep} disabled={sweepTime===null}>Parar</button>
+            </div>
+            <small>{sweep
+              ?'O ponto amarelo percorre o grupo de ondas em ξ: fica parado nos estados constantes, segue as rarefações e salta nos choques sem deixar traço entre os dois estados.'
+              :'A cadeia selecionada não tem onda desta família.'}</small>
+          </div>
           <SceneVisibilityRow label="Rótulos da solução" description="Nomes dos estados intermediários e das junções sônicas."
             checked={showSolutionLabels} disabled={!activeProfile} onChange={e=>setShowSolutionLabels(e.target.checked)}/>
           {activeProfile&&<>
@@ -2221,7 +2262,7 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
         {chainGeometry.junctions.map(([u,v],i)=>isChainJunctionVisible(i)&&<g key={i} data-chain-junction={i+1}><circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="5" fill="#ffd60a" stroke="#111" aria-label="Junção sônica da cadeia"/><StateMathAnnotation {...junctionLabels[i]} tex={sonicJunctionLabel(i,chainGeometry.junctions.length)}/></g>)}
         {pointVisibility.middle&&middleStates.map(([u,v],i)=><g key={'middle-'+i}><circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="6" fill="#0b1016" stroke="#bf5af2" strokeWidth="2"/><StateMathAnnotation {...middleLabels[i]} tex={middleTex(i)}/></g>)}
       </g>}
-      {activeProfile&&(plotIsolated?waveGroupMode:showWaveGroup)&&<g data-plot-keep="" pointerEvents="none" aria-label="Grupo de ondas da solução selecionada" clipPath="url(#riemannActiveClip)">
+      {activeProfile&&!sweepFrame&&(plotIsolated?waveGroupMode:showWaveGroup)&&<g data-plot-keep="" pointerEvents="none" aria-label="Grupo de ondas da solução selecionada" clipPath="url(#riemannActiveClip)">
         {waveGroup.fans.map(fan=><path key={'fan-'+fan.index} d={pathData(fan.points.map(([u,v])=>({u,v})),view)} fill="none"
           stroke={WAVE_GROUP_COLOR} strokeWidth="3.2" strokeLinecap="round" aria-label="Trecho de rarefação atingido pela solução"/>)}
         {waveGroup.states.map(({state:[u,v]},i)=><circle key={'state-'+i} cx={sx({u,v},view)} cy={sy({u,v},view)} r="4.5"
@@ -2322,6 +2363,15 @@ function StatePlot({statePointViewRef,restoredStatePointView,radial,setRadial,st
           {/* The selected solution labels its own U_M; label the crossing only without it. */}
           {!(activeProfile&&(plotIsolated?waveGroupMode:showChain||showWaveGroup))&&<StateMathAnnotation x={sx({u,v},view)+10} y={sy({u,v},view)+20} tex={waveCurveCrossings.length>1?`U_{M,${i+1}}`:'U_M'}/>}
         </g>)}
+      </g>}
+      {/* The sweep is drawn above every marker, so its point stays visible on U_L, U_R and U_M. */}
+      {activeProfile&&sweepFrame&&!(plotIsolated&&!waveGroupMode)&&<g data-plot-keep="" data-wave-group-sweep-layer="" pointerEvents="none" aria-label="Desenho incremental do grupo de ondas" clipPath="url(#riemannActiveClip)">
+        {sweepFrame.fans.map(fan=>fan.points.length>1&&<path key={'sweep-fan-'+fan.index} d={pathData(fan.points.map(([u,v])=>({u,v})),view)} fill="none"
+          stroke={WAVE_GROUP_COLOR} strokeWidth="3.2" strokeLinecap="round"/>)}
+        {sweepFrame.states.map(([u,v],i)=><circle key={'sweep-state-'+i} cx={sx({u,v},view)} cy={sy({u,v},view)} r="4.5"
+          fill={WAVE_GROUP_COLOR} stroke="#111" strokeWidth="1"/>)}
+        {!sweepFrame.complete&&<circle cx={sx({u:sweepFrame.marker[0],v:sweepFrame.marker[1]},view)} cy={sy({u:sweepFrame.marker[0],v:sweepFrame.marker[1]},view)}
+          r="7" fill={WAVE_GROUP_COLOR} stroke="#fff" strokeWidth="2" aria-label="Ponto que percorre o grupo de ondas"/>}
       </g>}
       {placement&&cursorPoint&&<g data-plot-keep="" aria-label={`Prévia de ${placement==='left'?'U L':'U R'}`} pointerEvents="none" opacity="0.55"><ScientificStateMarker side={placement} x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)} radius={STATE_MARKER_SIZE_2D.preview} fill={placement==='left'?'#ff9f0a':'#30d158'} preview/><StateMathAnnotation x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)+13} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)-13} tex={placement==='left'?String.raw`U_L`:String.raw`U_R`}/></g>}
       </g>
