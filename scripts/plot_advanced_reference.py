@@ -39,7 +39,7 @@ ax.set(xlim=(-.5, 1.55), ylim=(0, 1.4), xlabel="$x$", ylabel="$t$", title="Físi
 ax.legend(fontsize=8, loc="upper left")
 ax.grid(alpha=.2)
 fig.suptitle("Conexão composta degenerada: equações exatas, sem inversão da matriz sônica", fontsize=12)
-for ext in ["svg", "png"]:
+for ext in ["svg"]:
     fig.savefig(out / f"composite-reference.{ext}", dpi=160)
 plt.close(fig)
 
@@ -66,6 +66,6 @@ ax.set_xlim(-.3,.3)
 ax.legend(fontsize=8,loc="lower left")
 ax.grid(alpha=.2)
 fig.suptitle("Dois diagnósticos distintos para o mesmo fluxo simétrico", fontsize=12)
-for ext in ["svg", "png"]:
+for ext in ["svg"]:
     fig.savefig(out / f"classification-separatrix-reference.{ext}", dpi=160)
 plt.close(fig)

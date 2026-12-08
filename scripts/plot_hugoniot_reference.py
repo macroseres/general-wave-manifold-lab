@@ -40,5 +40,4 @@ fig.suptitle("Uma fibra, duas projeções de estados e uma realização física\
 output = root / "public/docs"
 output.mkdir(parents=True, exist_ok=True)
 fig.savefig(output / "hugoniot-reference.svg")
-fig.savefig(output / "hugoniot-reference.png", dpi=160)
 plt.close(fig)

@@ -13,7 +13,6 @@ import {candidateSegments} from './candidateSegments.js'
  *
  * Both profiles are sampled at t=1, so the cell centres are xi=x/t.
  */
-export const physicalReferenceKinds=['viscous','rusanov']
 
 const MAX_POINTS=2400
 

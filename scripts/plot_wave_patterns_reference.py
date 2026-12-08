@@ -39,7 +39,7 @@ ax.text(1.05, .5, "$U_R$")
 ax.set(xlim=(-.45, 1.5), ylim=(0, 1.4), xlabel="$x$", ylabel="$t$", title="Físico: leque entre $x=0$ e $x=t$")
 ax.grid(alpha=.2)
 fig.suptitle("Rarefação exata da família rápida nos três espaços", fontsize=13)
-for extension in ["svg", "png"]:
+for extension in ["svg"]:
     fig.savefig(out / f"rarefaction-reference.{extension}", dpi=160)
 plt.close(fig)
 
@@ -70,6 +70,6 @@ ax.set(xlim=(-.45, 1.55), ylim=(0, 1.4), xlabel="$x$", ylabel="$t$", title="Fís
 ax.legend(loc="upper left", fontsize=8)
 ax.grid(alpha=.2)
 fig.suptitle("Dois choques exatos: a primeira parametrização local falha, mas a conexão existe", fontsize=12)
-for extension in ["svg", "png"]:
+for extension in ["svg"]:
     fig.savefig(out / f"two-shock-reference.{extension}", dpi=160)
 plt.close(fig)
