@@ -2214,5 +2214,9 @@
   "na variedade.": "on the manifold.",
   "Mova o controle ou o cursor do diagrama x–t em Estados; o ponto de": "Move the slider or the x–t cursor in States; the point of",
   "aparece na cena.": "appears in the scene.",
-  "com": "with"
+  "com": "with",
+  "Características": "Characteristics",
+  "Ambas": "Both",
+  "Características lentas": "Slow characteristics",
+  "Características rápidas": "Fast characteristics"
 }
