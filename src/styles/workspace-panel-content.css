@@ -555,6 +555,12 @@
   margin-bottom:0;
 }
 .waveChainOverview3D {display:grid;gap:6px}
+.similarityXi3D {display:grid;gap:6px;margin-top:6px;padding-top:8px;border-top:1px solid var(--workspace-stroke)}
+.similarityXi3DHeading {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;white-space:nowrap;font-size:var(--gwml-fs-sm);font-weight:650}
+.similarityXi3DActions {display:flex;gap:4px}
+.similarityXi3D input[type="range"] {width:100%;margin:0;accent-color:var(--gwml-accent)}
+.similarityXi3DHint,.similarityXi3DEmpty {margin:0;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-xs)}
+.similarityXi3DEmpty {margin-top:6px}
 .waveChainOverview3D .waveChainOverviewHeading {
   display:flex;
   align-items:baseline;
