@@ -79,18 +79,25 @@
 .workspaceToolbar .cameraMoreViews summary:hover {background:var(--gwml-chrome-hover)}
 .workspaceToolbar .cameraMoreViews[open] summary {background:var(--gwml-chrome-selection);color:var(--gwml-chrome-selected-text)}
 .workspaceToolbar .cameraMoreViews summary::-webkit-details-marker {display:none}
+.workspaceToolbar .cameraMoreMenu button {
+  width:100%;justify-content:flex-start;padding:4px 10px;
+  background:transparent;font-weight:500;text-align:start;
+}
+.workspaceToolbar .cameraMoreMenu button:not(:disabled):hover {background:var(--gwml-chrome-hover)}
 .workspaceToolbar .cameraMoreViews summary::after {
   content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
   transform:translateY(-1px) rotate(45deg);
 }
 .workspaceToolbar .cameraMoreViews[open] summary::after {transform:translateY(1px) rotate(225deg)}
+/* Dropdown menus open under their trigger, as wide as their longest item. */
 .workspaceToolbar .cameraMoreMenu {
   position:absolute;
-  inset-inline-end:0;
+  inset-inline-start:0;
   top:calc(100% + 5px);
-  z-index:1;
+  z-index:3;
   display:grid;
-  gap:4px;
+  gap:2px;
+  width:max-content;min-width:180px;
   padding:5px;
   background:var(--gwml-bg-panel);
   border:1px solid var(--gwml-chrome-divider);
@@ -122,7 +129,7 @@
   background:var(--gwml-bg-panel);box-shadow:none;
 }
 .workspaceToolbar--docked .workspaceToolbarActions {justify-content:flex-start}
-@container graph-stage (max-width:900px) {
+@container graph-stage (max-width:1040px) {
   .workspaceToolbar--docked :is(.workspaceToolbarWideAction,.workspaceToolbarWideGroup) {display:none}
   .workspaceToolbar--docked .workspaceToolbarCompactMenu {display:block}
   .workspaceToolbar--docked .workspaceToolbarCompactAction {display:inline-flex}
@@ -135,8 +142,8 @@
 .workspaceToolbar .toolbarCollapsible,
 .workspaceToolbar .toolbarCollapsibleBody {display:contents}
 .workspaceToolbar .toolbarCollapsibleToggle {display:none}
-.workspaceToolbar .toolbarCollapsibleBody > .workspaceToolbarGroup:first-child {padding-inline-start:8px;border-inline-start:1px solid var(--gwml-chrome-divider)}
-@container graph-stage (max-width:700px) {
+.workspaceToolbar :is(.toolbarCollapsibleBody > .workspaceToolbarGroup:first-child,.toolbarCollapsible + .workspaceToolbarGroup) {padding-inline-start:8px;border-inline-start:1px solid var(--gwml-chrome-divider)}
+@container graph-stage (max-width:720px) {
   .workspaceToolbar .toolbarCollapsible {display:block;position:relative;flex:0 0 auto}
   .workspaceToolbar .toolbarCollapsibleToggle {display:inline-flex}
   .workspaceToolbar .toolbarCollapsible[data-open="false"] > .toolbarCollapsibleBody {display:none}

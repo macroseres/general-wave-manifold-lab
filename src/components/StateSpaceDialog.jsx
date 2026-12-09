@@ -37,7 +37,7 @@ import StateChainInspection, {StateChainWaveOrigins,StateConstructionReports,cha
 import {StateHugoniotVisibility} from './SharedStateVisibility.jsx'
 import ScientificLegend from './ScientificLegend.jsx'
 import {fastHugoniotPreviewPath} from '../math/state/fastHugoniotPreview.js'
-import WorkspaceToolbar from './WorkspaceToolbar.jsx'
+import WorkspaceToolbar,{ToolbarCollapsible} from './WorkspaceToolbar.jsx'
 import WorkspaceLayout from './WorkspaceLayout.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
 import WorkspaceRail from './WorkspaceRail.jsx'
@@ -2135,14 +2135,6 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
         <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Ampliar somente na direção v" aria-label="Ampliar eixo v" onClick={()=>scaleAxis('v',0.8)}>v＋</button></span>
         <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Reduzir somente na direção v" aria-label="Reduzir eixo v" onClick={()=>scaleAxis('v',1.25)}>v－</button></span>
         <button type="button" aria-label="Mostrar eixos" title={showAxes?'Ocultar eixos':'Mostrar eixos'} aria-pressed={showAxes} onClick={()=>setShowAxes(value=>!value)}><TablerNavIcon name="axes"/></button>
-        </div><div className="workspaceToolbarGroup workspaceToolbarWideGroup" role="group" aria-label="Navegação da janela">
-        <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Zoom por retângulo: arraste uma área do gráfico" aria-label="Zoom por retângulo" aria-pressed={boxZoomMode} className={boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(v=>!v);setInspectCurves(false);setPlacement(null);setBoxZoomRect(null);boxZoomStart.current=null}}>▣</button></span>
-        <span className="workspaceToolbarWideAction"><button type="button" title="Voltar à janela anterior" aria-label="Voltar à janela anterior" disabled={radial||!windowHistory.length} onClick={restorePreviousWindow}>↶</button></span>
-        <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Ajustar à geometria" aria-label="Ajustar à geometria" onClick={fitGeometry}>⤢</button></span>
-        <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Janela inicial" aria-label="Restaurar janela inicial" onClick={()=>applyWindow(DEFAULT_STATE_WINDOW,{record:true})}>↺</button></span>
-        </div><div className="workspaceToolbarGroup" role="group" aria-label="Representação do plano">
-        <button type="button" aria-pressed={!radial} onClick={()=>setRadial(false)}>Plano</button>
-        <button type="button" aria-pressed={radial} onClick={()=>{setBoxZoomMode(false);setRadial(true)}}>Disco</button>
         <details className="cameraMoreViews workspaceToolbarCompactMenu">
           <summary title="Mais controles do gráfico" aria-label="Mais controles do gráfico"><TablerNavIcon name="settings"/></summary>
           <div className="cameraMoreMenu">
@@ -2156,14 +2148,21 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
             <button type="button" disabled={radial} onClick={fitGeometry}>Ajustar à geometria</button>
           </div>
         </details>
+        </div><div className="workspaceToolbarGroup workspaceToolbarWideGroup" role="group" aria-label="Navegação da janela">
+        <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Zoom por retângulo: arraste uma área do gráfico" aria-label="Zoom por retângulo" aria-pressed={boxZoomMode} className={boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(v=>!v);setInspectCurves(false);setPlacement(null);setBoxZoomRect(null);boxZoomStart.current=null}}>▣</button></span>
+        <span className="workspaceToolbarWideAction"><button type="button" title="Voltar à janela anterior" aria-label="Voltar à janela anterior" disabled={radial||!windowHistory.length} onClick={restorePreviousWindow}>↶</button></span>
+        <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Ajustar à geometria" aria-label="Ajustar à geometria" onClick={fitGeometry}>⤢</button></span>
+        <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Janela inicial" aria-label="Restaurar janela inicial" onClick={()=>applyWindow(DEFAULT_STATE_WINDOW,{record:true})}>↺</button></span>
+        </div>
+        {/* Plane, projection and view mode: inline on a wide plot, one dropdown on a narrow one. */}
+        <ToolbarCollapsible icon="view" label="Plano, projeção e modo de visualização">
+        <div className="workspaceToolbarGroup" role="group" aria-label="Representação do plano">
+        <button type="button" aria-pressed={!radial} onClick={()=>setRadial(false)}>Plano</button>
+        <button type="button" aria-pressed={radial} onClick={()=>{setBoxZoomMode(false);setRadial(true)}}>Disco</button>
         </div><div className="workspaceToolbarGroup" role="group" aria-label="Projeções">
         <button type="button" title="Selecionar projeção π₋" aria-label="Projeção π₋" aria-pressed={stateProjection==='minus'} className={stateProjection==='minus'?'active':''} onClick={()=>setStateProjection('minus')}><MathLabel>{String.raw`\pi_-`}</MathLabel></button>
         <button type="button" title="Selecionar projeção π₊" aria-label="Projeção π₊" aria-pressed={stateProjection==='plus'} className={stateProjection==='plus'?'active':''} onClick={()=>setStateProjection('plus')}><MathLabel>{String.raw`\pi_+`}</MathLabel></button>
-        </div>{physical&&<div className="workspaceToolbarGroup" role="group" aria-label="Solução física">
-        <button type="button" title={physicalVisible?'Ocultar a solução física (x, t)':'Mostrar a solução física (x, t) ao lado do plano'}
-          aria-label="Solução física (x, t)" aria-pressed={physicalVisible} className={physicalVisible?'active':''}
-          onClick={()=>setShowPhysical(value=>!value)}><TablerNavIcon name="physical"/></button>
-        </div>}<div className="workspaceToolbarGroup" role="group" aria-label="Modo de visualização">
+        </div><div className="workspaceToolbarGroup" role="group" aria-label="Modo de visualização">
         <label className="surfaceIsolationControl" title="Modo de visualização (Plohr)"><TablerNavIcon name="waves"/>
           <select aria-label="Modo de visualização" value={plotMode} onChange={e=>setPlotMode(e.target.value)}>
             <option value="all">Todas</option>
@@ -2172,7 +2171,13 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
             <option value="curves-group" disabled={!activeProfile}>Curvas + grupo</option>
           </select>
         </label>
-        </div><div className="workspaceToolbarGroup" role="group" aria-label="Inspeção">
+        </div>
+        </ToolbarCollapsible>
+        {physical&&<div className="workspaceToolbarGroup" role="group" aria-label="Solução física">
+        <button type="button" title={physicalVisible?'Ocultar a solução física (x, t)':'Mostrar a solução física (x, t) ao lado do plano'}
+          aria-label="Solução física (x, t)" aria-pressed={physicalVisible} className={physicalVisible?'active':''}
+          onClick={()=>setShowPhysical(value=>!value)}><TablerNavIcon name="physical"/></button>
+        </div>}<div className="workspaceToolbarGroup" role="group" aria-label="Inspeção">
         <button type="button" title={activeProfile?'Animar ou pausar o fluxo da cadeia candidata':'Selecione uma cadeia candidata para animar'} aria-label="Animar fluxo da cadeia" aria-pressed={animateCandidateFlow} className={animateCandidateFlow?'active':''} disabled={!activeProfile||(!canAnimateShock&&!canAnimateRarefaction)} onClick={()=>setAnimateCandidateFlow(value=>!value)}><TablerNavIcon name={animateCandidateFlow?'pause':'play'}/></button>
         <button type="button" title="Mostrar coordenadas do cursor" aria-label="Mostrar coordenadas do cursor" aria-pressed={showCoordinates} className={showCoordinates?'active':''} onClick={()=>setShowCoordinates(v=>!v)}><TablerNavIcon name="crosshair"/></button>
         <button type="button" title="Inspecionar curvas projetadas" aria-label="Inspecionar curvas projetadas" aria-pressed={inspectCurves} className={inspectCurves?'active':''} onClick={toggleCurveInspection}><TablerNavIcon name="inspection"/></button>

@@ -18,7 +18,7 @@ import DraggableInspection,{FloatingCardHeader} from './DraggableInspection.jsx'
 import {seededRarefactionCurves} from '../geometry/state/seededRarefactionCurves.js'
 import ScientificLegend from './ScientificLegend.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
-import WorkspaceToolbar from './WorkspaceToolbar.jsx'
+import WorkspaceToolbar,{ToolbarCollapsible} from './WorkspaceToolbar.jsx'
 import TablerNavIcon from './TablerNavIcon.jsx'
 import ScientificPoint3D,{WAVE_POINT_PIXEL_RADIUS} from './ScientificPoint3D.jsx'
 import {exceptionalFiberLimit} from '../math/characteristic/fiberLimits.js'
@@ -1205,7 +1205,6 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
   const [inspectInfinity,setInspectInfinity]=useState(false)
   const [selectedExceptional,setSelectedExceptional]=useState(null)
   const [inspectedSonic,setInspectedSonic]=useState(null)
-  const [displayMenuOpen,setDisplayMenuOpen]=useState(false)
   const fiberInspection=useMemo(()=>showFiberInspection
     ? exceptionalFiberLimit(inspectInfinity ? Infinity : projectiveZ(point.zc),p)
     : null,[showFiberInspection,inspectInfinity,point.zc,p])
@@ -1266,10 +1265,7 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
         </div>
       </details></div>
       {/* Wide scene: inline groups. Narrow scene: the same controls in one dropdown. */}
-      <div className="toolbarCollapsible" data-open={displayMenuOpen} onKeyDown={event=>{if(event.key==='Escape')setDisplayMenuOpen(false)}}>
-      <button type="button" className="toolbarCollapsibleToggle" title="Isolar e opacidade" aria-label="Isolar onda, superfície e opacidade"
-        aria-expanded={displayMenuOpen} onClick={()=>setDisplayMenuOpen(open=>!open)}><TablerNavIcon name="surfaces"/></button>
-      <div className="toolbarCollapsibleBody">
+      <ToolbarCollapsible icon="surfaces" label="Isolar onda, superfície e opacidade">
       <div className="workspaceToolbarGroup" role="group" aria-label="Isolar onda">
       <label className="surfaceIsolationControl" title="Isolar uma onda da construção na Variedade"><TablerNavIcon name="waves"/>
         <select aria-label="Isolar onda" value={waveIsolation} onChange={e=>setWaveIsolation(e.target.value)}>
@@ -1288,7 +1284,7 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
         </select>
       </label>
       <label className="surfaceOpacityControl" title="Opacidade das superfícies"><TablerNavIcon name="opacity"/><input type="range" min="0" max="1" step="0.01" value={surfaceOpacity} onChange={e=>setSurfaceOpacity(Number(e.target.value))} aria-label="Opacidade das superfícies"/><output>{Math.round(surfaceOpacity*100)}%</output></label></div>
-      </div></div>
+      </ToolbarCollapsible>
       <button type="button" title="Inspeção" aria-label="Inspeção" aria-controls="three-d-inspection" aria-pressed={inspectionPicking} onClick={onOpenInspection}>◎</button>
       <button type="button" title="Fibras Hugoniot do ponto inspecionado" aria-label="Fibras Hugoniot do ponto inspecionado"
         aria-pressed={showInspectionHugoniot} onClick={()=>setShowInspectionHugoniot(visible=>!visible)}><TablerNavIcon name="arcs"/></button>

@@ -147,7 +147,7 @@
 .workspaceLayout :is(
   .stateWaveBranchDetails,.stateChainInspection details,.stateConstructionReports details,
   .stateExtraDiagnostics,.riemannLabSection,.riemannDiagnosticItem,.riemannDiagnosticMethod,
-  .rhRootDiagnostics,.rhSensitivityDetails,.workspaceSubsection
+  .rhRootDiagnostics,.rhSensitivityDetails,.workspaceSubsection,.parametersInspectedClassification
 ) {
   & > summary {
     position:relative;display:block;
@@ -975,3 +975,91 @@ button.infoHintButton.infoHintButton[aria-expanded="true"] {opacity:1;color:var(
 /* Advanced (diagnostic) sections: closed by default and visually secondary. */
 summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .documentationIndexDivider{margin:14px 8px 4px;padding-top:10px;border-top:1px solid var(--workspace-stroke);font-size:var(--gwml-fs-micro);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--gwml-text-secondary)}
+
+/* Parâmetros · mapa: the same template as Estados and Variedade. The map is a
+   fixed plot with a docked toolbar; the analyses sit beside it in a drawer-like
+   column, one level at a time (current flux, one state, or the slice point). */
+.parametersMain.parametersMain--map {
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,32%,420px);grid-template-rows:minmax(0,1fr);
+  gap:var(--workspace-gap);padding:0;overflow:hidden;align-items:stretch;align-content:stretch;
+}
+.parametersStage {
+  display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
+  container:graph-stage / inline-size;background:var(--workspace-bg);
+}
+.parametersStageBody {
+  flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:10px 14px 12px;
+}
+.parametersStageBody > .parametersSectionHeading {margin-bottom:4px}
+.parametersStageBody > p {margin:0 0 6px;font-size:var(--gwml-fs-sm)}
+.parametersStageBody > small {font-size:var(--gwml-fs-xs);line-height:1.5;color:var(--gwml-text-secondary)}
+.parametersMapLegends {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px}
+.parametersMapLegends .parameterDiagramLegend {margin:4px 0}
+.parametersMapLegends .parametersPointLegend {display:flex;gap:8px 12px;margin:0;font-size:var(--gwml-fs-micro)}
+.parametersMain--map .parameterDiagram {
+  flex:1 1 auto;width:100%;min-height:260px;max-height:none;aspect-ratio:auto;margin:6px 0;
+  touch-action:none;user-select:none;
+}
+.parametersMain--map .parameterDiagram rect[fill]:not([fill="none"]) {cursor:grab}
+.parametersMain--map .parameterDiagram.is-dragging,
+.parametersMain--map .parameterDiagram.is-dragging rect[fill]:not([fill="none"]) {cursor:grabbing}
+.parametersMain--map .parameterMapHint {margin:0 0 4px;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-micro);line-height:1.5}
+.parametersSliceMessage {color:var(--gwml-text-secondary)}
+.parametersStageTitle {
+  margin-inline-start:auto;padding-inline:6px;color:var(--gwml-text-secondary);
+  font-size:var(--gwml-fs-xs);font-weight:600;white-space:nowrap;
+}
+.app .workspaceToolbar button.parametersSuggestSlice {width:auto;gap:6px;padding-inline:8px 10px}
+
+.parametersAnalysis.workspacePanelDrawer {
+  display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
+}
+.parametersLevelSwitch {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;flex:0 0 auto;
+  margin:8px 8px 4px;padding:3px;border-radius:var(--gwml-chrome-item-radius);background:var(--gwml-chrome-group);
+}
+.app .parametersLevelSwitch button {
+  min-height:28px;padding:4px 6px;border:0;border-radius:calc(var(--gwml-chrome-item-radius) - 2px);
+  background:transparent;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-xs);font-weight:600;white-space:nowrap;
+}
+.app .parametersLevelSwitch button:hover {color:var(--gwml-text-primary)}
+.app .parametersLevelSwitch button[aria-pressed="true"] {background:var(--gwml-chrome-selection);color:var(--gwml-chrome-selected-text)}
+.parametersAnalysisBody.workspaceDrawerScroll {
+  flex:1 1 auto;min-height:0;overflow:hidden auto;display:flex;flex-direction:column;gap:10px;padding:6px 10px 12px;
+}
+.parametersAnalysisBody > .parametersPanel {padding:12px}
+
+/* Portrait tablet: the analyses move under the map, which keeps a fixed height. */
+@media (max-width:900px) {
+  .parametersMain.parametersMain--map {grid-template-columns:minmax(0,1fr);grid-template-rows:min(680px,72vh) auto;overflow:auto}
+  .parametersAnalysis.workspacePanelDrawer {overflow:visible}
+  .parametersAnalysisBody.workspaceDrawerScroll {overflow:visible}
+}
+.parametersMapLegends .parameterDiagramLegend {gap:4px 10px;font-size:var(--gwml-fs-xs)}
+.parametersStageBody > .parametersMapNotes {flex:0 0 auto;margin:4px 0 0}
+.parametersMapNotes .workspaceSubsectionBody > :is(p,small) {margin:0;font-size:var(--gwml-fs-xs);line-height:1.5;color:var(--gwml-text-secondary)}
+.app .workspaceToolbar select.parametersConicTarget {width:auto;min-width:0;max-width:150px}
+.parametersTargetStatus {margin:0 0 4px;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-xs);line-height:1.5}
+
+/* Parâmetros · formas normais por tipo de coincidência. */
+.coincidenceFormMapPanel {display:flex;flex-direction:column;min-width:0}
+.coincidenceFormMapPanel > p {margin:4px 0;font-size:var(--gwml-fs-sm)}
+.parametersMain .coincidenceFormMap {cursor:crosshair}
+.coincidenceFormMap .coincidenceFormZeroLine text {font-size:11px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.parametersFormNote {display:block;margin:8px 0 0;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-xs);line-height:1.5}
+.coincidenceRepresentatives {display:grid;gap:8px;margin:8px 0;padding-inline-start:20px}
+.coincidenceRepresentatives li {display:grid;gap:4px;justify-items:start;padding:8px;border:1px solid var(--gwml-border-subtle);border-radius:var(--gwml-radius-sm)}
+.coincidenceRepresentatives li::marker {color:var(--gwml-text-secondary)}
+
+/* Parâmetros · molde único: palco (mapa ou comparação) + coluna de análises. */
+.parametersAnalysisStack {display:flex;flex-direction:column;gap:10px;min-width:0}
+.parametersStageBody > .coincidenceFormMapPanel {flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.parametersStageBody > :is(.palmeirasMapPanel,.schaefferMapPanel) {min-width:0}
+.parametersStageBody.schaefferMapPanel .schaefferShearerMap {margin:6px auto}
+.parametersComparisonTable {width:100%;max-width:640px;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:var(--gwml-fs-sm)}
+.parametersComparisonTable :is(th,td) {padding:6px 10px;text-align:right;border-bottom:1px solid var(--gwml-border-subtle)}
+.parametersComparisonTable :is(thead th,tbody th) {text-align:left}
+.parametersComparisonTable thead th {color:var(--gwml-text-secondary);font-size:var(--gwml-fs-xs);font-weight:600}
+.parametersComparisonTable tr.is-changed td {color:var(--gwml-text-primary);font-weight:650;background:color-mix(in srgb,var(--gwml-chrome-selection) 22%,transparent)}
+.parametersAnalysisBody h3 {margin:10px 0 4px;font-size:var(--gwml-fs-sm)}
+.parametersAnalysis .katex-display > .katex {font-size:1.02em}

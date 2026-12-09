@@ -1,5 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import TablerNavIcon from './TablerNavIcon.jsx'
+import CoincidenceFormAnalysis,{CoincidenceFormEditor,CoincidenceFormStage} from './CoincidenceNormalForm.jsx'
+import {MapRegionControls,ParameterMapToolbar} from './ParameterMapControls.jsx'
+import {ReferenceAnalysis,ReferenceStage,TransformAnalysis,TransformStage} from './ParametersComparison.jsx'
 import {coefficientKeys,transformQuadraticFlux,discriminantPolynomial,classifyState,classifyStateDetailed} from '../math/flux/affineClassification.js'
 import {discriminant} from '../math/characteristic/spectrum.js'
 import WorkspaceRail from './WorkspaceRail.jsx'
@@ -11,11 +13,11 @@ import {classifyConic,classifyQuadraticSigns} from '../math/flux/conicClassifica
 import ParameterClassification from './ParameterClassification.jsx'
 import FifteenChainDiagnostic from './FifteenChainDiagnostic.jsx'
 import {parameterClassification} from '../math/flux/parameterClassification.js'
-import {sampleParameterDiagram} from '../math/flux/parameterDiagram.js'
+import {conicTargets,matchesConicTarget,parabolaCurve,sampleParameterDiagram,snapToParabola,suggestInformativeSlice} from '../math/flux/parameterDiagram.js'
 import {normalizeQuadraticLinearPart,applyNormalizedFluxParameters,normalizedQuadraticKeys,reconstructNormalizedFlux} from '../math/flux/linearNormalization.js'
 import {normalizeSchaefferShearer,schaefferShearerFlux,schaefferShearerRegion} from '../math/flux/schaefferShearerNormalization.js'
-import SchaefferShearerParameters,{SchaefferShearerControls} from './SchaefferShearerParameters.jsx'
-import PalmeirasParameters,{PalmeirasEditor} from './PalmeirasParameters.jsx'
+import SchaefferShearerAnalysis,{SchaefferShearerControls,SchaefferShearerMapControls,SchaefferShearerPreviewControls,SchaefferShearerStage,useSchaefferShearerSelection} from './SchaefferShearerParameters.jsx'
+import PalmeirasAnalysis,{PalmeirasEditor,PalmeirasMapControls,PalmeirasStage} from './PalmeirasParameters.jsx'
 import {defaultCoefficients} from '../math/flux/quadraticFlux.js'
 import {parameterExamples,parameterFilterOptions,filterParameterExamples,diagnoseParameterExample} from '../math/flux/parameterExamples.js'
 
@@ -23,7 +25,9 @@ const coefficientText = key => String(key).replace(/\d/g, digit => '₀₁₂₃
 const coefficientLatex = (key) => key==='ρ' ? String.raw`\rho` : String(key).replace(/^([ab])(\d)(\d)$/, (_, letter, i, j) => `${letter}_{${i}${j}}`)
 const normalizedAxes=['b20','b10']
 /** Rail entries: the id is the panel it opens; icon picks the rail glyph. */
-const parameterPanels=new Set(['flux','reference','transform','normalization','palmeiras','schaefferShearer','map'])
+const parameterPanels=new Set(['flux','reference','transform','normalization','formElliptic','formHyperbolic','formParabolic','palmeiras','schaefferShearer'])
+const formPanels={formElliptic:'elliptic',formHyperbolic:'hyperbolic',formParabolic:'parabolic'}
+const formPanelOf=Object.fromEntries(Object.entries(formPanels).map(([panel,kind])=>[kind,panel]))
 
 const canonicalCoefficientLabels={
  a20:'a=2a_{20}',a11:'b=a_{11}',a02:String.raw`a_{02}=\tfrac12`,
@@ -182,6 +186,14 @@ export default function ParametersWorkspace({p,setP}){
   source:p,
   values:{...(previous?.source===p?previous.values:null),...values},
  }))
+ // Drafts of the coincidence normal forms, discarded when the flux changes.
+ const [formEdits,setFormEdits]=useState(null)
+ const formKind=formPanels[activePanel]??null
+ const formDraft=formKind&&formEdits?.source===p?formEdits.values[formKind]??null:null
+ const editForm=values=>setFormEdits(previous=>{
+  const kept=previous?.source===p?previous.values:{}
+  return {source:p,values:{...kept,[formKind]:{...kept[formKind],...values}}}
+ })
  const [A,setA]=useState([[1,0],[0,1]])
  const [t,setT]=useState([0,0])
  const [sample,setSample]=useState([0,0])
@@ -190,15 +202,30 @@ export default function ParametersWorkspace({p,setP}){
  const [referenceMessage,setReferenceMessage]=useState('')
  const saveReference=()=>{setOriginal({...p});setReferenceMessage('Fluxo atual guardado como referência nesta sessão.')}
  const restoreReference=()=>{if(original){setP({...original});setReferenceMessage('Fluxo de referência restaurado.')}}
- const [generalAxes,setAxes]=useState(['a20','b20'])
- const [span,setSpan]=useState(2)
- const [diagramCenter,setDiagramCenter]=useState(null)
+ // Open on the slice around the current flux that shows the most conic types.
+ const [generalAxes,setAxes]=useState(()=>suggestInformativeSlice(p,coefficientKeys)?.axes??['a20','b20'])
+ // Analysis level: the current flux, one state (u,v), or the inspected slice point.
+ const [analysisLevel,setAnalysisLevel]=useState('flux')
+ const [sliceMessage,setSliceMessage]=useState('')
+ // Restrict the map to one type of Δ=0: other cells are dimmed, and the parabola,
+ // which has codimension one, is drawn as the curve δ=0 of the slice.
+ const [conicTarget,setConicTarget]=useState('all')
+ // Each section keeps its own map window ({center,span}); switching sections and
+ // coming back restores it. A missing view means the section's default window.
+ const [views,setViews]=useState({})
+ const setView=(id,view)=>setViews(previous=>({...previous,[id]:view}))
+ const ss=useSchaefferShearerSelection()
  const [inspectedCell,setInspectedCell]=useState(null)
  // State rather than a ref, so the wheel listener follows the map when it is remounted.
  const [mapElement,setMapElement]=useState(null)
  const mapGesture=useRef(null)
  const [mapDragging,setMapDragging]=useState(false)
  const normalized=activePanel==='normalization'
+ const mapId=normalized?'normalization':'flux'
+ const span=views[mapId]?.span?.[0]??(normalized?3:2)
+ const diagramCenter=views[mapId]?.center??null
+ const setSpan=value=>setViews(previous=>({...previous,[mapId]:{center:previous[mapId]?.center??null,span:[value,value]}}))
+ const setDiagramCenter=value=>setViews(previous=>({...previous,[mapId]:{span:previous[mapId]?.span??[span,span],center:value}}))
  const schaefferShearer=activePanel==='schaefferShearer'
  const umbilic=useMemo(()=>schaefferShearer?normalizeSchaefferShearer(p):null,[p,schaefferShearer])
  const chart=useMemo(()=>normalizeQuadraticLinearPart(p),[p])
@@ -213,6 +240,20 @@ export default function ParametersWorkspace({p,setP}){
  const xMin=center[0]-span,xMax=center[0]+span,yMin=center[1]-span,yMax=center[1]+span
  const resolution=41
  const diagram=useMemo(()=>mapFlux?sampleParameterDiagram(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax,resolution):[],[mapFlux,axes,xMin,xMax,yMin,yMax])
+ const suggestSlice=()=>{
+  const best=suggestInformativeSlice(p,coefficientKeys,span,17,conicTarget)
+  const targetLabel=conicTargets.find(option=>option.id===conicTarget)?.label.toLowerCase()
+  if(!best){setSliceMessage(`Nenhum corte desta janela contém ${targetLabel}; amplie o raio ou mude o fluxo.`);return}
+  setAxes(best.axes);setDiagramCenter(null);setInspectedCell(null)
+  const name=`Corte ${coefficientText(best.axes[0])} × ${coefficientText(best.axes[1])}`
+  setSliceMessage(conicTarget==='all'
+    ?(best.types>1?`${name}: ${best.types} tipos de cônica nesta janela.`:'Nenhum corte desta janela mostra mais de um tipo de cônica; amplie o raio.')
+    :conicTarget==='parábola'?`${name}: a curva δ = 0 de parábolas cruza esta janela.`
+    :`${name}: ${Math.round(best.share*100)}% da janela é ${targetLabel}.`)
+ }
+ const zoomMap=factor=>moveMap([...center],Math.max(1e-6,Math.min(1e12,span*factor)))
+ const curve=useMemo(()=>mapFlux&&conicTarget==='parábola'?parabolaCurve(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax):null,[mapFlux,axes,xMin,xMax,yMin,yMax,conicTarget])
+ const targetShare=conicTarget==='all'||conicTarget==='parábola'||!diagram.length?null:diagram.filter(cell=>matchesConicTarget(cell.type,conicTarget)).length/diagram.length
  const selectAxis=(index,value)=>{setAxes(old=>old.map((v,i)=>i===index?value:v));setDiagramCenter(null);setInspectedCell(null)}
  const mapPoint=(svg,event)=>{
   const matrix=svg.getScreenCTM()
@@ -221,9 +262,15 @@ export default function ParametersWorkspace({p,setP}){
   return {x:(q.x-50)/369,y:(q.y-16)/369}
  }
  const inPlot=q=>q&&q.x>=0&&q.x<=1&&q.y>=0&&q.y<=1
- const inspectMapCell=(i,j)=>{
+ const inspectMapCell=(i,j,fraction)=>{
+  // With the parabola filter a click lands on the exact curve δ=0 next to it.
+  const snap=fraction&&curve?.segments.length?snapToParabola(mapFlux,axes[0],axes[1],[xMin,xMax,yMin,yMax],curve.segments,fraction):null
+  if(snap){
+   const si=Math.min(40,Math.floor(snap.fraction[0]*41)),sj=Math.min(40,Math.floor(snap.fraction[1]*41))
+   setDiagramCenter([...center]);setInspectedCell({x:snap.x,y:snap.y,i:si,j:sj,exact:snap.fraction});setAnalysisLevel('slice');return
+  }
   const cell=diagram[j*41+i]
-  setDiagramCenter([...center]);setInspectedCell({x:cell.x,y:cell.y,i,j})
+  setDiagramCenter([...center]);setInspectedCell({x:cell.x,y:cell.y,i,j});setAnalysisLevel('slice')
  }
  const moveMap=(nextCenter,nextSpan=span)=>{
   if(!nextCenter.every(Number.isFinite)||!Number.isFinite(nextSpan)||nextSpan<=0||
@@ -253,7 +300,7 @@ export default function ParametersWorkspace({p,setP}){
   if(!g||g.id!==event.pointerId)return
   const q=mapPoint(event.currentTarget,event)
   if(event.type==='pointerup'&&!g.moved&&inPlot(q)){
-    inspectMapCell(Math.min(40,Math.floor(q.x*41)),Math.min(40,Math.floor(q.y*41)))
+    inspectMapCell(Math.min(40,Math.floor(q.x*41)),Math.min(40,Math.floor(q.y*41)),[q.x,q.y])
   }
   mapGesture.current=null;setMapDragging(false)
   if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId)
@@ -271,12 +318,12 @@ export default function ParametersWorkspace({p,setP}){
     const nextSpan=Math.max(1e-6,Math.min(1e12,span*Math.exp(Math.max(-1.4,Math.min(1.4,delta*.0015)))))
     const nextCenter=[xMin+2*span*q.x-nextSpan*(2*q.x-1),yMax-2*span*q.y-nextSpan*(1-2*q.y)]
     if(nextCenter.every(Number.isFinite)&&nextCenter.every(c=>c-nextSpan<c+nextSpan)){
-      setSpan(nextSpan);setDiagramCenter(nextCenter);setInspectedCell(null)
+      setViews(previous=>({...previous,[mapId]:{center:nextCenter,span:[nextSpan,nextSpan]}}));setInspectedCell(null)
     }
   }
   svg.addEventListener('wheel',wheel,{passive:false})
   return ()=>svg.removeEventListener('wheel',wheel)
- },[span,xMin,yMax,normalized,mapElement])
+ },[span,xMin,yMax,mapId,mapElement])
  const centerMapAtPointer=event=>{
   const q=mapPoint(event.currentTarget,event)
   if(!inPlot(q))return
@@ -328,7 +375,7 @@ export default function ParametersWorkspace({p,setP}){
  const selectPanel=id=>{
   if(!parameterPanels.has(id))return
   const next=id
-  if((next==='normalization')!==normalized){setSpan(next==='normalization'?3:2);setDiagramCenter(null);setInspectedCell(null)}
+  if((next==='normalization')!==normalized)setInspectedCell(null)
   setActivePanel(next);setSidebarOpen(true)
  }
  const positionOnMap=(x,y)=>[(x-xMin)/(xMax-xMin)*369,(yMax-y)/(yMax-yMin)*369]
@@ -336,12 +383,22 @@ export default function ParametersWorkspace({p,setP}){
  const inspectHomogeneousFlux=()=>{
   const x=inspectedCell?.x??currentX
   const [px,py]=positionOnMap(x,0)
-  setInspectedCell({x,y:0,i:Math.min(resolution-1,Math.floor(px*resolution/369)),j:Math.min(resolution-1,Math.floor(py*resolution/369))})
+  setInspectedCell({x,y:0,i:Math.min(resolution-1,Math.floor(px*resolution/369)),j:Math.min(resolution-1,Math.floor(py*resolution/369))});setAnalysisLevel('slice')
  }
  return <div className="parametersWorkspace parametersWorkspace--unified workspaceLayout workspaceLayout--parameters">
   <div className="parametersUnifiedLayout">
    <WorkspaceRail
-    items={[{id:'flux',icon:'settings',label:'Fluxo',group:'Editar',description:'Editar os coeficientes compartilhados'},{id:'reference',icon:'reference',label:'Referência',group:'Editar',description:'Guardar, comparar e restaurar o fluxo'},{id:'transform',icon:'geometry',label:'Transformar',group:'Editar',description:'Preparar e aplicar uma transformação afim'},{id:'normalization',icon:'arcs',label:'Normalizar',group:'Formas',description:'Normalização da parte linear'},{id:'palmeiras',label:'Palmeiras',group:'Formas',description:'Editar a forma normal de Palmeiras'},{id:'schaefferShearer',icon:'singular',label:'Schaeffer–Shearer',group:'Formas',description:'Segunda normalização e mapa dos casos I–IV'},{id:'map',icon:'charts',label:'Mapa',group:'Formas',description:'Escolher os eixos e a região do mapa de parâmetros'}]}
+    items={[
+     {id:'flux',icon:'settings',label:'Fluxo',group:'Editar',description:'Editar os coeficientes e o mapa geral'},
+     {id:'reference',icon:'reference',label:'Referência',group:'Editar',description:'Guardar, comparar e restaurar o fluxo'},
+     {id:'transform',icon:'geometry',label:'Transformar',group:'Editar',description:'Preparar e aplicar uma transformação afim'},
+     {id:'normalization',icon:'arcs',label:'Normalizar',group:'Editar',description:'Normalização da parte linear'},
+     {id:'formElliptic',icon:'ellipse',label:'Elíptica',group:'Δ = 0',description:'Forma normal com coincidência elíptica'},
+     {id:'formHyperbolic',icon:'hyperbola',label:'Hiperbólica',group:'Δ = 0',description:'Forma normal com coincidência hiperbólica'},
+     {id:'formParabolic',icon:'parabola',label:'Parabólica',group:'Δ = 0',description:'Forma normal com coincidência parabólica'},
+     {id:'palmeiras',label:'Palmeiras',group:'Famílias',description:'Forma normal de Palmeiras'},
+     {id:'schaefferShearer',icon:'singular',label:'Schaeffer–Shearer',group:'Famílias',description:'Segunda normalização e mapa dos casos I–IV'},
+    ]}
     active={activePanel}
     expanded={sidebarOpen}
     onSelect={selectPanel}
@@ -360,10 +417,16 @@ export default function ParametersWorkspace({p,setP}){
        </div>
       </details>
       <p className="parametersSidebarHint">Coeficientes compartilhados entre os ambientes.</p>
-      <details className="workspaceDisclosure"><summary>Explorar características</summary><div className="statePanelSectionBody">
+      <MapRegionControls linked center={center} span={[span,span]} onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
+       axes={normalized?['b_{20}','\\rho']:undefined}
+       axisControls={normalized?undefined:<>
+        <DiagramAxisSelector label="Eixo horizontal" value={axes[0]} otherAxis={axes[1]} onSelect={key=>selectAxis(0,key)}/>
+        <DiagramAxisSelector label="Eixo vertical" value={axes[1]} otherAxis={axes[0]} onSelect={key=>selectAxis(1,key)}/>
+       </>}/>
+      <details className="workspaceDisclosure"><summary>Exemplos classificados</summary><div className="statePanelSectionBody">
        <label>Geometria procurada<select aria-label="Filtrar exemplos por geometria" value={exampleFilter} onChange={e=>{setExampleFilter(e.target.value);setSelectedExampleId('');setExampleMessage('')}}>{parameterFilterOptions.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
        <p className="parametersSidebarHint">{matchingExamples.length} exemplo(s) verificado(s) no catálogo finito. A ausência de exemplos não demonstra impossibilidade matemática.</p>
-       <details className="workspaceSubsection"><summary>Exemplos classificados</summary><div className="workspaceSubsectionBody">
+       <details className="workspaceSubsection"><summary>Lista de exemplos</summary><div className="workspaceSubsectionBody">
         {matchingExamples.length===0?<p>Nenhum exemplo verificado para este filtro. Nenhum fluxo será aplicado.</p>:matchingExamples.map(example=><button type="button" key={example.id} onClick={()=>{setSelectedExampleId(example.id);setExampleMessage('')}} aria-pressed={selectedExampleId===example.id}>{example.label}</button>)}
        </div></details>
        {selectedExample&&selectedExampleDiagnosis?.verified&&<div className="parametersExamplePreview">
@@ -377,38 +440,17 @@ export default function ParametersWorkspace({p,setP}){
        </div>}
        {exampleMessage&&<p role="status">{exampleMessage}</p>}
       </div></details>
-      <details className="workspaceDisclosure"><summary className="advancedSummary">Avançado · diagnóstico global</summary><div className="statePanelSectionBody">
-       <dl className="parametersDiagnosticList">
-        <div><dt>Geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></dt><dd>{conic.type} — {conic.realLocus}</dd></div>
-        <div><dt>Existe <MathLabel>{String.raw`\Delta>0`}</MathLabel>?</dt><dd>{truth(globalSigns.positive)}</dd></div>
-        <div><dt>Existe <MathLabel>{String.raw`\Delta=0`}</MathLabel>?</dt><dd>{truth(globalSigns.zero)}</dd></div>
-        <div><dt>Existe <MathLabel>{String.raw`\Delta<0`}</MathLabel>?</dt><dd>{truth(globalSigns.negative)}</dd></div>
-        <div><dt>Hiperbólico em todo <MathLabel>{String.raw`\mathbb R^2`}</MathLabel>?</dt><dd>{truth(globalSigns.hyperbolicEverywhere)}</dd></div>
-        <div><dt>Estritamente hiperbólico em todo <MathLabel>{String.raw`\mathbb R^2`}</MathLabel>?</dt><dd>{truth(globalSigns.strictlyHyperbolicEverywhere)}</dd></div>
-       </dl>
-       <details className="workspaceSubsection"><summary>Critério e evidência</summary><div className="workspaceSubsectionBody">
-        <p>Análise algébrica dos sinais de <MathLabel>{String.raw`\Delta(u,v)`}</MathLabel>: {globalSigns.reason}.</p>
-        <small>{globalSigns.evidence==='numerically-inconclusive'?'Inconclusivo perto de degenerações.':'Classificação algébrica com tolerância numérica; não é certificação simbólica.'}</small>
-       </div></details>
-      </div></details>
-      <details className="workspaceDisclosure"><summary className="advancedSummary">Avançado · diagnóstico local</summary><div className="statePanelSectionBody">
-       <dl className="parametersDiagnosticList">
-        <div><dt>Estado <MathLabel>(u,v)</MathLabel></dt><dd>({sample.join(', ')})</dd></div>
-        <div><dt>Regime espectral</dt><dd>{spectralLabel[localSpectral.regime]}</dd></div>
-        <div><dt><MathLabel>{String.raw`\Delta(u,v)`}</MathLabel></dt><dd>{Number.isFinite(localSpectral.discriminant)?localSpectral.discriminant.toPrecision(7):'Não finito'}</dd></div>
-        <div><dt>Limiar numérico</dt><dd>{localSpectral.threshold.toExponential(2)}</dd></div>
-        <div><dt>Multiplicidade algébrica</dt><dd>{localSpectral.eigenvalueMultiplicity==='distinct'?'Autovalores distintos':localSpectral.eigenvalueMultiplicity==='double-computed'?'Duplo no cálculo numérico':'Inconclusiva'}</dd></div>
-        <div><dt>Multiplicidade geométrica</dt><dd>{localSpectral.geometricMultiplicity??'Inconclusiva'}</dd></div>
-       </dl>
-       <details className="workspaceSubsection"><summary>Critério e evidência</summary><div className="workspaceSubsectionBody">
-        <small>{localSpectral.evidence==='floating-point-equality'?'Igualdade em ponto flutuante; não é prova simbólica.':'Diagnóstico numérico com tolerância.'} A proximidade de <MathLabel>{String.raw`\Delta=0`}</MathLabel> não certifica coincidência. Edite o estado na área de análise.</small>
-       </div></details>
-      </div></details>
      </>}
-     {activePanel==='palmeiras'&&<PalmeirasEditor p={p} draft={palmeirasDraft} onEdit={editPalmeiras} setP={setP}/>}
+     {formKind&&<CoincidenceFormEditor key={formKind} kind={formKind} p={p} draft={formDraft} onEdit={editForm} setP={setP} view={views[activePanel]} onView={view=>setView(activePanel,view)}/>}
+     {activePanel==='palmeiras'&&<>
+      <PalmeirasEditor p={p} draft={palmeirasDraft} onEdit={editPalmeiras} setP={setP}/>
+      <PalmeirasMapControls p={p} view={views.palmeiras} onView={view=>setView('palmeiras',view)}/>
+     </>}
      {schaefferShearer&&<>
       <SchaefferShearerControls diagnosis={umbilic}/>
+      <SchaefferShearerPreviewControls diagnosis={umbilic} selection={ss} setP={setP}/>
       <SourceFluxEditor key={JSON.stringify(p)} coefficients={p} onApply={setP}/>
+      <SchaefferShearerMapControls diagnosis={umbilic} selection={ss} view={views.schaefferShearer} onView={view=>setView('schaefferShearer',view)}/>
      </>}
      {normalized&&<details className="workspaceDisclosure" open><summary>Normalização da parte linear</summary>
       <div className="statePanelSectionBody">
@@ -426,29 +468,70 @@ export default function ParametersWorkspace({p,setP}){
        </>:<p>Esta carta está indisponível para o fluxo atual. As equações que definem o centro são singulares ou mal condicionadas.</p>}
       </div>
      </details>}
-     {activePanel==='transform'&&<>
-      <details className="workspaceDisclosure" open><summary>Transformação afim</summary><div className="statePanelSectionBody"><p><MathLabel>{String.raw`U=AV+U_0,\quad\det A\ne0`}</MathLabel></p><fieldset className="workspaceControlGroup"><legend>Matriz <MathLabel>A</MathLabel> · mudança de base</legend><div className="parametersMatrix">{A.map((row,i)=>row.map((x,j)=><label className="sceneNumericRow" key={`${i}${j}`}><MathLabel>{`A_{${i+1}${j+1}}`}</MathLabel><input aria-label={`Entrada A ${i+1}, ${j+1}`} type="number" step="any" value={x} onChange={e=>setMatrix(i,j,Number(e.target.value))}/></label>))}</div></fieldset><fieldset className="workspaceControlGroup"><legend>Vetor <MathLabel>{String.raw`U_0`}</MathLabel> · translação</legend><div className="parametersMatrix">{t.map((x,i)=><label className="sceneNumericRow" key={i}><MathLabel>{`(U_0)_{${i+1}}`}</MathLabel><input aria-label={`Componente ${i+1} da translação`} type="number" step="any" value={x} onChange={e=>setT(old=>old.map((v,j)=>i===j?Number(e.target.value):v))}/></label>)}</div></fieldset><p><MathLabel>{String.raw`\det A`}</MathLabel>: {preview?preview.determinant.toPrecision(6):'não invertível'}</p><p className="parametersSidebarHint">Confira os coeficientes abaixo antes de aplicar ao fluxo compartilhado.</p><button className="parametersPrimaryAction gwmlPrimaryAction" disabled={!preview} onClick={apply}>Aplicar transformação</button><button onClick={()=>{setA([[1,0],[0,1]]);setT([0,0])}}>Identidade</button>{error&&<p role="status">{error}</p>}</div></details>
-      <details className="workspaceDisclosure"><summary>Prévia dos coeficientes</summary><div className="statePanelSectionBody">{preview?<div className="parametersCoefficients">{coefficientKeys.map(k=><span key={k}><MathLabel>{coefficientLatex(k)}</MathLabel>: {preview.coefficients[k].toPrecision(6)}</span>)}</div>:<p>Transformação não invertível.</p>}</div></details>
+     {normalized&&chart&&<>
+      <MapRegionControls linked center={center} span={[span,span]} onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
+       axes={normalized?['b_{20}','\\rho']:undefined}
+       axisControls={normalized?undefined:<>
+        <DiagramAxisSelector label="Eixo horizontal" value={axes[0]} otherAxis={axes[1]} onSelect={key=>selectAxis(0,key)}/>
+        <DiagramAxisSelector label="Eixo vertical" value={axes[1]} otherAxis={axes[0]} onSelect={key=>selectAxis(1,key)}/>
+       </>}/>
      </>}
-     {activePanel==='map'&&<>
-      <details className="workspaceDisclosure" open><summary>Eixos do mapa</summary><div className="statePanelSectionBody"><DiagramAxisSelector label="Eixo horizontal" value={axes[0]} otherAxis={axes[1]} onSelect={key=>selectAxis(0,key)}/>
-      <DiagramAxisSelector label="Eixo vertical" value={axes[1]} otherAxis={axes[0]} onSelect={key=>selectAxis(1,key)}/></div></details><details className="workspaceDisclosure" open><summary>Região de amostragem</summary><div className="statePanelSectionBody"><label>Raio da janela em cada eixo<input type="number" min="0.000001" step="any" value={span} onChange={e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v>0)setSpan(v);setInspectedCell(null)}}/></label><small>A janela se estende por esse valor para cada lado do centro.</small></div></details>
-      <details className="workspaceDisclosure"><summary>Intervalos do mapa</summary><div className="statePanelSectionBody"><p>Centro: ({center.map(v=>Number(v).toPrecision(4)).join(', ')})</p><p>Intervalos: [{xMin.toPrecision(4)}, {xMax.toPrecision(4)}] × [{yMin.toPrecision(4)}, {yMax.toPrecision(4)}].</p><button type="button" onClick={()=>{setDiagramCenter(null);setInspectedCell(null)}}>Centralizar nos parâmetros atuais</button></div></details>
+     {activePanel==='transform'&&<>
+      <details className="workspaceDisclosure" open><summary>Transformação afim</summary><div className="statePanelSectionBody"><p><MathLabel>{String.raw`U=AV+U_0,\quad\det A\ne0`}</MathLabel></p><fieldset className="workspaceControlGroup"><legend>Matriz <MathLabel>A</MathLabel> · mudança de base</legend><div className="parametersMatrix">{A.map((row,i)=>row.map((x,j)=><label className="sceneNumericRow" key={`${i}${j}`}><MathLabel>{`A_{${i+1}${j+1}}`}</MathLabel><input aria-label={`Entrada A ${i+1}, ${j+1}`} type="number" step="any" value={x} onChange={e=>setMatrix(i,j,Number(e.target.value))}/></label>))}</div></fieldset><fieldset className="workspaceControlGroup"><legend>Vetor <MathLabel>{String.raw`U_0`}</MathLabel> · translação</legend><div className="parametersMatrix">{t.map((x,i)=><label className="sceneNumericRow" key={i}><MathLabel>{`(U_0)_{${i+1}}`}</MathLabel><input aria-label={`Componente ${i+1} da translação`} type="number" step="any" value={x} onChange={e=>setT(old=>old.map((v,j)=>i===j?Number(e.target.value):v))}/></label>)}</div></fieldset><p><MathLabel>{String.raw`\det A`}</MathLabel>: {preview?preview.determinant.toPrecision(6):'não invertível'}</p><p className="parametersSidebarHint">A comparação coeficiente por coeficiente aparece no centro antes de aplicar.</p><button className="parametersPrimaryAction gwmlPrimaryAction" disabled={!preview} onClick={apply}>Aplicar transformação</button><button onClick={()=>{setA([[1,0],[0,1]]);setT([0,0])}}>Identidade</button>{error&&<p role="status">{error}</p>}</div></details>
      </>}
      {activePanel==='reference'&&<>
       <details className="workspaceDisclosure" open><summary>Guardar e restaurar</summary><div className="statePanelSectionBody"><p>Guarde uma cópia antes de editar ou transformar. A referência fica disponível enquanto este ambiente permanecer aberto.</p><button type="button" className="parametersPrimaryAction gwmlPrimaryAction" onClick={saveReference}>{original?'Substituir pela configuração atual':'Definir fluxo atual como referência'}</button><button type="button" disabled={!original} onClick={restoreReference}>Restaurar fluxo de referência</button>{referenceMessage&&<p role="status">{referenceMessage}</p>}</div></details>
-      <details className="workspaceDisclosure" open><summary>Referência → fluxo atual</summary><div className="statePanelSectionBody">{original?<div className="parametersReferenceTable">{coefficientKeys.map(k=><div key={k} className={original[k]!==p[k]?'is-changed':''}><MathLabel>{coefficientLatex(k)}</MathLabel><span>{Number(original[k]).toPrecision(4)}</span><span aria-hidden="true">→</span><strong>{Number(p[k]).toPrecision(4)}</strong></div>)}</div>:<p>Nenhuma referência guardada. Use a ação acima para começar a comparação.</p>}</div></details>
      </>}
     </WorkspacePanelBody>
    </WorkspaceDrawer>}
-   <main className="parametersMain" aria-label="Análise dos parâmetros">
-    {activePanel==='palmeiras'?<PalmeirasParameters p={p} draft={palmeirasDraft} onPick={values=>{editPalmeiras(values);setSidebarOpen(true)}}/>:schaefferShearer?<SchaefferShearerParameters diagnosis={umbilic} setP={setP}/>:<>
-    {!mapFlux?<section className="parametersPanel" role="status"><h2>Mapa normalizado indisponível</h2><p>O centro desta carta não pode ser calculado para o fluxo atual.</p></section>:<section className="parametersPanel parametersDiagramPanel"><div className="parametersSectionHeading"><span className="parametersEyebrow">Mapa de parâmetros · <MathLabel>{String.raw`${coefficientLatex(mapAxis(axes[0]))} \times ${coefficientLatex(mapAxis(axes[1]))}`}</MathLabel></span><h2>Explore a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div>{normalized?<><NormalizedFluxFormulas chart={chart}/><output aria-label="Coordenadas no mapa normalizado"><MathLabel>{String.raw`(b_{20},\rho)=(${currentX},\ ${currentY})`}</MathLabel></output></>:<p>Varie dois coeficientes mantendo os outros oito fixos. Clique em uma célula para inspecionar.</p>}<div className="parameterDiagramLegend">{Object.entries(colors).map(([key,color])=><span key={key}><i style={{background:color}}/>{categoryLabels[key]}</span>)}</div><div className="parametersPlotToolbar"><div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="parametersPointLegendCurrent"/>Parâmetros atuais</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div><button className="parameterRecenterButton" type="button" title="Centralizar o mapa nos coeficientes atuais" onClick={()=>{setDiagramCenter(null);setInspectedCell(null)}}><TablerNavIcon name="point"/><span>Centralizar mapa</span></button></div><p className="parameterMapHint" id="parameter-map-help">Clique ou use as setas para inspecionar. Enter seleciona o centro. Shift + setas move o mapa. Use + e − para ampliar e reduzir.</p><svg ref={setMapElement} className={`parameterDiagram ${mapDragging?'is-dragging':''}`} tabIndex={0} aria-describedby="parameter-map-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape" onPointerDown={startMapGesture} onPointerMove={dragMap} onPointerUp={endMapGesture} onPointerCancel={endMapGesture} onLostPointerCapture={endMapGesture} onKeyDown={mapKey} onDoubleClick={centerMapAtPointer} viewBox="0 0 440 440" role="img" aria-label={`Diagrama de classificação de Δ=0 nos parâmetros ${mapAxis(axes[0])} e ${mapAxis(axes[1])}`}>
+   <main className="parametersMain parametersMain--map" aria-label="Análise dos parâmetros">
+    {/* Every section: its plot or comparison in the centre, its analyses beside it. */}
+    {formKind?<>
+     <CoincidenceFormStage kind={formKind} p={p} draft={formDraft} view={views[activePanel]} onView={view=>setView(activePanel,view)} filter={conicTarget} onFilter={setConicTarget} onPick={values=>{editForm(values);setSidebarOpen(true)}}/>
+     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><CoincidenceFormAnalysis kind={formKind} p={p} setP={setP} onSelectKind={kind=>setActivePanel(formPanelOf[kind])}/></div></aside>
+    </>:activePanel==='palmeiras'?<>
+     <PalmeirasStage p={p} draft={palmeirasDraft} view={views.palmeiras} onView={view=>setView('palmeiras',view)} onPick={values=>{editPalmeiras(values);setSidebarOpen(true)}}/>
+     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><PalmeirasAnalysis p={p}/></div></aside>
+    </>:schaefferShearer?<>
+     <SchaefferShearerStage diagnosis={umbilic} selection={ss} view={views.schaefferShearer} onView={view=>setView('schaefferShearer',view)}/>
+     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><SchaefferShearerAnalysis selection={ss}/></div></aside>
+    </>:activePanel==='reference'?<>
+     <ReferenceStage reference={original} p={p}/>
+     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><ReferenceAnalysis reference={original} p={p}/></div></aside>
+    </>:activePanel==='transform'?<>
+     <TransformStage p={p} preview={preview}/>
+     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><TransformAnalysis p={p} A={A} t={t} preview={preview}/></div></aside>
+    </>:<>
+    {/* The map is the fixed plot, as in Estados and Variedade: a docked toolbar above,
+        the analyses beside it. */}
+    <section className="parametersStage" aria-label="Mapa de parâmetros">
+     <ParameterMapToolbar label="mapa de parâmetros" disabled={!mapFlux} onZoom={zoomMap} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
+      filter={conicTarget} onFilter={value=>{setConicTarget(value);setSliceMessage('');setInspectedCell(null)}}
+      onSuggest={normalized?undefined:suggestSlice}
+      suggestTitle={conicTarget==='all'?'Escolher o par de coeficientes cujo corte mostra mais tipos de cônica nesta janela':'Escolher o par de coeficientes cujo corte mostra melhor o tipo escolhido'}
+      title={<>Corte <MathLabel>{String.raw`${coefficientLatex(mapAxis(axes[0]))} \times ${coefficientLatex(mapAxis(axes[1]))}`}</MathLabel></>}/>
+     {!mapFlux?<section className="parametersPanel" role="status"><h2>Mapa normalizado indisponível</h2><p>O centro desta carta não pode ser calculado para o fluxo atual.</p></section>:<div className="parametersStageBody">
+      <div className="parametersSectionHeading"><h2>Explore a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div>
+      {normalized?<><NormalizedFluxFormulas chart={chart}/><output aria-label="Coordenadas no mapa normalizado"><MathLabel>{String.raw`(b_{20},\rho)=(${currentX},\ ${currentY})`}</MathLabel></output></>:null}
+      {sliceMessage&&!normalized&&<p className="parametersSliceMessage" role="status">{sliceMessage}</p>}
+      {conicTarget!=='all'&&mapFlux&&<p className="parametersTargetStatus" role="status">{conicTarget==='parábola'
+        ?(curve?.identical?'δ = 0 em todo este corte: os seis coeficientes quadráticos não variam nele. Escolha um corte com coeficiente quadrático.'
+          :curve?.segments.length?<>Parábolas ficam só sobre a curva <MathLabel>{String.raw`\delta=0`}</MathLabel>, onde <MathLabel>{String.raw`\delta=B^2-4AC`}</MathLabel>. Clique perto dela para inspecionar um ponto exato.</>
+          :<>A curva <MathLabel>{String.raw`\delta=0`}</MathLabel> não cruza esta janela. Use Sugerir corte ou amplie o raio.</>)
+        :targetShare>0?`${Math.round(targetShare*100)}% das células são ${conicTarget==='elipse'?'elipse real':'hipérbole ou retas concorrentes'}; as demais estão apagadas.`
+        :'Nenhuma célula desta janela tem esse tipo. Use Sugerir corte ou amplie o raio.'}</p>}
+      <div className="parametersMapLegends"><div className="parameterDiagramLegend">{Object.entries(colors).map(([key,color])=><span key={key}><i style={{background:color}}/>{categoryLabels[key]}</span>)}</div><div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="parametersPointLegendCurrent"/>Parâmetros atuais</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div></div>
+      <svg ref={setMapElement} className={`parameterDiagram ${mapDragging?'is-dragging':''}`} tabIndex={0} aria-describedby="parameter-map-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape" onPointerDown={startMapGesture} onPointerMove={dragMap} onPointerUp={endMapGesture} onPointerCancel={endMapGesture} onLostPointerCapture={endMapGesture} onKeyDown={mapKey} onDoubleClick={centerMapAtPointer} viewBox="0 0 440 440" role="img" aria-label={`Diagrama de classificação de Δ=0 nos parâmetros ${mapAxis(axes[0])} e ${mapAxis(axes[1])}`}>
       <g transform="translate(50 16)">
-        <g shapeRendering="crispEdges">{diagram.map(cell=><rect key={`${cell.i}-${cell.j}`} x={cell.i*9} y={cell.j*9} width="9" height="9" fill={colors[cell.category]} stroke="none"><title>{`${coefficientText(mapAxis(axes[0]))}=${cell.x.toPrecision(4)}, ${coefficientText(mapAxis(axes[1]))}=${cell.y.toPrecision(4)}: ${cell.type}. Clique para inspecionar.`}</title></rect>)}</g>
+        <g shapeRendering="crispEdges">{diagram.map(cell=><rect key={`${cell.i}-${cell.j}`} x={cell.i*9} y={cell.j*9} width="9" height="9" fill={colors[cell.category]} fillOpacity={conicTarget==='all'||matchesConicTarget(cell.type,conicTarget)?1:.16} stroke="none"><title>{`${coefficientText(mapAxis(axes[0]))}=${cell.x.toPrecision(4)}, ${coefficientText(mapAxis(axes[1]))}=${cell.y.toPrecision(4)}: ${cell.type}. Clique para inspecionar.`}</title></rect>)}</g>
         <g className="parameterMajorGrid" pointerEvents="none">{[.25,.5,.75].map(f=><g key={f}><path d={`M${369*f} 0V369`}/><path d={`M0 ${369*f}H369`}/></g>)}</g>
         <rect width="369" height="369" fill="none" stroke="#b5c9d5" strokeWidth="1" pointerEvents="none"/>
-        {inspectedCell&&<g pointerEvents="none"><rect x={inspectedCell.i*9-1} y={inspectedCell.j*9-1} width="11" height="11" fill="none" stroke="#14252b" strokeWidth="5"/><rect x={inspectedCell.i*9-1} y={inspectedCell.j*9-1} width="11" height="11" fill="none" stroke="#fff" strokeWidth="2"/></g>}
+        {curve?.segments.length>0&&<g className="parameterParabolaCurve" pointerEvents="none" fill="none" strokeLinecap="round">
+          <path d={curve.segments.map(([a,b])=>`M${(a[0]*369).toFixed(1)} ${(a[1]*369).toFixed(1)}L${(b[0]*369).toFixed(1)} ${(b[1]*369).toFixed(1)}`).join('')} stroke="#14252b" strokeWidth="5"/>
+          <path d={curve.segments.map(([a,b])=>`M${(a[0]*369).toFixed(1)} ${(a[1]*369).toFixed(1)}L${(b[0]*369).toFixed(1)} ${(b[1]*369).toFixed(1)}`).join('')} stroke={colors.parabólico} strokeWidth="2.5"/>
+        </g>}
+        {inspectedCell?.exact&&<g pointerEvents="none" transform={`translate(${inspectedCell.exact[0]*369} ${inspectedCell.exact[1]*369})`}><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#14252b" strokeWidth="5"/><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#fff" strokeWidth="2"/></g>}
+        {inspectedCell&&!inspectedCell.exact&&<g pointerEvents="none"><rect x={inspectedCell.i*9-1} y={inspectedCell.j*9-1} width="11" height="11" fill="none" stroke="#14252b" strokeWidth="5"/><rect x={inspectedCell.i*9-1} y={inspectedCell.j*9-1} width="11" height="11" fill="none" stroke="#fff" strokeWidth="2"/></g>}
         {normalized&&pointInMap(xMin,0)&&<g className="parameterNormalizedGuide" pointerEvents="none">
           <line x1="0" x2="369" y1={positionOnMap(xMin,0)[1]} y2={positionOnMap(xMin,0)[1]} strokeDasharray="4 4"/>
           <text x="6" y={positionOnMap(xMin,0)[1]-5}>ρ = 0</text>
@@ -463,9 +546,39 @@ export default function ParametersWorkspace({p,setP}){
       <g className="parameterAxisTicks" fill="currentColor" fontSize="10">{[0,.25,.5,.75,1].map(f=><g key={f}><path d={`M${50+369*f} 385v5M45 ${16+369*f}h5`} stroke="currentColor"/><text x={50+369*f} y="403" textAnchor="middle">{(xMin+(xMax-xMin)*f).toPrecision(3)}</text><text x="41" y={20+369*f} textAnchor="end">{(yMax-(yMax-yMin)*f).toPrecision(3)}</text></g>)}</g>
       <foreignObject x="194" y="411" width="80" height="28"><div className="parameterAxisLabel"><MathLabel>{coefficientLatex(mapAxis(axes[0]))}</MathLabel></div></foreignObject>
       <g transform="translate(12 200) rotate(-90)"><foreignObject x="-40" y="-14" width="80" height="28"><div className="parameterAxisLabel"><MathLabel>{coefficientLatex(mapAxis(axes[1]))}</MathLabel></div></foreignObject></g>
-    </svg><small>As cores classificam a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel>, não a hiperbolicidade de um estado. Mapa amostrado em <MathLabel>{String.raw`41\times41`}</MathLabel> células. Fronteiras e degenerações podem ser mais finas que a malha; cores indicam tipos de cônicas, não uma classificação completa de bifurcações do fluxo.</small></section>}
-    <div className="parametersAnalysisColumn">
-    {normalized&&chart&&<section className="parametersPanel">
+    </svg>
+      
+      <details className="workspaceSubsection parametersMapNotes"><summary>Como ler o mapa</summary><div className="workspaceSubsectionBody">
+       {!normalized&&<p>Varie dois coeficientes mantendo os outros oito fixos. Clique em uma célula para inspecionar.</p>}
+       <p className="parameterMapHint" id="parameter-map-help">Clique ou use as setas para inspecionar. Enter seleciona o centro. Shift + setas move o mapa. Use + e − para ampliar e reduzir.</p>
+       <small>As cores classificam a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel>, não a hiperbolicidade de um estado. Mapa amostrado em <MathLabel>{String.raw`41\times41`}</MathLabel> células. Fronteiras e degenerações podem ser mais finas que a malha; cores indicam tipos de cônicas, não uma classificação completa de bifurcações do fluxo.</small>
+      </div></details>
+     </div>}
+    </section>
+    <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises">
+     <div className="parametersLevelSwitch" role="tablist" aria-label="Nível da análise">
+      {[['flux','Fluxo','Classificação do fluxo atual'],['state','Estado (u,v)','Hiperbolicidade em um estado'],['slice','Corte','Ponto inspecionado no corte do mapa']].map(([id,label,title])=><button key={id} type="button" role="tab" title={title} aria-selected={analysisLevel===id} aria-pressed={analysisLevel===id} onClick={()=>setAnalysisLevel(id)}>{label}</button>)}
+     </div>
+     <div className="parametersAnalysisBody workspaceDrawerScroll">
+      {analysisLevel==='flux'&&<>
+       <section className="parametersPanel parametersClassificationPanel"><div className="parametersSectionHeading"><span className="parametersEyebrow">Fluxo atual</span><h2>Geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div><p className="parametersConicResult"><strong>{conic.type}</strong><span>{conic.realLocus}</span></p><small>Classificação numérica com tolerância relativa de <MathLabel>{String.raw`10^{-9}`}</MathLabel>.</small><details className="workspaceSubsection"><summary>Expressão e detalhes da cônica</summary><div className="workspaceSubsectionBody"><div className="parametersEquation"><MathBlock>{deltaLatex}</MathBlock></div><p>Posto da parte quadrática: {conic.rank}; discriminante da parte quadrática: {conic.quadraticDiscriminant.toPrecision(6)}.</p>{conic.center&&<p>Centro: ({conic.center.map(x=>Number.isFinite(x)?x.toPrecision(6):String(x)).join(', ')}).</p>}<small>Perto de degenerações, confira com álgebra exata.</small></div></details></section>
+       <ParameterClassification classification={currentClassification}/>
+       <FifteenChainDiagnostic p={p}/>
+      <section className="parametersPanel"><span className="parametersEyebrow">Fluxo atual · sinais de Δ em todo o plano</span><h2>Diagnóstico global</h2><div>
+       <dl className="parametersDiagnosticList">
+        <div><dt>Geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></dt><dd>{conic.type} — {conic.realLocus}</dd></div>
+        <div><dt>Existe <MathLabel>{String.raw`\Delta>0`}</MathLabel>?</dt><dd>{truth(globalSigns.positive)}</dd></div>
+        <div><dt>Existe <MathLabel>{String.raw`\Delta=0`}</MathLabel>?</dt><dd>{truth(globalSigns.zero)}</dd></div>
+        <div><dt>Existe <MathLabel>{String.raw`\Delta<0`}</MathLabel>?</dt><dd>{truth(globalSigns.negative)}</dd></div>
+        <div><dt>Hiperbólico em todo <MathLabel>{String.raw`\mathbb R^2`}</MathLabel>?</dt><dd>{truth(globalSigns.hyperbolicEverywhere)}</dd></div>
+        <div><dt>Estritamente hiperbólico em todo <MathLabel>{String.raw`\mathbb R^2`}</MathLabel>?</dt><dd>{truth(globalSigns.strictlyHyperbolicEverywhere)}</dd></div>
+       </dl>
+       <details className="workspaceSubsection"><summary>Critério e evidência</summary><div className="workspaceSubsectionBody">
+        <p>Análise algébrica dos sinais de <MathLabel>{String.raw`\Delta(u,v)`}</MathLabel>: {globalSigns.reason}.</p>
+        <small>{globalSigns.evidence==='numerically-inconclusive'?'Inconclusivo perto de degenerações.':'Classificação algébrica com tolerância numérica; não é certificação simbólica.'}</small>
+       </div></details>
+      </div></section>
+       {normalized&&chart&&<section className="parametersPanel">
      <details className="workspaceSubsection">
       <summary>Mudança de referencial</summary>
       <div className="workspaceSubsectionBody">
@@ -482,13 +595,28 @@ export default function ParametersWorkspace({p,setP}){
       </div>
      </details>
     </section>}
-    <FifteenChainDiagnostic p={p}/>
-    <section className="parametersPanel parametersInspectionPanel" aria-live="polite"><div className="parametersInspectionHeading"><h2>Ponto inspecionado no mapa</h2></div>{!inspectedFlux?<p className="parametersInspectionHint">Selecione uma célula para ver os valores e a classificação antes de aplicá-los.</p>:<><div className="parametersInspectionValues"><div><small><MathLabel>{coefficientLatex(mapAxis(axes[0]))}</MathLabel> · horizontal</small><strong>{inspectedCell.x.toPrecision(7)}</strong></div><div><small><MathLabel>{coefficientLatex(mapAxis(axes[1]))}</MathLabel> · vertical</small><strong>{inspectedCell.y.toPrecision(7)}</strong></div></div><div className="parametersInspectionSummary"><div><span>Lugar <MathLabel>{String.raw`\Delta(u,v)=0`}</MathLabel></span><strong>{inspectedConic.type} — {inspectedConic.realLocus}</strong></div><div><span>Posto quadrático</span><strong>{inspectedConic.rank}</strong></div><div><span><MathLabel>{String.raw`\Delta(${inspectedState.join(', ')})`}</MathLabel></span><strong>{Number.isFinite(inspectedDelta)?inspectedDelta.toPrecision(7):String(inspectedDelta)}</strong></div><div><span>Classificação local</span><strong>{classifyState(inspectedState,inspectedFlux)}</strong></div></div><div className="parametersInspectionActions"><button className="parametersInspectionApply gwmlPrimaryAction" type="button" onClick={applyInspectedCell}>Aplicar parâmetros inspecionados</button><button type="button" onClick={()=>setInspectedCell(null)}>Limpar seleção</button></div><small>{normalized?"A aplicação reconstrói o fluxo no referencial original.":"Os outros oito coeficientes não mudam."} Esta inspeção não certifica bifurcações dinâmicas.</small></>}</section>
-    <section className="parametersPanel parametersClassificationPanel"><div className="parametersSectionHeading"><span className="parametersEyebrow">Fluxo atual</span><h2>Geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div><p className="parametersConicResult"><strong>{conic.type}</strong><span>{conic.realLocus}</span></p><small>Classificação numérica com tolerância relativa de <MathLabel>{String.raw`10^{-9}`}</MathLabel>.</small><details className="workspaceSubsection"><summary>Expressão e detalhes da cônica</summary><div className="workspaceSubsectionBody"><div className="parametersEquation"><MathBlock>{deltaLatex}</MathBlock></div><p>Posto da parte quadrática: {conic.rank}; discriminante da parte quadrática: {conic.quadraticDiscriminant.toPrecision(6)}.</p>{conic.center&&<p>Centro: ({conic.center.map(x=>Number.isFinite(x)?x.toPrecision(6):String(x)).join(', ')}).</p>}<small>Perto de degenerações, confira com álgebra exata.</small></div></details></section>
-    <ParameterClassification classification={currentClassification}/>
-    {inspectedClassification&&<details className="parametersInspectedClassification"><summary>Estrato e direções do ponto inspecionado</summary><ParameterClassification classification={inspectedClassification} context="Ponto inspecionado"/></details>}
-    <section className="parametersPanel parametersStateProbe"><div className="parametersSectionHeading"><span className="parametersEyebrow">Estado <MathLabel>{String.raw`(u,v)`}</MathLabel> · fluxo atual</span><h2>Testar hiperbolicidade</h2></div><p>Escolha um estado para avaliar <MathLabel>{String.raw`\Delta`}</MathLabel>. Estas coordenadas não são os eixos do mapa de parâmetros.</p><div className="parametersMatrix">{sample.map((x,i)=><label key={i}><MathLabel>{i?'v':'u'}</MathLabel><input aria-label={`Estado de teste ${i?'v':'u'}`} type="number" step="any" value={x} onChange={e=>setSample(old=>old.map((v,j)=>j===i?Number(e.target.value):v))}/></label>)}</div><div className="parametersProbeResult"><span><MathLabel>{String.raw`\Delta(${sample.join(', ')}) = ${latexNumber(discriminant(sample,p),7)}`}</MathLabel></span><strong>{classifyState(sample,p)}</strong></div><details className="workspaceSubsection"><summary>Como interpretar <MathLabel>{String.raw`\Delta`}</MathLabel></summary><div className="workspaceSubsectionBody"><span><MathLabel>{String.raw`\Delta>0`}</MathLabel> · hiperbólico estrito</span><span><MathLabel>{String.raw`\Delta=0`}</MathLabel> · parabólico</span><span><MathLabel>{String.raw`\Delta<0`}</MathLabel> · elíptico</span><small>A classificação de um estado é diferente do tipo geométrico do conjunto <MathLabel>{String.raw`\Delta=0`}</MathLabel>.</small></div></details></section></div>
-
+      </>}
+      {analysisLevel==='state'&&<><section className="parametersPanel parametersStateProbe"><div className="parametersSectionHeading"><span className="parametersEyebrow">Estado <MathLabel>{String.raw`(u,v)`}</MathLabel> · fluxo atual</span><h2>Testar hiperbolicidade</h2></div><p>Escolha um estado para avaliar <MathLabel>{String.raw`\Delta`}</MathLabel>. Estas coordenadas não são os eixos do mapa de parâmetros.</p><div className="parametersMatrix">{sample.map((x,i)=><label key={i}><MathLabel>{i?'v':'u'}</MathLabel><input aria-label={`Estado de teste ${i?'v':'u'}`} type="number" step="any" value={x} onChange={e=>setSample(old=>old.map((v,j)=>j===i?Number(e.target.value):v))}/></label>)}</div><div className="parametersProbeResult"><span><MathLabel>{String.raw`\Delta(${sample.join(', ')}) = ${latexNumber(discriminant(sample,p),7)}`}</MathLabel></span><strong>{classifyState(sample,p)}</strong></div><details className="workspaceSubsection"><summary>Como interpretar <MathLabel>{String.raw`\Delta`}</MathLabel></summary><div className="workspaceSubsectionBody"><span><MathLabel>{String.raw`\Delta>0`}</MathLabel> · hiperbólico estrito</span><span><MathLabel>{String.raw`\Delta=0`}</MathLabel> · parabólico</span><span><MathLabel>{String.raw`\Delta<0`}</MathLabel> · elíptico</span><small>A classificação de um estado é diferente do tipo geométrico do conjunto <MathLabel>{String.raw`\Delta=0`}</MathLabel>.</small></div></details></section>
+      <section className="parametersPanel"><span className="parametersEyebrow">Estado (u,v) · espectro</span><h2>Diagnóstico local</h2><div>
+       <dl className="parametersDiagnosticList">
+        <div><dt>Estado <MathLabel>(u,v)</MathLabel></dt><dd>({sample.join(', ')})</dd></div>
+        <div><dt>Regime espectral</dt><dd>{spectralLabel[localSpectral.regime]}</dd></div>
+        <div><dt><MathLabel>{String.raw`\Delta(u,v)`}</MathLabel></dt><dd>{Number.isFinite(localSpectral.discriminant)?localSpectral.discriminant.toPrecision(7):'Não finito'}</dd></div>
+        <div><dt>Limiar numérico</dt><dd>{localSpectral.threshold.toExponential(2)}</dd></div>
+        <div><dt>Multiplicidade algébrica</dt><dd>{localSpectral.eigenvalueMultiplicity==='distinct'?'Autovalores distintos':localSpectral.eigenvalueMultiplicity==='double-computed'?'Duplo no cálculo numérico':'Inconclusiva'}</dd></div>
+        <div><dt>Multiplicidade geométrica</dt><dd>{localSpectral.geometricMultiplicity??'Inconclusiva'}</dd></div>
+       </dl>
+       <details className="workspaceSubsection"><summary>Critério e evidência</summary><div className="workspaceSubsectionBody">
+        <small>{localSpectral.evidence==='floating-point-equality'?'Igualdade em ponto flutuante; não é prova simbólica.':'Diagnóstico numérico com tolerância.'} A proximidade de <MathLabel>{String.raw`\Delta=0`}</MathLabel> não certifica coincidência. Edite o estado na área de análise.</small>
+       </div></details>
+      </div></section>
+      </>}
+      {analysisLevel==='slice'&&<>
+       <section className="parametersPanel parametersInspectionPanel" aria-live="polite"><div className="parametersInspectionHeading"><h2>Ponto inspecionado no mapa</h2></div>{!inspectedFlux?<p className="parametersInspectionHint">Selecione uma célula para ver os valores e a classificação antes de aplicá-los.</p>:<><div className="parametersInspectionValues"><div><small><MathLabel>{coefficientLatex(mapAxis(axes[0]))}</MathLabel> · horizontal</small><strong>{inspectedCell.x.toPrecision(7)}</strong></div><div><small><MathLabel>{coefficientLatex(mapAxis(axes[1]))}</MathLabel> · vertical</small><strong>{inspectedCell.y.toPrecision(7)}</strong></div></div><div className="parametersInspectionSummary"><div><span>Lugar <MathLabel>{String.raw`\Delta(u,v)=0`}</MathLabel></span><strong>{inspectedConic.type} — {inspectedConic.realLocus}</strong></div><div><span>Posto quadrático</span><strong>{inspectedConic.rank}</strong></div><div><span><MathLabel>{String.raw`\Delta(${inspectedState.join(', ')})`}</MathLabel></span><strong>{Number.isFinite(inspectedDelta)?inspectedDelta.toPrecision(7):String(inspectedDelta)}</strong></div><div><span>Classificação local</span><strong>{classifyState(inspectedState,inspectedFlux)}</strong></div></div><div className="parametersInspectionActions"><button className="parametersInspectionApply gwmlPrimaryAction" type="button" onClick={applyInspectedCell}>Aplicar parâmetros inspecionados</button><button type="button" onClick={()=>setInspectedCell(null)}>Limpar seleção</button></div><small>{normalized?"A aplicação reconstrói o fluxo no referencial original.":"Os outros oito coeficientes não mudam."} Esta inspeção não certifica bifurcações dinâmicas.</small></>}</section>
+       {inspectedClassification&&<details className="parametersInspectedClassification"><summary>Estrato e direções do ponto inspecionado</summary><ParameterClassification classification={inspectedClassification} context="Ponto inspecionado"/></details>}
+      </>}
+     </div>
+    </aside>
     </>}
    </main>
   </div>

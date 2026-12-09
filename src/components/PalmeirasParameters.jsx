@@ -4,6 +4,7 @@ import {defaultCoefficients,oldWavePreset} from '../math/flux/quadraticFlux.js'
 import {palmeirasSubcase,palmeirasSubcaseSlice} from '../math/flux/palmeirasSubcases.js'
 import {normalizeQuadraticLinearPart} from '../math/flux/linearNormalization.js'
 import {schaefferShearerExamples} from '../experiment/schaefferShearerExamples.js'
+import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 
 const fields = [
   {key:'B1', tex:'b_1=2a_{20}-1', label:'Parâmetro b1'},
@@ -39,18 +40,18 @@ function NormalizedPalmeirasFlux({chart}){
   return <details className="workspaceSubsection" open>
     <summary>Fluxo após a normalização linear</summary>
     <div className="workspaceSubsectionBody">
-      <MathBlock>{String.raw`\widetilde U=(u',v')=U-U_0,\qquad x'=x-dt`}</MathBlock>
-      <MathBlock>{String.raw`\widetilde F(\widetilde U)=F(U_0+\widetilde U)-F(U_0)-d\widetilde U`}</MathBlock>
-      <MathBlock>{String.raw`\widetilde F(u',v')=\begin{pmatrix}
-        \tfrac12(b_1+1){u'}^2+\tfrac12{v'}^2\\
-        u'v'-\tfrac12 b_2{v'}^2+cu'
-      \end{pmatrix}`}</MathBlock>
+      <MathBlock>{String.raw`\begin{aligned}\widetilde U&=(u',v')=U-U_0\\x'&=x-dt\end{aligned}`}</MathBlock>
+      <MathBlock>{String.raw`\begin{aligned}\widetilde F(\widetilde U)&=F(U_0+\widetilde U)\\&\quad-F(U_0)-d\widetilde U\end{aligned}`}</MathBlock>
+      <MathBlock>{String.raw`\begin{aligned}
+        \widetilde F_1&=\tfrac12(b_1+1){u'}^2+\tfrac12{v'}^2\\
+        \widetilde F_2&=u'v'-\tfrac12 b_2{v'}^2+cu'
+      \end{aligned}`}</MathBlock>
       {q&&<>
         <h3>Fluxo atual normalizado</h3>
-        <MathBlock>{String.raw`\widetilde F(u',v')=\begin{pmatrix}
-          ${polynomialRow([[q.a20,"{u'}^2"],[q.a02,"{v'}^2"]])}\\
-          ${polynomialRow([[q.b11,"u'v'"],[q.b02,"{v'}^2"],[q.b10,"u'"]])}
-        \end{pmatrix}`}</MathBlock>
+        <MathBlock>{String.raw`\begin{aligned}
+          \widetilde F_1&=${polynomialRow([[q.a20,"{u'}^2"],[q.a02,"{v'}^2"]])}\\
+          \widetilde F_2&=${polynomialRow([[q.b11,"u'v'"],[q.b02,"{v'}^2"],[q.b10,"u'"]])}
+        \end{aligned}`}</MathBlock>
       </>}
     </div>
   </details>
@@ -109,9 +110,20 @@ export function PalmeirasEditor({p,draft,onEdit,setP}){
   </details>
 }
 
-function PalmeirasMap({current,draft,onPick}){
-  const xRadius = Math.max(10, Math.abs(current?.B1??0)*1.15)
-  const yRadius = Math.max(4, Math.abs(current?.B2??0)*1.15)
+/** Radii of the b1 × b2 map; the map stays centred on (0,0), its axis of symmetry. */
+export function palmeirasWindow(p,view){
+  const current=readPalmeirasParameters(p)
+  return {center:[0,0],span:view?.span??[Math.max(10,Math.abs(current?.B1??0)*1.15),Math.max(4,Math.abs(current?.B2??0)*1.15)]}
+}
+
+export function PalmeirasMapControls({p,view,onView}){
+  const {center,span}=palmeirasWindow(p,view)
+  return <MapRegionControls axes={['b_1','b_2']} center={center} span={span} onSpan={next=>onView({span:next})} onCenter={()=>onView(null)}
+    note="O mapa fica centrado em (0, 0): a reta b₁ = 0 e a faixa b₂ = 0 são os eixos de simetria."/>
+}
+
+function PalmeirasMap({current,draft,onPick,span}){
+  const [xRadius,yRadius] = span
   const fractions = [-1,-.5,0,.5,1]
   const x = fraction => 46+(fraction+1)*260
   const y = fraction => 18+(1-fraction)*109
@@ -131,7 +143,7 @@ function PalmeirasMap({current,draft,onPick}){
     const onSymmetricLine = Math.abs(fy-.5)*bounds.height <= 4
     onPick({B1:onZeroLine?'0':tick((2*fx-1)*xRadius),B2:onSymmetricLine?'0':tick((1-2*fy)*yRadius)})
   }
-  return <section className="parametersPanel palmeirasMapPanel">
+  return <div className="palmeirasMapPanel">
     <header className="palmeirasMapHeader">
       <div>
         <h2>Mapa <MathLabel>{String.raw`b_1\times b_2`}</MathLabel></h2>
@@ -201,24 +213,38 @@ function PalmeirasMap({current,draft,onPick}){
       </div>
       <p>Clique no mapa para preencher os dois parâmetros. O fluxo muda ao aplicar.</p>
     </div>
+  </div>
+}
+
+export function PalmeirasStage({p,draft,onPick,view,onView}){
+  const current=readPalmeirasParameters(p)
+  const {center,span}=palmeirasWindow(p,view)
+  return <section className="parametersStage" aria-label="Mapa de Palmeiras">
+    <ParameterMapToolbar label="mapa de Palmeiras" onZoom={factor=>onView({span:zoomView({span},center,factor).span})} onCenter={()=>onView(null)}
+      title={<>Palmeiras · <MathLabel>{String.raw`b_1\times b_2`}</MathLabel></>}/>
+    <div className="parametersStageBody">
+      {current?.c===0?<div role="status">
+        <h2>{outsideHomogeneous}</h2>
+        <p><MathLabel>c=a_3-a_2=0</MathLabel>. A forma normal de Palmeiras exige <MathLabel>{String.raw`c\ne0`}</MathLabel>.</p>
+      </div>:<PalmeirasMap current={current} draft={draft} onPick={onPick} span={span}/>}
+    </div>
   </section>
 }
 
-export default function PalmeirasParameters({p,draft,onPick}){
+export default function PalmeirasAnalysis({p}){
   const current=readPalmeirasParameters(p)
   const chart=current?normalizeQuadraticLinearPart(p):null
   const centerTex=chart?.center.map(value=>mathNumber(value,4)).join(', ')
-  return <>{current?.c===0?<section className="parametersPanel palmeirasMapPanel" role="status">
-    <h2>{outsideHomogeneous}</h2>
-    <p><MathLabel>c=a_3-a_2=0</MathLabel>. A forma normal de Palmeiras exige <MathLabel>{String.raw`c\ne0`}</MathLabel>.</p>
-  </section>:<PalmeirasMap current={current} draft={draft} onPick={onPick}/>}<section className="parametersPanel palmeirasFormulaPanel">
+  return <><section className="parametersPanel palmeirasFormulaPanel">
     <h2>Forma normal de Palmeiras</h2>
-    <MathBlock>{String.raw`F(u,v)=\begin{pmatrix}\tfrac12(b_1+1)u^2+\tfrac12v^2+a_1u+a_2v\\uv-\tfrac12 b_2v^2+a_3u+a_4v\end{pmatrix}`}</MathBlock>
+    <MathBlock>{String.raw`\begin{aligned}F_1&=\tfrac12(b_1+1)u^2+\tfrac12v^2\\&\quad+a_1u+a_2v\\F_2&=uv-\tfrac12 b_2v^2+a_3u+a_4v\end{aligned}`}</MathBlock>
     <details className="workspaceSubsection">
       <summary>Correspondência com os coeficientes do fluxo</summary>
       <div className="workspaceSubsectionBody"><MathBlock>{String.raw`\begin{aligned}
-      a_{20}&=\tfrac12(b_1+1), & a_{11}&=0, & a_{02}&=\tfrac12\\
-      b_{20}&=0, & b_{11}&=1, & b_{02}&=-\tfrac12 b_2\\
+      a_{20}&=\tfrac12(b_1+1)\\
+      b_{02}&=-\tfrac12 b_2\\
+      a_{11}&=0, & a_{02}&=\tfrac12\\
+      b_{20}&=0, & b_{11}&=1\\
       a_{10}&=a_1, & a_{01}&=a_2\\
       b_{10}&=a_3, & b_{01}&=a_4
       \end{aligned}`}</MathBlock>
