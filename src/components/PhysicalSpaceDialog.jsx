@@ -17,6 +17,7 @@ import {compareRiemannCandidates} from '../math/solution/riemannCandidateCompari
 import {groupRiemannCandidates} from '../math/solution/riemannCandidateGroups.js'
 import {admissibilityModel} from '../math/solution/admissibilityModel.js'
 import {PhysicalReferencePanel,usePhysicalReferences} from './PhysicalReference.jsx'
+import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import '../styles/physical-workspace.css'
 
 const W=720,H=520,P=58
@@ -43,6 +44,7 @@ export default function PhysicalSpaceDialog({
   const [time,setTime]=useState(.5)
   const [showComparison,setShowComparison]=useState(null)
   const [showProfileComparison,setShowProfileComparison]=useState(false)
+  const [characteristics,setCharacteristics]=useWorkspacePreference('physical.characteristics','none')
   const profileTime=Math.min(time,tMax)
   // The cursor is stored as ξ=x/t. Inside Estados it is shared with the plane
   // and the wave-group sweep (Plohr, §6); standalone it stays local.
@@ -220,9 +222,18 @@ export default function PhysicalSpaceDialog({
             <div className="physicalDiagramHeading">
               <h3>Diagrama <MathLabel>{'x\\text{–}t'}</MathLabel></h3>
               {hasProfiles&&<small><i aria-hidden="true"/> Corte dos perfis · <MathLabel>{'t='+profileTime.toFixed(2)}</MathLabel></small>}
+              {selectedCandidate&&<label className="physicalCharacteristicsControl">Características
+                <select value={characteristics} onChange={event=>setCharacteristics(event.target.value)}>
+                  <option value="none">Nenhuma</option>
+                  <option value="slow">Lenta</option>
+                  <option value="fast">Rápida</option>
+                  <option value="both">Ambas</option>
+                </select>
+              </label>}
             </div>
             {selectedCandidate?<RiemannCandidatePhysical sonicFigure={articleComposite?.family} candidate={selectedCandidate}
-              validated={validation?.status==='validated'} tMax={tMax} time={profileTime} cursor={cursor}/>:
+              validated={validation?.status==='validated'} tMax={tMax} time={profileTime} cursor={cursor}
+              characteristics={characteristics} p={p}/>:
               fan?<FanPlot geometry={fan} window={fanWindow} solution={orbit} time={profileTime} cursor={cursor} onSelectWavePoint={onSelectWavePoint}/>:
               <div className="physicalEmpty">
                 <strong>Sem leque físico para a órbita selecionada</strong>

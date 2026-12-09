@@ -131,6 +131,9 @@
 .physicalWorkspace .physicalAxis { stroke: var(--physical-axis); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .physicalWorkspace .physicalFan { fill: var(--physical-fan); opacity: .10; }
 .physicalWorkspace .physicalRay { stroke: var(--physical-fan); opacity: .34; stroke-width: .8; vector-effect: non-scaling-stroke; }
+.physicalWorkspace .physicalCharacteristics polyline { fill: none; stroke-width: .9; opacity: .72; vector-effect: non-scaling-stroke; }
+.physicalWorkspace .physicalCharacteristics[data-both] polyline { opacity: .5; }
+.physicalCharacteristicsControl { display: inline-flex; align-items: center; gap: 6px; font-size: var(--gwml-fs-xs); color: var(--gwml-text-secondary); }
 .physicalWorkspace .physicalRayEdge { opacity: .95; stroke-width: 1.4; }
 .physicalShock, .physicalContact, .physicalProfileTrace { vector-effect: non-scaling-stroke; }
 .physicalShock { stroke: var(--physical-shock); stroke-width: 2; stroke-dasharray: 7 4; }

@@ -5,6 +5,10 @@ import {PhysicalXAxis,PhysicalYAxis} from './PhysicalPlotAxes.jsx'
 import {PhysicalDiagramCursor,PhysicalProfileCursor,physicalCursorRange} from './PhysicalCursor.jsx'
 import {StateMathAnnotation} from './StateMathAnnotation.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
+import {characteristicPaths} from '../geometry/physical/characteristicPaths.js'
+import {waveFamilyColors} from '../config/waveColors.js'
+
+const CHARACTERISTIC_FAMILIES={none:[],slow:[0],fast:[1],both:[0,1]}
 
 const W=720,H=360,P=54
 const fmt=x=>Number(x).toPrecision(5)
@@ -154,7 +158,11 @@ function ReferenceLegend({references}){
   </ul>
 }
 
-export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,time,profilesOnly=false,comparison,validated=false,cursor,references=[],selectedBy=null}){
+export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,time,profilesOnly=false,comparison,validated=false,cursor,references=[],selectedBy=null,characteristics='none',p=null}){
+  const clipId=useId()
+  // Characteristic paths dx/dt=λ_k(U(x/t)) of the chain (the space-time diagrams of Plohr, §6).
+  const characteristicSets=useMemo(()=>profilesOnly||!p?[]:(CHARACTERISTIC_FAMILIES[characteristics]??[])
+    .map(k=>characteristicPaths(candidate,p,k,{tMax})).filter(Boolean),[candidate,p,tMax,profilesOnly,characteristics])
   const geometry=useMemo(()=>profilesOnly?null:candidatePhysicalGeometry(candidate,{tMax}),[candidate,tMax,profilesOnly])
   const profiles=useMemo(()=>profilesOnly?candidatePhysicalProfiles(candidate,{time,tMax}):null,[candidate,time,tMax,profilesOnly])
   const comparisonPoints=useMemo(()=>{
@@ -202,6 +210,7 @@ export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,tim
     ...(geometry.shocks.length?[['shock','Choques',shockColor]]:[]),
     ...(geometry.contacts.length?[['contact','Contatos',contactColor]]:[]),
     ...(geometry.fans.length?[['fan','Rarefações',fanColor]]:[]),
+    ...characteristicSets.map(set=>set.family?['characteristic-fast','Características rápidas',waveFamilyColors.fast]:['characteristic-slow','Características lentas',waveFamilyColors.slow]),
   ]
   return <div>
     {!sonicFigure&&<p className="localChartNote">
@@ -221,6 +230,15 @@ export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,tim
         {fan.rays.map((speed,ray)=><line key={ray} data-fan-edge={speed===sonicEdge?speed:undefined}
           x1={sx(0)} y1={sy(0)} x2={sx(speed*tMax)} y2={sy(tMax)} className={ray===0||ray===fan.rays.length-1?"physicalRay physicalRayEdge":"physicalRay"}/>)}
       </g>)}
+      {characteristicSets.length>0&&<g className="physicalCharacteristics" data-both={characteristicSets.length>1||undefined}
+        clipPath={'url(#'+clipId+')'} pointerEvents="none">
+        <clipPath id={clipId}><rect x={P} y={P} width={W-2*P} height={H-2*P}/></clipPath>
+        {characteristicSets.map(set=><g key={set.family} data-characteristic-family={set.family?'fast':'slow'}
+          stroke={set.family?waveFamilyColors.fast:waveFamilyColors.slow}>
+          {set.paths.map((path,index)=><polyline key={index} data-end={path.end}
+            points={path.points.map(([x,t])=>sx(x)+','+sy(t)).join(' ')}/>)}
+        </g>)}
+      </g>}
       {geometry.shocks.map((speed,index)=><line key={index} data-sonic-ray={sonicFigure?speed:undefined}
         aria-label={sonicFigure?'Raio comum ao choque e à borda da rarefação':undefined}
         x1={sx(0)} y1={sy(0)} x2={sx(speed*tMax)} y2={sy(tMax)}
