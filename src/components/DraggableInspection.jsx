@@ -1,4 +1,12 @@
 import {useRef,useState} from 'react'
+import TablerNavIcon from './TablerNavIcon.jsx'
+
+/** Draggable title row of a floating card, with the side panels' close icon. */
+export function FloatingCardHeader({title,onClose,closeLabel='Fechar'}){
+  return <div className="floatingCardHeader"><strong>{title}</strong>
+    <button type="button" className="floatingCardClose" onClick={onClose} aria-label={closeLabel} title={closeLabel}><TablerNavIcon name="close"/></button>
+  </div>
+}
 
 /** Move inspection overlays in viewport pixels without changing graph coordinates. */
 export default function DraggableInspection({children,style,...props}){

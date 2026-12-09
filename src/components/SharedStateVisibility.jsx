@@ -169,7 +169,7 @@ export function SeededRarefactionVisibility({section='waves',selectedSS=false,ha
   const slowRarefactionLabel=slowConstruction==='inflection'?'Rarefação lenta até a inflexão':'Rarefação lenta crescente'
   const slowRarefactionTex=slowConstruction==='inflection'
     ?String.raw`R_s[P_s,J_{1,s}]`:String.raw`R_s[P_s],\ \lambda_s\uparrow`
-  const nonlocalStartTex=slowNonlocalSonicStart?'Q_{'+slowNonlocalSonicStart.index+'}^-':'Q^-'
+  const nonlocalStartTex=slowNonlocalSonicStart?'Q_{'+slowNonlocalSonicStart.index+'}^{\\mathrm{forw},-}':'Q^-'
   const showRisingArc=slowArc?.points.length>1
   const waveLabels=slowConstruction==='inflection'
     ?['Choque local',slowRarefactionLabel,'Composta lenta','Choque não local']
@@ -242,18 +242,30 @@ export function WaveJunctionPointVisibility({
 }
 
 
-export function SonicIntersectionVisibility({report,visibility,onChange,junction,pending,defaultVisible=true,reflected=false}){
+// The four fibre ∩ sonic families: fibre notation, panel wording, marker colour
+// and the Riemann state the fibre needs.
+export const sonicFibreKinds={
+  forward:{fibre:String.raw`\mathcal H^{\mathrm{forw}}(U_L)`,family:'Hugoniot direta',color:'#fbbf24',state:'U_L'},
+  backward:{fibre:String.raw`\mathcal H^{\mathrm{back}}(U_R)`,family:'Hugoniot backward',color:'#64d2ff',state:'U_R'},
+  'reflected-forward':{fibre:String.raw`(\mathcal H^{\mathrm{forw}}(U_L))^\dagger`,family:'Hugoniot direta refletida',color:'#c084fc',state:'U_L'},
+  'reflected-backward':{fibre:String.raw`(\mathcal H^{\mathrm{back}}(U_R))^\dagger`,family:'Hugoniot refletida',color:'#45ef81',state:'U_R'},
+}
+
+export function sonicFibreFamily(kind,side){
+  return `${sonicFibreKinds[kind].family} com a sônica à ${side==='plus'?'direita':'esquerda'}`
+}
+
+export function SonicIntersectionVisibility({report,visibility,onChange,junction,pending,defaultVisible=true,reflected=false,kind=reflected?'reflected-backward':'forward'}){
   const plus=report.sonicSide==='plus'
-  const fibre=reflected?String.raw`(\mathcal H^{\mathrm{back}}(U_R))^\dagger`:String.raw`\mathcal H^{\mathrm{forw}}(U_L)`
-  const family=reflected?(plus?'Hugoniot refletida com a sônica à direita':'Hugoniot refletida com a sônica à esquerda'):
-    (plus?'Hugoniot direta com a sônica à direita':'Hugoniot direta com a sônica à esquerda')
+  const {fibre,color,state}=sonicFibreKinds[kind]
+  const family=sonicFibreFamily(kind,report.sonicSide)
   return <PointDisclosure open title={<MathLabel>{String.raw`${fibre}\cap\mathcal S^{${plus?'+':'-'}}`}</MathLabel>}>
-    <IntersectionStatus state={!pending&&report.status==='missing-state'?(reflected?'U_R':'U_L'):null}
+    <IntersectionStatus state={!pending&&report.status==='missing-state'?state:null}
       pending={pending} count={report.points.length}>
       {report.status==='non-isolated-sonic-set'?'As curvas têm uma interseção não isolada.':null}
     </IntersectionStatus>
-    {report.points.map(q=>{const terminal=junction&&Math.hypot(q.tau-junction.tau,q.Y-junction.Y,q.zc-junction.zc)<1e-6;return <SceneVisibilityRow key={q.id} color={reflected?'#45ef81':'#fbbf24'}
-        tex={sonicIntersectionTex(q,report.sonicSide,reflected)}
+    {report.points.map(q=>{const terminal=junction&&Math.hypot(q.tau-junction.tau,q.Y-junction.Y,q.zc-junction.zc)<1e-6;return <SceneVisibilityRow key={q.id} color={color}
+        tex={sonicIntersectionTex(q,report.sonicSide,kind)}
         label={`${q.tangency?'Tangência':'Interseção'} · ${family} · ${q.index}`}
         checked={visibility[q.id]??defaultVisible} onChange={event=>onChange(q.id,event.target.checked)}>
         {q.tangency?'Tangência':'Interseção'}{terminal?' · fim da composta':''}
@@ -280,9 +292,9 @@ export function SonicConstructionVisibility({points,seed,onSelect,visibility,onC
   const labels=seed?sonicConstructionNotation(seed.index):{}
   const end=nonlocalShock?.endpoint
   const terminalPoint=end&&points.find(q=>Math.hypot(q.tau-end.tau,q.Y-end.Y,q.zc-end.zc)<1e-7)
-  if(terminalPoint)labels.terminalNonlocalShockEnd=`Q_{${terminalPoint.index}}^+`
+  if(terminalPoint)labels.terminalNonlocalShockEnd=String.raw`Q_{${terminalPoint.index}}^{\mathrm{forw},+}`
   return <details className="inspectorSection" data-panel-category="waves" open={initiallyOpen}>
-    <summary>Construção a partir de <MathLabel>{seed?`Q_{${seed.index}}^+`:'Q^+'}</MathLabel></summary>
+    <summary>Construção a partir de <MathLabel>{seed?String.raw`Q_{${seed.index}}^{\mathrm{forw},+}`:'Q^+'}</MathLabel></summary>
     <div className="inspectorSectionBody">
       {slowConstruction!=='sonic-shock'?<small role="status">{slowConstruction==='inflection'
         ?'A rarefação crescente de Pₛ atinge a inflexão. A cadeia ativa passa por esse ponto.'

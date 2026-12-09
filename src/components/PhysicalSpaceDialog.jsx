@@ -33,7 +33,7 @@ const sameProblem=(a,b)=>a&&b&&a.p===b.p&&a.left.every((x,i)=>x===b.left[i])&&a.
 /**
  * Physical solution of the selected chain, shown inside the State space workspace.
  * view="plots" renders the x–t diagram and the profiles; view="details" renders the
- * expressions and analyses for the drawer. The chain itself is chosen in Cadeias.
+ * expressions and analyses for the drawer. The chain itself is chosen in Ondas.
  */
 export default function PhysicalSpaceDialog({
   view='plots',figure7Id,articleComposite,open=true,p,tauMin,tauMax,point,onSelectWavePoint,
@@ -143,19 +143,19 @@ export default function PhysicalSpaceDialog({
   const emptyState=stale?<section className="physicalEmpty" role="status" aria-label="Cadeias físicas desatualizadas">
     <h2>Atualize as cadeias para o problema atual</h2>
     <p>O fluxo ou os estados mudaram e os candidatos anteriores foram invalidados. Refaça a busca para atualizar os perfis.</p>
-    {onOpenChains&&<button type="button" onClick={onOpenChains}>Abrir Cadeias</button>}
+    {onOpenChains&&<button type="button" onClick={onOpenChains}>Abrir Ondas</button>}
   </section>:awaitingChain?<section className="physicalEmpty" role="status">
     <h2>{constructionRequested?'Nenhuma cadeia para este par':'Cadeia ainda não construída'}</h2>
     <p>{constructionRequested?
       'A busca não construiu nenhuma cadeia para este par. As referências numéricas abaixo calculam a solução física diretamente dos dados.':
-      'Busque a cadeia em Cadeias para ver o diagrama x–t e os perfis.'}</p>
-    {!constructionRequested&&onOpenChains&&<button type="button" onClick={onOpenChains}>Abrir Cadeias</button>}
+      'Busque a cadeia em Ondas para ver o diagrama x–t e os perfis.'}</p>
+    {!constructionRequested&&onOpenChains&&<button type="button" onClick={onOpenChains}>Abrir Ondas</button>}
     {constructionRequested&&problem&&view==='plots'&&<PhysicalReferencePanel problem={problem} {...physicalReferences}
       candidates={[]} selected={-1} solutionIndex={null} candidateName={candidateName}/>}
   </section>:null
 
   if(view==='details'){
-    if(emptyState)return <p className="statePanelHint">Sem cadeia selecionada: as expressões e as análises aparecem depois da busca em Cadeias.</p>
+    if(emptyState)return <p className="statePanelHint">Sem cadeia selecionada: as expressões e as análises aparecem depois da busca em Ondas.</p>
     return <div className="physicalDetailsPanel">
       <details className="statePanelSection workspaceDisclosure" open>
         <summary>Expressão da solução</summary>
@@ -237,7 +237,7 @@ export default function PhysicalSpaceDialog({
               fan?<FanPlot geometry={fan} window={fanWindow} solution={orbit} time={profileTime} cursor={cursor} onSelectWavePoint={onSelectWavePoint}/>:
               <div className="physicalEmpty">
                 <strong>Sem leque físico para a órbita selecionada</strong>
-                <p>Escolha uma órbita de velocidade monotônica na Variedade ou selecione uma cadeia em Cadeias.</p>
+                <p>Escolha uma órbita de velocidade monotônica na Variedade ou selecione uma cadeia em Ondas.</p>
                 {orbit?.reason&&<small>{orbit.reason}</small>}
               </div>}
           </section>

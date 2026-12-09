@@ -35,7 +35,7 @@ const waveOrigins={
 
 export function StateChainWaveOrigins({candidate,geometry}){
   const waves=candidate?.provenance?.waves??[]
-  if(!candidate)return <p className="statePanelHint">Selecione uma cadeia em Cadeias para ver a origem das suas ondas.</p>
+  if(!candidate)return <p className="statePanelHint">Selecione uma cadeia em Ondas para ver a origem das suas ondas.</p>
   if(!waves.length)return <p className="statePanelHint">A cadeia selecionada não tem origem de ramo registrada.</p>
 
   const blocks=candidate.blocks
@@ -289,12 +289,12 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
         <div><strong>Conservação</strong><div>{diagnosticLabel(classification.weakSolution.status)}</div></div>
         <div><strong>Continuidade</strong><div>{diagnosticLabel(classification.chainGeometry.continuity.status)}</div></div>
         <div><strong>Velocidades globais</strong><div>{diagnosticLabel(classification.chainGeometry.speedOrdering.status)}</div></div>
-        {classification.chainGeometry.junctions.map(j=><div key={j.index} style={{borderTop:'1px solid var(--border, #444)',paddingTop:6}}>
+        {classification.chainGeometry.junctions.map(j=><div key={j.index} style={{borderTop:'1px solid var(--gwml-border-subtle)',paddingTop:6}}>
           <strong>Junção {j.index+1}</strong>
           <div>Continuidade: {diagnosticLabel(j.continuity.status)}</div>
           <div>Velocidades: {diagnosticLabel(j.speedOrdering.status)}</div>
         </div>)}
-        {classification.waves.map(w=><div key={w.index} style={{borderTop:'1px solid var(--border, #444)',paddingTop:6,minWidth:0}}>
+        {classification.waves.map(w=><div key={w.index} style={{borderTop:'1px solid var(--gwml-border-subtle)',paddingTop:6,minWidth:0}}>
           <strong>Onda {w.index+1} · {names[w.type]??w.type}
             {w.type==='shock'&&(w.family==='slow'?' lento':w.family==='fast'?' rápido':'')}</strong>
           <div>RH: {diagnosticLabel(w.conservation.status)}</div>
@@ -344,7 +344,7 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
           <p>O choque comum satisfaz Lax estrito e Liu em todo o segmento de Hugoniot na fibra {shockContactValidation.liu.direction}. O contato satisfaz Rankine–Hugoniot e tem velocidade característica constante {stateEnclosure([shockContactValidation.contactSpeed])}. A ordem das velocidades foi validada.</p>
           <div><MathLabel>{'U_M'}</MathLabel> ∈ {stateEnclosure(shockContactValidation.middleState)}</div>
         </div>}
-        {certification&&<div className="chainCertificationReport" style={{borderTop:'1px solid var(--border, #444)',paddingTop:6}}>
+        {certification&&<div className="chainCertificationReport" style={{borderTop:'1px solid var(--gwml-border-subtle)',paddingTop:6}}>
           <strong>Certificação da solução de Riemann · {candidate.pattern}</strong>
           <p>{certification.status==='validated'
             ? ['RK','SK','CK'].includes(candidate.pattern)?'Cadeia completa validada pelo critério de Liu na fibra backward.':'Cadeia completa validada pelo critério de Liu.'

@@ -48,8 +48,6 @@
 }
 .stateProjectionReadout>div[data-active="true"] {border-color:var(--gwml-accent)}
 .stateProjectionReadout dd,.stateSolutionReadout dd {margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.stateLocusProjection {padding:10px;font-size:var(--gwml-fs-sm)}
-.stateLocusProjection>button {width:100%;margin-top:8px}
 .stateLocusList {gap:0}
 .stateLocusItem>.statePanelHint {display:block;margin:4px 2px 8px}
 .stateFieldLegend {
@@ -66,7 +64,7 @@
 .stateViewportError {color:var(--gwml-text-primary);border-inline-start:2px solid var(--gwml-danger);padding-inline-start:8px}
 .stateChainInspection p{margin:6px 0}
 .stateConstructionActions button{width:100%;min-height:var(--drawer-field-height);padding:5px 8px;border:1px solid var(--workspace-stroke);border-radius:var(--gwml-chrome-item-radius);background:var(--drawer-control-bg);color:var(--drawer-control-text)}
-.stateConstructionActions button:enabled{background:var(--gwml-chrome-selection);color:var(--gwml-chrome-selected-text);border-color:var(--gwml-chrome-accent)}
+.stateConstructionActions button:enabled:hover{background:var(--gwml-chrome-hover)}
 .stateConstructionActions button:disabled{opacity:.5;cursor:default}
 .workspaceLayout {
  --drawer-control-bg:var(--gwml-bg-control);
@@ -100,7 +98,7 @@
 .workspaceLayout .stateToolsDrawerContent {min-width:0;min-height:0;flex:1 1 auto;max-height:none;padding:0;overflow:visible}
 .workspaceLayout .workspacePanelDrawer input:not([type=checkbox]):not([type=range]),
 .workspaceLayout .workspacePanelDrawer select {
- box-sizing:border-box;min-width:0;max-width:100%;min-height:30px;
+ box-sizing:border-box;min-width:0;max-width:100%;min-height:var(--gwml-control-height);
  border:1px solid var(--drawer-control-border);border-radius:var(--gwml-radius-md);
  background:var(--drawer-control-bg);color:var(--drawer-control-text);font-size:var(--gwml-fs-sm);
 }
@@ -146,7 +144,7 @@
 .workspaceSectionStatus + .workspaceSectionStatus {margin-top:2px}
 
 /* Nested disclosures keep the outer panel's reading order without nested cards. */
-.workspacePanelDrawer :is(
+.workspaceLayout :is(
   .stateWaveBranchDetails,.stateChainInspection details,.stateConstructionReports details,
   .stateExtraDiagnostics,.riemannLabSection,.riemannDiagnosticItem,.riemannDiagnosticMethod,
   .rhRootDiagnostics,.rhSensitivityDetails,.workspaceSubsection
@@ -172,7 +170,6 @@
 .workspaceLayout--3d #three-d-inspection.workspacePanelDrawer > .continuousSidebarPanel {min-height:0;overflow:visible}
 
 /* Scientific diagnostic headers are document content inside the scrolling drawer. */
-.physicalStaleNotice {padding:24px;max-width:720px;line-height:1.5}
 
 /* Related controls retain their own label and a clear reading order. */
 .workspaceLayout .workspaceControlGroup {
@@ -186,7 +183,7 @@
   min-width:0;margin:12px 0 0;border:1px solid var(--workspace-stroke);
   border-radius:var(--gwml-radius-sm);background:transparent;
 }
-.workspaceSubsection > summary {padding:8px 10px;cursor:pointer;font-weight:600}
+.workspaceSubsection > summary {font-weight:600}
 .workspaceLayout .workspaceSubsectionBody {
   display:flex;flex-direction:column;gap:10px;min-width:0;padding:0 10px 12px;
 }
@@ -196,7 +193,7 @@
 /* Inspector and controls share the exact same drawer geometry. */
 .workspaceLayout--3d #three-d-controls > #three-d-inspection.workspacePanelDrawer {
   width:100%;height:100%;margin:0;padding:0;
-  border:1px solid var(--workspace-stroke);border-radius:var(--gwml-radius-md);
+  border:1px solid var(--workspace-stroke);border-radius:var(--gwml-chrome-radius);
   background:var(--workspace-surface);
 }
 
@@ -216,10 +213,10 @@
 /* Espaço de parâmetros: controles científicos compactos, responsivos. */
 .parametersWorkspace{width:100%;height:100%;overflow:auto;padding:16px;box-sizing:border-box}
 .parametersPanel{border:1px solid var(--gwml-border-subtle);border-radius:var(--gwml-radius-md);padding:16px;min-width:0}
-.parametersPanel h2{font-size:1rem;margin:0 0 12px}
-.parametersPanel p{font-size:.85rem;line-height:1.5}
+.parametersPanel h2{font-size:var(--gwml-fs-lg);margin:0 0 12px}
+.parametersPanel p{font-size:var(--gwml-fs-md);line-height:1.5}
 .parametersCoefficients,.parametersMatrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
-.parametersPanel label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;min-width:0}
+.parametersPanel label{display:flex;flex-direction:column;gap:4px;font-size:var(--gwml-fs-md);min-width:0}
 .parametersPanel input{width:100%;box-sizing:border-box;min-width:0}
 .parametersPanel button{margin:4px 6px 4px 0}
 
@@ -247,7 +244,7 @@
 .workspaceLayout--docs .documentationSearch input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:var(--gwml-fs-sm)}
 .workspaceLayout--docs .documentationSearch button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:var(--gwml-fs-xl)}
 .workspaceLayout--docs .documentationIndexGroup{display:flex;flex-direction:column}
-.workspaceLayout--docs .documentationNoResults{padding:8px;font-size:var(--gwml-fs-sm);opacity:.7}
+.workspaceLayout--docs .documentationNoResults{padding:8px;font-size:var(--gwml-fs-sm);color:var(--gwml-text-secondary)}
 
 /* Documentação: glossário e busca na barra de ferramentas existente. */
 .workspaceLayout--docs .documentationGlossary{display:flex;flex-direction:column;gap:3px}
@@ -256,8 +253,8 @@
 .workspaceLayout--docs .documentationGlossary>button:hover{background:var(--workspace-stroke)}
 
 /* Documentation: reading hierarchy, contextual outline and semantic references. */
-.workspaceLayout--docs .documentationGlossarySymbol{display:inline-flex;min-width:45px;color:var(--gwml-chrome-accent)}
-.workspaceLayout--docs .documentationSearchCount{padding:4px 8px;font-size:var(--gwml-fs-micro);opacity:.7}
+.workspaceLayout--docs .documentationGlossarySymbol{display:inline-flex;min-width:45px;color:var(--gwml-accent)}
+.workspaceLayout--docs .documentationSearchCount{padding:4px 8px;font-size:var(--gwml-fs-micro);color:var(--gwml-text-secondary)}
 
 /* Unified keyboard and scrolling treatment for every scientific drawer. */
 .workspaceLayout .workspacePanelDrawer:focus-within {scroll-behavior:auto}
@@ -360,7 +357,7 @@
 .workspaceLayout--parameters .parametersControlSidebar .statePanelSectionBody > p {margin:4px 0 12px;font-size:var(--gwml-fs-xs);line-height:1.5;color:var(--gwml-text-secondary)}
 .workspaceLayout--parameters .parametersControlSidebar .statePanelSectionBody > small {display:block;margin-top:8px;font-size:var(--gwml-fs-micro);line-height:1.5;color:var(--gwml-text-secondary)}
 .workspaceLayout--parameters .parametersControlSidebar :is(.parametersCoefficients,.parametersMatrix) {margin:4px 0 0;gap:12px 10px}
-.workspaceLayout--parameters .parametersControlSidebar :is(input,select) {min-height:32px;padding:5px 8px;background:var(--gwml-bg-control);border-color:var(--gwml-control-border);border-radius:var(--gwml-radius-sm);font-variant-numeric:tabular-nums}
+.workspaceLayout--parameters .parametersControlSidebar :is(input,select) {min-height:var(--gwml-control-height);padding:5px 8px;font-variant-numeric:tabular-nums}
 .workspaceLayout--parameters .parametersControlSidebar button:not(.workspacePanelClose) {width:100%;min-height:32px;margin:8px 0 0;padding:7px 9px;font-size:var(--gwml-fs-xs);line-height:1.35}
 .workspaceLayout--parameters .parametersControlSidebar button:not(.workspacePanelClose):not(.parametersPrimaryAction) {background:transparent;border:1px solid var(--gwml-control-border);color:var(--gwml-text-primary);box-shadow:none}
 .workspaceLayout--parameters .parametersControlSidebar button:not(.workspacePanelClose):disabled {opacity:.4;cursor:default}
@@ -368,9 +365,6 @@
 .workspaceLayout--parameters .parametersControlSidebar .parametersSidebarHint {padding:8px 14px;margin:0;font-size:var(--gwml-fs-micro);color:var(--gwml-text-secondary);line-height:1.5}
 
 .parametersSidebarHint {margin:0;padding:12px;font-size:var(--gwml-fs-xs);line-height:1.5;color:var(--gwml-text-secondary)}
-.workspaceLayout--parameters .parametersPrimaryAction,
-.workspaceLayout--parameters .parametersInspectionApply {border-color:var(--gwml-selection-border);background:var(--gwml-chrome-selection);color:var(--gwml-chrome-selected-text)}
-.workspaceLayout--parameters .parametersPrimaryAction:disabled {opacity:.45}
 .parametersReferenceTable {display:flex;flex-direction:column;gap:0;font-size:var(--gwml-fs-micro);font-variant-numeric:tabular-nums}
 .parametersReferenceTable > div {display:grid;grid-template-columns:30px minmax(0,1fr) 12px minmax(0,1fr);gap:4px;align-items:center;padding:8px 0;border-bottom:1px solid var(--workspace-stroke)}
 .parametersReferenceTable > div.is-changed {color:var(--gwml-positive)}
@@ -384,9 +378,9 @@
 .parametersDiagramPanel > small {font-size:var(--gwml-fs-xs);line-height:1.5;color:var(--gwml-text-secondary)}
 .parametersDiagramPanel{display:flex;flex-direction:column;min-width:0}
 .normalizedFluxFormulas{margin:8px 0}
-.normalizedFluxFormulas h3{font-size:.8rem;margin:0 0 4px}
-.normalizedFluxFormulas h4{font-size:.75rem;margin:10px 0 4px;color:var(--gwml-text-secondary)}
-.normalizedFluxFormulas .mathBlock{font-size:.8rem;margin:4px 0}
+.normalizedFluxFormulas h3{font-size:var(--gwml-fs-md);margin:0 0 4px}
+.normalizedFluxFormulas h4{font-size:var(--gwml-fs-sm);margin:10px 0 4px;color:var(--gwml-text-secondary)}
+.normalizedFluxFormulas .mathBlock{font-size:var(--gwml-fs-md);margin:4px 0}
 .parametersMain .parameterDiagram{width:100%;max-width:min(100%,720px);height:auto;max-height:min(58vh,520px);aspect-ratio:1;align-self:center;margin:8px auto 12px}
 .parametersClassificationPanel{min-width:0;overflow-wrap:anywhere}
 .parametersEquation{overflow-x:auto;max-width:100%;padding:10px 8px;border:1px solid var(--workspace-stroke);border-radius:var(--gwml-radius-sm)}
@@ -409,11 +403,11 @@
 .parametersInspectionHint{color:var(--gwml-text-secondary);font-size:var(--gwml-fs-sm)}
 .parametersInspectionValues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 .parametersInspectionValues>div{background:var(--gwml-fill-subtle);border:1px solid var(--gwml-hairline);border-radius:var(--gwml-radius-sm);padding:9px;min-width:0}
-.parametersInspectionValues small{display:block;opacity:.7;margin-bottom:5px}
+.parametersInspectionValues small{display:block;color:var(--gwml-text-secondary);margin-bottom:5px}
 .parametersInspectionValues strong{font-size:var(--gwml-fs-sm);overflow-wrap:anywhere}
 .parametersInspectionPanel p{font-size:var(--gwml-fs-sm);line-height:1.55}
 .parametersInspectionActions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
-.parametersInspectionPanel>small{display:block;font-size:var(--gwml-fs-xs);line-height:1.5;opacity:.75}
+.parametersInspectionPanel>small{display:block;font-size:var(--gwml-fs-xs);line-height:1.5;color:var(--gwml-text-secondary)}
 .parametersDiagramPanel .parameterDiagram{touch-action:none;user-select:none}
 .parametersDiagramPanel .parameterDiagram rect[fill]:not([fill="none"]){cursor:grab}
 .parametersDiagramPanel .parameterDiagram.is-dragging,
@@ -431,9 +425,9 @@
 .palmeirasMapPanel,.palmeirasFormulaPanel{grid-column:1 / -1}
 .palmeirasMapHeader,.palmeirasMapFooter{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 20px}
 .palmeirasMapHeader h2,.palmeirasMapHeader p,.palmeirasMapFooter p{margin:0}
-.palmeirasMapHeader p,.palmeirasMapFooter p,.palmeirasCurrent dt{color:var(--gwml-text-secondary);font-size:.8rem}
+.palmeirasMapHeader p,.palmeirasMapFooter p,.palmeirasCurrent dt{color:var(--gwml-text-secondary);font-size:var(--gwml-fs-md)}
 .palmeirasCurrent{margin:0}
-.palmeirasCurrent dd{margin:3px 0 0;display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font-size:.85rem}
+.palmeirasCurrent dd{margin:3px 0 0;display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font-size:var(--gwml-fs-md)}
 .palmeirasMapFooter{margin-bottom:12px}
 .parametersPointLegend .palmeirasAppliedKey{background:var(--gwml-data-applied);border-radius:50%;width:9px;height:9px}
 .parametersPointLegend .palmeirasPresetKey{border:1px solid currentColor;border-radius:50%;width:7px;height:7px}
@@ -451,13 +445,13 @@
 .schaefferInputs input{width:100%;min-width:0;font-variant-numeric:tabular-nums}
 .schaefferMapPanel .schaefferCurrentSummary{margin:0;color:var(--gwml-text-secondary)}
 .parametersPointLegend .schaefferPresetKey{width:8px;height:8px;border:1px solid currentColor;border-radius:50%;background:var(--gwml-text-secondary)}
-.schaefferBoundaryLegend{margin:12px 0;font-size:.8rem}
+.schaefferBoundaryLegend{margin:12px 0;font-size:var(--gwml-fs-md)}
 .schaefferBoundaryLegend>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;padding:7px 0;border-top:1px solid var(--gwml-border-subtle)}
 .schaefferBoundaryLegend dt{min-width:72px;font-weight:600}
 .schaefferBoundaryLegend dd{min-width:0;margin:0;max-width:100%;line-height:1.6}
 .schaefferBoundaryDash{display:inline-block;width:12px;margin-right:5px;vertical-align:middle;border-top:1px dashed currentColor}
-.schaefferSelection output{color:var(--gwml-text-secondary);font-size:.85rem;line-height:1.45}
-.schaefferReferenceNote{margin:0;color:var(--gwml-text-secondary);font-size:.8rem;line-height:1.45}
+.schaefferSelection output{color:var(--gwml-text-secondary);font-size:var(--gwml-fs-md);line-height:1.45}
+.schaefferReferenceNote{margin:0;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-md);line-height:1.45}
 @media(max-width:650px){.parametersInspectionValues{grid-template-columns:1fr}}
 .parametersPointLegend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:2px 0 6px;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-xs)}
 .parametersPointLegend span{display:inline-flex;align-items:center;gap:7px}
@@ -480,7 +474,7 @@
 .workspaceLayout--docs .documentationGroupHeading{display:flex;align-items:center;min-height:38px;border-radius:var(--gwml-radius-sm);gap:0}
 .workspaceLayout--docs .documentationGroupHeading:hover{background:var(--workspace-stroke)}
 .workspaceLayout--docs .documentationGroupTitle{display:flex;align-items:baseline;gap:6px;flex:1;min-width:0;align-self:stretch;border:0;background:transparent;color:inherit;text-align:left;font-size:var(--gwml-fs-sm);font-weight:650;line-height:1.3;cursor:pointer;padding:6px 0;padding-inline-start:6px}
-.workspaceLayout--docs .documentationGroupHeading>small{flex:none;padding:0 8px 0 3px;opacity:.55;font-size:var(--gwml-fs-micro)}
+.workspaceLayout--docs .documentationGroupHeading>small{flex:none;padding:0 8px 0 3px;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-micro)}
 .workspaceLayout--docs .documentationGroupTitle:focus-visible{outline-offset:-2px}
 
 
@@ -586,7 +580,7 @@
   color:inherit;
   font-size:var(--gwml-fs-xs);
 }
-.waveChainOverview3D li button:hover {background:var(--gwml-control-hover)}
+.waveChainOverview3D li button:hover {background:var(--gwml-chrome-hover)}
 .inspectorSectionBody .waveChainOverview3D .waveChainStageStatus {
   grid-column:1 / -1;
   margin:0;
@@ -679,16 +673,6 @@
 .stateSwitchCopy > strong {
   min-width:0;color:var(--gwml-text-primary);font-size:var(--gwml-fs-sm);line-height:1.25;
 }
-.stateSwitchCopy > :is(.sceneObjectName,.sceneObjectDescription) {
-  display:block;
-  margin:0;
-  padding:0;
-  background:none;
-  color:var(--gwml-text-secondary);
-  font-size:var(--gwml-fs-xs);
-  line-height:1.4;
-  overflow-wrap:anywhere;
-}
 .workspaceLayout .workspacePanelDrawer .sceneNumericRow {
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,6rem);
@@ -772,7 +756,7 @@
   border-color:var(--workspace-stroke);
 }
 .pointInspectionBody .projectionInspectActions button > span:not(.mathLabel) { color:var(--gwml-text-secondary);font-size:var(--gwml-fs-micro); }
-.pointInspectionBody .projectionInspectActions button:hover { background:var(--gwml-control-hover); }
+.pointInspectionBody .projectionInspectActions button:hover { background:var(--gwml-chrome-hover); }
 .pointInspectionSpectrum {
   margin:10px 0;
   padding:8px;
@@ -832,7 +816,10 @@
   color-scheme:inherit;
   background:var(--gwml-bg-panel);
 }
-.documentationIndexChevron {flex:0 0 1em;text-align:center}
+/* Same drawn chevron as the panel disclosures: right when closed, down when open. */
+.documentationIndexChevron {flex:0 0 14px;display:inline-grid;place-items:center;height:14px}
+.documentationIndexChevron::before {content:"";width:5px;height:5px;border:solid var(--gwml-text-secondary);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+[aria-expanded="true"] > .documentationIndexChevron::before {transform:rotate(45deg)}
 .workspaceLayout--docs .documentationIndexGroup > .documentationIndexUnnumbered {display:block}
 .workspaceLayout .workspacePanelDrawer .sceneNumericRow output {
   text-align:right;
@@ -908,7 +895,7 @@
 .graphVisibilityControl:has(input:disabled) {cursor:default}
 .stateVisibilityRow:has(input:enabled) > label.stateSwitchCopy {cursor:pointer}
 .graphVisibilityControl > input {
-  accent-color:var(--gwml-chrome-accent);
+  accent-color:var(--gwml-accent);
   width:16px;
   height:16px;
   margin:0;
@@ -920,12 +907,12 @@
 .figure3aActiveType {display:flex;flex-wrap:wrap;gap:4px 8px}
 .figure3aShockTable {width:100%;table-layout:fixed;border-collapse:collapse;margin:8px 0;font-size:var(--gwml-fs-micro)}
 .figure3aShockTable :is(th,td) {padding:4px 3px;border:1px solid var(--workspace-stroke);text-align:center;overflow-wrap:anywhere}
-.figure3aShockTable [aria-current="true"] {background:var(--gwml-selection-bg);color:var(--gwml-text-primary);font-weight:700}
+.figure3aShockTable [aria-current="true"] {background:var(--gwml-chrome-selection);color:var(--gwml-text-primary);font-weight:700}
 .stateGraphStage {--figure3a-reference:var(--gwml-data-reference)}
 .figure3aAnalytic path {fill:none;stroke:var(--figure3a-reference);stroke-width:3;stroke-dasharray:2 3;vector-effect:non-scaling-stroke}
 .figure3SectorButtons {display:flex;flex-wrap:wrap;gap:4px}
 .figure3SectorButtons > button {flex:1 1 auto;padding:4px 6px;font-size:var(--gwml-fs-xs)}
-.figure3SectorButtons > button[aria-pressed="true"] {background:var(--gwml-selection-bg);border-color:var(--gwml-selection-border)}
+.figure3SectorButtons > button[aria-pressed="true"] {background:var(--gwml-chrome-selection);border-color:var(--gwml-selection-border)}
 .figure3SectorRange {display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px}
 .figure3SectorRange input {width:100%;margin:0}
 .figure3SectorInspection .figure3aShockTable :is(th,td) {padding-inline:1px}
@@ -963,14 +950,18 @@
 
 /* InfoHint: an "i" beside a label; its explanation opens on hover, focus or click. */
 .infoHint {display:inline-flex;align-items:center;vertical-align:middle;margin-inline-start:5px}
-.infoHintButton {
-  display:inline-grid;place-items:center;flex:0 0 auto;
-  width:15px;height:15px;min-width:0;min-height:0;padding:0;
-  border:1px solid currentColor;border-radius:50%;
-  background:transparent;color:var(--gwml-text-secondary);
-  font:italic 700 10px/1 Georgia,'Times New Roman',serif;cursor:help;opacity:.75;
+/* Doubled class: generic rules such as `.app button` and `.helpDialog button`
+   would otherwise give it a control's fill, radius and height. Kept faint
+   until hovered or focused. */
+button.infoHintButton.infoHintButton {
+  display:inline-grid;place-items:center;flex:0 0 auto;align-self:center;
+  width:13px;height:13px;min-width:0;min-height:0;padding:0;
+  border:1px solid color-mix(in srgb, currentColor 55%, transparent);border-radius:50%;
+  background:transparent;box-shadow:none;color:var(--gwml-text-secondary);
+  font:italic 700 9px/1 Georgia,'Times New Roman',serif;cursor:help;opacity:.5;
 }
-.infoHintButton:hover, .infoHintButton:focus-visible, .infoHintButton[aria-expanded="true"] {opacity:1;color:var(--gwml-accent)}
+button.infoHintButton.infoHintButton:hover, button.infoHintButton.infoHintButton:focus-visible,
+button.infoHintButton.infoHintButton[aria-expanded="true"] {opacity:1;color:var(--gwml-accent);background:transparent}
 .infoHintBubble {
   position:fixed;z-index:60;visibility:hidden;pointer-events:none;
   padding:8px 10px;border:1px solid var(--gwml-chrome-divider);border-radius:var(--gwml-radius-md);

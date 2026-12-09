@@ -1,19 +1,9 @@
-import { useState } from 'react'
-
-/** Shared, initially expanded toolbar for graphical workspaces. */
-export default function WorkspaceToolbar({ children, label, className = '' }) {
-  const [open, setOpen] = useState(true)
+/** Shared toolbar strip docked above the 2D plot and the 3D scene. It never
+ * covers the data, so it is always shown and needs no collapse control. */
+export default function WorkspaceToolbar({ children, className = '' }) {
   return (
-    <div className={`workspaceToolbar ${className}`} data-open={open}>
-      {open && <div className="workspaceToolbarContents">{children}</div>}
-      <button
-        type="button"
-        className="workspaceToolbarToggle"
-        aria-label={open ? `Ocultar ${label}` : `Mostrar ${label}`}
-        aria-expanded={open}
-        title={open ? 'Recolher ferramentas à direita' : 'Mostrar ferramentas'}
-        onClick={() => setOpen(value => !value)}
-      >{open ? '→' : '←'}</button>
+    <div className={`workspaceToolbar ${className}`.trim()}>
+      <div className="workspaceToolbarContents">{children}</div>
     </div>
   )
 }

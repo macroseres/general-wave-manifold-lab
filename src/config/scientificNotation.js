@@ -48,7 +48,7 @@ export function intersectionTex(kind,family){
 }
 
 export function sonicConstructionNotation(index){
-  const q=`Q_{${index}}^+`,qc=String.raw`Q_{${index},\mathcal C}^+`
+  const q=String.raw`Q_{${index}}^{\mathrm{forw},+}`,qc=String.raw`Q_{${index},\mathcal C}^+`
   return {
     seed:q,characteristicPoint:qc,inflectionPoint:`J_{${index},s}^+`,
     backwardArc:String.raw`\mathcal H^{\mathrm{back}}[${q},${qc}]`,

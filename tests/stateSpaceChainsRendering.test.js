@@ -84,7 +84,7 @@ test('RR and contact components render fans and distinct contact interfaces',asy
     const stale=renderToStaticMarkup(createElement(PhysicalWorkspace,{p,onOpenChains:()=>{},
       tauMin:-1,tauMax:1,point:{tau:0,Y:0,zc:0},profileCandidates:[candidate],candidateIndex:0,candidatesStale:true}))
     assert.match(stale,/candidatos anteriores foram invalidados/)
-    assert.match(stale,/Abrir Cadeias/)
+    assert.match(stale,/Abrir Ondas/)
     assert.doesNotMatch(stale,/Perfil candidato|Estado intermediário U_M/)
     const waiting=renderToStaticMarkup(createElement(PhysicalWorkspace,{p,hasRiemannStates:true,
       tauMin:-1,tauMax:1,point:{tau:0,Y:0,zc:0},profileCandidates:[]}))

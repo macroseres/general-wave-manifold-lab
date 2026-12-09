@@ -14,7 +14,7 @@ import {rightWaveJunctions} from '../geometry/state/rightWaveJunctions.js'
 import {rarefactionSingularities,infinityRarefactionSingularities} from '../math/rarefaction/singularities.js'
 import {finiteRarefactionSeparatrices} from '../math/rarefaction/finiteSeparatrices.js'
 import {infinityRarefactionSeparatrices} from '../math/rarefaction/separatrices.js'
-import DraggableInspection from './DraggableInspection.jsx'
+import DraggableInspection,{FloatingCardHeader} from './DraggableInspection.jsx'
 import {seededRarefactionCurves} from '../geometry/state/seededRarefactionCurves.js'
 import ScientificLegend from './ScientificLegend.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
@@ -24,7 +24,7 @@ import ScientificPoint3D,{WAVE_POINT_PIXEL_RADIUS} from './ScientificPoint3D.jsx
 import {exceptionalFiberLimit} from '../math/characteristic/fiberLimits.js'
 import {exceptionalDirections} from '../math/characteristic/exceptionalDirections.js'
 import {zFromZc as projectiveZ} from '../math/charts/zChart.js'
-import {sonicIntersectionTex} from '../geometry/state/forwardSonicIntersections.js'
+import {backwardSonicIntersections,sonicIntersectionTex} from '../geometry/state/forwardSonicIntersections.js'
 import {waveState} from '../math/manifold/waveState.js'
 import {waveChainOverview3D} from '../geometry/state/waveChainOverview3D.js'
 import {inspectSonicPoint} from '../math/sonic/pointInspection.js'
@@ -290,6 +290,14 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
   const firstSlowInflection=seededCurves.find(q=>q.family==='slow'&&!q.kind&&(q.complete||q.status==='seed-on-inflection'))?.points.at(-1)
   const slowArcJunctionShownOnOrbit=firstSlowInflection&&intersectionPoints?.some(q=>
     (q.visible||q.explicitlyHidden)&&q.kind==='inflection'&&q.family==='s'&&Math.hypot(q.tau-firstSlowInflection.tau,q.zc-firstSlowInflection.zc)<.003)
+  // The cyan H^back(U_R) ∩ S^- junctions carry the same Q^{back,-} names as the points panel.
+  const backwardMinusReport=useMemo(()=>backwardSonicIntersections(riemannStates?.right,p,'minus'),[riemannStates?.right,p])
+  const backwardMinusMarker=q=>{
+    const match=backwardMinusReport.points.find(r=>Math.hypot(r.tau-q.tau,r.Y-q.Y,r.zc-q.zc)<1e-5)
+    if(!match)return {...q,color:'#64d2ff'}
+    const label=sonicIntersectionTex(match,'minus','backward')
+    return {...q,color:'#64d2ff',label,fullTex:String.raw`${label}=\mathcal H^{\mathrm{back}}(U_R)\cap\mathcal S^{-}`}
+  }
   const junctionMarkers=[
     ...(intersectionPoints??[]).filter(point=>point.visible).map(point=>({...point,callout:true})),
     ...reflectedSonicMarkers,
@@ -303,7 +311,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
         label:String.raw`(J_f)^\dagger`,shape:'diamond',callout:true,keepOffset:true,offsetX:-42,offsetY:18}]:[]),
     ...(showFastInflectionJunction?rightJunctions.fastInflection.map((q,index)=>({...q,id:`fast-inflection-${index}`,color:reflectedFastArcColors.rarefaction,shape:'diamond',label:'J_f',
       callout:true,keepOffset:true,offsetX:-42,offsetY:18})):[]),
-    ...(showBackwardMinusJunction?rightJunctions.backwardMinus.map(q=>({...q,color:'#64d2ff'})):[]),
+    ...(showBackwardMinusJunction?rightJunctions.backwardMinus.map(backwardMinusMarker):[]),
   ].filter((q,i,all)=>all.findIndex(r=>Math.hypot(r.tau-q.tau,r.Y-q.Y,r.zc-q.zc)<1e-6)===i)
   const characteristicMarkers=useMemo(()=>selectedHugoniotCharacteristicMarkers(riemannStates,p,
     {includeForwardFast:true,includeBackwardSlow:true}),[riemannStates,p])
@@ -506,12 +514,12 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     curve.kind==='nonlocal'?trimShockAtLift(curve,nonlocalCut,p):curve):
     trimSlowWaveCurvesAtMiddle(rarefactionTrimmedCurves,slowArcs,slowShockCut)
   const slowNotation=JSON.stringify({
-    forward:forwardNonlocalLead?String.raw`\mathcal H^{\mathrm{forw}}(U_L)[P_s,Q_{${forwardNonlocalLead.index}}^-]`:undefined,
+    forward:forwardNonlocalLead?String.raw`\mathcal H^{\mathrm{forw}}(U_L)[P_s,Q_{${forwardNonlocalLead.index}}^{\mathrm{forw},-}]`:undefined,
     rarefaction:drawnSeededCurves.some(curve=>curve.family==='slow'&&!curve.kind&&curve!==slowRarefaction)
       ?`R_s[P_s,${cutIndex>=0?'P_{r,K}':'P_{M,s}'}]`:undefined,
     composite:drawnSeededCurves.some(curve=>curve.kind==='composite'&&!seededCurves.includes(curve))?'K_s[J_{1,s},P_{M,s}]':undefined,
     nonlocal:drawnSeededCurves.some(curve=>curve.kind==='nonlocal'&&!seededCurves.includes(curve))
-      ?String.raw`S_s^{\mathrm{nl}}[${forwardNonlocalLead?`Q_{${forwardNonlocalLead.index}}^-`:String.raw`P_{s,\mathrm{nl}}`},P_{M,s}]`:undefined,
+      ?String.raw`S_s^{\mathrm{nl}}[${forwardNonlocalLead?String.raw`Q_{${forwardNonlocalLead.index}}^{\mathrm{forw},-}`:String.raw`P_{s,\mathrm{nl}}`},P_{M,s}]`:undefined,
     local:ssLocalShockArcs.some(points=>points.at(-1)?.selectedShockEndpoint)||
       (slowShockCut?.slowIndex!=null&&drawnForwardShocks.some(points=>points.at(-1)?.zc===slowShockCut.slowPosition?.[2]))
       ?'S_s[P_s,P_{M,s}]':undefined,
@@ -1172,7 +1180,7 @@ export default function Scene({waveIsolation='all',onWaveIsolationChange,...prop
   return <SceneView {...waveIsolationProps(props,waveIsolation)} waveIsolation={waveIsolation} setWaveIsolation={mode=>onWaveIsolationChange?.(mode)}/>
 }
 
-function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,intersectionPoints,chainFitRequest,previewWaveStage,showFullSlowComposite,showFullFastComposite,showFullReflectedComposite,showReflectedLeftFibre,showReflectedRightFibre,loadReflectedComposite,fullReflectedCompositeAvailable,middleFibreConnected,lightTheme,secondaryBifurcations,inspectionCurveId,onClearInspection,inspectionPicking,inspectionPoint,onInspectCurve,onOpenInspection,ssLocalShock,hasSSSlowSegment,ssReflectedNonlocal,reflectedSonicReports,reflectedSonicVisibility,reflectedWaveJunctions,middleCandidate,showForwardNonlocalLead,ksConnection,ksArcVisibility={},ksCompositeEndTex,ksCompositeEndAtNonlocal,checkIntermediateAvailability,onTrimmedWaveNotation,compositeSeparatrices=[],compositeEquilibria=[],compositeFolds=[],compositeEvents=[],showKMinusArrows=false,showInfinityMarkers=false,showFastMinus=false,showFastPlus=false,visibleFastArcs={},showKsDs=false,showCurveArrows=false,showRarefactionJoin=true,showCompositeForwardArc=true,showMiddlePoint=false,showSlowMiddlePoint=true,showMiddleFibre=true,hiddenReflectedArcs={},showReflectedMinus=false,showReflectedPlus=false,showReflectedFastWave=false,showIntermediateSurface=false,slowConstruction,showSlowRarefactionCoincidence=false,showForwardShockArc=true,seededCurvesData=null,rightJunctionsData,sharedLoci=[],tauMin,tauMax,YMin=-2,YMax=2,p,point,setPoint,compositeGeometry={minus:[],plus:[]},riemannStates=null,onChangeRiemannState,showFastInflectionJunction,showReflectedInflectionJunction,showBackwardMinusJunction,showInflectionJunction,forwardPlusReport,forwardPlusPointVisibility,sonicConstructionSeed,sonicConstructionGeometry,sonicConstructionVisibility,forwardSonicReport,forwardSonicPointVisibility,showNonlocalShock,showSlowNonlocalEnd=false,slowNonlocalEndTex,showSeededKs=false,showFullPsRarefaction=true,showLeftSeededRarefaction=false,showRightSeededRarefaction=true,showForwardCharacteristicPoint=true,showBackwardCharacteristicPoint=true,showForwardFastCharacteristicPoint=false,showBackwardSlowCharacteristicPoint=false,showLeftRiemannFibre=true,showRightRiemannFibre=true,showSMinus=true,showSPlus=true,sonicMeshMode='original',btCurveMode='continuation',sonicRenderMode='transparent',showDS=true,showJ=true,showKMinus=false,showKPlus=false,showRarefaction=true,showRareCurves=true,showCharacteristicSlow=true,showCharacteristicFast=true,showCoincidence=true,showFiniteStable=true,showFiniteUnstable=true,showInfinityStable=true,showInfinityUnstable=true,showBTMinus=true,showBTPlus=true,showHysteresisMinus=false,showHysteresisPlus=false,showHopfMinus=true,showHopfPlus=true,selectedSingularity=null,setSelectedSingularity,onSelectCurve,liftedInspection=null,xiWavePoint=null,axisScale={tau:1,Y:1,zc:1}}){
+function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTool,intersectionPoints,chainFitRequest,previewWaveStage,showFullSlowComposite,showFullFastComposite,showFullReflectedComposite,showReflectedLeftFibre,showReflectedRightFibre,loadReflectedComposite,fullReflectedCompositeAvailable,middleFibreConnected,lightTheme,secondaryBifurcations,inspectionCurveId,onClearInspection,inspectionPicking,inspectionPoint,onInspectCurve,onOpenInspection,ssLocalShock,hasSSSlowSegment,ssReflectedNonlocal,reflectedSonicReports,reflectedSonicVisibility,reflectedWaveJunctions,middleCandidate,showForwardNonlocalLead,ksConnection,ksArcVisibility={},ksCompositeEndTex,ksCompositeEndAtNonlocal,checkIntermediateAvailability,onTrimmedWaveNotation,compositeSeparatrices=[],compositeEquilibria=[],compositeFolds=[],compositeEvents=[],showKMinusArrows=false,showInfinityMarkers=false,showFastMinus=false,showFastPlus=false,visibleFastArcs={},showKsDs=false,showCurveArrows=false,showRarefactionJoin=true,showCompositeForwardArc=true,showMiddlePoint=false,showSlowMiddlePoint=true,showMiddleFibre=true,hiddenReflectedArcs={},showReflectedMinus=false,showReflectedPlus=false,showReflectedFastWave=false,showIntermediateSurface=false,slowConstruction,showSlowRarefactionCoincidence=false,showForwardShockArc=true,seededCurvesData=null,rightJunctionsData,sharedLoci=[],tauMin,tauMax,YMin=-2,YMax=2,p,point,setPoint,compositeGeometry={minus:[],plus:[]},riemannStates=null,onChangeRiemannState,showFastInflectionJunction,showReflectedInflectionJunction,showBackwardMinusJunction,showInflectionJunction,forwardPlusReport,forwardPlusPointVisibility,sonicConstructionSeed,sonicConstructionGeometry,sonicConstructionVisibility,forwardSonicReport,forwardSonicPointVisibility,showNonlocalShock,showSlowNonlocalEnd=false,slowNonlocalEndTex,showSeededKs=false,showFullPsRarefaction=true,showLeftSeededRarefaction=false,showRightSeededRarefaction=true,showForwardCharacteristicPoint=true,showBackwardCharacteristicPoint=true,showForwardFastCharacteristicPoint=false,showBackwardSlowCharacteristicPoint=false,showLeftRiemannFibre=true,showRightRiemannFibre=true,showSMinus=true,showSPlus=true,sonicMeshMode='original',btCurveMode='continuation',sonicRenderMode='transparent',showDS=true,showJ=true,showKMinus=false,showKPlus=false,showRarefaction=true,showRareCurves=true,showCharacteristicSlow=true,showCharacteristicFast=true,showCoincidence=true,showFiniteStable=true,showFiniteUnstable=true,showInfinityStable=true,showInfinityUnstable=true,showBTMinus=true,showBTPlus=true,showHysteresisMinus=false,showHysteresisPlus=false,showHopfMinus=true,showHopfPlus=true,selectedSingularity=null,setSelectedSingularity,onSelectCurve,liftedInspection=null,xiWavePoint=null,axisScale={tau:1,Y:1,zc:1}}){
   const cameraRef=useRef()
   const screenLabelsRef=useRef(null)
   const [showAxes,setShowAxes]=useWorkspacePreference('scene.showAxes',true)
@@ -1197,6 +1205,7 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,intersecti
   const [inspectInfinity,setInspectInfinity]=useState(false)
   const [selectedExceptional,setSelectedExceptional]=useState(null)
   const [inspectedSonic,setInspectedSonic]=useState(null)
+  const [displayMenuOpen,setDisplayMenuOpen]=useState(false)
   const fiberInspection=useMemo(()=>showFiberInspection
     ? exceptionalFiberLimit(inspectInfinity ? Infinity : projectiveZ(point.zc),p)
     : null,[showFiberInspection,inspectInfinity,point.zc,p])
@@ -1237,6 +1246,57 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,intersecti
       visible:Boolean(slowConstruction==='sonic-shock'&&sonicConstructionVisibility?.[id]&&points?.length>1)}
   })
   return <div className="sceneWrap">
+    <WorkspaceToolbar className="workspaceToolbar--docked"><div className="workspaceToolbarActions" role="toolbar" aria-label="Ferramentas de navegação 3D">
+      <div className="workspaceToolbarGroup" role="group" aria-label="Câmera">
+      <button type="button" title="Afastar" aria-label="Afastar" onClick={()=>cameraRef.current?.zoom(1.18)}>−</button><button type="button" title="Aproximar" aria-label="Aproximar" onClick={()=>cameraRef.current?.zoom(0.84)}>+</button>
+      <span className="workspaceToolbarWideAction"><button type="button" title="Vista frontal" aria-label="Vista frontal" onClick={()=>cameraRef.current?.front()}><TablerNavIcon name="cameraFront"/></button></span>
+      <span className="workspaceToolbarWideAction"><button type="button" title="Vista da direita" aria-label="Vista da direita" onClick={()=>cameraRef.current?.side()}><TablerNavIcon name="cameraRight"/></button></span>
+      <span className="workspaceToolbarWideAction"><button type="button" title="Vista superior" aria-label="Vista superior" onClick={()=>cameraRef.current?.top()}><TablerNavIcon name="cameraTop"/></button></span>
+      <button type="button" title="Restaurar vista" aria-label="Restaurar vista" onClick={()=>cameraRef.current?.reset()}>↺</button>
+      <button type="button" aria-label="Mostrar eixos" title={showAxes?'Ocultar eixos':'Mostrar eixos'} aria-pressed={showAxes} onClick={()=>setShowAxes(value=>!value)}><TablerNavIcon name="axes"/></button>
+      <details className="cameraMoreViews">
+        <summary title="Outras vistas" aria-label="Outras vistas"><TablerNavIcon name="view"/></summary>
+        <div className="cameraMoreMenu">
+<button className="workspaceToolbarCompactAction" type="button" title="Vista frontal" aria-label="Vista frontal" onClick={()=>cameraRef.current?.front()}>Vista frontal</button>
+<button className="workspaceToolbarCompactAction" type="button" title="Vista da direita" aria-label="Vista da direita" onClick={()=>cameraRef.current?.side()}>Vista da direita</button>
+<button className="workspaceToolbarCompactAction" type="button" title="Vista superior" aria-label="Vista superior" onClick={()=>cameraRef.current?.top()}>Vista superior</button>
+          <button type="button" onClick={()=>cameraRef.current?.back()}>Trás</button>
+          <button type="button" onClick={()=>cameraRef.current?.left()}>Esquerda</button>
+          <button type="button" onClick={()=>cameraRef.current?.bottom()}>Inferior</button>
+        </div>
+      </details></div>
+      {/* Wide scene: inline groups. Narrow scene: the same controls in one dropdown. */}
+      <div className="toolbarCollapsible" data-open={displayMenuOpen} onKeyDown={event=>{if(event.key==='Escape')setDisplayMenuOpen(false)}}>
+      <button type="button" className="toolbarCollapsibleToggle" title="Isolar e opacidade" aria-label="Isolar onda, superfície e opacidade"
+        aria-expanded={displayMenuOpen} onClick={()=>setDisplayMenuOpen(open=>!open)}><TablerNavIcon name="surfaces"/></button>
+      <div className="toolbarCollapsibleBody">
+      <div className="workspaceToolbarGroup" role="group" aria-label="Isolar onda">
+      <label className="surfaceIsolationControl" title="Isolar uma onda da construção na Variedade"><TablerNavIcon name="waves"/>
+        <select aria-label="Isolar onda" value={waveIsolation} onChange={e=>setWaveIsolation(e.target.value)}>
+          {WAVE_ISOLATION_MODES.map(({value,label})=><option key={value} value={value}>{label}</option>)}
+        </select>
+      </label></div>
+      <div className="workspaceToolbarGroup" role="group" aria-label="Superfícies">
+      <label className="surfaceIsolationControl" title="Isolar superfície"><TablerNavIcon name="surfaces"/>
+        <select aria-label="Isolar superfície" value={surfaceIsolation} onChange={e=>setSurfaceIsolation(e.target.value)}>
+          <option value="all">Todas</option>
+          <option value="characteristic">𝓒 (característica)</option>
+          <option value="sonic-minus">𝓢⁻ (à esquerda)</option>
+          <option value="sonic-plus">𝓢⁺ (à direita)</option>
+          <option value="hopf-minus">Hopf⁻</option>
+          <option value="hopf-plus">Hopf⁺</option>
+        </select>
+      </label>
+      <label className="surfaceOpacityControl" title="Opacidade das superfícies"><TablerNavIcon name="opacity"/><input type="range" min="0" max="1" step="0.01" value={surfaceOpacity} onChange={e=>setSurfaceOpacity(Number(e.target.value))} aria-label="Opacidade das superfícies"/><output>{Math.round(surfaceOpacity*100)}%</output></label></div>
+      </div></div>
+      <button type="button" title="Inspeção" aria-label="Inspeção" aria-controls="three-d-inspection" aria-pressed={inspectionPicking} onClick={onOpenInspection}>◎</button>
+      <button type="button" title="Fibras Hugoniot do ponto inspecionado" aria-label="Fibras Hugoniot do ponto inspecionado"
+        aria-pressed={showInspectionHugoniot} onClick={()=>setShowInspectionHugoniot(visible=>!visible)}><TablerNavIcon name="arcs"/></button>
+      {physicalTool}
+      {experimentSaveTool}
+    </div></WorkspaceToolbar>
+    {/* Canvas, screen labels and floating cards share one coordinate box below the toolbar. */}
+    <div className="sceneStage">
     <ScientificLegend environment="3d" showWavePatterns={showForwardShockArc||showLeftSeededRarefaction||showRightSeededRarefaction||showReflectedFastWave||Boolean(ksConnection)} items={[
       ...constructionLegend,
       ...(ksConnection?[
@@ -1249,7 +1309,7 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,intersecti
       {id:'intermediate-surface',tex:notation.intermediateSurface,description:'Superfície intermediária',color:'#b0a6e8',shape:'line',visible:Boolean(showIntermediateSurface&&riemannStates?.left)},
       {id:'ss-local-slow-shock',tex:hasSSSlowSegment?'S_s[P_s,P_{M,s}]':'S_s',description:'Choque local com velocidade decrescente',color:slowWaveArcColors.localShock,kind:'shock',visible:showForwardShockArc&&(hasSSSlowSegment?ssLocalShockArcs:ssNativeSlowArcs).length>0},
       ...(showForwardNonlocalLead&&forwardNonlocalLead?[{id:'forward-to-nonlocal-start',kind:'shock',color:slowWaveArcColors.localShock,
-        tex:String.raw`\mathcal H^{\mathrm{forw}}(U_L)[P_s,Q_{${forwardNonlocalLead.index}}^-]`,
+        tex:String.raw`\mathcal H^{\mathrm{forw}}(U_L)[P_s,Q_{${forwardNonlocalLead.index}}^{\mathrm{forw},-}]`,
         description:`Velocidade do choque: ${fmt(forwardNonlocalLead.points[0].speed)} → ${fmt(forwardNonlocalLead.maximumSpeed)} → ${fmt(forwardNonlocalLead.points.at(-1).speed)}`}]:[]),
       {id:'left-fibre',tex:String.raw`\mathcal H^{\mathrm{forw}}(U_L)`,color:'#ff9f0a',kind:'forwardHugoniot',visible:Boolean(riemannStates?.left&&showLeftRiemannFibre)},
       {id:'right-fibre',tex:String.raw`\mathcal H^{\mathrm{back}}(U_R)`,color:'#30d158',kind:'auxiliary',visible:Boolean(riemannStates?.right&&showRightRiemannFibre)},
@@ -1292,50 +1352,8 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,intersecti
         <><span className="sonicLoadingSpinner" aria-hidden="true"/>Recalculando superfícies sônicas…</>}
     </div>}
     {liftedInspection?.point&&<div className="liftedSampleStatus" role="status">Amostra levantada em 3D · τ={liftedInspection.point.tau.toPrecision(5)} · Y={liftedInspection.point.Y.toPrecision(5)} · z_c={liftedInspection.point.zc.toPrecision(5)} <button type="button" onClick={()=>cameraRef.current?.focus([liftedInspection.point.tau*axisScale.tau,liftedInspection.point.Y*axisScale.Y,liftedInspection.point.zc*axisScale.zc])}>Centralizar amostra</button></div>}
-    <WorkspaceToolbar label="ferramentas 3D"><div className="workspaceToolbarActions" role="toolbar" aria-label="Ferramentas de navegação 3D">
-      <div className="workspaceToolbarGroup" role="group" aria-label="Câmera">
-      <button type="button" title="Afastar" aria-label="Afastar" onClick={()=>cameraRef.current?.zoom(1.18)}>−</button><button type="button" title="Aproximar" aria-label="Aproximar" onClick={()=>cameraRef.current?.zoom(0.84)}>+</button>
-      <span className="workspaceToolbarWideAction"><button type="button" title="Vista frontal" aria-label="Vista frontal" onClick={()=>cameraRef.current?.front()}><TablerNavIcon name="cameraFront"/></button></span>
-      <span className="workspaceToolbarWideAction"><button type="button" title="Vista da direita" aria-label="Vista da direita" onClick={()=>cameraRef.current?.side()}><TablerNavIcon name="cameraRight"/></button></span>
-      <span className="workspaceToolbarWideAction"><button type="button" title="Vista superior" aria-label="Vista superior" onClick={()=>cameraRef.current?.top()}><TablerNavIcon name="cameraTop"/></button></span>
-      <button type="button" title="Restaurar vista" aria-label="Restaurar vista" onClick={()=>cameraRef.current?.reset()}>↺</button>
-      <button type="button" aria-label="Mostrar eixos" title={showAxes?'Ocultar eixos':'Mostrar eixos'} aria-pressed={showAxes} onClick={()=>setShowAxes(value=>!value)}><TablerNavIcon name="axes"/></button>
-      <details className="cameraMoreViews">
-        <summary title="Outras vistas" aria-label="Outras vistas"><TablerNavIcon name="view"/></summary>
-        <div className="cameraMoreMenu">
-<button className="workspaceToolbarCompactAction" type="button" title="Vista frontal" aria-label="Vista frontal" onClick={()=>cameraRef.current?.front()}>Vista frontal</button>
-<button className="workspaceToolbarCompactAction" type="button" title="Vista da direita" aria-label="Vista da direita" onClick={()=>cameraRef.current?.side()}>Vista da direita</button>
-<button className="workspaceToolbarCompactAction" type="button" title="Vista superior" aria-label="Vista superior" onClick={()=>cameraRef.current?.top()}>Vista superior</button>
-          <button type="button" onClick={()=>cameraRef.current?.back()}>Trás</button>
-          <button type="button" onClick={()=>cameraRef.current?.left()}>Esquerda</button>
-          <button type="button" onClick={()=>cameraRef.current?.bottom()}>Inferior</button>
-        </div>
-      </details></div>
-      <div className="workspaceToolbarGroup" role="group" aria-label="Isolar onda">
-      <label className="surfaceIsolationControl" title="Isolar uma onda da construção na Variedade"><TablerNavIcon name="waves"/>
-        <select aria-label="Isolar onda" value={waveIsolation} onChange={e=>setWaveIsolation(e.target.value)}>
-          {WAVE_ISOLATION_MODES.map(({value,label})=><option key={value} value={value}>{label}</option>)}
-        </select>
-      </label></div>
-      <div className="workspaceToolbarGroup" role="group" aria-label="Superfícies">
-      <label className="surfaceIsolationControl" title="Isolar superfície"><TablerNavIcon name="surfaces"/>
-        <select aria-label="Isolar superfície" value={surfaceIsolation} onChange={e=>setSurfaceIsolation(e.target.value)}>
-          <option value="all">Todas</option>
-          <option value="characteristic">𝓒 (característica)</option>
-          <option value="sonic-minus">𝓢⁻ (à esquerda)</option>
-          <option value="sonic-plus">𝓢⁺ (à direita)</option>
-          <option value="hopf-minus">Hopf⁻</option>
-          <option value="hopf-plus">Hopf⁺</option>
-        </select>
-      </label>
-      <label className="surfaceOpacityControl" title="Opacidade das superfícies"><TablerNavIcon name="opacity"/><input type="range" min="0" max="1" step="0.01" value={surfaceOpacity} onChange={e=>setSurfaceOpacity(Number(e.target.value))} aria-label="Opacidade das superfícies"/><output>{Math.round(surfaceOpacity*100)}%</output></label></div>
-      <button type="button" title="Inspeção" aria-label="Inspeção" aria-controls="three-d-inspection" aria-pressed={inspectionPicking} onClick={onOpenInspection}>◎</button>
-      <button type="button" title="Fibras Hugoniot do ponto inspecionado" aria-label="Fibras Hugoniot do ponto inspecionado"
-        aria-pressed={showInspectionHugoniot} onClick={()=>setShowInspectionHugoniot(visible=>!visible)}><TablerNavIcon name="arcs"/></button>
-      {experimentSaveTool}
-    </div></WorkspaceToolbar>
     {inspectedSonic&&<DraggableInspection className="sceneInspectionCompact" aria-label="Inspeção da superfície sônica">
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><strong><><MathLabel>{inspectedSonic.side==='minus'?String.raw`\mathcal S^-`:String.raw`\mathcal S^+`}</MathLabel> {inspectedSonic.side==='minus'?'(sônica à esquerda)':'(sônica à direita)'}</></strong><button onClick={()=>setInspectedSonic(null)} aria-label="Fechar inspeção da sônica">×</button></div>
+      <FloatingCardHeader title={<><MathLabel>{inspectedSonic.side==='minus'?String.raw`\mathcal S^-`:String.raw`\mathcal S^+`}</MathLabel> {inspectedSonic.side==='minus'?'(sônica à esquerda)':'(sônica à direita)'}</>} onClose={()=>setInspectedSonic(null)} closeLabel="Fechar inspeção da sônica"/>
       <div><MathLabel>{String.raw`\tau`}</MathLabel> = {fmt(inspectedSonic.tau)} · <MathLabel>Y</MathLabel> = {fmt(inspectedSonic.Y)} · <MathLabel>z_c</MathLabel> = {fmt(inspectedSonic.zc)}</div>
       {sonicInspection?.kind==='regular'?<>
         <div><MathLabel>z</MathLabel> = {fmt(sonicInspection.z)}</div>
@@ -1346,19 +1364,20 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,intersecti
         <div>Resíduo da equação completa: {sonicInspection.fullResidual.toExponential(3)}</div>
         <div>det M = {fmt(sonicInspection.detM)} · K = {fmt(sonicInspection.K)}</div>
         {sonicInspection.exceptional&&<div>Próximo da degeneração K = det M = 0.</div>}
-        <small style={{display:'block',opacity:.75,marginTop:7}}>Resíduo calculado na superfície implícita, não na interpolação triangular. Um valor não nulo pode indicar erro de discretização; a seleção não certifica pertencimento exato.</small>
-      </>:<small style={{display:'block',opacity:.75,marginTop:7}}>Diagnóstico indisponível nesta carta: {sonicInspection?.kind}.</small>}
+        <small className="floatingCardNote">Resíduo calculado na superfície implícita, não na interpolação triangular. Um valor não nulo pode indicar erro de discretização; a seleção não certifica pertencimento exato.</small>
+      </>:<small className="floatingCardNote">Diagnóstico indisponível nesta carta: {sonicInspection?.kind}.</small>}
     </DraggableInspection>}
-    {showFiberInspection&&fiberInspection&&<DraggableInspection className="projectiveFibreInspection" style={{position:'absolute',right:12,top:12,zIndex:15,maxWidth:310,padding:'12px 14px',borderRadius:10,background:'rgba(17,24,39,.94)',color:'#f3f4f6',fontSize:12,boxShadow:'0 5px 22px #0006'}} aria-label="Inspeção da fibra projetiva">
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><strong>Fibra projetiva</strong><button onClick={()=>setShowFiberInspection(false)} aria-label="Fechar inspeção">×</button></div>
-      <label style={{display:'flex',alignItems:'center',gap:6,margin:'8px 0'}}><input type="checkbox" checked={inspectInfinity} onChange={e=>{if(e.target.checked)onSelectExceptional({infinity:true,zc:point.zc<0?-1:1});else{setInspectInfinity(false);setSelectedExceptional(null)}}}/> Inspecionar direção infinita (Z=0)</label>
-      <div style={{margin:'8px 0'}}>Direções excepcionais: {exceptional?.allDirectionsDegenerate?'todas as direções':exceptional?.directions.length ? exceptional.directions.map(({z},i)=><button key={i} style={{margin:'2px 4px 2px 0',padding:'4px 7px'}} onClick={()=>onSelectExceptional(Number.isFinite(z)?{infinity:false,zc:2*Math.atan(z)/Math.PI,z}:{infinity:true,zc:point.zc<0?-1:1,z:Infinity})}>{Number.isFinite(z)?`z=${fmt(z)}`:'z=∞'}</button>):'nenhuma identificada'}</div>
+    {showFiberInspection&&fiberInspection&&<DraggableInspection className="projectiveFibreInspection" aria-label="Inspeção da fibra projetiva">
+      <FloatingCardHeader title="Fibra projetiva" onClose={()=>setShowFiberInspection(false)} closeLabel="Fechar inspeção"/>
+      <label><input type="checkbox" checked={inspectInfinity} onChange={e=>{if(e.target.checked)onSelectExceptional({infinity:true,zc:point.zc<0?-1:1});else{setInspectInfinity(false);setSelectedExceptional(null)}}}/> Inspecionar direção infinita (Z=0)</label>
+      <div className="floatingCardBlock">Direções excepcionais: {exceptional?.allDirectionsDegenerate?'todas as direções':exceptional?.directions.length ? exceptional.directions.map(({z},i)=><button type="button" key={i} onClick={()=>onSelectExceptional(Number.isFinite(z)?{infinity:false,zc:2*Math.atan(z)/Math.PI,z}:{infinity:true,zc:point.zc<0?-1:1,z:Infinity})}>{Number.isFinite(z)?`z=${fmt(z)}`:'z=∞'}</button>):'nenhuma identificada'}</div>
       <div>Direção: {inspectInfinity?'z=∞':`z=${fmt(projectiveZ(point.zc))}`}</div>
       <div>Classificação: <strong>{fiberInspection.kind}</strong></div>
       {fiberInspection.kind==='degenerate'&&<><div>Ordem comum: {Number.isFinite(fiberInspection.order)?fiberInspection.order:'persistente'}</div><div>Limite: {fiberInspection.limitKind}</div>{fiberInspection.limitEquation&&<div>Reta limite: {fmt(fiberInspection.limitEquation.P)}u + {fmt(fiberInspection.limitEquation.Q)}v + {fmt(fiberInspection.limitEquation.R)} = 0</div>}</>}
       {fiberInspection.kind==='regular'&&<div>Fibra regular: reta no espaço de estados.</div>}
       {fiberInspection.kind==='absent'&&<div>Nenhum estado pertence a esta fibra.</div>}
-      <small style={{display:'block',opacity:.75,marginTop:7}}>Diagnóstico algébrico; nenhuma geometria excepcional é inventada.</small>
+      <small className="floatingCardNote">Diagnóstico algébrico; nenhuma geometria excepcional é inventada.</small>
     </DraggableInspection>}
+    </div>
   </div>
 }

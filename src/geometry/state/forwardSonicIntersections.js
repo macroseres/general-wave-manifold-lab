@@ -112,10 +112,41 @@ export function reflectedBackwardSonicIntersections(U,p,side){
   return {...report,points:report.points.map(point=>({...point,id:`reflected-${point.id}`}))}
 }
 
-export function sonicIntersectionTex(point,side,reflected=false){
+const otherSide=side=>side==='plus'?'minus':'plus'
+
+// Dagger maps S^- onto S^+, so H^back(U) ∩ S^± = (H^forw(U) ∩ S^∓)^† and
+// (H^forw(U))^† ∩ S^± = (H^forw(U) ∩ S^∓)^†: both are reflections Y -> -Y.
+function reflectedReport(report,side,prefix){
+  return {...report,sonicSide:side,points:report.points.map(q=>({...q,Y:-q.Y,id:`${prefix}-${side}-sonic-${q.index}`}))}
+}
+
+/** H^back(U) ∩ S^side, as the reflection of H^forw(U) ∩ S^(other side). */
+export function backwardSonicIntersections(U,p,side){
+  return reflectedReport(forwardSonicIntersections(U,p,otherSide(side)),side,'backward')
+}
+
+/** (H^forw(U))^† ∩ S^side, as the reflection of H^forw(U) ∩ S^(other side). */
+export function reflectedForwardSonicIntersections(U,p,side){
+  return reflectedReport(forwardSonicIntersections(U,p,otherSide(side)),side,'reflected-forward')
+}
+
+/**
+ * Name of a fibre ∩ sonic point, for the sonic side it lies on:
+ *  - 'forward':            Q_i^{forw,±} = H^forw(U_L) ∩ S^±
+ *  - 'backward':           Q_i^{back,±} = H^back(U_R) ∩ S^±
+ *  - 'reflected-forward':  (Q_i^{forw,∓})^† = (H^forw(U_L))^† ∩ S^±
+ *  - 'reflected-backward': (Q_i^{back,∓})^† = (H^back(U_R))^† ∩ S^± (also `true`)
+ * Each reflected name says which point it is the image of.
+ */
+export function sonicIntersectionTex(point,side,kind='forward'){
+  if(kind===true)kind='reflected-backward'
   // Bold sign: a thin superscript + or - is unreadable in the small 3D labels.
-  const tex=`Q_{${point.index}}^{\\boldsymbol{${side==='plus'?'+':'-'}}}`
-  return reflected?`(${tex})^\\dagger`:tex
+  const sign=s=>`\\boldsymbol{${s==='plus'?'+':'-'}}`
+  const i=point.index
+  if(kind==='backward')return `Q_{${i}}^{\\mathrm{back},${sign(side)}}`
+  if(kind==='reflected-backward')return `(Q_{${i}}^{\\mathrm{back},${sign(otherSide(side))}})^\\dagger`
+  if(kind==='reflected-forward')return `(Q_{${i}}^{\\mathrm{forw},${sign(otherSide(side))}})^\\dagger`
+  return `Q_{${i}}^{\\mathrm{forw},${sign(side)}}`
 }
 
 export function reflectedSonicJunctionTex(point,report,fallback){

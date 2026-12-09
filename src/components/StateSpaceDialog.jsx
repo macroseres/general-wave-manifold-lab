@@ -88,6 +88,7 @@ import {clipStatePolyline, stateSpaceGeometry} from '../geometry/state/stateSpac
 import {riemannHugoniotCurve,riemannHugoniotDisk} from '../geometry/state/riemannHugoniot.js'
 import {shockStopLabel, W, H, P, DISK_RADIUS, stateFromDisk, sx, sy, pathData, axisTicks, axisLabel, finiteNumber, validWindow, fittedWindow} from '../geometry/state/stateSpaceView.js'
 import {StateMathAnnotation} from './StateMathAnnotation.jsx'
+import PhysicalColumn from './PhysicalColumn.jsx'
 
 const rarefactionStopLabels={
   'max-length':'limite de comprimento',
@@ -231,7 +232,6 @@ function useInflectionProjection(p,visible,uMin,uMax,vMin,vMax,radial){
 }
 
 const PhysicalSpaceDialog=lazy(()=>import('./PhysicalSpaceDialog.jsx'))
-const PHYSICAL_MIN_WIDTH=320
 
 export default function StateSpaceDialog({sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,onRestoreStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,chainExample=null,statePanelRequest=null,importedChainFit=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},locusWindow,btCurveMode,sonicMeshMode,open,onClose,inline=false,state,p,tauMin,tauMax,riemannStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,selectedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   useEffect(()=>{if(!open||inline)return undefined;const key=e=>{if(e.key==='Escape'&&!e.defaultPrevented)onClose()};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[open,onClose,inline])
@@ -458,30 +458,6 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   const setSharedXi=value=>setStoredXi(value?{...value,profile:activeProfile}:null)
   const xiMarker=useMemo(()=>physicalVisible&&physicalXi&&!sweepDrivesXi?
     similarityStateAtXi(activeProfile,physicalXi.xi,physicalXi.toleranceXi):null,[physicalVisible,physicalXi,sweepDrivesXi,activeProfile])
-  const clampPhysicalWidth=width=>{
-    const total=layoutRef.current?.getBoundingClientRect().width??1200
-    return Math.round(Math.min(Math.max(PHYSICAL_MIN_WIDTH,width),Math.max(PHYSICAL_MIN_WIDTH,.62*total)))
-  }
-  const startPhysicalResize=event=>{
-    const layout=layoutRef.current
-    if(!layout)return
-    event.preventDefault()
-    const handle=event.currentTarget
-    handle.setPointerCapture?.(event.pointerId)
-    const right=layout.getBoundingClientRect().right-Number.parseFloat(getComputedStyle(layout).paddingRight||'0')
-    const move=moveEvent=>setPhysicalWidth(clampPhysicalWidth(right-moveEvent.clientX))
-    const stop=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',stop);handle.removeEventListener('pointercancel',stop)}
-    handle.addEventListener('pointermove',move)
-    handle.addEventListener('pointerup',stop)
-    handle.addEventListener('pointercancel',stop)
-  }
-  const resizePhysicalByKey=event=>{
-    const step=event.shiftKey?60:20
-    if(event.key==='ArrowLeft')setPhysicalWidth(width=>clampPhysicalWidth(width+step))
-    else if(event.key==='ArrowRight')setPhysicalWidth(width=>clampPhysicalWidth(width-step))
-    else return
-    event.preventDefault()
-  }
   const appliedStatePanelRequest=useRef(null)
   useEffect(()=>{
     if(!statePanelRequest||appliedStatePanelRequest.current===statePanelRequest)return
@@ -1302,18 +1278,18 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     <WorkspaceRail className="stateActivityRail" ariaLabel="Categorias de ferramentas do espaço de estados"
       active={activity} expanded={activityPanelOpen}
       items={[{id:'states',label:'Estados',group:'Riemann',description:'Editar os estados iniciais'},
-        {id:'chains',label:'Cadeias',group:'Riemann',description:'Construir e inspecionar cadeias'},
-        {id:'shocks',label:'Choques',group:'Ondas',description:'Ramos de choque nos estados'},
-        {id:'arcs',label:'Rarefações',group:'Ondas',description:'Curvas integrais dos estados de Riemann'},
-        {id:'curves',label:'Projeções',group:'Gráfico',description:'Escolher π₋ ou π₊ e mostrar lugares, Hugoniot e pontos projetados'},
-        {id:'points',label:'Pontos',group:'Gráfico',description:'Mostrar marcadores e estados no plano'},
-        {id:'fields',label:'Campos',group:'Gráfico',description:'Campo de rarefação e regiões de hiperbolicidade'},
-        {id:'view',label:'Vista',group:'Gráfico',description:'Ajustar os limites da janela'},
+        {id:'chains',label:'Ondas',group:'Riemann',description:'Construir e inspecionar cadeias'},
+        {id:'shocks',label:'Choques',group:'Geometria',description:'Ramos de choque nos estados'},
+        {id:'arcs',label:'Rarefações',group:'Geometria',description:'Curvas integrais dos estados de Riemann'},
+        {id:'curves',label:'Projeções',group:'Geometria',description:'Escolher π₋ ou π₊ e mostrar lugares, Hugoniot e pontos projetados'},
+        {id:'points',label:'Pontos',group:'Geometria',description:'Mostrar marcadores e estados no plano'},
         ...(physical?[{id:'physical',label:'Físico',group:'Análise',description:'Solução física (x, t): expressão e análises'}]:[]),
-        {id:'inspection',label:'Inspeção',group:'Análise',description:'Examinar curvas e diagnósticos científicos'}]}
+        {id:'inspection',label:'Inspeção',group:'Análise',description:'Examinar curvas e diagnósticos científicos'},
+        {id:'fields',label:'Campos',group:'Análise',description:'Campo de rarefação e regiões de hiperbolicidade'},
+        {id:'view',label:'Vista',group:'Vista',description:'Ajustar os limites da janela'}]}
       onSelect={id=>{if(activity===id)setActivityPanelOpen(v=>!v);else{setActivity(id);setActivityPanelOpen(true)}}}
       onCollapse={()=>setActivityPanelOpen(v=>!v)}/>
-    <WorkspaceDrawer className="stateToolsDrawer" data-activity={activity} data-expanded={activityPanelOpen} aria-label="Ferramentas do espaço de estados">
+    <WorkspaceDrawer className="stateToolsDrawer" scrollBody data-activity={activity} data-expanded={activityPanelOpen} aria-label="Ferramentas do espaço de estados">
       {['curves','points','arcs','shocks','fields'].includes(activity)&&<GraphVisibilityHeading/>}
       <div className="stateToolsDrawerContent">
 
@@ -1358,7 +1334,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
         <div className="chainPanelActions">
           <button type="button" className="gwmlPrimaryAction" disabled={!hasRiemannStates} onClick={()=>{onBuildCandidates?.();setActivity('chains');setActivityPanelOpen(true)}}>
             {constructionRequested?'Refazer busca':'Buscar cadeias'}</button>
-          {constructionRequested&&hasRiemannStates&&<button type="button" onClick={()=>setActivity('chains')}>Ver em Cadeias</button>}
+          {constructionRequested&&hasRiemannStates&&<button type="button" onClick={()=>setActivity('chains')}>Ver em Ondas</button>}
         </div>
       </div>
     </details>
@@ -1510,7 +1486,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
             <p key={side} className="workspaceSectionStatus"><strong>{title}:</strong> {!result?'estado não definido.':
               !result.shocks.length?`nenhum encontrado${result.unconfirmed?.length?` (${result.unconfirmed.length} candidato(s) sem órbita confirmada)`:''}.`:
                 result.shocks.map((q,i)=><span key={i}>{i?'; ':''}<MathLabel>{other}</MathLabel> = ({(side==='left'?q.to:q.from).map(x=>x.toPrecision(5)).join(', ')}), <MathLabel>{String.raw`\sigma`}</MathLabel> = {q.speed.toPrecision(5)}</span>)}</p>)}
-          <small>Evidência numérica: a órbita sela–sela é localizada por bissecção e confirmada por integração direta, sem prova intervalar. As cadeias com um choque transicional (RTR, RTS, STR, STS) são construídas em Cadeias.</small>
+          <small>Evidência numérica: a órbita sela–sela é localizada por bissecção e confirmada por integração direta, sem prova intervalar. As cadeias com um choque transicional (RTR, RTS, STR, STS) são construídas em Ondas.</small>
         </>}
       </div>
     </details>
@@ -1594,7 +1570,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
           }}>Centralizar estado da cadeia</button>
         </>:<>
           <small className="statePanelHint">Selecione uma cadeia para consultar as coordenadas de seu estado intermediário.</small>
-          <button type="button" onClick={()=>setActivity('chains')}>Abrir Cadeias</button>
+          <button type="button" onClick={()=>setActivity('chains')}>Abrir Ondas</button>
         </>}
         {showLeftRiemannHugoniot&&showRightRiemannHugoniot&&shockCandidates.length>0&&
           <small className="statePanelHint">Este controle também afeta os candidatos a estado intermediário encontrados pela busca de dois choques.</small>}
@@ -2149,7 +2125,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       </div>
     </WorkspaceDrawer>
     <div className="stateGraphStage" style={{position:"relative"}}>
-      <WorkspaceToolbar label="ferramentas 2D" className="workspaceToolbar--docked"><div className="workspaceToolbarActions" role="toolbar" aria-label="Ferramentas de navegação do gráfico 2D"><div className="workspaceToolbarGroup" role="group" aria-label="Seleção e zoom">
+      <WorkspaceToolbar className="workspaceToolbar--docked"><div className="workspaceToolbarActions" role="toolbar" aria-label="Ferramentas de navegação do gráfico 2D"><div className="workspaceToolbarGroup" role="group" aria-label="Seleção e zoom">
         <button type="button" title="Selecionar estados no plano" aria-label="Selecionar estados" aria-pressed={!inspectCurves&&!boxZoomMode} className={!inspectCurves&&!boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(false);setInspectCurves(false);setOverlapHits([])}}>↖</button>
         <button type="button" disabled={radial} title="Ampliar" aria-label="Ampliar gráfico" onClick={()=>zoomAt(0.8)}>＋</button>
         <button type="button" disabled={radial} title="Reduzir" aria-label="Reduzir gráfico" onClick={()=>zoomAt(1.25)}>－</button>
@@ -2366,7 +2342,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
           onPointerDown={inspectCurves?event=>{if(event.button===0){event.stopPropagation();inspect()}}:undefined}
           onKeyDown={inspectCurves?event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();inspect()}}:undefined}>
           <circle cx={x} cy={y} r="8" fill="transparent"/>
-          <circle cx={x} cy={y} r={STATE_MARKER_SIZE_2D.intersection} fill={activeTangency===contact?'#fff':'#bd95b0'} stroke="var(--chart-bg, #111820)" strokeWidth="1"/>
+          <circle cx={x} cy={y} r={STATE_MARKER_SIZE_2D.intersection} fill={activeTangency===contact?'#fff':'#bd95b0'} stroke="var(--gwml-chart-background)" strokeWidth="1"/>
           <StateMathAnnotation {...tangencyLabels[index]} tex={tex}/>
         </g>
       })}</g>
@@ -2384,7 +2360,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
           const [u,v]=point
           if(!radial&&(u<view.uMin||u>view.uMax||v<view.vMin||v>view.vMax))return null
           const originalSonicSide=side==='left'?sonicSide:sonicSide==='plus'?'minus':'plus'
-          const tex='\\pi_'+projection+'('+sonicIntersectionTex(q,originalSonicSide)+')'
+          const tex='\\pi_'+projection+'('+sonicIntersectionTex(q,originalSonicSide,side==='left'?'forward':'backward')+')'
           const event=finiteContacts[side].find(candidate=>candidate.refinement?.status==='converged'&&
             Math.hypot(candidate.refinement.point[0]-u,candidate.refinement.point[1]-v)<=1e-6*(1+Math.hypot(u,v)))
           const inspect=()=>{
@@ -2502,12 +2478,8 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
           :`U_L\\xrightarrow{${(activeProfile.pattern??'SS')[0]}_1}U_M\\xrightarrow{${(activeProfile.pattern??'SS')[1]}_2}U_R`}:null}/>
 
     </div>
-    {physicalVisible&&<section className="statePhysicalColumn" aria-label="Solução física (x, t)">
-      <div className="statePhysicalResize" role="separator" aria-orientation="vertical" aria-label="Largura da coluna física"
-        aria-valuenow={physicalWidth} aria-valuemin={PHYSICAL_MIN_WIDTH} tabIndex={0}
-        onPointerDown={startPhysicalResize} onKeyDown={resizePhysicalByKey}/>
-      <Suspense fallback={null}><PhysicalSpaceDialog view="plots" {...physical} onOpenChains={openChainsPanel} xi={sharedXi} onXiChange={setSharedXi}/></Suspense>
-    </section>}
+    {physicalVisible&&<PhysicalColumn stageSelector=".stateGraphStage" width={physicalWidth} onWidthChange={setPhysicalWidth} physical={physical}
+      onOpenChains={openChainsPanel} xi={sharedXi} onXiChange={setSharedXi}/>}
 </WorkspaceLayout>
   </div>
 }

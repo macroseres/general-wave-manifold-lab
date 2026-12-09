@@ -7,7 +7,7 @@ import {scientificCurveStyle} from '../src/config/scientificCurveRules.js'
 test('construction notation follows the selected sonic index and renders as mathematics',()=>{
   for(const index of [2,4]){
     const labels=sonicConstructionNotation(index)
-    assert.equal(labels.seed,`Q_{${index}}^+`)
+    assert.equal(labels.seed,String.raw`Q_{${index}}^{\mathrm{forw},+}`)
     assert.equal(labels.inflectionPoint,`J_{${index},s}^+`)
     assert.ok(labels.rarefaction.includes(labels.characteristicPoint))
     assert.ok(labels.rarefaction.includes(labels.inflectionPoint))

@@ -167,7 +167,7 @@ export default function DocumentationWorkspace({language='pt',translate=identity
       <div className="documentationGroupHeading">
        <button type="button" className="documentationGroupTitle" aria-expanded={isOpen} disabled={active==='search'}
         onClick={()=>setOpenGroups(old=>isOpen?old.filter(key=>key!==group.key):[...old,group.key])}>
-        <span className="documentationIndexChevron" aria-hidden="true">{isOpen?'▾':'▸'}</span>{group.title}
+        <span className="documentationIndexChevron" aria-hidden="true"/>{group.title}
        </button>
        <small>{group.entries.length}</small>
       </div>

@@ -103,6 +103,6 @@ export default function StateMiddleSensitivity({candidate,mixed,implicit}){
   return <DiagnosticResult summary={candidate?<>Derivadas de <MathLabel>U_M</MathLabel> indisponíveis para {candidate.pattern??'esta cadeia'}</>:'Selecione uma cadeia'}>
     {candidate?<small>O cálculo cobre SS, RS e SR. {candidate.pattern?.includes('K')&&
       'Para ondas compostas, seria preciso acompanhar também as junções sônicas a cada perturbação.'}</small>:
-      <small>Abra Cadeias e selecione um resultado para consultar sua sensibilidade.</small>}
+      <small>Abra Ondas e selecione um resultado para consultar sua sensibilidade.</small>}
   </DiagnosticResult>
 }

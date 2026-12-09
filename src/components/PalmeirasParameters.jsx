@@ -103,7 +103,7 @@ export function PalmeirasEditor({p,draft,onEdit,setP}){
           </dd></div>
         </dl>
         {c===0&&<p role="status">A forma normal de Palmeiras exige <MathLabel>{String.raw`c=a_3-a_2\ne0`}</MathLabel>.</p>}
-        <button type="submit" className="parametersPrimaryAction" disabled={c===0||c==null||!Number.isFinite(c)}>Aplicar fluxo de Palmeiras</button>
+        <button type="submit" className="parametersPrimaryAction gwmlPrimaryAction" disabled={c===0||c==null||!Number.isFinite(c)}>Aplicar fluxo de Palmeiras</button>
       </form>
     </div>
   </details>

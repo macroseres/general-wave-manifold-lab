@@ -205,7 +205,7 @@ export default function SchaefferShearerParameters({diagnosis, setP}) {
         </div>
       </details>}
       <div className="parametersInspectionActions">
-        <button type="button" className="parametersPrimaryAction" disabled={!selected||region==='umbilic'}
+        <button type="button" className="parametersPrimaryAction gwmlPrimaryAction" disabled={!selected||region==='umbilic'}
           onClick={() => setP(schaefferShearerFlux(selected.a,selected.b))}>Aplicar fluxo canônico</button>
         {(a!==''||b!=='')&&<button type="button" onClick={clear}>Limpar prévia</button>}
       </div>

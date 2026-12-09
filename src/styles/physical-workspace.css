@@ -1,9 +1,3 @@
-.physicalInline {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-}
-
 .physicalWorkspace {
   --physical-space: clamp(12px, 2vw, 24px);
   --physical-chart: var(--gwml-chart-background);
@@ -24,16 +18,6 @@
   color: var(--gwml-text-primary);
 }
 
-.physicalWorkspaceModal {
-  width: min(1260px, 100%);
-  height: min(900px, 100%);
-  border: 1px solid var(--gwml-border-subtle);
-  border-radius: var(--gwml-radius-lg);
-  overflow: hidden;
-}
-
-.physicalHeaderActions { display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
-
 .physicalControls {
   display: flex;
   flex-wrap: wrap;
@@ -44,16 +28,6 @@
 
 .physicalControl { display: grid; gap: 2px; min-width: 0; font-size: var(--gwml-fs-sm); }
 .physicalControls > label.physicalControl { margin: 0; }
-.app .physicalHeaderActions button {
-  border: 1px solid var(--gwml-border-subtle);
-  background: var(--gwml-bg-control);
-  color: var(--gwml-text-primary);
-  height: 30px;
-  min-height: 30px;
-  padding-block: 0;
-  font-size: var(--gwml-fs-xs);
-}
-.app .physicalHeaderActions button:hover { background: var(--gwml-chrome-hover); }
 .physicalControl :is(select,input[type="number"]) { width: 100%; min-width: 0; }
 .physicalTimeLimit { width: 110px; }
 .physicalTimeLimit > span { white-space: nowrap; }
@@ -61,15 +35,6 @@
 .physicalTimeControl > div { display: flex; justify-content: space-between; gap: 8px; }
 .physicalWorkspace .physicalTimeControl input[type="range"] { width: 100%; margin: 0; min-height: 27px; accent-color: var(--physical-profile); }
 .physicalTimeControl output { font-variant-numeric: tabular-nums; }
-
-.physicalMain {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: var(--workspace-gap);
-  min-width: 0;
-  min-height: 0;
-  container-type: inline-size;
-}
 .physicalContent {
   display: grid;
   align-content: start;
@@ -256,9 +221,6 @@
 }
 
 .workspaceVisuallyHidden {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-
-.physicalSolutionStatus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; font-size: var(--gwml-fs-md); }
-.physicalSolutionStatus[data-status="multiple"] { color: var(--physical-shock); }
 .physicalReferences { margin-top: 10px; display: grid; gap: 10px; }
 .physicalReferences > h3 { margin: 0; font-size: var(--gwml-fs-md); }
 .physicalReferenceNote { margin: 0; font-size: var(--gwml-fs-sm); line-height: 1.5; color: var(--gwml-text-secondary); }

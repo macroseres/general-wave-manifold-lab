@@ -64,9 +64,9 @@
 }
 .workspaceLayout .workspaceRailItems::-webkit-scrollbar {display:none}
 .workspaceLayout .workspaceRailGroup {
-  display:block;flex:0 0 auto;margin:7px 4px 3px;padding-top:3px;
+  display:block;flex:0 0 auto;margin:7px 0 3px;padding-top:3px;
   color:var(--gwml-text-secondary);
-  font-size:8px;font-weight:650;line-height:1.3;letter-spacing:.07em;text-align:center;
+  font-size:8px;font-weight:650;line-height:1.3;letter-spacing:.03em;text-align:center;
   text-transform:uppercase;
 }
 .workspaceLayout .workspaceRailGroup:first-child {margin-top:2px}
@@ -146,16 +146,18 @@
   height: 100%;
   overflow: hidden;
 }
+/* Same frame as the 2D plot: inset by the workspace padding beside the sidebar. */
 .workspaceLayout--3d > .view {
-  grid-column:2;grid-row:1;position:relative;min-width:0;min-height:0;width:100%;height:100%;
+  grid-column:2;grid-row:1;position:relative;min-width:0;min-height:0;width:auto;height:auto;
+  margin:var(--workspace-pad) var(--workspace-pad) var(--workspace-pad) 0;
   overflow:hidden;background:var(--workspace-bg);isolation:isolate;
 }
+/* 3D: same docked toolbar strip as 2D, with the scene in its own box below. */
 .workspaceLayout--3d > .view > .sceneWrap {
   position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;
+  display:flex;flex-direction:column;container:graph-stage / inline-size;
 }
-.workspaceLayout--3d > .view > .sceneWrap > canvas {
-  display:block;width:100%;height:100%;
-}
+.sceneWrap > .sceneStage {position:relative;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}
 
 
 @media (max-width:760px) {
@@ -287,7 +289,7 @@
 }
 /* Hover must not erase the selected workspace state. */
 .workspaceLayout .workspaceRailItems > button:not(.active):hover {background:var(--gwml-chrome-hover)}
-.workspaceLayout .workspaceRailItems > button.active:hover {background:color-mix(in srgb,var(--gwml-chrome-selection) 88%,var(--gwml-chrome-accent))}
+.workspaceLayout .workspaceRailItems > button.active:hover {background:color-mix(in srgb,var(--gwml-chrome-selection) 88%,var(--gwml-accent))}
 /* Navigation and footer share the same visible keyboard focus treatment. */
 .workspaceLayout .workspaceRail button:focus-visible {
   outline:2px solid var(--gwml-focus);
@@ -393,9 +395,12 @@
 /* Drag the right edge of any side panel to resize it (DrawerResizeHandle). */
 :where(.workspacePanelDrawer) {position:relative}
 .workspaceDrawerResize {
-  position:absolute;top:0;right:0;bottom:0;width:8px;z-index:6;
+  position:absolute;top:0;right:0;bottom:0;width:6px;z-index:6;
   cursor:col-resize;touch-action:none;background:transparent;
 }
+/* The handle owns its own strip: the scroll body ends before it, so the
+   vertical scrollbar stays grabbable instead of lying under the handle. */
+.workspaceLayout .workspacePanelDrawer:has(> .workspaceDrawerResize) > .workspaceDrawerScroll {margin-inline-end:6px}
 .workspaceDrawerResize::after {
   content:"";position:absolute;top:0;bottom:0;right:0;width:2px;border-radius:1px;
   background:transparent;transition:background .12s;
@@ -405,7 +410,10 @@
 .workspaceDrawerResize:focus-visible {outline:none}
 /* While dragging, keep the column cursor and stop text selection everywhere. */
 .gwmlResizingDrawer, .gwmlResizingDrawer * {cursor:col-resize !important;user-select:none !important}
-@media (max-width: 760px) {.workspaceDrawerResize {display:none}}
+@media (max-width: 760px) {
+  .workspaceDrawerResize {display:none}
+  .workspaceLayout .workspacePanelDrawer:has(> .workspaceDrawerResize) > .workspaceDrawerScroll {margin-inline-end:0}
+}
 
 /* Físico: optional column beside the (u,v) plane; below 1024px it moves under the plane. */
 .workspaceLayout--states[data-physical="true"].stateWorkspaceGrid {
@@ -427,6 +435,35 @@
 .statePhysicalResize::after {content:'';position:absolute;inset-block:8px;left:50%;width:2px;transform:translateX(-50%);border-radius:1px;background:transparent}
 .statePhysicalResize:hover::after,.statePhysicalResize:focus-visible::after {background:var(--gwml-focus)}
 .statePhysicalResize:focus-visible {outline:none}
+/* Variedade: the same Físico column, on the right of the scene. */
+.app > main.workspaceLayout--3d.threeDMain[data-physical="true"]:not(.exploration3d) {
+  grid-template-columns:calc(var(--workspace-rail) + var(--workspace-drawer) + var(--workspace-gap) + 2 * var(--workspace-pad)) minmax(340px,1fr) minmax(280px,var(--state-physical-width,520px));
+}
+.app > main.workspaceLayout--3d.threeDMain[data-physical="true"][data-panel-expanded="false"]:not(.exploration3d) {
+  grid-template-columns:calc(var(--workspace-rail) + 2 * var(--workspace-pad)) minmax(340px,1fr) minmax(280px,var(--state-physical-width,520px));
+}
+.workspaceLayout--3d > .statePhysicalColumn {
+  position:relative;grid-column:3;grid-row:1;min-width:0;min-height:0;height:100%;
+  display:flex;flex-direction:column;overflow:visible;
+  padding:var(--workspace-pad);padding-inline-start:var(--workspace-gap);background:var(--workspace-bg);
+}
+.workspaceLayout--3d > .statePhysicalColumn > .statePhysicalResize {inset-inline-start:-3px}
+/* The column carries the gap: the scene drops its own margin on that side, as in 2D. */
+.workspaceLayout--3d[data-physical="true"] > .view {margin-inline-end:0}
+@media (max-width:1024px) {
+  .app > main.workspaceLayout--3d.threeDMain[data-physical="true"]:not(.exploration3d) {
+    grid-template-columns:calc(var(--workspace-rail) + var(--workspace-drawer) + var(--workspace-gap) + 2 * var(--workspace-pad)) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) minmax(0,1fr);
+  }
+  .app > main.workspaceLayout--3d.threeDMain[data-physical="true"][data-panel-expanded="false"]:not(.exploration3d) {
+    grid-template-columns:calc(var(--workspace-rail) + 2 * var(--workspace-pad)) minmax(0,1fr);
+  }
+  .workspaceLayout--3d[data-physical="true"] > #three-d-controls {grid-row:1 / -1}
+  .workspaceLayout--3d > .statePhysicalColumn {grid-column:2;grid-row:2;padding-inline-start:var(--workspace-pad)}
+  .workspaceLayout--3d > .statePhysicalColumn > .statePhysicalResize {display:none}
+  .workspaceLayout--3d[data-physical="true"] > .view {margin-inline-end:var(--workspace-pad);margin-block-end:0}
+  .workspaceLayout--3d > .statePhysicalColumn {padding-block-start:var(--workspace-gap)}
+}
 @media (max-width:1024px) {
   .workspaceLayout--states[data-physical="true"].stateWorkspaceGrid {
     grid-template-columns:var(--workspace-rail) var(--workspace-drawer) minmax(0,1fr);

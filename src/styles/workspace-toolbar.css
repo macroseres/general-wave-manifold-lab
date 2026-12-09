@@ -14,7 +14,7 @@
   display:flex;align-items:center;gap:5px;padding:5px;
   max-width:calc(100% - 24px);
   border:1px solid var(--gwml-chrome-divider);border-radius:var(--gwml-chrome-radius);
-  background:var(--gwml-bg-panel);box-shadow:0 3px 12px var(--gwml-shadow);
+  background:var(--gwml-bg-panel);box-shadow:var(--gwml-shadow-floating);
 }
 .workspaceToolbarContents {flex:1 1 auto;min-width:0;max-width:100%}
 .workspaceToolbarActions {
@@ -33,10 +33,10 @@
 .workspaceToolbar button:focus-visible {outline:2px solid var(--gwml-focus);outline-offset:1px}
 .workspaceToolbar .tablerNavIcon {width:16px;height:16px;flex-shrink:0}
 .workspaceToolbar button:has(.tablerNavIcon) {width:30px;padding:0}
-.workspaceToolbar .workspaceToolbarToggle {font-size:var(--gwml-fs-lg);color:var(--gwml-text-secondary)}
 .workspaceToolbar .cameraMoreViews {position:relative;flex:0 0 auto}
 .workspaceToolbar .surfaceIsolationControl,.workspaceToolbar .surfaceOpacityControl {flex:0 0 auto;font-size:var(--gwml-fs-xs)}
 .workspaceToolbar select {max-width:145px}
+.app .workspaceToolbar select {height:30px;min-height:30px}
 @media(max-width:760px){.workspaceToolbar{top:8px;right:8px;max-width:calc(100% - 16px)}}
 .workspaceToolbarGroup {
   display:flex;
@@ -95,7 +95,7 @@
   background:var(--gwml-bg-panel);
   border:1px solid var(--gwml-chrome-divider);
   border-radius:var(--gwml-chrome-radius);
-  box-shadow:0 4px 14px var(--gwml-shadow);
+  box-shadow:var(--gwml-shadow-floating);
 }
 
 .workspaceToolbarWideAction {display:contents}
@@ -122,7 +122,6 @@
   background:var(--gwml-bg-panel);box-shadow:none;
 }
 .workspaceToolbar--docked .workspaceToolbarActions {justify-content:flex-start}
-.workspaceToolbar--docked[data-open="false"] {justify-content:flex-end}
 @container graph-stage (max-width:900px) {
   .workspaceToolbar--docked :is(.workspaceToolbarWideAction,.workspaceToolbarWideGroup) {display:none}
   .workspaceToolbar--docked .workspaceToolbarCompactMenu {display:block}
@@ -130,4 +129,27 @@
   .workspaceToolbar--docked .cameraMoreMenu button {justify-content:flex-start}
   .workspaceToolbar--docked .workspaceToolbarActions {gap:4px}
   .workspaceToolbar--docked .workspaceToolbarGroup + .workspaceToolbarGroup {padding-inline-start:4px}
+}
+/* Collapsible block: inline groups on a wide scene, one dropdown on a narrow one
+   (e.g. 3D with the physical column open), so the strip keeps a single row. */
+.workspaceToolbar .toolbarCollapsible,
+.workspaceToolbar .toolbarCollapsibleBody {display:contents}
+.workspaceToolbar .toolbarCollapsibleToggle {display:none}
+.workspaceToolbar .toolbarCollapsibleBody > .workspaceToolbarGroup:first-child {padding-inline-start:8px;border-inline-start:1px solid var(--gwml-chrome-divider)}
+@container graph-stage (max-width:700px) {
+  .workspaceToolbar .toolbarCollapsible {display:block;position:relative;flex:0 0 auto}
+  .workspaceToolbar .toolbarCollapsibleToggle {display:inline-flex}
+  .workspaceToolbar .toolbarCollapsible[data-open="false"] > .toolbarCollapsibleBody {display:none}
+  .workspaceToolbar .toolbarCollapsible[data-open="true"] > .toolbarCollapsibleBody {
+    position:absolute;inset-inline-start:0;top:calc(100% + 5px);z-index:3;
+    display:grid;gap:8px;padding:8px;min-width:200px;
+    background:var(--gwml-bg-panel);border:1px solid var(--gwml-chrome-divider);
+    border-radius:var(--gwml-chrome-radius);box-shadow:var(--gwml-shadow-floating);
+  }
+  .workspaceToolbar .toolbarCollapsibleBody > .workspaceToolbarGroup:is(*,:first-child) {padding:0;border:0}
+  .workspaceToolbar .toolbarCollapsibleBody select {width:100%;max-width:none}
+  .workspaceToolbar .toolbarCollapsibleBody .surfaceIsolationControl,
+  .workspaceToolbar .toolbarCollapsibleBody .surfaceOpacityControl {width:100%}
+  .workspaceToolbar .toolbarCollapsibleBody .surfaceIsolationControl select {width:auto;flex:1}
+  .workspaceToolbar .toolbarCollapsibleBody .surfaceOpacityControl input[type=range] {flex:1;width:auto}
 }
