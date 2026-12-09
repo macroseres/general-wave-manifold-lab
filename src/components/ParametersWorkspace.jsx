@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import CoincidenceFormAnalysis,{CoincidenceFormEditor,CoincidenceFormStage} from './CoincidenceNormalForm.jsx'
 import {MapRegionControls,ParameterMapToolbar} from './ParameterMapControls.jsx'
-import {ReferenceAnalysis,ReferenceStage,TransformAnalysis,TransformStage} from './ParametersComparison.jsx'
+import {FluxComparison,FluxHistoryControls,TransformAnalysis,TransformStage} from './ParametersComparison.jsx'
 import {coefficientKeys,transformQuadraticFlux,discriminantPolynomial,classifyState,classifyStateDetailed} from '../math/flux/affineClassification.js'
 import {discriminant} from '../math/characteristic/spectrum.js'
 import WorkspaceRail from './WorkspaceRail.jsx'
@@ -25,7 +25,7 @@ const coefficientText = key => String(key).replace(/\d/g, digit => '₀₁₂₃
 const coefficientLatex = (key) => key==='ρ' ? String.raw`\rho` : String(key).replace(/^([ab])(\d)(\d)$/, (_, letter, i, j) => `${letter}_{${i}${j}}`)
 const normalizedAxes=['b20','b10']
 /** Rail entries: the id is the panel it opens; icon picks the rail glyph. */
-const parameterPanels=new Set(['flux','reference','transform','normalization','formElliptic','formHyperbolic','formParabolic','palmeiras','schaefferShearer'])
+const parameterPanels=new Set(['flux','transform','normalization','formElliptic','formHyperbolic','formParabolic','palmeiras','schaefferShearer'])
 const formPanels={formElliptic:'elliptic',formHyperbolic:'hyperbolic',formParabolic:'parabolic'}
 const formPanelOf=Object.fromEntries(Object.entries(formPanels).map(([panel,kind])=>[kind,panel]))
 
@@ -174,7 +174,10 @@ function DiagramAxisSelector({label,value,otherAxis,onSelect}){
  </details>
 }
 
-export default function ParametersWorkspace({p,setP}){
+export default function ParametersWorkspace({p,setP,history,onHistory}){
+ // Each section names its changes, so the history says where every flux came from.
+ const setFrom=(origin,coalesce)=>next=>setP(next,origin,coalesce)
+ const [compareId,setCompareId]=useState(null)
  const [activePanel,setActivePanel]=useState('flux')
  const [exampleFilter,setExampleFilter]=useState('all')
  const [selectedExampleId,setSelectedExampleId]=useState('')
@@ -198,10 +201,6 @@ export default function ParametersWorkspace({p,setP}){
  const [t,setT]=useState([0,0])
  const [sample,setSample]=useState([0,0])
  const [error,setError]=useState('')
- const [original,setOriginal]=useState(null)
- const [referenceMessage,setReferenceMessage]=useState('')
- const saveReference=()=>{setOriginal({...p});setReferenceMessage('Fluxo atual guardado como referência nesta sessão.')}
- const restoreReference=()=>{if(original){setP({...original});setReferenceMessage('Fluxo de referência restaurado.')}}
  // Open on the slice around the current flux that shows the most conic types.
  const [generalAxes,setAxes]=useState(()=>suggestInformativeSlice(p,coefficientKeys)?.axes??['a20','b20'])
  // Analysis level: the current flux, one state (u,v), or the inspected slice point.
@@ -345,7 +344,7 @@ export default function ParametersWorkspace({p,setP}){
 
  const applyInspectedCell=()=>{if(!inspectedCell)return;setP(old=>normalized
   ?applyNormalizedFluxParameters(old,inspectedCell.x,inspectedCell.y)
-  :({...old,[axes[0]]:inspectedCell.x,[axes[1]]:inspectedCell.y}))}
+  :({...old,[axes[0]]:inspectedCell.x,[axes[1]]:inspectedCell.y}),normalized?'Normalizar · mapa':`Mapa · ${coefficientText(axes[0])} × ${coefficientText(axes[1])}`)}
  const inspectedFlux=useMemo(()=>inspectedCell&&mapFlux?{...mapFlux,[axes[0]]:inspectedCell.x,[axes[1]]:inspectedCell.y}:null,[mapFlux,axes,inspectedCell])
  const currentClassification=useMemo(()=>parameterClassification(p),[p])
  const inspectedClassification=useMemo(()=>inspectedFlux?parameterClassification(inspectedFlux):null,[inspectedFlux])
@@ -355,7 +354,7 @@ export default function ParametersWorkspace({p,setP}){
  const polynomial=useMemo(()=>discriminantPolynomial(p),[p])
  const preview=useMemo(()=>{try{return transformQuadraticFlux(p,A,t)}catch{return null}},[p,A,t])
  const setMatrix=(i,j,v)=>setA(old=>old.map((r,k)=>k===i?r.map((x,l)=>l===j?v:x):r))
- const apply=()=>{try{const next=transformQuadraticFlux(p,A,t);setOriginal(old=>old??{...p});setP(next.coefficients);setA([[1,0],[0,1]]);setT([0,0]);setError('Transformação aplicada; termo constante removido (não afeta a lei de conservação).')}catch(e){setError(e.message)}}
+ const apply=()=>{try{const next=transformQuadraticFlux(p,A,t);setP(next.coefficients,'Transformar');setA([[1,0],[0,1]]);setT([0,0]);setError('Transformação aplicada; termo constante removido (não afeta a lei de conservação).')}catch(e){setError(e.message)}}
  const q=polynomial
  const latexNumber=(value,digits=4)=>{const n=Number(value);return Number.isFinite(n)?n.toPrecision(digits).replace(/e([+-]?\d+)/,(_,exponent)=>String.raw`\times 10^{${Number(exponent)}}`):String(value)}
  const deltaLatex=String.raw`\Delta(u,v) = ` + [
@@ -369,7 +368,7 @@ export default function ParametersWorkspace({p,setP}){
  const matchingExamples=useMemo(()=>filterParameterExamples(exampleFilter),[exampleFilter])
  const selectedExample=parameterExamples.find(example=>example.id===selectedExampleId)
  const selectedExampleDiagnosis=selectedExample?diagnoseParameterExample(selectedExample):null
- const applyExample=()=>{if(!selectedExample||!selectedExampleDiagnosis?.verified)return;setOriginal(old=>old??{...p});setP({...selectedExample.coefficients});setExampleMessage(`Exemplo aplicado: ${selectedExample.label}. Os dez coeficientes foram substituídos após confirmação.`);setSelectedExampleId('')}
+ const applyExample=()=>{if(!selectedExample||!selectedExampleDiagnosis?.verified)return;setP({...selectedExample.coefficients},`Exemplo · ${selectedExample.label}`);setExampleMessage(`Exemplo aplicado: ${selectedExample.label}. Os dez coeficientes foram substituídos após confirmação.`);setSelectedExampleId('')}
 
  const spectralLabel={'strictly-hyperbolic':'Hiperbólico estrito',elliptic:'Elíptico','coincidence-near':'Próximo da coincidência'}
  const selectPanel=id=>{
@@ -390,7 +389,6 @@ export default function ParametersWorkspace({p,setP}){
    <WorkspaceRail
     items={[
      {id:'flux',icon:'settings',label:'Fluxo',group:'Editar',description:'Editar os coeficientes e o mapa geral'},
-     {id:'reference',icon:'reference',label:'Referência',group:'Editar',description:'Guardar, comparar e restaurar o fluxo'},
      {id:'transform',icon:'geometry',label:'Transformar',group:'Editar',description:'Preparar e aplicar uma transformação afim'},
      {id:'normalization',icon:'arcs',label:'Normalizar',group:'Editar',description:'Normalização da parte linear'},
      {id:'formElliptic',icon:'ellipse',label:'Elíptica',group:'Δ = 0',description:'Forma normal com coincidência elíptica'},
@@ -408,7 +406,8 @@ export default function ParametersWorkspace({p,setP}){
    {sidebarOpen&&<WorkspaceDrawer as="aside" scrollBody className="parametersControlSidebar" aria-label="Controles dos parâmetros">
     <WorkspacePanelBody className="parametersSidebarBody" key={activePanel}>
      {activePanel==='flux'&&<>
-      {['a','b'].map((prefix,i)=><details className="workspaceDisclosure" open key={prefix}><summary><span>Componente {i+1} · <MathLabel>{i===0?'f(u,v)':'g(u,v)'}</MathLabel></span></summary><div className="statePanelSectionBody"><div className="parametersCoefficients">{coefficientKeys.filter(k=>k.startsWith(prefix)).map(k=><label className="sceneNumericRow" key={k}><MathLabel>{coefficientLatex(k)}</MathLabel><input type="number" aria-label={`Coeficiente ${k}`} step="any" value={p[k]} onChange={e=>setP({...p,[k]:Number(e.target.value)})}/></label>)}</div></div></details>)}
+      <FluxHistoryControls history={history} onGo={onHistory} compareId={compareId} onCompare={id=>{setCompareId(id);setAnalysisLevel('compare')}}/>
+      {['a','b'].map((prefix,i)=><details className="workspaceDisclosure" open key={prefix}><summary><span>Componente {i+1} · <MathLabel>{i===0?'f(u,v)':'g(u,v)'}</MathLabel></span></summary><div className="statePanelSectionBody"><div className="parametersCoefficients">{coefficientKeys.filter(k=>k.startsWith(prefix)).map(k=><label className="sceneNumericRow" key={k}><MathLabel>{coefficientLatex(k)}</MathLabel><input type="number" aria-label={`Coeficiente ${k}`} step="any" value={p[k]} onChange={e=>setP({...p,[k]:Number(e.target.value)},'Edição de coeficientes',true)}/></label>)}</div></div></details>)}
       <details className="workspaceDisclosure">
        <summary>Expressões do fluxo</summary>
        <div className="statePanelSectionBody">
@@ -441,15 +440,15 @@ export default function ParametersWorkspace({p,setP}){
        {exampleMessage&&<p role="status">{exampleMessage}</p>}
       </div></details>
      </>}
-     {formKind&&<CoincidenceFormEditor key={formKind} kind={formKind} p={p} draft={formDraft} onEdit={editForm} setP={setP} view={views[activePanel]} onView={view=>setView(activePanel,view)}/>}
+     {formKind&&<CoincidenceFormEditor key={formKind} kind={formKind} p={p} draft={formDraft} onEdit={editForm} setP={setFrom(`Forma ${{elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}[formKind]}`)} view={views[activePanel]} onView={view=>setView(activePanel,view)}/>}
      {activePanel==='palmeiras'&&<>
-      <PalmeirasEditor p={p} draft={palmeirasDraft} onEdit={editPalmeiras} setP={setP}/>
+      <PalmeirasEditor p={p} draft={palmeirasDraft} onEdit={editPalmeiras} setP={setFrom('Palmeiras')}/>
       <PalmeirasMapControls p={p} view={views.palmeiras} onView={view=>setView('palmeiras',view)}/>
      </>}
      {schaefferShearer&&<>
       <SchaefferShearerControls diagnosis={umbilic}/>
-      <SchaefferShearerPreviewControls diagnosis={umbilic} selection={ss} setP={setP}/>
-      <SourceFluxEditor key={JSON.stringify(p)} coefficients={p} onApply={setP}/>
+      <SchaefferShearerPreviewControls diagnosis={umbilic} selection={ss} setP={setFrom('Schaeffer–Shearer · fluxo canônico')}/>
+      <SourceFluxEditor key={JSON.stringify(p)} coefficients={p} onApply={setFrom('Schaeffer–Shearer · fluxo de origem')}/>
       <SchaefferShearerMapControls diagnosis={umbilic} selection={ss} view={views.schaefferShearer} onView={view=>setView('schaefferShearer',view)}/>
      </>}
      {normalized&&<details className="workspaceDisclosure" open><summary>Normalização da parte linear</summary>
@@ -457,7 +456,7 @@ export default function ParametersWorkspace({p,setP}){
        <p><MathLabel>{String.raw`f_v(U_0)=0,\quad f_u(U_0)=g_v(U_0)`}</MathLabel></p>
        {chart?<>
         <p><MathLabel>{String.raw`U_0=(${chart.center.map(value=>latexNumber(value)).join(', ')})`}</MathLabel></p>
-        <NormalizedFluxEditor key={JSON.stringify(p)} chart={chart} onApply={next=>{setP(next);setInspectedCell(null)}}/>
+        <NormalizedFluxEditor key={JSON.stringify(p)} chart={chart} onApply={next=>{setP(next,'Normalizar');setInspectedCell(null)}}/>
         <dl className="parametersDiagnosticList" aria-label="Fluxo atual">
          <div><dt>Fluxo atual</dt><dd><MathLabel>{String.raw`\rho=g_u(U_0)=${latexNumber(chart.c,5)}`}</MathLabel></dd></div>
          {inspectedCell&&<div><dt>Prévia do mapa</dt><dd><MathLabel>{String.raw`\rho=${latexNumber(inspectedCell.y,5)}`}</MathLabel></dd></div>}
@@ -479,25 +478,19 @@ export default function ParametersWorkspace({p,setP}){
      {activePanel==='transform'&&<>
       <details className="workspaceDisclosure" open><summary>Transformação afim</summary><div className="statePanelSectionBody"><p><MathLabel>{String.raw`U=AV+U_0,\quad\det A\ne0`}</MathLabel></p><fieldset className="workspaceControlGroup"><legend>Matriz <MathLabel>A</MathLabel> · mudança de base</legend><div className="parametersMatrix">{A.map((row,i)=>row.map((x,j)=><label className="sceneNumericRow" key={`${i}${j}`}><MathLabel>{`A_{${i+1}${j+1}}`}</MathLabel><input aria-label={`Entrada A ${i+1}, ${j+1}`} type="number" step="any" value={x} onChange={e=>setMatrix(i,j,Number(e.target.value))}/></label>))}</div></fieldset><fieldset className="workspaceControlGroup"><legend>Vetor <MathLabel>{String.raw`U_0`}</MathLabel> · translação</legend><div className="parametersMatrix">{t.map((x,i)=><label className="sceneNumericRow" key={i}><MathLabel>{`(U_0)_{${i+1}}`}</MathLabel><input aria-label={`Componente ${i+1} da translação`} type="number" step="any" value={x} onChange={e=>setT(old=>old.map((v,j)=>i===j?Number(e.target.value):v))}/></label>)}</div></fieldset><p><MathLabel>{String.raw`\det A`}</MathLabel>: {preview?preview.determinant.toPrecision(6):'não invertível'}</p><p className="parametersSidebarHint">A comparação coeficiente por coeficiente aparece no centro antes de aplicar.</p><button className="parametersPrimaryAction gwmlPrimaryAction" disabled={!preview} onClick={apply}>Aplicar transformação</button><button onClick={()=>{setA([[1,0],[0,1]]);setT([0,0])}}>Identidade</button>{error&&<p role="status">{error}</p>}</div></details>
      </>}
-     {activePanel==='reference'&&<>
-      <details className="workspaceDisclosure" open><summary>Guardar e restaurar</summary><div className="statePanelSectionBody"><p>Guarde uma cópia antes de editar ou transformar. A referência fica disponível enquanto este ambiente permanecer aberto.</p><button type="button" className="parametersPrimaryAction gwmlPrimaryAction" onClick={saveReference}>{original?'Substituir pela configuração atual':'Definir fluxo atual como referência'}</button><button type="button" disabled={!original} onClick={restoreReference}>Restaurar fluxo de referência</button>{referenceMessage&&<p role="status">{referenceMessage}</p>}</div></details>
-     </>}
     </WorkspacePanelBody>
    </WorkspaceDrawer>}
    <main className="parametersMain parametersMain--map" aria-label="Análise dos parâmetros">
     {/* Every section: its plot or comparison in the centre, its analyses beside it. */}
     {formKind?<>
      <CoincidenceFormStage kind={formKind} p={p} draft={formDraft} view={views[activePanel]} onView={view=>setView(activePanel,view)} filter={conicTarget} onFilter={setConicTarget} onPick={values=>{editForm(values);setSidebarOpen(true)}}/>
-     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><CoincidenceFormAnalysis kind={formKind} p={p} setP={setP} onSelectKind={kind=>setActivePanel(formPanelOf[kind])}/></div></aside>
+     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><CoincidenceFormAnalysis kind={formKind} p={p} setP={setFrom(`Forma ${{elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}[formKind]} · representante`)} onSelectKind={kind=>setActivePanel(formPanelOf[kind])}/></div></aside>
     </>:activePanel==='palmeiras'?<>
      <PalmeirasStage p={p} draft={palmeirasDraft} view={views.palmeiras} onView={view=>setView('palmeiras',view)} onPick={values=>{editPalmeiras(values);setSidebarOpen(true)}}/>
      <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><PalmeirasAnalysis p={p}/></div></aside>
     </>:schaefferShearer?<>
      <SchaefferShearerStage diagnosis={umbilic} selection={ss} view={views.schaefferShearer} onView={view=>setView('schaefferShearer',view)}/>
      <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><SchaefferShearerAnalysis selection={ss}/></div></aside>
-    </>:activePanel==='reference'?<>
-     <ReferenceStage reference={original} p={p}/>
-     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><ReferenceAnalysis reference={original} p={p}/></div></aside>
     </>:activePanel==='transform'?<>
      <TransformStage p={p} preview={preview}/>
      <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><TransformAnalysis p={p} A={A} t={t} preview={preview}/></div></aside>
@@ -557,7 +550,7 @@ export default function ParametersWorkspace({p,setP}){
     </section>
     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises">
      <div className="parametersLevelSwitch" role="tablist" aria-label="Nível da análise">
-      {[['flux','Fluxo','Classificação do fluxo atual'],['state','Estado (u,v)','Hiperbolicidade em um estado'],['slice','Corte','Ponto inspecionado no corte do mapa']].map(([id,label,title])=><button key={id} type="button" role="tab" title={title} aria-selected={analysisLevel===id} aria-pressed={analysisLevel===id} onClick={()=>setAnalysisLevel(id)}>{label}</button>)}
+      {[['flux','Fluxo','Classificação do fluxo atual'],['state','Estado','Hiperbolicidade em um estado (u,v)'],['slice','Corte','Ponto inspecionado no corte do mapa'],['compare','Comparar','Comparar um fluxo do histórico com o atual']].map(([id,label,title])=><button key={id} type="button" role="tab" title={title} aria-selected={analysisLevel===id} aria-pressed={analysisLevel===id} onClick={()=>setAnalysisLevel(id)}>{label}</button>)}
      </div>
      <div className="parametersAnalysisBody workspaceDrawerScroll">
       {analysisLevel==='flux'&&<>
@@ -611,6 +604,7 @@ export default function ParametersWorkspace({p,setP}){
        </div></details>
       </div></section>
       </>}
+      {analysisLevel==='compare'&&<FluxComparison history={history} p={p} compareId={compareId} onCompare={setCompareId}/>}
       {analysisLevel==='slice'&&<>
        <section className="parametersPanel parametersInspectionPanel" aria-live="polite"><div className="parametersInspectionHeading"><h2>Ponto inspecionado no mapa</h2></div>{!inspectedFlux?<p className="parametersInspectionHint">Selecione uma célula para ver os valores e a classificação antes de aplicá-los.</p>:<><div className="parametersInspectionValues"><div><small><MathLabel>{coefficientLatex(mapAxis(axes[0]))}</MathLabel> · horizontal</small><strong>{inspectedCell.x.toPrecision(7)}</strong></div><div><small><MathLabel>{coefficientLatex(mapAxis(axes[1]))}</MathLabel> · vertical</small><strong>{inspectedCell.y.toPrecision(7)}</strong></div></div><div className="parametersInspectionSummary"><div><span>Lugar <MathLabel>{String.raw`\Delta(u,v)=0`}</MathLabel></span><strong>{inspectedConic.type} — {inspectedConic.realLocus}</strong></div><div><span>Posto quadrático</span><strong>{inspectedConic.rank}</strong></div><div><span><MathLabel>{String.raw`\Delta(${inspectedState.join(', ')})`}</MathLabel></span><strong>{Number.isFinite(inspectedDelta)?inspectedDelta.toPrecision(7):String(inspectedDelta)}</strong></div><div><span>Classificação local</span><strong>{classifyState(inspectedState,inspectedFlux)}</strong></div></div><div className="parametersInspectionActions"><button className="parametersInspectionApply gwmlPrimaryAction" type="button" onClick={applyInspectedCell}>Aplicar parâmetros inspecionados</button><button type="button" onClick={()=>setInspectedCell(null)}>Limpar seleção</button></div><small>{normalized?"A aplicação reconstrói o fluxo no referencial original.":"Os outros oito coeficientes não mudam."} Esta inspeção não certifica bifurcações dinâmicas.</small></>}</section>
        {inspectedClassification&&<details className="parametersInspectedClassification"><summary>Estrato e direções do ponto inspecionado</summary><ParameterClassification classification={inspectedClassification} context="Ponto inspecionado"/></details>}

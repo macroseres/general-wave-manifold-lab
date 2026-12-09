@@ -2267,5 +2267,20 @@
   "Janela": "Window",
   "Eixos": "Axes",
   "Sem referência guardada.": "No reference saved.",
-  "Os dez coeficientes são iguais.": "The ten coefficients are equal."
+  "Os dez coeficientes são iguais.": "The ten coefficients are equal.",
+  "Histórico do fluxo": "Flux history",
+  "Desfazer": "Undo",
+  "Refazer": "Redo",
+  "Comparar": "Compare",
+  "Comparar com o fluxo atual": "Compare with the current flux",
+  "Fluxo do histórico": "Flux from history",
+  "Histórico": "History",
+  "Atual": "Current",
+  "Fluxo inicial": "Initial flux",
+  "Edição de coeficientes": "Coefficient edit",
+  "Nada a desfazer": "Nothing to undo",
+  "Nada a refazer": "Nothing to redo",
+  "Restaurar este fluxo": "Restore this flux",
+  "Comparar um fluxo do histórico com o atual": "Compare a flux from history with the current one",
+  "Hiperbolicidade em um estado (u,v)": "Hyperbolicity at a state (u,v)"
 }

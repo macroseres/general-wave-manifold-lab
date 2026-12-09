@@ -3,7 +3,7 @@ import {coefficientKeys} from '../math/flux/affineClassification.js'
 import {classifyFluxConic} from '../math/flux/conicClassification.js'
 import {quadraticTypeOf} from '../math/flux/coincidenceNormalForms.js'
 
-// Centre of the Referência and Transformar sections: two fluxes side by side,
+// Comparisons of the Parâmetros workspace: two fluxes side by side,
 // coefficient by coefficient, with the type of their coincidence locus Δ=0.
 const coefficientLatex=key=>key.replace(/^([ab])(\d)(\d)$/,(_,letter,i,j)=>`${letter}_{${i}${j}}`)
 const typeNames={elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}
@@ -38,25 +38,48 @@ function TypeRows({before,after,beforeLabel,afterLabel}){
   </dl>
 }
 
-export function ReferenceStage({reference,p}){
-  return <section className="parametersStage parametersComparisonStage" aria-label="Comparação com a referência">
-    <div className="parametersStageBody">
-      <div className="parametersSectionHeading"><span className="parametersEyebrow">Referência</span><h2>Referência → fluxo atual</h2></div>
-      {reference
-        ?<FluxComparisonTable before={reference} after={p} beforeLabel="Referência" afterLabel="Fluxo atual"/>
-        :<p>Nenhuma referência guardada. Use “Definir fluxo atual como referência” na gaveta para começar a comparação.</p>}
+const ordinal=(history,entry)=>history.entries.indexOf(entry)+1
+
+// History of the shared flux: every section records what it applied, so any
+// earlier flux can be restored or compared with the current one.
+export function FluxHistoryControls({history,onGo,compareId,onCompare}){
+  const {entries,index}=history
+  const recent=entries.map((entry,i)=>({entry,i})).reverse().slice(0,8)
+  return <details className="workspaceDisclosure fluxHistory" open>
+    <summary>Histórico do fluxo</summary>
+    <div className="statePanelSectionBody">
+      <div className="fluxHistoryButtons">
+        <button type="button" disabled={index===0} onClick={()=>onGo(index-1)} title={index>0?`Voltar para: ${entries[index-1].origin}`:'Nada a desfazer'}>Desfazer</button>
+        <button type="button" disabled={index===entries.length-1} onClick={()=>onGo(index+1)} title={index<entries.length-1?`Refazer: ${entries[index+1].origin}`:'Nada a refazer'}>Refazer</button>
+      </div>
+      <ol className="fluxHistoryList" aria-label="Fluxos aplicados, do mais recente">
+        {recent.map(({entry,i})=><li key={entry.id} className={[i===index?'is-current':'',i>index?'is-future':'',entry.id===compareId?'is-compared':''].filter(Boolean).join(' ')}>
+          <button type="button" className="fluxHistoryEntry" onClick={()=>onGo(i)} aria-current={i===index?'true':undefined} title={i===index?'Fluxo atual':'Restaurar este fluxo'}>
+            <span className="fluxHistoryIndex">{i+1}</span><span>{entry.origin}</span>
+          </button>
+          {i!==index&&<button type="button" className="fluxHistoryCompare" onClick={()=>onCompare(entry.id)} aria-label={`Comparar ${i+1} com o fluxo atual`} title="Comparar com o fluxo atual">⇄</button>}
+        </li>)}
+      </ol>
+      {entries.length>recent.length&&<small>{entries.length-recent.length} fluxos mais antigos na aba Comparar.</small>}
     </div>
-  </section>
+  </details>
 }
 
-export function ReferenceAnalysis({reference,p}){
+export function FluxComparison({history,p,compareId,onCompare}){
+  const {entries,index}=history
+  const fallback=entries[index>0?index-1:index]
+  const entry=entries.find(item=>item.id===compareId)??fallback
   return <section className="parametersPanel">
-    <span className="parametersEyebrow">Tipo de Δ = 0</span>
-    <h2>O que a edição mudou</h2>
-    {reference?<>
-      <TypeRows before={reference} after={p} beforeLabel="referência" afterLabel="fluxo atual"/>
-      <small>Editar coeficientes pode mudar o tipo da coincidência; uma troca de estados não muda.</small>
-    </>:<p>Sem referência guardada.</p>}
+    <span className="parametersEyebrow">Histórico</span>
+    <h2>Comparar com o fluxo atual</h2>
+    <label className="parametersField">Fluxo do histórico
+      <select value={entry.id} onChange={e=>onCompare(Number(e.target.value))}>
+        {entries.map((item,i)=><option key={item.id} value={item.id}>{i+1} · {item.origin}{i===index?' (atual)':''}</option>)}
+      </select>
+    </label>
+    <FluxComparisonTable before={entry.flux} after={p} beforeLabel={`Nº ${ordinal(history,entry)}`} afterLabel="Atual"/>
+    <TypeRows before={entry.flux} after={p} beforeLabel={`nº ${ordinal(history,entry)}`} afterLabel="fluxo atual"/>
+    <small>Editar coeficientes pode mudar o tipo da coincidência; uma troca de estados não muda.</small>
   </section>
 }
 
