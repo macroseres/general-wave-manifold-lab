@@ -267,6 +267,7 @@ export default function PalmeirasAnalysis({p}){
         <p>Depois da normalização linear, o fluxo de Palmeiras é a forma elíptica da seção Δ = 0, com os mesmos coeficientes:</p>
         <MathBlock>{String.raw`\begin{aligned}a_{20}&=\tfrac12(b_1+1)\\b_{02}&=-\tfrac12b_2\\b_{10}&=c\end{aligned}`}</MathBlock>
         <p>O tipo da coincidência é <MathLabel>{String.raw`\delta=-16\,b_1^2`}</MathLabel>: elíptico, e degenerado em <MathLabel>{String.raw`b_1=0`}</MathLabel>.</p>
+        <p>A escala <MathLabel>{String.raw`U=cV`}</MathLabel> com <MathLabel>{String.raw`t'=t/c`}</MathLabel> leva todo <MathLabel>{String.raw`c\ne0`}</MathLabel> a <MathLabel>{String.raw`c=1`}</MathLabel>, e o espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel> identifica <MathLabel>{'b_2'}</MathLabel> com <MathLabel>{'-b_2'}</MathLabel>: a menos de troca de variáveis, a família depende de <MathLabel>{String.raw`(b_1,b_2)`}</MathLabel> e de <MathLabel>{String.raw`c=0`}</MathLabel> ou não.</p>
       </div>
     </details>
     <NormalizedPalmeirasFlux chart={chart}/>

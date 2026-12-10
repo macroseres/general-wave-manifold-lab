@@ -233,7 +233,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
   setP(next,origin,false,states)
  }
  const applyRepresentative=(rep,origin)=>commitChange(rep.flux,origin,{A:rep.A,t:rep.translation})
- const previewRepresentative=rep=>{setA(rep.A.map(row=>[...row]));setT([...rep.translation]);setFrameSpeed(rep.speed);setTimeScale(1);setError('');setActivePanel('transform')}
+ const previewRepresentative=rep=>{setA(rep.A.map(row=>[...row]));setT([...rep.translation]);setFrameSpeed(rep.speed);setTimeScale(rep.scale??1);setError('');setActivePanel('transform')}
  // U0 and d that leave the linear part as rho*u in the second component (f_v = f_u - g_v = 0).
  const normalizeLinearPart=()=>{if(!chart)return;setA([[1,0],[0,1]]);setT([...chart.center]);setFrameSpeed(chart.speed);setError('')}
  const apply=()=>{try{if(!preview)throw new Error('Transformação afim não invertível ou não finita');commitChange(preview.coefficients,'Transformar',{A,t});resetTransform();setError('Transformação aplicada; termo constante removido (não afeta a lei de conservação).')}catch(e){setError(e.message)}}

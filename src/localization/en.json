@@ -2309,5 +2309,9 @@
   "O fluxo a menos de troca de variáveis": "The flux up to a change of variables",
   "Abrir na forma elíptica": "Open in the elliptic form",
   "Abrir na forma hiperbólica": "Open in the hyperbolic form",
-  "Abrir na forma parabólica": "Open in the parabolic form"
+  "Abrir na forma parabólica": "Open in the parabolic form",
+  "espelho de b₀₂ > 0": "mirror of b₀₂ > 0",
+  "Representante do fluxo atual": "Representative of the current flux",
+  "Genérico": "Generic",
+  "Umbílico": "Umbilic"
 }

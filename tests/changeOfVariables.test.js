@@ -27,7 +27,7 @@ test('transported states satisfy U = A V + U0', () => {
 
 test('a representative seen in Transformar gives the representative itself', () => {
   for(const rep of reduceToCoincidenceForms(p,1e-8).filter(item=>item.available)){
-    const q=changeFlux(p,{A:rep.A,t:rep.translation,speed:rep.speed}).coefficients
+    const q=changeFlux(p,{A:rep.A,t:rep.translation,speed:rep.speed,scale:rep.scale}).coefficients
     for(const key of Object.keys(rep.flux))assert.ok(Math.abs(q[key]-rep.flux[key])<1e-8,key)
   }
 })

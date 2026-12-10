@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {coincidenceFormDelta,coincidenceFormFlux,coincidenceLinearKey,invariantDirections,movingFrameFlux,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../src/math/flux/coincidenceNormalForms.js'
+import {coincidenceFormDelta,coincidenceFormFlux,coincidenceLinearKey,invariantDirections,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../src/math/flux/coincidenceNormalForms.js'
 import {discriminantPolynomial,transformQuadraticFlux} from '../src/math/flux/affineClassification.js'
 import {classifyFluxConic} from '../src/math/flux/conicClassification.js'
 import {defaultCoefficients} from '../src/math/flux/quadraticFlux.js'
+import {changeFlux} from '../src/math/flux/changeOfVariables.js'
 
 const delta=p=>{const q=discriminantPolynomial(p);return q.uv*q.uv-4*q.u2*q.v2}
 const linear={a10:.2,a01:-.3,b10:.4,b01:.1}
@@ -23,13 +24,13 @@ test('the three normal forms have delta = -16 s (2a20-1)^2 and the matching coin
   }
 })
 
-test('the default Palmeiras flux is already the elliptic form, with b1 = 2a20-1, b2 = -2b02, c = b10', () => {
+test('the default flux reduces by the mirror v -> -v and the scale U = -V to b02 = .1, b10 = 1', () => {
   const [rep]=reduceToCoincidenceForms(defaultCoefficients)
   assert.equal(rep.kind,'elliptic')
-  assert.equal(rep.A[0][0],1)
-  assert.equal(rep.A[1][1],1)
+  assert.deepEqual(rep.A,[[-1,0],[0,1]])
+  assert.equal(rep.scale,-1)
   assert.equal(rep.parameters.a20,4.5)
-  assert.equal(rep.parameters.b02,-.1)
+  assert.equal(rep.parameters.b02,.1)
   assert.equal(rep.parameters.b10,1)
   assert.deepEqual(Object.keys(rep.parameters),['a20','b02','b10'])
 })
@@ -42,11 +43,12 @@ test('every representative is the flux in the states U=AV+U0 seen from the frame
     assert.ok(available.length>=1)
     for(const rep of available){
       assert.equal(rep.kind,kind)
-      const back=movingFrameFlux(transformQuadraticFlux(p,rep.A,rep.translation).coefficients,rep.speed)
+      const back=changeFlux(p,{A:rep.A,t:rep.translation,speed:rep.speed,scale:rep.scale}).coefficients
       for(const key of Object.keys(rep.flux))assert.ok(Math.abs(back[key]-rep.flux[key])<1e-8,`${kind} ${key}`)
       const keep=coincidenceLinearKey(kind)
       for(const key of ['a10','a01','b10','b01'].filter(key=>key!==keep))assert.ok(Math.abs(back[key])<1e-8,`${kind} ${key} vanishes`)
       if(kind==='parabolic')assert.ok(Math.abs(rep.parameters.b02-1)<1e-8)
+      if(kind==='elliptic')assert.ok(rep.parameters.b02>=0&&rep.parameters.b10===1)
     }
   }
 })
@@ -64,4 +66,12 @@ test('parabolic parts have three invariant directions, one of them exceptional',
   const reps=reduceToCoincidenceForms(p,1e-8)
   assert.equal(reps.filter(rep=>rep.available).length,2)
   assert.equal(reps.find(rep=>!rep.available).reason,'b11=0')
+})
+
+test('the elliptic form keeps b10 = 0 on the umbilic slice and folds b02 to b02 >= 0', () => {
+  const p=transformQuadraticFlux(coincidenceFormFlux('elliptic',{a20:2,b02:-.7,b10:0}),[[1.1,.2],[-.3,.8]],[.4,.1]).coefficients
+  const reps=reduceToCoincidenceForms(p,1e-8).filter(rep=>rep.available)
+  assert.ok(reps.length>=1)
+  for(const rep of reps){assert.equal(rep.parameters.b10,0);assert.ok(rep.parameters.b02>=0);assert.equal(rep.scale,1)}
+  assert.ok(reps.some(rep=>Math.abs(rep.parameters.a20-2)<1e-8&&Math.abs(rep.parameters.b02-.7)<1e-8))
 })
