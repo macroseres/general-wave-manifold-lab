@@ -11,8 +11,8 @@ import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,coincidenceLine
 const colors={compacto:'#56b68c',vazio:'#7d8796',hiperbólico:'#e8aa62',parabólico:'#77b9e9',retas:'#c79adf',degenerado:'#e17d88'}
 const categoryLabels={compacto:'Elipse / ponto',vazio:'Sem pontos reais',hiperbólico:'Hipérbole / retas concorrentes',parabólico:'Parábola',retas:'Retas paralelas / reta',degenerado:'Outras degenerações'}
 const kindNames={elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}
-const a02Value={elliptic:'1',hyperbolic:'-1',parabolic:'0'}
-const deltaTex={elliptic:'\\delta=-32\\,(2a_{20}-1)^2<0',hyperbolic:'\\delta=32\\,(2a_{20}-1)^2>0',parabolic:'\\delta\\equiv0'}
+const a02Value={elliptic:'\\tfrac12',hyperbolic:'-\\tfrac12',parabolic:'0'}
+const deltaTex={elliptic:'\\delta=-16\\,(2a_{20}-1)^2<0',hyperbolic:'\\delta=16\\,(2a_{20}-1)^2>0',parabolic:'\\delta\\equiv0'}
 const texName=key=>`${key[0]}_{${key.slice(1)}}`
 const fieldsOf=kind=>coincidenceFormKeys(kind).map(key=>({key,tex:texName(key),label:`Coeficiente ${key}`}))
 const linearKeys=['a10','a01','b10','b01']
@@ -23,8 +23,8 @@ const finite=(kind,values)=>fieldsOf(kind).every(({key})=>values[key]!==''&&valu
 const numbers=(kind,values)=>Object.fromEntries(fieldsOf(kind).map(({key})=>[key,Number(values[key])]))
 // The complete normal form, quadratic and linear part, in TeX.
 const formTex={
-  elliptic:String.raw`\begin{aligned}F_1&=a_{20}u^2+v^2\\F_2&=uv+b_{02}v^2+b_{10}u\end{aligned}`,
-  hyperbolic:String.raw`\begin{aligned}F_1&=a_{20}u^2-v^2\\F_2&=uv+b_{02}v^2+b_{10}u\end{aligned}`,
+  elliptic:String.raw`\begin{aligned}F_1&=a_{20}u^2+\tfrac12v^2\\F_2&=uv+b_{02}v^2+b_{10}u\end{aligned}`,
+  hyperbolic:String.raw`\begin{aligned}F_1&=a_{20}u^2-\tfrac12v^2\\F_2&=uv+b_{02}v^2+b_{10}u\end{aligned}`,
   parabolic:String.raw`\begin{aligned}F_1&=a_{20}u^2+a_{01}v\\F_2&=uv+b_{02}v^2\end{aligned}`,
 }
 
@@ -68,9 +68,9 @@ export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
           <legend>Coeficientes quadráticos</legend>
           <div className="parametersCoefficients">
             {quadraticFields.map(row)}
-            {[['a11','0'],['a02',a02Value[kind]],['b20','0'],['b11','1']].map(([key,value])=>
+            {[['a11','0','0'],['a02',a02Value[kind],String(coincidenceForms[kind].a02)],['b20','0','0'],['b11','1','1']].map(([key,value,shown])=>
               <label className="sceneNumericRow" key={key}><MathLabel>{`${texName(key)}=${value}`}</MathLabel>
-                <input aria-label={`Coeficiente fixo ${key}`} type="text" value={value} disabled/></label>)}
+                <input aria-label={`Coeficiente fixo ${key}`} type="text" value={shown} disabled/></label>)}
           </div>
         </fieldset>
         <fieldset className="workspaceControlGroup">
@@ -192,13 +192,13 @@ export default function CoincidenceFormAnalysis({kind,p,setP,onSelectKind}){
         <MathBlock>{formTex[kind]}</MathBlock>
         <p>Tipo da parte quadrática de <MathLabel>{String.raw`\Delta`}</MathLabel>: <MathLabel>{String.raw`\delta=B^2-4AC`}</MathLabel>, com <MathLabel>{deltaTex[kind]}</MathLabel>.</p>
         <details className="workspaceSubsection"><summary>Por que esta forma é genérica</summary><div className="workspaceSubsectionBody">
-          <p>Leva-se uma direção invariante da parte quadrática ao eixo <MathLabel>u</MathLabel> (<MathLabel>{String.raw`b_{20}=0`}</MathLabel>), um cisalhamento anula <MathLabel>{String.raw`a_{11}`}</MathLabel> e uma escala dá <MathLabel>{String.raw`b_{11}=1`}</MathLabel> e <MathLabel>{String.raw`a_{02}\in\{1,-1,0\}`}</MathLabel>. O sinal de <MathLabel>{String.raw`a_{02}b_{11}`}</MathLabel> não muda e decide o tipo.</p>
+          <p>Leva-se uma direção invariante da parte quadrática ao eixo <MathLabel>u</MathLabel> (<MathLabel>{String.raw`b_{20}=0`}</MathLabel>), um cisalhamento anula <MathLabel>{String.raw`a_{11}`}</MathLabel> e uma escala dá <MathLabel>{String.raw`b_{11}=1`}</MathLabel> e <MathLabel>{String.raw`a_{02}\in\{\tfrac12,-\tfrac12,0\}`}</MathLabel>. O sinal de <MathLabel>{String.raw`a_{02}b_{11}`}</MathLabel> não muda e decide o tipo.</p>
           {kind==='parabolic'
             ?<p>A coincidência parabólica tem codimensão 1: resta um parâmetro quadrático, <MathLabel>{'a_{20}'}</MathLabel>. Duas das três direções invariantes levam a esta forma; a terceira tem <MathLabel>{String.raw`b_{11}=0`}</MathLabel>.</p>
             :<p>A classe é aberta: seis coeficientes quadráticos menos as quatro dimensões de <MathLabel>{String.raw`GL(2)`}</MathLabel> deixam dois parâmetros, <MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel>. A troca <MathLabel>{String.raw`v\mapsto-v`}</MathLabel> identifica <MathLabel>{'b_{02}'}</MathLabel> com <MathLabel>{'-b_{02}'}</MathLabel>, e cada direção invariante real dá um representante. A reta <MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel> já é parabólica.</p>}
           {kind==='parabolic'
             ?<p>Parte linear: a translação <MathLabel>{String.raw`U=U_0+V`}</MathLabel> e o referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> somam três parâmetros e anulam <MathLabel>{String.raw`a_{10},b_{10},b_{01}`}</MathLabel>. O termo <MathLabel>{String.raw`a_{01}v`}</MathLabel> não muda com a translação, porque <MathLabel>{String.raw`\partial_vF_1`}</MathLabel> não depende do estado.</p>
-            :<p>Parte linear: a translação <MathLabel>{String.raw`U=U_0+V`}</MathLabel> e o referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> somam três parâmetros e anulam <MathLabel>{String.raw`a_{10},a_{01},b_{01}`}</MathLabel>; resta <MathLabel>{String.raw`b_{10}`}</MathLabel>, o <MathLabel>{String.raw`\rho`}</MathLabel> do referencial móvel. Como <MathLabel>{String.raw`\Delta`}</MathLabel> não depende de <MathLabel>d</MathLabel> e a translação só desloca a cônica, os três parâmetros <MathLabel>{String.raw`(a_{20},b_{02},b_{10})`}</MathLabel> descrevem a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel>. No caso elíptico é a família de Palmeiras normalizada, com <MathLabel>{String.raw`a_{02}=1`}</MathLabel> no lugar de <MathLabel>{String.raw`\tfrac12`}</MathLabel>.</p>}
+            :<p>Parte linear: a translação <MathLabel>{String.raw`U=U_0+V`}</MathLabel> e o referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> somam três parâmetros e anulam <MathLabel>{String.raw`a_{10},a_{01},b_{01}`}</MathLabel>; resta <MathLabel>{String.raw`b_{10}`}</MathLabel>, o <MathLabel>{String.raw`\rho`}</MathLabel> do referencial móvel. Como <MathLabel>{String.raw`\Delta`}</MathLabel> não depende de <MathLabel>d</MathLabel> e a translação só desloca a cônica, os três parâmetros <MathLabel>{String.raw`(a_{20},b_{02},b_{10})`}</MathLabel> descrevem a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel>. No caso elíptico é exatamente a família de Palmeiras normalizada: <MathLabel>{String.raw`b_1=2a_{20}-1`}</MathLabel>, <MathLabel>{String.raw`b_2=-2b_{02}`}</MathLabel>, <MathLabel>{String.raw`c=b_{10}`}</MathLabel>, e <MathLabel>{String.raw`\delta=-16b_1^2`}</MathLabel>.</p>}
         </div></details>
       </section>
       <CurrentFluxReduction kind={kind} p={p} setP={setP} onSelectKind={onSelectKind}/>

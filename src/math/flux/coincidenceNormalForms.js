@@ -8,17 +8,20 @@ import {cubicRealRoots} from '../numerics/polynomialRoots.js'
  * A change of states U=AV acts on the flux by F -> A^{-1}F(AV), so the
  * Jacobian is conjugated and Delta'(V)=Delta(AV): the conic type of Delta=0
  * is invariant. Moving an invariant direction of the quadratic part to the
- * u axis (b20=0), shearing (a11=0) and scaling (b11=1, a02 in {1,-1,0}) gives
+ * u axis (b20=0), shearing (a11=0) and scaling (b11=1, a02 in {1/2,-1/2,0}) gives
  *
- *   F(u,v) = ( a20 u^2 + s v^2 + a10 u + a01 v ,  uv + b02 v^2 + b10 u + b01 v ),
+ *   F(u,v) = ( a20 u^2 + (s/2) v^2 + a10 u + a01 v ,  uv + b02 v^2 + b10 u + b01 v ),
  *
  * with s = sign(a02 b11). The type discriminant of the quadratic part of
- * Delta is delta = B^2-4AC = -32 s (2 a20 - 1)^2, so
+ * Delta is delta = B^2-4AC = -32 a02 (2 a20 - 1)^2 = -16 s (2 a20 - 1)^2, so
  *   s=+1  elliptic coincidence,
  *   s=-1  hyperbolic coincidence,
  *   s= 0  parabolic coincidence (delta identically zero; b02 scales to 1 or 0).
  * Elliptic and hyperbolic forms are open, with two quadratic moduli (a20, b02);
  * the parabolic one has codimension one and the single modulus a20.
+ *
+ * The scale a02 = 1/2 is the one of Palmeiras: the elliptic form is the
+ * normalized Palmeiras flux with b1 = 2 a20 - 1, b2 = -2 b02, c = b10.
  *
  * The linear part is then normalized by a translation of states U=U0+V and a
  * moving frame x'=x-dt, F -> F(U0+V)-F(U0)-dV. These three parameters remove
@@ -26,12 +29,12 @@ import {cubicRealRoots} from '../numerics/polynomialRoots.js'
  *   s != 0:  a01 = a10 = b01 = 0, leaving b10 (the rho of the moving frame),
  *   s  = 0:  a10 = b10 = b01 = 0, leaving a01 (a01 cannot be translated away).
  * The complete forms have three parameters:
- *   F = ( a20 u^2 + s v^2 ,  uv + b02 v^2 + b10 u )        (s = +1, -1)
+ *   F = ( a20 u^2 + (s/2) v^2 ,  uv + b02 v^2 + b10 u )    (s = +1, -1)
  *   F = ( a20 u^2 + a01 v  ,  uv + b02 v^2 )               (s = 0)
  */
 export const coincidenceForms=Object.freeze({
-  elliptic:{id:'elliptic',sign:1,a02:1,conic:'elipse',label:'Coincidência elíptica'},
-  hyperbolic:{id:'hyperbolic',sign:-1,a02:-1,conic:'hipérbole',label:'Coincidência hiperbólica'},
+  elliptic:{id:'elliptic',sign:1,a02:.5,conic:'elipse',label:'Coincidência elíptica'},
+  hyperbolic:{id:'hyperbolic',sign:-1,a02:-.5,conic:'hipérbole',label:'Coincidência hiperbólica'},
   parabolic:{id:'parabolic',sign:0,a02:0,conic:'parábola',label:'Coincidência parabólica'},
 })
 
@@ -73,7 +76,7 @@ export function movingFrameFlux(p,speed){
 }
 
 /** delta = B^2-4AC of the quadratic part of Delta, in normal-form coefficients. */
-export const coincidenceFormDelta=(kind,a20)=>-32*coincidenceForms[kind].sign*(2*a20-1)**2
+export const coincidenceFormDelta=(kind,a20)=>-16*coincidenceForms[kind].sign*(2*a20-1)**2
 
 export function quadraticTypeOf(p,tolerance=1e-9) {
   const q=discriminantPolynomial(p)
@@ -139,7 +142,7 @@ export function reduceToCoincidenceForms(p,tolerance=1e-9) {
     // a02 -> a02 beta^2/alpha and b02 -> b02 beta under (u,v) -> (alpha u, beta v).
     const beta=parabolic
       ?(Math.abs(sheared.b02)<=tolerance*quadraticScale?1:1/sheared.b02)
-      :Math.sqrt(Math.abs(alpha)/Math.abs(sheared.a02))
+      :Math.sqrt(Math.abs(alpha)/(2*Math.abs(sheared.a02)))
     const A=multiply(multiply(R,S),[[alpha,0],[0,beta]])
     // Rounding residue of the composed change: zero what is tiny and trim the last digits.
     const tidy=(value,scale)=>Math.abs(value)<=1e-12*scale?0:Number(value.toPrecision(13))

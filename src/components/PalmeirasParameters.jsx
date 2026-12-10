@@ -261,6 +261,14 @@ export default function PalmeirasAnalysis({p}){
         current&&<p>Centro da normalização indisponível para o fluxo atual.</p>}
       <p><MathLabel>c=a_3-a_2</MathLabel></p></div>
     </details>
+    <details className="workspaceSubsection">
+      <summary>Forma normal de coincidência elíptica</summary>
+      <div className="workspaceSubsectionBody">
+        <p>Depois da normalização linear, o fluxo de Palmeiras é a forma elíptica da seção Δ = 0, com os mesmos coeficientes:</p>
+        <MathBlock>{String.raw`\begin{aligned}a_{20}&=\tfrac12(b_1+1)\\b_{02}&=-\tfrac12b_2\\b_{10}&=c\end{aligned}`}</MathBlock>
+        <p>O tipo da coincidência é <MathLabel>{String.raw`\delta=-16\,b_1^2`}</MathLabel>: elíptico, e degenerado em <MathLabel>{String.raw`b_1=0`}</MathLabel>.</p>
+      </div>
+    </details>
     <NormalizedPalmeirasFlux chart={chart}/>
   </section></>
 }

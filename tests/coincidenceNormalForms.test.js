@@ -11,7 +11,7 @@ const kinds=['elliptic','hyperbolic','parabolic']
 // A generic flux of each type: the normal form with a full linear part, in other coordinates.
 const generic=kind=>transformQuadraticFlux({...coincidenceFormFlux(kind,{a20:1.5,b02:1}),...linear},[[1.3,-.4],[.7,.9]],[.3,-.2]).coefficients
 
-test('the three normal forms have delta = -32 s (2a20-1)^2 and the matching coincidence conic', () => {
+test('the three normal forms have delta = -16 s (2a20-1)^2 and the matching coincidence conic', () => {
   for(const [kind,type] of [['elliptic','elipse'],['hyperbolic','hipérbole'],['parabolic','parábola']]){
     const key=coincidenceLinearKey(kind)
     const p=coincidenceFormFlux(kind,{a20:1.5,b02:1,[key]:.4})
@@ -23,13 +23,14 @@ test('the three normal forms have delta = -32 s (2a20-1)^2 and the matching coin
   }
 })
 
-test('the default flux reduces to the elliptic form with a single linear coefficient', () => {
+test('the default Palmeiras flux is already the elliptic form, with b1 = 2a20-1, b2 = -2b02, c = b10', () => {
   const [rep]=reduceToCoincidenceForms(defaultCoefficients)
   assert.equal(rep.kind,'elliptic')
   assert.equal(rep.A[0][0],1)
-  assert.ok(Math.abs(rep.A[1][1]-Math.SQRT2)<1e-12)
+  assert.equal(rep.A[1][1],1)
   assert.equal(rep.parameters.a20,4.5)
-  assert.ok(Math.abs(rep.parameters.b02+.1*Math.SQRT2)<1e-12)
+  assert.equal(rep.parameters.b02,-.1)
+  assert.equal(rep.parameters.b10,1)
   assert.deepEqual(Object.keys(rep.parameters),['a20','b02','b10'])
 })
 
