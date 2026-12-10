@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from 'react'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {fluxInvariants} from './ParametersComparison.jsx'
-import {curveSignature,describeInflection,lineSubregions,planeSubregions} from '../geometry/state/curveHierarchy.js'
+import {curveSignature,describeBifurcation,describeInflection,lineSubregions,planeSubregions} from '../geometry/state/curveHierarchy.js'
 import {MapSummary,PointLegend,currentMarkerShape,previewMarkerShape,representativeMarkerShape,representativesLabel} from './ParameterMapMarkers.jsx'
 import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
 import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,coincidenceLinearKey,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
@@ -175,10 +175,10 @@ const groupBoundaries=(boundaries=[])=>{
 /** Legend of the level-1 subregions; on a line, also its boundary values. */
 function SubregionLegend({subregions,choice}){
   return <div className="parameterDiagramLegend" aria-label="Sub-regiões do nível 𝒥">
-    {subregions.regions.map(region=><span key={region.key}><i style={{background:subregionColors[(region.index-1)%subregionColors.length]}}/>{subregions.regions.length>1?region.index+' · ':''}{region.description}</span>)}
+    {subregions.regions.map(region=><span key={region.key}><i style={{background:subregionColors[(region.index-1)%subregionColors.length]}}/>{subregions.regions.length>1?region.index+' · ':''}{region.description} · {describeBifurcation(region.signature,{short:true})}</span>)}
     {groupBoundaries(subregions.boundaries).map(group=><span key={group.description} className="parametersSubregionScope">
       <MathLabel>{'a_{20}='+group.values.map(value=>value===.5?String.raw`\tfrac12`:String(value)).join(',\\ ')}</MathLabel>: {group.description.replace(/^𝒥: /,'')}</span>)}
-    <span className="parametersSubregionScope">Nível ℰ → 𝒥 · {choice}</span>
+    <span className="parametersSubregionScope">Níveis ℰ → 𝒥 → 𝓑± · {choice}</span>
   </div>
 }
 
@@ -398,10 +398,12 @@ function CurveHierarchyPanel({p}){
     <dl className="parametersDiagnosticList">
       <div><dt>Nível 0 · <MathLabel>{String.raw`\mathcal E`}</MathLabel></dt><dd>{signature.conic}</dd></div>
       <div><dt>Nível 1 · <MathLabel>{String.raw`\mathcal J`}</MathLabel></dt><dd>{describeInflection(signature).replace(/^𝒥: /,'')}</dd></div>
+      <div><dt>Nível 2 · <MathLabel>{String.raw`\mathcal B^\pm`}</MathLabel></dt><dd>{describeBifurcation(signature).replace(/^𝓑±: /,'')}</dd></div>
     </dl>
     <details className="workspaceSubsection"><summary>Ordem e critério</summary><div className="workspaceSubsectionBody">
       <p>As curvas entram na ordem <MathLabel>{String.raw`\mathcal E\to\mathcal J\to\mathcal B^\pm\to\mathcal{BT}^\pm\to\mathcal H\mathrm{ys}^\pm\to\mathcal{DS}`}</MathLabel>, que vem da relação de Rankine–Hugoniot: em cada folheação, a singularidade, depois <MathLabel>ds=0</MathLabel>, depois a perda de transversalidade (Isaacson–Marchesin–Palmeira–Plohr, 1992). Cada nível refina as sub-regiões do anterior.</p>
       <p>No nível 1 contam os ramos de <MathLabel>{String.raw`\mathcal J`}</MathLabel> (um por par de direções ao infinito), os contatos com <MathLabel>{String.raw`\mathcal E`}</MathLabel> na superfície característica (um por direção invariante real; a projeção dobra sobre <MathLabel>{String.raw`\mathcal E`}</MathLabel>, então ali <MathLabel>{String.raw`\mathcal J`}</MathLabel> é tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel>) e os outros encontros, raízes de <MathLabel>{String.raw`\Delta(\mathcal J(z))=0`}</MathLabel>. A assinatura não muda com a troca de variáveis.</p>
+      <p>No nível 2 entram as retas de bifurcação secundária <MathLabel>{String.raw`\mathcal B^\pm`}</MathLabel> no plano de estados, uma por direção invariante real: cada uma é tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel> no contato e conta-se quantas vezes cruza <MathLabel>{String.raw`\mathcal J`}</MathLabel> fora dele. Nas formas normais isso fica determinado pelo nível 1 (uma reta por contato, um cruzamento cada), então o mapa não ganha sub-regiões novas; a legenda mostra as retas de cada região.</p>
     </div></details>
   </section>
 }

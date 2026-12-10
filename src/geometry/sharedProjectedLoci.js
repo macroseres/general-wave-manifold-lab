@@ -15,7 +15,7 @@ import { waveState } from '../math/manifold/waveState.js'
 import { zFromZc } from '../math/charts/zChart.js'
 import { hysteresisPaths } from './sonic/hysteresis.js'
 import { waveColors } from '../config/waveColors.js'
-import {secondaryBifurcationColors,secondaryBifurcationLines} from './state/secondaryBifurcation.js'
+import {secondaryBifurcationColors,secondaryBifurcationStateLines} from './state/secondaryBifurcation.js'
 
 const finitePoint = q => Array.isArray(q) && q.length === 3 && q.every(Number.isFinite)
 export const locusGroups=[
@@ -93,37 +93,40 @@ export function projectedHysteresisLoci(p,{radial=false}={}){
   return [projectLocus('Hys-',minus,p),projectLocus('Hys+',plus,p)]
 }
 
-function projectedAffineLocus(id,lines,p,{uMin,uMax,vMin,vMax,radial}){
+function projectedAffineLocus(id,lines,p,window){
   const projected=Object.fromEntries(['minus','plus'].map(side=>[side,lines.flatMap(line=>{
     const [segment]=splitProjection(line,side,p)
-    if(!segment)return []
-    const [a,b]=segment
-    const du=b.u-a.u,dv=b.v-a.v
-    if(Math.hypot(du,dv)<1e-12)return []
-    if(radial){
-      const length=Math.hypot(du,dv),u=du/length,v=dv/length
-      const along=a.u*u+a.v*v
-      const baseU=a.u-along*u,baseV=a.v-along*v
-      const scale=Math.hypot(1,baseU,baseV)
-      const samples=Array.from({length:95},(_,i)=>{
-        const t=scale*Math.tan(Math.PI*((i+1)/96-.5))
-        return {u:baseU+t*u,v:baseV+t*v}
-      })
-      return [[{u:-u,v:-v,atInfinity:true},...samples,{u,v,atInfinity:true}]]
-    }
-    let start=-Infinity,end=Infinity
-    for(const [value,delta,min,max] of [[a.u,du,uMin,uMax],[a.v,dv,vMin,vMax]]){
-      if(Math.abs(delta)<1e-12){
-        if(value<min||value>max)return []
-        continue
-      }
-      const t1=(min-value)/delta,t2=(max-value)/delta
-      start=Math.max(start,Math.min(t1,t2))
-      end=Math.min(end,Math.max(t1,t2))
-    }
-    return start<end?[[start,end].map(t=>({u:a.u+t*du,v:a.v+t*dv}))]:[]
+    return segment?clipStateLine(segment[0],segment[1],window):[]
   })]))
   return {id,...locusPresentation[id],projected}
+}
+
+/** The state-plane line through a and b, clipped to the window (or sampled to infinity in the radial view). */
+function clipStateLine(a,b,{uMin,uMax,vMin,vMax,radial}){
+  const du=b.u-a.u,dv=b.v-a.v
+  if(Math.hypot(du,dv)<1e-12)return []
+  if(radial){
+    const length=Math.hypot(du,dv),u=du/length,v=dv/length
+    const along=a.u*u+a.v*v
+    const baseU=a.u-along*u,baseV=a.v-along*v
+    const scale=Math.hypot(1,baseU,baseV)
+    const samples=Array.from({length:95},(_,i)=>{
+      const t=scale*Math.tan(Math.PI*((i+1)/96-.5))
+      return {u:baseU+t*u,v:baseV+t*v}
+    })
+    return [[{u:-u,v:-v,atInfinity:true},...samples,{u,v,atInfinity:true}]]
+  }
+  let start=-Infinity,end=Infinity
+  for(const [value,delta,min,max] of [[a.u,du,uMin,uMax],[a.v,dv,vMin,vMax]]){
+    if(Math.abs(delta)<1e-12){
+      if(value<min||value>max)return []
+      continue
+    }
+    const t1=(min-value)/delta,t2=(max-value)/delta
+    start=Math.max(start,Math.min(t1,t2))
+    end=Math.min(end,Math.max(t1,t2))
+  }
+  return start<end?[[start,end].map(t=>({u:a.u+t*du,v:a.v+t*dv}))]:[]
 }
 
 export function projectedDoubleSonicLocus(p,window){
@@ -139,9 +142,11 @@ export function projectedCoincidenceLocus(p,radial){
 }
 
 export function projectedSecondaryBifurcationLoci(p,window){
-  const loci=secondaryBifurcationLines(p)
-  return [['B-',loci.left],['B+',loci.right]].map(([id,lines])=>projectedAffineLocus(
-    id,lines.map(({zc,slope,offset})=>[[0,offset,zc],[1,offset+slope,zc]]),p,window))
+  // Found in the state plane directly, so the invariant direction at z = ∞ is not lost.
+  const loci=secondaryBifurcationStateLines(p)
+  return [['B-',loci.left],['B+',loci.right]].map(([id,bySide])=>({id,...locusPresentation[id],
+    projected:Object.fromEntries(['minus','plus'].map(side=>[side,bySide[side].flatMap(({point:[u,v],direction:[du,dv]})=>
+      clipStateLine({u,v},{u:u+du,v:v+dv},window))]))}))
 }
 
 export function projectedBtDiskLoci(p,{radial=true}={}){

@@ -1,4 +1,6 @@
-import {fiber,zcFromZ} from '../../math/charts/zChart.js'
+import {fiber,zcFromZ,zFromZc} from '../../math/charts/zChart.js'
+import {changeFlux} from '../../math/flux/changeOfVariables.js'
+import {waveState} from '../../math/manifold/waveState.js'
 import {cubicRealRoots} from '../../math/numerics/polynomialRoots.js'
 import {inflectionCoincidencePoints} from '../../math/sonic/intersections.js'
 
@@ -60,6 +62,43 @@ export function secondaryBifurcationPaths(p,{tauMin,tauMax,YMin,YMax}){
           result[side].push([endpoint(start),endpoint(end)])
         }
       }
+    }
+  }
+  return result
+}
+
+/**
+ * B± in the state plane: for each side and each projection, the lines
+ * {point, direction}. The z chart misses the invariant direction r = (1, 0)
+ * (every normal form has one there, b20 = 0), so the lines are found in a
+ * rotated frame U = A V where no real invariant direction is near infinity,
+ * and rotated back.
+ */
+export function secondaryBifurcationStateLines(p){
+  const leading=q=>{
+    const c=[2*q.b20,2*(q.b11-q.a20),2*(q.b02-q.a11),-2*q.a02]
+    const size=Math.max(...c.map(Math.abs))
+    return size?Math.abs(c[0])/size:0
+  }
+  let best=null
+  for(let k=0;k<7;k++){
+    const angle=.31+Math.PI*k/7,A=[[Math.cos(angle),-Math.sin(angle)],[Math.sin(angle),Math.cos(angle)]]
+    const q=changeFlux(p,{A}).coefficients
+    if(!best||leading(q)>best.score)best={A,q,score:leading(q)}
+  }
+  const {A,q}=best
+  const back=([x,y])=>[A[0][0]*x+A[0][1]*y,A[1][0]*x+A[1][1]*y]
+  const result={left:{minus:[],plus:[]},right:{minus:[],plus:[]}}
+  const lines=secondaryBifurcationLines(q)
+  for(const side of ['left','right'])for(const {zc,slope,offset} of lines[side]){
+    const z=zFromZc(zc)
+    const [a,b]=[waveState(0,offset,z,q),waveState(1,offset+slope,z,q)]
+    if(a.kind!=='regular'||b.kind!=='regular')continue
+    for(const [projection,key] of [['minus','Um'],['plus','Up']]){
+      const start=back(a[key]),end=back(b[key])
+      const direction=[end[0]-start[0],end[1]-start[1]],length=Math.hypot(...direction)
+      if(!(length>1e-12)||!start.every(Number.isFinite))continue
+      result[side][projection].push({point:start,direction:[direction[0]/length,direction[1]/length]})
     }
   }
   return result

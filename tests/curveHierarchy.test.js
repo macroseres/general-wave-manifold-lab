@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {curveSignature,describeInflection,lineSubregions,planeSubregions,signatureKey} from '../src/geometry/state/curveHierarchy.js'
+import {curveSignature,describeBifurcation,describeInflection,lineSubregions,planeSubregions,signatureKey} from '../src/geometry/state/curveHierarchy.js'
+import {secondaryBifurcationStateLines} from '../src/geometry/state/secondaryBifurcation.js'
 import {coincidenceFormFlux} from '../src/math/flux/coincidenceNormalForms.js'
 import {changeFlux} from '../src/math/flux/changeOfVariables.js'
 
@@ -36,7 +37,7 @@ test('the signature does not change under a change of variables',()=>{
       const A=[[r(),r()],[r(),r()]]
       if(Math.abs(A[0][0]*A[1][1]-A[0][1]*A[1][0])<.3)continue
       const q=changeFlux(p,{A,t:[r(),r()],speed:r(),scale:[1,-1,2][i%3]}).coefficients
-      assert.equal(signatureKey(curveSignature(q)),signatureKey(curveSignature(p)),`${name}, change ${i}`)
+      assert.equal(signatureKey(curveSignature(q),2),signatureKey(curveSignature(p),2),`${name}, change ${i}`)
     }
   }
 })
@@ -62,4 +63,21 @@ test('on the parabolic line J changes only at a20 = 0, 1/2 and 1',()=>{
   assert.deepEqual(generic.boundaries.map(boundary=>boundary.a20),[0,.5,1])
   assert.deepEqual(line(0,1).regions.map(region=>region.description),['𝒥: 1 ramo, toca ℰ em 1 ponto'])
   assert.deepEqual(line(1,0).regions.map(region=>region.description),['𝒥: 1 reta pelo umbílico'])
+})
+
+test('normal forms keep the B± line of the invariant direction at z = ∞',()=>{
+  const count=p=>Object.values(secondaryBifurcationStateLines(p)).map(side=>side.minus.length+side.plus.length)
+  for(const [kind,a20,b02] of [['elliptic',-1,1],['elliptic',2,.5],['hyperbolic',-1,1],['hyperbolic',2,.2]]){
+    const p=coincidenceFormFlux(kind,{a20,b02,b10:1})
+    const q=changeFlux(p,{A:[[1.2,.3],[-.4,.9]],t:[.3,-.2],speed:.4}).coefficients
+    assert.deepEqual(count(p),count(q),`${kind} (${a20}, ${b02})`)
+  }
+  assert.deepEqual(count(elliptic(-1,1)),[6,6])
+})
+
+test('level 2: one B± line per contact, tangent to E, crossing J once',()=>{
+  const signature=curveSignature(elliptic(-1,1))
+  assert.deepEqual(signature.bifurcation,{lines:3,tangent:3,crossings:[1,1,1]})
+  assert.equal(describeBifurcation(signature),'𝓑±: 3 retas tangentes a ℰ; cada uma cruza 𝒥 uma vez fora do contato')
+  assert.equal(describeBifurcation(curveSignature(elliptic(2,.5)),{short:true}),'𝓑±: 1 reta tangente a ℰ')
 })
