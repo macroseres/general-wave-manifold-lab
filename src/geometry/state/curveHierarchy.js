@@ -7,6 +7,7 @@ import {secondaryBifurcationStateLines} from './secondaryBifurcation.js'
 import {doubleSonicDirections} from '../../math/sonic/intersections.js'
 import {sonicData} from '../../math/sonic/sonic.js'
 import {waveState} from '../../math/manifold/waveState.js'
+import {equationValue} from './hierarchyEquations.js'
 
 // Hierarchy of state-space curves used to subdivide parameter space, in the
 // order derived from the Rankine–Hugoniot map (Isaacson–Marchesin–Palmeira–
@@ -560,8 +561,15 @@ export function describeHysteresis(signature,{short=false}={}){
  * so boundaries come out at `cells·refine` resolution for a fraction of the
  * cost. Specks smaller than `speck` fine cells (sampling noise at a boundary)
  * join the surrounding region. Rows run top to bottom (b02 decreasing).
+ *
+ * With `equations` (the exact boundary polynomials f(a20, b02) of the form,
+ * hierarchyEquations.js) the lattice is cut by the signs of the equations
+ * instead: within one sign pattern the signature cannot change, so it is
+ * read at a few deep samples of each piece (a vote: the crossing counts of
+ * the signature can miss two roots closer than its angular step), and the
+ * outline runs through the exact zeros of the equations.
  */
-export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=48,refine=4,speck=6,even=false,chart=null}={}){
+export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=48,refine=4,speck=6,even=false,chart=null,equations=null}={}){
   const size=cells*refine
   const keys=[],codes=new Map()
   const code=key=>{if(!codes.has(key)){codes.set(key,keys.length);keys.push(key)}return codes.get(key)}
@@ -585,9 +593,55 @@ export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=
     if(value===undefined){value=code(signatureKey(curveSignature(fluxAt(a,b),{bifurcation:false}),4));memo.set(id,value)}
     return value
   }
+  const fine=new Int32Array(size*size)
+  // Sign pattern of the equations at each sample (bit k: f_k > 0), -1 outside.
+  const signsAt=point=>{
+    let mask=0
+    equations.forEach((equation,k)=>{if(equationValue(equation,point[0],even?Math.abs(point[1]):point[1])>0)mask|=1<<k})
+    return mask
+  }
+  const signs=equations?.length?new Int32Array(size*size):null
+  if(signs)exactLattice()
+  else adaptiveLattice()
+  function exactLattice(){
+    for(let J=0;J<size;J++)for(let I=0;I<size;I++){
+      const point=toPlane((I+.437)/size,(J+rowOffset)/size)
+      signs[J*size+I]=point?signsAt(point):-1
+    }
+    // Pieces of one sign pattern, and how deep each sample lies in its piece.
+    const piece=new Int32Array(size*size).fill(-1),pieces=[]
+    for(let start=0;start<signs.length;start++){
+      if(piece[start]>=0)continue
+      const list=[start],id=pieces.length
+      piece[start]=id
+      for(let n=0;n<list.length;n++){
+        const at=list[n],x=at%size,y=(at-x)/size
+        for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+          if(nx<0||ny<0||nx>=size||ny>=size)continue
+          const next=ny*size+nx
+          if(piece[next]<0&&signs[next]===signs[start]){piece[next]=id;list.push(next)}
+        }
+      }
+      pieces.push(list)
+    }
+    const depth=chamferDepth(piece,size)
+    for(const list of pieces){
+      if(signs[list[0]]<0){for(const at of list)fine[at]=OUTSIDE;continue}
+      // The deepest sample and four more from the deeper half, spread over the piece.
+      const sorted=[...list].sort((p,q)=>depth[q]-depth[p])
+      const deep=sorted.slice(0,Math.max(1,Math.ceil(sorted.length/2))).sort((p,q)=>p-q)
+      const votes=new Map()
+      for(const at of [sorted[0],...[1,2,3,4].map(k=>deep[Math.floor(k*(deep.length-1)/4)])].slice(0,Math.min(5,list.length))){
+        const value=keyAt((at%size+.437)/size,(Math.floor(at/size)+rowOffset)/size)
+        votes.set(value,(votes.get(value)??0)+(at===sorted[0]?1.5:1))
+      }
+      const value=[...votes].sort((p,q)=>q[1]-p[1])[0][0]
+      for(const at of list)fine[at]=value
+    }
+  }
+  function adaptiveLattice(){
   const coarse=new Int32Array(cells*cells)
   for(let j=0;j<cells;j++)for(let i=0;i<cells;i++)coarse[j*cells+i]=keyAt((i+.437)/cells,(j+rowOffset)/cells)
-  const fine=new Int32Array(size*size)
   for(let j=0;j<cells;j++)for(let i=0;i<cells;i++)for(let v=0;v<refine;v++)for(let u=0;u<refine;u++)
     fine[(j*refine+v)*size+i*refine+u]=coarse[j*cells+i]
   // Refine the cells next to a change; a feature thinner than a coarse cell
@@ -612,6 +666,7 @@ export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=
       const border=[...Array(refine).keys()].map(k=>ni>i?[i*refine+refine-1,j*refine+k]:ni<i?[i*refine,j*refine+k]:nj>j?[i*refine+k,j*refine+refine-1]:[i*refine+k,j*refine])
       if(border.some(([I,J])=>fine[J*size+I]!==other))queue.push([ni,nj])
     }
+  }
   }
   // Fold specks (sampling noise) and signatures covering a sliver of the
   // window (boundary strata) into the surrounding region.
@@ -645,17 +700,81 @@ export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=
   }
   const cross=(x0,y0,x1,y1)=>{
     const [p,q]=[at(x0,y0),at(x1,y1)],own=grid[y0*size+x0]
+    const exact=signs&&exactCross(x0,y0,x1,y1,p,q,own)
+    if(exact)return exact
     // Folded cells (specks) have no true boundary there: use the midpoint.
     if(regionOf(...p)!==own||regionOf(...q)!==grid[y1*size+x1])return [(p[0]+q[0])/2,(p[1]+q[1])/2]
     let lo=0,hi=1
-    for(let step=0;step<4;step++){
+    for(let step=0;step<7;step++){
       const t=(lo+hi)/2
       if(regionOf(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t)===own)lo=t;else hi=t
     }
     const t=(lo+hi)/2
     return [p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]
   }
-  return {size,grid,regions,labels:regionLabels(grid,size,regions.length,rows),contours:regionContours(grid,size,regions.length,{at,cross})}
+  // Region of each sign pattern, after folding: a folded sliver belongs to
+  // the region around it, and its own outline is gone.
+  const regionOfSigns=new Map()
+  if(signs)for(let k=0;k<signs.length;k++)if(!regionOfSigns.has(signs[k]))regionOfSigns.set(signs[k],grid[k])
+  // Where the region changes between two samples, the zero of the equation
+  // whose sign changes there. Several: the first past which the region is no
+  // longer the starting one.
+  function exactCross(x0,y0,x1,y1,p,q,own){
+    const s0=y0*size+x0,s1=y1*size+x1
+    const changed=signs[s0]^signs[s1]
+    if(signs[s0]<0||signs[s1]<0||!changed)return null
+    const point=t=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]
+    const valueAt=(equation,t)=>{const plane=toPlane(...point(t));return plane?equationValue(equation,plane[0],even?Math.abs(plane[1]):plane[1]):NaN}
+    const roots=[]
+    equations.forEach((equation,k)=>{
+      if(!(changed&1<<k))return
+      let lo=0,hi=1
+      const low=valueAt(equation,0)
+      for(let step=0;step<52;step++){
+        const mid=(lo+hi)/2,value=valueAt(equation,mid)
+        if(Number.isNaN(value))return
+        if((value>0)===(low>0))lo=mid;else hi=mid
+      }
+      roots.push({t:(lo+hi)/2,k})
+    })
+    if(!roots.length)return null
+    roots.sort((s,t)=>s.t-t.t)
+    let root=roots.at(-1),mask=signs[s0]
+    for(let n=0;n<roots.length-1;n++){
+      mask^=1<<roots[n].k
+      const next=regionOfSigns.get(mask)??regionOf(...point((roots[n].t+roots[n+1].t)/2))
+      if(next!==own){root=roots[n];break}
+    }
+    used.set(root.k,(used.get(root.k)??0)+1)
+    // On the zero of an equation: the outline keeps it where it is.
+    return Object.assign(point(root.t),{exact:true})
+  }
+  // Equations that bound regions here, with how many lattice steps they cut.
+  const used=new Map()
+  const contours=regionContours(grid,size,regions.length,{at,cross})
+  const boundaries=[...used].sort((p,q)=>p[0]-q[0]).map(([index,steps])=>({index,steps}))
+  return {size,grid,regions,labels:regionLabels(grid,size,regions.length,rows),contours,...signs&&{equations:boundaries}}
+}
+
+/** Two-pass chamfer distance of each sample to the edge of its piece (or of the lattice). */
+function chamferDepth(piece,size){
+  const depth=new Float64Array(size*size)
+  for(let k=0;k<depth.length;k++){
+    const x=k%size,y=(k-x)/size
+    const inner=x>0&&y>0&&x<size-1&&y<size-1&&piece[k-1]===piece[k]&&piece[k+1]===piece[k]&&piece[k-size]===piece[k]&&piece[k+size]===piece[k]
+    depth[k]=inner?Infinity:0
+  }
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const k=y*size+x
+    if(x>0)depth[k]=Math.min(depth[k],depth[k-1]+1)
+    if(y>0)depth[k]=Math.min(depth[k],depth[k-size]+1)
+  }
+  for(let y=size-1;y>=0;y--)for(let x=size-1;x>=0;x--){
+    const k=y*size+x
+    if(x<size-1)depth[k]=Math.min(depth[k],depth[k+1]+1)
+    if(y<size-1)depth[k]=Math.min(depth[k],depth[k+size]+1)
+  }
+  return depth
 }
 
 /** Connected components (4-neighbour) of equal value; those matching `small` take the neighbours' majority value. */
@@ -718,15 +837,16 @@ function regionLabels(grid,size,count,rows=size){
 }
 
 /**
- * Smooth outline of each region, as closed loops in [0, 1]² (y down). Marching
+ * Outline of each region, as closed loops in [0, 1]² (y down). Marching
  * squares on the region's indicator over the sample lattice, padded with an
  * outside ring so that loops close along the window edge. Where a lattice edge
  * joins two regions, `cross` places the point on the true boundary (by
- * bisection), so the outline follows the boundary rather than the grid; light
- * corner cutting then smooths the joints. Neighbouring regions share these
- * points, so their loops coincide.
+ * bisection), so the outline follows the boundary rather than the grid.
+ * Corners where boundaries meet are put back where the two boundaries cross,
+ * not rounded off, so the picture keeps its shape from one zoom to the next.
+ * Neighbouring regions share these points, so their loops coincide.
  */
-function regionContours(grid,size,count,{at,cross,rounds=2}){
+function regionContours(grid,size,count,{at,cross}){
   const inGrid=(x,y)=>x>=0&&y>=0&&x<size&&y<size
   const cache=new Map()
   // Point on the lattice edge from sample (x0, y0) to (x1, y1).
@@ -773,34 +893,50 @@ function regionContours(grid,size,count,{at,cross,rounds=2}){
         loop.push(current.point)
         current=next.get(current.id)
       }
-      if(loop.length>2)loops.push(smoothLoop(loop,rounds))
+      if(loop.length>2)loops.push(smoothLoop(loop,1/size))
     }
     contours.push({region,loops})
   }
   return contours
 }
 
-/** Chaikin corner cutting on a closed loop; points on the window edge stay put. */
-function smoothLoop(loop,rounds){
+/**
+ * Clean-up of a closed loop of boundary points, `cell` apart (points on the
+ * window edge stay put). Where the loop turns a corner, marching squares cut
+ * it off inside one cell: the corner goes back where the boundaries on either
+ * side, extended, meet. Then two passes of neighbour averaging damp zigzags one
+ * cell wide (where the bisection meets a degenerate stratum such as
+ * a20 = 1/2), leaving the corners in place, and the points that are exact
+ * zeros of a boundary equation.
+ */
+function smoothLoop(loop,cell){
   const onEdge=([x,y])=>x<=0||y<=0||x>=1||y>=1
-  // Two passes of neighbour averaging damp zigzags one cell wide (where the
-  // bisection meets a degenerate stratum such as a20 = 1/2).
-  let current=loop
+  const n=loop.length,P=i=>loop[((i%n)+n)%n]
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],cross2=(a,b)=>a[0]*b[1]-a[1]*b[0],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
+  // A run of three points on a line (within a tenth of a cell).
+  const straight=(a,b,c)=>{const d=sub(c,a),l=Math.hypot(...d);return l>0&&Math.abs(cross2(d,sub(b,a)))/l<.1*cell}
+  let current=[],corner=[]
+  for(let i=0;i<n;i++){
+    const A=P(i),B=P(i+1)
+    current.push(A);corner.push(false)
+    if(n<8||[P(i-2),P(i-1),A,B,P(i+2),P(i+3)].some(onEdge))continue
+    if(!straight(P(i-2),P(i-1),A)||!straight(B,P(i+2),P(i+3)))continue
+    const d1=sub(A,P(i-2)),d2=sub(P(i+3),B),l1=Math.hypot(...d1),l2=Math.hypot(...d2)
+    // A turn of 35° or more between the two sides.
+    if(!(l1>0&&l2>0)||dot(d1,d2)/(l1*l2)>Math.cos(35*Math.PI/180))continue
+    const det=cross2(d1,d2)
+    if(Math.abs(det)<1e-12)continue
+    const s=cross2(sub(B,A),d2)/det,t=cross2(sub(B,A),d1)/det
+    const X=[A[0]+s*d1[0],A[1]+s*d1[1]]
+    // The corner lies ahead of both sides and within two cells of the cut.
+    if(s<=0||t<=0||Math.hypot(...sub(X,A))>2*cell||Math.hypot(...sub(X,B))>2*cell)continue
+    current.push(X);corner.push(true)
+  }
   for(let pass=0;pass<2;pass++)current=current.map((p,i)=>{
-    if(onEdge(p))return p
+    if(corner[i]||p.exact||onEdge(p))return p
     const q=current[(i+current.length-1)%current.length],r=current[(i+1)%current.length]
     return [(q[0]+2*p[0]+r[0])/4,(q[1]+2*p[1]+r[1])/4]
   })
-  for(let round=0;round<rounds;round++){
-    const next=[]
-    for(let i=0;i<current.length;i++){
-      const p=current[i],q=current[(i+1)%current.length]
-      if(onEdge(p))next.push(p)
-      if(onEdge(p)&&onEdge(q))continue
-      next.push([.75*p[0]+.25*q[0],.75*p[1]+.25*q[1]],[.25*p[0]+.75*q[0],.25*p[1]+.75*q[1]])
-    }
-    current=next
-  }
   // Drop points the chord from the last kept point passes within ~1/4 px of (at 400 px).
   const distance=(p,a,b)=>{
     const length=Math.hypot(b[0]-a[0],b[1]-a[1])

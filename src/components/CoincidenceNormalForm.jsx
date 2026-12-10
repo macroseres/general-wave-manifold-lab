@@ -269,6 +269,12 @@ function SubregionLegend({subregions,choice,highlight=null,onHighlight}){
       </tr>)}</tbody>
     </table>:rows.map(({region})=><span key={region.key} title={title(region)} className={region.index===highlight?'isHighlighted':undefined}
       onMouseEnter={()=>onHighlight?.(region.index)} onMouseLeave={()=>onHighlight?.(null)}>{swatch(region)}{rows.length>1?region.index+' · ':''}{region.description}</span>)}
+    {subregions.equations?.length>0&&<ul className="subregionEquations" aria-label="Equações das fronteiras">
+      {subregions.equations.map(equation=><li key={equation.tex??equation.degree+'·'+equation.terms}>
+        <MathLabel>{equation.tex??String.raw`\Delta_{${equation.degree}}(a_{20},b_{02})=0`}</MathLabel>
+        <span>{equation.role}{!equation.tex&&` · polinômio de grau ${equation.degree} com ${equation.terms} termos`}</span>
+      </li>)}
+    </ul>}
     {groupBoundaries(subregions.boundaries).map(group=><span key={group.description} className="parametersSubregionScope">
       <MathLabel>{'a_{20}='+group.values.map(value=>value===.5?String.raw`\tfrac12`:String(value)).join(',\\ ')}</MathLabel>: {group.description.replace(/^𝒥: /,'')}</span>)}
     <span className="parametersSubregionScope">Níveis ℰ → 𝒥 → 𝓑± → 𝓑𝓣± → 𝓗ys± · {choice}{subregions.preliminary&&' · mapa aproximado, refinando…'}</span>

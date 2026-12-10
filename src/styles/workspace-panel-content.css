@@ -1089,6 +1089,7 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 /* Beside the map, the legend is as wide as its table; its notes wrap. */
 .coincidenceFormMapBody.isSide > .parameterDiagramLegend--regions {width:max-content;flex:none}
 .coincidenceFormMapBody.isSide > .parameterDiagramLegend--regions > span {width:0;min-width:100%}
+.coincidenceFormMapBody.isSide > .parameterDiagramLegend--regions > .subregionEquations {width:0;min-width:100%}
 .parametersMain--map .coincidenceFormMapBody > .parameterDiagram {flex:none;min-height:0;max-height:none;margin:2px 0}
 .coincidenceFormMapBody > .parameterDiagramLegend {flex:0 0 auto;margin:0;align-self:center}
 .parametersStageBody > :is(.palmeirasMapPanel,.schaefferMapPanel) {min-width:0}
@@ -1176,6 +1177,9 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersAnalysisBody .parametersPanel {padding:12px}
 .parametersStageBody.schaefferMapPanel .schaefferShearerMap {margin:4px auto}
 .parameterDiagramLegend .parametersSubregionScope {display:block;color:var(--gwml-text-secondary)}
+.subregionEquations {list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;color:var(--gwml-text-secondary)}
+.subregionEquations li {display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px}
+.subregionEquations li > :first-child {color:var(--gwml-text-primary)}
 .parameterDiagramLegend--regions {display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:var(--gwml-fs-xs);line-height:1.3}
 .subregionTable {border-collapse:collapse;font-variant-numeric:tabular-nums}
 .subregionTable th,.subregionTable td {padding:0 7px;text-align:center;font-weight:400;white-space:nowrap}

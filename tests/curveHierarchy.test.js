@@ -142,3 +142,28 @@ test('the disk chart compactifies the (a20, b02) plane and round-trips',async()=
   assert.equal(disk.grid[0],0)
   assert.ok(!disk.regions.some(region=>region.key==='fora'))
 })
+
+test('the subregion boundaries run through the zeros of the exact equations',async()=>{
+  const {computeSubregions}=await import('../src/geometry/state/curveHierarchySubregions.js')
+  const {equationValue,formEquations}=await import('../src/geometry/state/hierarchyEquations.js')
+  const {btRationalCurves}=await import('../src/geometry/sonic/btDiskProjection.js')
+  // The denominator of ext E in the elliptic form is (1 - 2a)((2a z^2 + 1)^2 + 4(z + b)^2):
+  // ext E has a direction to infinity only on 2a b^2 + 1 = 0.
+  const [a,b]=[-1.3,.7],D=btRationalCurves(elliptic(a,b)).plus[2]
+  const expected=[(1+4*b*b),8*b,4*(1+a),0,4*a*a].map(c=>c*(1-2*a))
+  expected.forEach((c,k)=>assert.ok(Math.abs((D[k]??0)-c)<1e-9*Math.max(1,Math.abs(c))))
+  const window={a20:[-3.5,4.5],b02:[-4,4]}
+  const map=computeSubregions({type:'plane',kind:'elliptic',b10:1,window},{quick:true})
+  const texts=map.equations.map(equation=>equation.tex)
+  for(const tex of ['2a_{20} - 1 = 0','a_{20} = 0','2a_{20}b_{02}^{2} + 1 = 0','b_{02}^{2} - 2a_{20} + 2 = 0'])assert.ok(texts.includes(tex),tex)
+  assert.ok(map.equations.some(equation=>!equation.tex&&equation.degree===46))
+  // Every exact outline point is a zero of one of the equations (a sign change across it).
+  const equations=formEquations('elliptic',1),step=1e-9
+  const points=map.contours.flatMap(({loops})=>loops.flat()).filter(point=>point.exact)
+  assert.ok(points.length>100)
+  for(const [x,y] of points){
+    const A=window.a20[0]+8*x,B=Math.abs(window.b02[1]-8*y)
+    assert.ok(equations.some(equation=>[[step,0],[0,step]].some(([da,db])=>
+      equationValue(equation,A-da,B-db)*equationValue(equation,A+da,B+db)<=0)),`${A}, ${B}`)
+  }
+})

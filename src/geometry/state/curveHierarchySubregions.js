@@ -1,5 +1,6 @@
 import {coincidenceFormFlux} from '../../math/flux/coincidenceNormalForms.js'
 import {lineSubregions,planeSubregions} from './curveHierarchy.js'
+import {describeEquation,formEquations} from './hierarchyEquations.js'
 
 /**
  * Poincaré compactification of the (a20, b02) plane in the unit disk, as a
@@ -31,15 +32,21 @@ export function diskChart({center=.5,scale=4}={}){
  * can run in a worker: a plane over (a20, b02) for the folded forms (a window,
  * or the whole plane in a disk), or the a20 line otherwise. `quick` gives a
  * coarse plane in about a seventh of the time, shown while the fine one is
- * computed.
+ * computed. The plane is cut by the exact boundary equations of the form.
  */
 export function computeSubregions(request,{quick=false}={}){
   const detail=quick?{even:true,cells:24,refine:2}:{even:true}
   if(request.type==='plane'||request.type==='disk'){
     const {kind,b10}=request
     const flux=(x,y)=>coincidenceFormFlux(kind,{a20:x,b02:Math.abs(y),b10})
-    if(request.type==='disk')return planeSubregions(flux,{a20:[0,1],b02:[-1,1]},{...detail,chart:diskChart(request.disk).toPlane})
-    return planeSubregions(flux,request.window,detail)
+    const equations=formEquations(kind,b10),options={...detail,equations}
+    const result=request.type==='disk'
+      ?planeSubregions(flux,{a20:[0,1],b02:[-1,1]},{...options,chart:diskChart(request.disk).toPlane})
+      :planeSubregions(flux,request.window,options)
+    // The equations that bound regions in view, described for the legend.
+    if(result.equations)result.equations=result.equations.map(({index,steps})=>({...describeEquation(equations[index]),steps}))
+      .sort((p,q)=>p.level-q.level||p.degree-q.degree)
+    return result
   }
   const {kind,b02,a01,range}=request
   return lineSubregions(a20=>coincidenceFormFlux(kind,{a20,b02,a01}),range)
