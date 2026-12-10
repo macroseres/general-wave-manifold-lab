@@ -1107,3 +1107,5 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersCaseTable {width:100%;max-width:760px;margin-top:14px;border-collapse:collapse;font-size:var(--gwml-fs-sm)}
 .parametersCaseTable caption {text-align:left;margin-bottom:6px;color:var(--gwml-text-secondary)}
 .parametersCaseTable th,.parametersCaseTable td {padding:5px 8px;border-bottom:1px solid var(--gwml-border, #2b3942);text-align:left}
+.palmeirasMirror {fill:#0f171c;fill-opacity:.5}
+.palmeirasMapPanel .palmeirasMapHeader {height:auto;min-height:74px}

@@ -1,3 +1,5 @@
+import {reduceToCoincidenceForms} from './coincidenceNormalForms.js'
+
 // Section 6.1 of López Bambarén and Eschenazi, Interseções de curvas de Hugoniot.
 export function palmeirasSubcase(b1,b2){
   if(b2===0)return null
@@ -52,4 +54,18 @@ export function palmeirasSubcaseSlice(b2){
       IV:[c1,Infinity],
     },
   }
+}
+
+/**
+ * Points (b1, b2) of the current flux on the Palmeiras map: one per real
+ * invariant direction of its quadratic part, b1 = 2a20 - 1, b2 = -2b02.
+ * Numerically, the case I–IV is the same for all of them (I–III have three
+ * directions, IV one) and the letter A/B/C changes with the direction.
+ */
+export function palmeirasRepresentatives(p,tolerance=1e-8){
+  return reduceToCoincidenceForms(p,tolerance).map((rep,index)=>{
+    if(!rep.available||rep.kind!=='elliptic')return null
+    const B1=2*rep.parameters.a20-1,B2=-2*rep.parameters.b02
+    return {index:index+1,B1,B2,c:rep.parameters.b10,subcase:palmeirasSubcase(B1,B2)}
+  }).filter(Boolean)
 }

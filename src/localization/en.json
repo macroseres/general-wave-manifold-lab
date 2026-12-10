@@ -2320,5 +2320,10 @@
   "imagem de fora de (0, 1)": "image of the outside of (0, 1)",
   "a₂₀ = ½ · retas paralelas": "a₂₀ = ½ · parallel lines",
   "reta dupla": "double line",
-  "1 ou 0": "1 or 0"
+  "1 ou 0": "1 or 0",
+  "Parte linear do artigo": "Linear part of the paper",
+  "Caso e direções invariantes": "Case and invariant directions",
+  "Fronteira dos casos": "Boundary of the cases",
+  "espelho de b₂ < 0": "mirror of b₂ < 0",
+  "O fluxo atual não tem coincidência elíptica: fica fora da família de Palmeiras.": "The current flux has no elliptic coincidence: it is outside the Palmeiras family."
 }
