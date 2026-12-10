@@ -556,7 +556,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   const [tangencyVisibility,setTangencyVisibility]=useWorkspacePreference('states.tangencies',{})
   const [selectedTangency,setSelectedTangency]=useState(null)
   const tangencies=useMemo(()=>inflectionCoincidenceStatePoints(p),[p])
-  const activeTangency=inspectCurves&&tangencies.includes(selectedTangency)&&tangencyVisibility[selectedTangency.index]!==false?selectedTangency:null
+  const activeTangency=inspectCurves&&tangencies.includes(selectedTangency)&&tangencyVisibility[selectedTangency.index]===true?selectedTangency:null
   const [inspectedSonicContact,setInspectedSonicContact]=useState(null)
   const [showCoordinates,setShowCoordinates]=useWorkspacePreference('states.showCoordinates', true)
   const [showAxes,setShowAxes]=useWorkspacePreference('states.showAxes',true)
@@ -1227,7 +1227,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
 
   // Posicionamento somente visual: preserva as coordenadas dos marcadores.
   const inLabelView=({u,v})=>radial||u>=view.uMin&&u<=view.uMax&&v>=view.vMin&&v<=view.vMax
-  const plottedContacts=tangencies.filter(({index,point})=>tangencyVisibility[index]!==false&&inLabelView(point))
+  const plottedContacts=tangencies.filter(({index,point})=>tangencyVisibility[index]===true&&inLabelView(point))
   const labelPoints=[...Object.values(riemannStates).filter(Array.isArray).map(([u,v])=>({u,v})),
     ...(showChain?[...activeStates.filter(Array.isArray),...chainGeometry.junctions.filter((_,i)=>isChainJunctionVisible(i))].map(([u,v])=>({u,v})):[]),
     ...plottedContacts.map(({point})=>point),...(requestedProjectionVisible?[requestedProjectionPoint]:[])].filter(inLabelView)
@@ -1579,7 +1579,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     {tangencies.length>0&&<details className="statePanelSection workspaceDisclosure" data-activity-section="points" open>
       <summary>Inflexão e coincidência</summary>
       <div className="statePanelSectionBody">{tangencies.map(({index,tex})=><SceneVisibilityRow key={index} tex={tex}
-        label={`Interseção da inflexão com a coincidência ${index}`} color="#bd95b0" checked={tangencyVisibility[index]!==false}
+        label={`Interseção da inflexão com a coincidência ${index}`} color="#bd95b0" checked={tangencyVisibility[index]===true}
         onChange={event=>{
           const checked=event.target.checked
           setTangencyVisibility(previous=>({...previous,[index]:checked}))

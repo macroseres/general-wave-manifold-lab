@@ -2,7 +2,7 @@ import {useMemo} from 'react'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {fluxInvariants} from './ParametersComparison.jsx'
-import {curveSignature,describeInflection,ellipticSubregions} from '../math/flux/curveHierarchy.js'
+import {curveSignature,describeInflection,lineSubregions,planeSubregions} from '../geometry/state/curveHierarchy.js'
 import {MapSummary,PointLegend,currentMarkerShape,previewMarkerShape,representativeMarkerShape,representativesLabel} from './ParameterMapMarkers.jsx'
 import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
 import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,coincidenceLinearKey,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
@@ -115,10 +115,11 @@ export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
 export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
   const {center,span,current,preview,values}=coincidenceFormWindow(kind,p,draft,view)
   const elliptic=isFolded(kind)
-  // Level-1 subregions of the curve hierarchy (E, then J), for the b10 chosen in the drawer.
-  const b10=values.b10
-  const subregions=useMemo(()=>kind==='elliptic'?ellipticSubregions((a20,b02)=>coincidenceFormFlux('elliptic',{a20,b02,b10}),
-    {a20:[center[0]-span[0],center[0]+span[0]],b02:[center[1]-span[1],center[1]+span[1]]}):null,[kind,b10,center,span])
+  // Level-1 subregions of the curve hierarchy (E, then J), for the discrete choices in the drawer.
+  const {b10,b02,a01}=values
+  const subregions=useMemo(()=>elliptic
+    ?planeSubregions((a20,b)=>coincidenceFormFlux(kind,{a20,b02:b,b10}),{a20:[center[0]-span[0],center[0]+span[0]],b02:[center[1]-span[1],center[1]+span[1]]})
+    :lineSubregions(a20=>coincidenceFormFlux(kind,{a20,b02,a01}),[center[0]-span[0],center[0]+span[0]]),[kind,elliptic,b10,b02,a01,center,span])
   // Every real invariant direction gives a representative, numbered as in the analysis column.
   const representatives=useMemo(()=>reduceToCoincidenceForms(p,1e-8).map((rep,index)=>rep.available&&rep.kind===kind?{...rep.parameters,index:index+1}:null).filter(Boolean),[p,kind])
   return <section className="parametersStage" aria-label={'Mapa da forma '+kindNames[kind]}>
@@ -127,7 +128,7 @@ export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
     <div className="parametersStageBody">
       {elliptic
         ?<CoincidenceFormMap kind={kind} subregions={subregions} b10={b10} current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>
-        :<ParabolicLine current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>}
+        :<ParabolicLine subregions={subregions} choice={{b02,a01}} current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>}
     </div>
   </section>
 }
@@ -138,6 +139,22 @@ export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
  * parabolic line a20 = 1/2 and the mirror half b02 < 0.
  */
 const subregionColors=['#3f6f8f','#7a5a92','#3f8068','#93703c','#8f3f56','#5d6f2f']
+
+const groupBoundaries=(boundaries=[])=>{
+  const groups=new Map()
+  for(const {a20,description} of boundaries)groups.set(description,[...(groups.get(description)??[]),a20])
+  return [...groups].map(([description,values])=>({description,values}))
+}
+
+/** Legend of the level-1 subregions; on a line, also its boundary values. */
+function SubregionLegend({subregions,choice}){
+  return <div className="parameterDiagramLegend" aria-label="Sub-regiões do nível 𝒥">
+    {subregions.regions.map(region=><span key={region.key}><i style={{background:subregionColors[(region.index-1)%subregionColors.length]}}/>{subregions.regions.length>1?region.index+' · ':''}{region.description}</span>)}
+    {groupBoundaries(subregions.boundaries).map(group=><span key={group.description} className="parametersSubregionScope">
+      <MathLabel>{'a_{20}='+group.values.map(value=>value===.5?String.raw`\tfrac12`:String(value)).join(',\\ ')}</MathLabel>: {group.description.replace(/^𝒥: /,'')}</span>)}
+    <span className="parametersSubregionScope">Nível ℰ → 𝒥 · {choice}</span>
+  </div>
+}
 
 function CoincidenceFormMap({kind,subregions,b10,current,representatives,preview,center,span,onPick}){
   const [X,Y]=span,[cx,cy]=center
@@ -159,10 +176,7 @@ function CoincidenceFormMap({kind,subregions,b10,current,representatives,preview
       <div className="parametersSectionHeading"><h2>{coincidenceForms[kind].label} · parâmetros <MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel></h2></div>
       <p>Fora de <MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel>, <MathLabel>{String.raw`\Delta=0`}</MathLabel> é sempre {b10Choices[kind][0]} (<MathLabel>{String.raw`b_{10}=1`}</MathLabel>) ou, no umbílico (<MathLabel>{String.raw`b_{10}=0`}</MathLabel>), {b10Choices[kind][1]}: o mapa só escolhe os parâmetros. A metade <MathLabel>{String.raw`b_{02}<0`}</MathLabel> repete <MathLabel>{String.raw`b_{02}>0`}</MathLabel> pelo espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel>.</p>
       <MapSummary>{formSummary(current,representatives)}</MapSummary>
-      {subregions&&<div className="parameterDiagramLegend" aria-label="Sub-regiões do nível 𝒥">
-        {subregions.regions.map(region=><span key={region.key}><i style={{background:subregionColors[(region.index-1)%subregionColors.length]}}/>{region.index} · {region.description}</span>)}
-        <span className="parametersSubregionScope">Nível ℰ → 𝒥 · <MathLabel>{`b_{10}=${b10}`}</MathLabel></span>
-      </div>}
+      {subregions&&<SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{10}=${b10}`}</MathLabel>}/>}
     </>
     <svg className="parameterDiagram coincidenceFormMap" viewBox="0 0 440 440" role="group" aria-label={`Mapa a₂₀ × b₀₂ da forma ${kindNames[kind]}`} onClick={pick}>
       <g transform="translate(50 16)">
@@ -196,7 +210,7 @@ function CoincidenceFormMap({kind,subregions,b10,current,representatives,preview
  * and 1, so (0, 1) repeats the outside; a20 = 1/2 makes Delta = 0 two
  * parallel lines.
  */
-function ParabolicLine({current,representatives,preview,center,span,onPick}){
+function ParabolicLine({subregions,choice,current,representatives,preview,center,span,onPick}){
   const [X]=span,[cx]=center
   const width=560,left=30,axisY=85
   const x=a20=>left+(a20-cx+X)/(2*X)*width
@@ -215,8 +229,11 @@ function ParabolicLine({current,representatives,preview,center,span,onPick}){
     <div className="parametersSectionHeading"><h2>{coincidenceForms.parabolic.label} · parâmetro <MathLabel>{'a_{20}'}</MathLabel></h2></div>
     <p>Com <MathLabel>{String.raw`b_{02},a_{01}\in\{0,1\}`}</MathLabel>, só <MathLabel>{'a_{20}'}</MathLabel> varia. Os dois representantes de um fluxo trocam por <MathLabel>{String.raw`a_{20}\mapsto a_{20}/(2a_{20}-1)`}</MathLabel>, que fixa 0 e 1: o intervalo <MathLabel>{'(0,1)'}</MathLabel> repete o lado de fora.</p>
     <MapSummary>{formSummary(current,representatives)}</MapSummary>
+    <SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{02}=${choice.b02},\\ a_{01}=${choice.a01}`}</MathLabel>}/>
     <svg className="parameterDiagram coincidenceFormLine" viewBox="0 0 620 165" role="group" aria-label="Reta a₂₀ da forma parabólica" onClick={pick}>
       <rect x={left} y="30" width={width} height="110" className="coincidenceFormDomain" pointerEvents="none"/>
+      <g pointerEvents="none">{subregions.intervals.map(interval=><rect key={interval.from} x={clip(interval.from)} y="30" width={Math.max(0,clip(interval.to)-clip(interval.from))} height="110"
+        fill={subregionColors[(interval.region-1)%subregionColors.length]} fillOpacity=".55"/>)}</g>
       {clip(1)>clip(0)&&<g pointerEvents="none"><rect x={clip(0)} y="30" width={clip(1)-clip(0)} height="110" className="parametersMirror"/>
         <text x={(clip(0)+clip(1))/2} y="134" textAnchor="middle" className="parametersMirrorLabel">imagem de fora de (0, 1)</text></g>}
       <line x1={left} x2={left+width} y1={axisY} y2={axisY} className="coincidenceFormAxis" pointerEvents="none"/>
