@@ -129,20 +129,10 @@ function usePlaneSubregions(kind,b10,center,span){
   return result?.request===request?result.data:null
 }
 
-/** One fill path per region, from the runs of each row of the fine grid. */
+/** One path per region from its smooth outline loops, in map pixels. */
 function regionPaths(subregions,size){
-  const {grid,size:n}=subregions,cell=size/n,paths=new Map()
-  for(let y=0;y<n;y++){
-    let x=0
-    while(x<n){
-      const region=grid[y*n+x]
-      let end=x+1
-      while(end<n&&grid[y*n+end]===region)end++
-      paths.set(region,(paths.get(region)??'')+`M${(x*cell).toFixed(2)} ${(y*cell).toFixed(2)}h${((end-x)*cell).toFixed(2)}v${cell.toFixed(2)}h-${((end-x)*cell).toFixed(2)}z`)
-      x=end
-    }
-  }
-  return [...paths]
+  return subregions.contours.map(({region,loops})=>[region,loops.map(loop=>
+    'M'+loop.map(([x,y])=>(x*size).toFixed(2)+' '+(y*size).toFixed(2)).join('L')+'Z').join('')])
 }
 
 export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
@@ -207,7 +197,6 @@ function CoincidenceFormMap({kind,subregions,b10,current,representatives,preview
     onPick({a20:tick(cx+(2*fx-1)*X),b02:tick(cy+(1-2*fy)*Y)})
   }
   const fills=useMemo(()=>subregions?regionPaths(subregions,size):null,[subregions])
-  const edges=useMemo(()=>subregions?subregions.edges.map(([x0,y0,x1,y1])=>`M${(x0*size).toFixed(2)} ${(y0*size).toFixed(2)}L${(x1*size).toFixed(2)} ${(y1*size).toFixed(2)}`).join(''):'',[subregions])
   const marker=(point,shape)=>point&&inside(point.a20,point.b02)&&<g transform={`translate(${position(point.a20,point.b02).join(' ')})`} pointerEvents="none">{shape}</g>
   return <div className="coincidenceFormMapPanel">
     <>
@@ -217,14 +206,15 @@ function CoincidenceFormMap({kind,subregions,b10,current,representatives,preview
       {subregions&&<SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{10}=${b10}`}</MathLabel>}/>}
     </>
     <svg className="parameterDiagram coincidenceFormMap" viewBox="0 0 440 440" role="group" aria-label={`Mapa a₂₀ × b₀₂ da forma ${kindNames[kind]}`} onClick={pick}>
+      <defs><clipPath id="coincidenceFormClip"><rect width="369" height="369"/></clipPath></defs>
       <g transform="translate(50 16)">
           <g pointerEvents="none">
             <rect width={size} height={size} className="coincidenceFormDomain"/>
-            {fills&&<g shapeRendering="crispEdges">{fills.map(([region,path])=><path key={region} d={path} fill={subregionColors[(region-1)%subregionColors.length]} fillOpacity=".55"/>)}</g>}
+            {fills&&<g clipPath="url(#coincidenceFormClip)">{fills.map(([region,path])=><path key={region} d={path} fillRule="evenodd" fill={subregionColors[(region-1)%subregionColors.length]} fillOpacity=".55"/>)}</g>}
             {mirrorTop<size&&<><rect y={mirrorTop} width={size} height={size-mirrorTop} className="parametersMirror"/>
               <text x={size-8} y={size-10} textAnchor="end" className="parametersMirrorLabel">espelho de b₀₂ &gt; 0</text></>}
             {inside(cx,0)&&<line x1="0" x2={size} y1={mirrorTop} y2={mirrorTop} className="coincidenceFormAxis"/>}
-            {edges&&<path d={edges} className="coincidenceFormSubregionEdge"/>}
+            {fills&&<g clipPath="url(#coincidenceFormClip)">{fills.map(([region,path])=><path key={region} d={path} className="coincidenceFormSubregionEdge"/>)}</g>}
             {subregions?.regions.length>1&&subregions.labels.map(label=><g key={label.region} transform={`translate(${(label.x*size).toFixed(1)} ${(label.y*size).toFixed(1)})`} className="coincidenceFormSubregionLabel">
               <circle r="9" fill={subregionColors[(label.region-1)%subregionColors.length]}/><text dy="3.6" textAnchor="middle">{label.region}</text></g>)}
           </g>

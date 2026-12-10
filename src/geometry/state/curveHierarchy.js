@@ -226,15 +226,29 @@ export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=
   const coarse=new Int32Array(cells*cells)
   for(let j=0;j<cells;j++)for(let i=0;i<cells;i++)coarse[j*cells+i]=keyAt((i+.437)/cells,(j+.437)/cells)
   const fine=new Int32Array(size*size)
-  for(let j=0;j<cells;j++)for(let i=0;i<cells;i++){
-    const own=coarse[j*cells+i]
-    const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([di,dj])=>{
-      const ni=i+di,nj=j+dj
-      return ni>=0&&nj>=0&&ni<cells&&nj<cells&&coarse[nj*cells+ni]!==own
-    })
+  for(let j=0;j<cells;j++)for(let i=0;i<cells;i++)for(let v=0;v<refine;v++)for(let u=0;u<refine;u++)
+    fine[(j*refine+v)*size+i*refine+u]=coarse[j*cells+i]
+  // Refine the cells next to a change; a feature thinner than a coarse cell
+  // (a narrowing strip) is followed from cell to cell while it still shows
+  // on the shared border, so it is not cut off where the coarse grid loses it.
+  const refined=new Uint8Array(cells*cells),queue=[]
+  const neighbours=(i,j)=>[[1,0],[-1,0],[0,1],[0,-1]].map(([di,dj])=>[i+di,j+dj]).filter(([ni,nj])=>ni>=0&&nj>=0&&ni<cells&&nj<cells)
+  for(let j=0;j<cells;j++)for(let i=0;i<cells;i++)
+    if(neighbours(i,j).some(([ni,nj])=>coarse[nj*cells+ni]!==coarse[j*cells+i]))queue.push([i,j])
+  while(queue.length){
+    const [i,j]=queue.pop()
+    if(refined[j*cells+i])continue
+    refined[j*cells+i]=1
     for(let v=0;v<refine;v++)for(let u=0;u<refine;u++){
       const I=i*refine+u,J=j*refine+v
-      fine[J*size+I]=edge?keyAt((I+.437)/size,(J+.437)/size):own
+      fine[J*size+I]=keyAt((I+.437)/size,(J+.437)/size)
+    }
+    for(const [ni,nj] of neighbours(i,j)){
+      if(refined[nj*cells+ni])continue
+      const other=coarse[nj*cells+ni]
+      // Fine samples along the border shared with this neighbour.
+      const border=[...Array(refine).keys()].map(k=>ni>i?[i*refine+refine-1,j*refine+k]:ni<i?[i*refine,j*refine+k]:nj>j?[i*refine+k,j*refine+refine-1]:[i*refine+k,j*refine])
+      if(border.some(([I,J])=>fine[J*size+I]!==other))queue.push([ni,nj])
     }
   }
   // Fold specks (sampling noise) and signatures covering a sliver of the
@@ -258,7 +272,25 @@ export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=
   const grid=Uint8Array.from(fine,value=>indexOf.get(value))
   // Labels go in the b02 > 0 half when it is in view: the other half is its mirror.
   const rows=bMax>0&&bMin<0?Math.round(bMax/(bMax-bMin)*size):size
-  return {size,grid,regions,labels:regionLabels(grid,size,regions.length,rows),edges:regionEdges(grid,size)}
+  // Sample positions of the fine lattice, and the true boundary between two of them.
+  const at=(x,y)=>[(x+.437)/size,(y+.437)/size]
+  const regionOf=(fx,fy)=>{
+    const value=keyAt(fx,fy)
+    return counts.has(value)?indexOf.get(value):0
+  }
+  const cross=(x0,y0,x1,y1)=>{
+    const [p,q]=[at(x0,y0),at(x1,y1)],own=grid[y0*size+x0]
+    // Folded cells (specks) have no true boundary there: use the midpoint.
+    if(regionOf(...p)!==own||regionOf(...q)!==grid[y1*size+x1])return [(p[0]+q[0])/2,(p[1]+q[1])/2]
+    let lo=0,hi=1
+    for(let step=0;step<7;step++){
+      const t=(lo+hi)/2
+      if(regionOf(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t)===own)lo=t;else hi=t
+    }
+    const t=(lo+hi)/2
+    return [p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]
+  }
+  return {size,grid,regions,labels:regionLabels(grid,size,regions.length,rows),contours:regionContours(grid,size,regions.length,{at,cross})}
 }
 
 /** Connected components (4-neighbour) of equal value; those matching `small` take the neighbours' majority value. */
@@ -320,26 +352,103 @@ function regionLabels(grid,size,count,rows=size){
   return best.map((spot,region)=>spot&&spot.depth>=3?{region,x:spot.x,y:spot.y}:null).filter(Boolean)
 }
 
-/** Boundary segments between fine cells of different regions, merged into runs, in [0, 1]. */
-function regionEdges(grid,size){
-  const segments=[]
-  for(let y=0;y<size;y++){
-    let start=-1
-    for(let x=0;x<=size;x++){
-      const differs=x<size&&y<size-1&&grid[y*size+x]!==grid[(y+1)*size+x]
-      if(differs&&start<0)start=x
-      if(!differs&&start>=0){segments.push([start/size,(y+1)/size,x/size,(y+1)/size]);start=-1}
+/**
+ * Smooth outline of each region, as closed loops in [0, 1]² (y down). Marching
+ * squares on the region's indicator over the sample lattice, padded with an
+ * outside ring so that loops close along the window edge. Where a lattice edge
+ * joins two regions, `cross` places the point on the true boundary (by
+ * bisection), so the outline follows the boundary rather than the grid; light
+ * corner cutting then smooths the joints. Neighbouring regions share these
+ * points, so their loops coincide.
+ */
+function regionContours(grid,size,count,{at,cross,rounds=2}){
+  const inGrid=(x,y)=>x>=0&&y>=0&&x<size&&y<size
+  const cache=new Map()
+  // Point on the lattice edge from sample (x0, y0) to (x1, y1).
+  const edgePoint=(x0,y0,x1,y1)=>{
+    const id=x0<x1||y0<y1?`${x0},${y0},${x1},${y1}`:`${x1},${y1},${x0},${y0}`
+    if(!cache.has(id)){
+      let point
+      if(inGrid(x0,y0)&&inGrid(x1,y1))point=x0<x1||y0<y1?cross(x0,y0,x1,y1):cross(x1,y1,x0,y0)
+      else{
+        // An edge to the outside ring ends on the window edge.
+        const [p,q]=[at(x0,y0),at(x1,y1)]
+        point=[Math.min(1,Math.max(0,x0===x1?p[0]:(x0<0||x1<0?0:1))),Math.min(1,Math.max(0,y0===y1?p[1]:(y0<0||y1<0?0:1)))]
+        if(x0===x1)point[0]=Math.min(1,Math.max(0,(p[0]+q[0])/2))
+        if(y0===y1)point[1]=Math.min(1,Math.max(0,(p[1]+q[1])/2))
+      }
+      cache.set(id,point)
     }
+    return {id,point:cache.get(id)}
   }
-  for(let x=0;x<size-1;x++){
-    let start=-1
-    for(let y=0;y<=size;y++){
-      const differs=y<size&&grid[y*size+x]!==grid[y*size+x+1]
-      if(differs&&start<0)start=y
-      if(!differs&&start>=0){segments.push([(x+1)/size,start/size,(x+1)/size,y/size]);start=-1}
+  const contours=[]
+  for(let region=1;region<=count;region++){
+    const inside=(x,y)=>inGrid(x,y)&&grid[y*size+x]===region
+    const segments=[]
+    for(let y=-1;y<size;y++)for(let x=-1;x<size;x++){
+      const a=inside(x,y),b=inside(x+1,y),c=inside(x+1,y+1),d=inside(x,y+1)
+      const top=()=>edgePoint(x,y,x+1,y),right=()=>edgePoint(x+1,y,x+1,y+1),bottom=()=>edgePoint(x,y+1,x+1,y+1),left=()=>edgePoint(x,y,x,y+1)
+      // Oriented so that the region lies on the left of each segment.
+      const cases={
+        1:[[left,top]],2:[[top,right]],3:[[left,right]],4:[[right,bottom]],
+        5:[[left,bottom],[right,top]],6:[[top,bottom]],7:[[left,bottom]],8:[[bottom,left]],
+        9:[[bottom,top]],10:[[bottom,right],[top,left]],11:[[bottom,right]],12:[[right,left]],
+        13:[[right,top]],14:[[top,left]],
+      }[(a?1:0)|(b?2:0)|(c?4:0)|(d?8:0)]
+      if(cases)for(const [from,to] of cases)segments.push([from(),to()])
     }
+    const next=new Map(segments.map(([from,to])=>[from.id,to]))
+    const used=new Set(),loops=[]
+    for(const [start] of segments){
+      if(used.has(start.id))continue
+      const loop=[]
+      let current=start
+      while(current&&!used.has(current.id)){
+        used.add(current.id)
+        loop.push(current.point)
+        current=next.get(current.id)
+      }
+      if(loop.length>2)loops.push(smoothLoop(loop,rounds))
+    }
+    contours.push({region,loops})
   }
-  return segments
+  return contours
+}
+
+/** Chaikin corner cutting on a closed loop; points on the window edge stay put. */
+function smoothLoop(loop,rounds){
+  const onEdge=([x,y])=>x<=0||y<=0||x>=1||y>=1
+  // Two passes of neighbour averaging damp zigzags one cell wide (where the
+  // bisection meets a degenerate stratum such as a20 = 1/2).
+  let current=loop
+  for(let pass=0;pass<2;pass++)current=current.map((p,i)=>{
+    if(onEdge(p))return p
+    const q=current[(i+current.length-1)%current.length],r=current[(i+1)%current.length]
+    return [(q[0]+2*p[0]+r[0])/4,(q[1]+2*p[1]+r[1])/4]
+  })
+  for(let round=0;round<rounds;round++){
+    const next=[]
+    for(let i=0;i<current.length;i++){
+      const p=current[i],q=current[(i+1)%current.length]
+      if(onEdge(p))next.push(p)
+      if(onEdge(p)&&onEdge(q))continue
+      next.push([.75*p[0]+.25*q[0],.75*p[1]+.25*q[1]],[.25*p[0]+.75*q[0],.25*p[1]+.75*q[1]])
+    }
+    current=next
+  }
+  // Drop points the chord from the last kept point passes within ~1/4 px of (at 400 px).
+  const distance=(p,a,b)=>{
+    const length=Math.hypot(b[0]-a[0],b[1]-a[1])
+    return length?Math.abs((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/length:Math.hypot(p[0]-a[0],p[1]-a[1])
+  }
+  const kept=[current[0]]
+  let anchor=0
+  for(let i=2;i<=current.length;i++){
+    const end=current[i%current.length]
+    const bends=onEdge(current[i-1])||current.slice(anchor+1,i).some(p=>distance(p,current[anchor],end)>6e-4)
+    if(bends){kept.push(current[i-1]);anchor=i-1}
+  }
+  return kept
 }
 
 /**
