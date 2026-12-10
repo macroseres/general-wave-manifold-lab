@@ -99,6 +99,19 @@ function btManifoldPolynomials(p){
   return {u,v,Y,den,columns}
 }
 
+/** BT in the state plane through each projection, as rational curves
+ * [U(z), V(z), D(z)] with r=(z,1): minus is U_- = Ubar - Y r/2, plus is U_+. */
+export function btRationalCurves(p){
+  const system=btManifoldPolynomials(p)
+  if(!system)return null
+  const {u,v,Y,den}=system
+  const halfY=scale(Y,.5),halfZ=mul(halfY,z)
+  return {
+    minus:[sub(u,halfZ),sub(v,halfY),den].map(cleanLeadingTerms),
+    plus:[add(u,halfZ),add(v,halfY),den].map(cleanLeadingTerms),
+  }
+}
+
 export function btDiskProjection(p){
   const system=btManifoldPolynomials(p)
   if(!system)return null

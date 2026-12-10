@@ -1,4 +1,4 @@
-import {characteristicRationalCurve} from '../sonic/btDiskProjection.js'
+import {btRationalCurves,characteristicRationalCurve} from '../sonic/btDiskProjection.js'
 import {add,boundedPolynomialRoots,mul,scale} from './forwardSonicIntersections.js'
 import {discriminantPolynomial} from '../../math/flux/affineClassification.js'
 import {classifyFluxConic} from '../../math/flux/conicClassification.js'
@@ -86,7 +86,11 @@ function projectiveRoots(poly,degree){
 
 /** Rational curve of E or J with its homogeneous degree; null when it degenerates. */
 export function rationalCurve(p,condition){
-  const polys=characteristicRationalCurve(p,condition)
+  return rationalFromPolynomials(characteristicRationalCurve(p,condition))
+}
+
+/** Rational curve (U/D, V/D) of z from its polynomials; null when it degenerates. */
+export function rationalFromPolynomials(polys){
   if(!polys)return null
   const degree=Math.max(...polys.map(degreeOf))
   if(degree<0)return null
@@ -153,7 +157,7 @@ function contacts(p,J){
  * E there): an even root, no sign change. A crossing changes the sign. Counting
  * sign changes avoids splitting multiple roots, which rounding makes fragile.
  */
-function meetings(p,J,touching=[]){
+export function meetings(p,J,touching=[]){
   const q=discriminantPolynomial(p)
   const [U,V,D]=J.polys
   const terms=[[q.u2,mul(U,U)],[q.uv,mul(U,V)],[q.v2,mul(V,V)],[q.u,mul(U,D)],[q.v,mul(V,D)],[q.c,mul(D,D)]]
@@ -182,19 +186,123 @@ function meetings(p,J,touching=[]){
  * directions to infinity), its contacts with E on the characteristic surface
  * and the other states where the projected J meets E (roots of Δ(J(z)) = 0).
  */
-export function curveSignature(p,{level=2}={}){
+export function curveSignature(p,{level=3,bifurcation:withBifurcation=true}={}){
   const conic=classifyFluxConic(p).type
   const E=rationalCurve(p,'trace'),J=rationalCurve(p,'K')
-  const bifurcation=level>=2?bifurcationLines(p,J?.kind==='rational'?J:null):null
-  if(!J)return {conic,inflection:null,bifurcation}
-  if(J.kind==='lines')return {conic,inflection:{lines:J.lines},bifurcation}
+  const rationalJ=J?.kind==='rational'?J:null
+  const bifurcation=level>=2&&withBifurcation?bifurcationLines(p,rationalJ):null
+  const bogdanovTakens=level>=3?extendedCoincidence(p,rationalJ):null
+  if(!J)return {conic,inflection:null,bifurcation,bogdanovTakens}
+  if(J.kind==='lines')return {conic,inflection:{lines:J.lines},bifurcation,bogdanovTakens}
   const touching=E?.kind==='rational'?contacts(p,J):[]
   const crossing=meetings(p,J,touching)
   return {
     conic,
     inflection:{branches:Math.max(1,J.poles.length),asymptotes:J.poles.length,contacts:touching.length,crossings:crossing.length,contactPoints:touching.map(({point})=>point),crossingPoints:crossing},
     bifurcation,
+    bogdanovTakens,
   }
+}
+
+// Sylvester resultant of two polynomials of degree d (ascending coefficients),
+// by Gaussian elimination with partial pivoting in a reused buffer.
+let sylvester=new Float64Array(0)
+function resultant(a,b,d){
+  const n=2*d
+  if(sylvester.length<n*n)sylvester=new Float64Array(n*n)
+  const M=sylvester
+  M.fill(0,0,n*n)
+  for(let r=0;r<d;r++)for(let k=0;k<=d;k++){M[r*n+r+k]=a[d-k];M[(r+d)*n+r+k]=b[d-k]}
+  let result=1
+  for(let c=0;c<n;c++){
+    let pivot=c
+    for(let r=c+1;r<n;r++)if(Math.abs(M[r*n+c])>Math.abs(M[pivot*n+c]))pivot=r
+    const top=M[pivot*n+c]
+    if(!top)return 0
+    if(pivot!==c){for(let k=c;k<n;k++){const t=M[c*n+k];M[c*n+k]=M[pivot*n+k];M[pivot*n+k]=t}result=-result}
+    result*=top
+    for(let r=c+1;r<n;r++){
+      const factor=M[r*n+c]/top
+      if(factor)for(let k=c;k<n;k++)M[r*n+k]-=factor*M[c*n+k]
+    }
+  }
+  return result
+}
+
+// Divide a homogeneous polynomial of the direction (cos θ, sin θ) by the
+// linear form vanishing at θ0, solving from the better-conditioned end.
+function divideDirection(poly,degree,theta){
+  const s=Math.sin(theta),c=Math.cos(theta),q=new Array(degree).fill(0)
+  if(Math.abs(c)>=Math.abs(s))for(let i=0;i<degree;i++)q[i]=((i?s*q[i-1]:0)-(poly[i]??0))/c
+  else for(let i=degree;i>=1;i--)q[i-1]=((poly[i]??0)+(i<degree?c*q[i]:0))/s
+  return q
+}
+
+// Drop the base points of a rational curve (directions where U, V and D all
+// vanish): they make every resultant against the curve vanish identically.
+function withoutBasePoints(polys,degree){
+  let current=polys.map(poly=>Array.from({length:degree+1},(_,i)=>poly[i]??0)),d=degree
+  for(;d>1;d--){
+    // A base point can be a multiple root of D (badly located, error ~ eps^(1/m)):
+    // look for it among the roots of all three, and keep the best candidate.
+    const size=Math.max(...current.flat().map(Math.abs))
+    const residual=theta=>Math.max(...current.map(poly=>Math.abs(homogeneous(poly,d,theta))))/size
+    const candidates=current.flatMap(poly=>projectiveRoots(poly,d)).sort((x,y)=>residual(x)-residual(y))
+    const base=candidates.length&&residual(candidates[0])<=1e-6?candidates[0]:undefined
+    if(base===undefined)break
+    current=current.map(poly=>divideDirection(poly,d,base))
+  }
+  return {polys:current,degree:d}
+}
+
+
+/**
+ * Level 3: BT± in the state plane. On the wave manifold BT lies over E, so one
+ * projection is E itself; the other is the extension ext E, which touches E
+ * only at the invariant directions. Its new information is how many
+ * directions it has to infinity and how many times it crosses J. The
+ * crossings are the sign changes, along ext E, of the implicit equation of J,
+ * Res_z(U_J - u D_J, V_J - v D_J), evaluated directly (no fitted polynomial:
+ * the three curves meet tangentially at the contacts, where fitting noise
+ * splits roots).
+ */
+function extendedCoincidence(p,J){
+  const curves=btRationalCurves(p)
+  if(!curves)return null
+  const q=discriminantPolynomial(p)
+  const onE=([U,V,D])=>{
+    const degree=Math.max(...[U,V,D].map(poly=>poly.length-1))
+    const size=Math.max(...[U,V,D].flat().map(Math.abs),1e-300)
+    return [.3,1.1,2.4].every(theta=>{
+      const [u,v,d]=[U,V,D].map(poly=>homogeneous(poly,degree,theta)/size)
+      return Math.abs(q.u2*u*u+q.uv*u*v+q.v2*v*v+(q.u*u+q.v*v)*d+q.c*d*d)<=1e-9*(Math.abs(q.u2)+Math.abs(q.uv)+Math.abs(q.v2)+Math.abs(q.u)+Math.abs(q.v)+Math.abs(q.c))
+    })
+  }
+  const polys=onE(curves.plus)&&!onE(curves.minus)?curves.minus:curves.plus
+  const X=rationalFromPolynomials(polys)
+  if(X?.kind!=='rational')return null
+  let crossings=null
+  if(J){
+    const reduced=withoutBasePoints(J.polys,J.degree)
+    const [UJ,VJ,DJ]=reduced.polys,d=reduced.degree,degree=X.degree
+    const sizeX=Math.max(...polys.flat().map(Math.abs)),sizeJ=Math.max(...reduced.polys.flat().map(Math.abs))
+    // c^3 F(a/c, b/c) changes sign at a pole of ext E; the extra factor c cancels that.
+    const A=new Float64Array(d+1),B=new Float64Array(d+1)
+    const value=k=>{
+      const x=SAMPLE_COS[k],y=SAMPLE_SIN[k]
+      const a=homogeneousAt(polys[0],degree,x,y)/sizeX,b=homogeneousAt(polys[1],degree,x,y)/sizeX,c=homogeneousAt(polys[2],degree,x,y)/sizeX
+      for(let i=0;i<=d;i++){A[i]=(c*UJ[i]-a*DJ[i])/sizeJ;B[i]=(c*VJ[i]-b*DJ[i])/sizeJ}
+      return resultant(A,B,d)*c
+    }
+    crossings=0
+    let previous=value(0)
+    for(let k=1;k<=SIGN_SAMPLES;k++){
+      const current=value(k)
+      if(previous*current<0)crossings++
+      previous=current
+    }
+  }
+  return {asymptotes:X.poles.length,crossings}
 }
 
 /**
@@ -245,16 +353,19 @@ export function signatureKey(signature,level=1){
   if(level>=1)parts.push(!J?'J—':J.lines!==undefined?`J${J.lines} retas`:`J${J.asymptotes}∞·c${J.contacts}·x${J.crossings}`)
   const B=signature.bifurcation
   if(level>=2)parts.push(!B?'B—':`B${B.lines}${B.tangent<B.lines?'~'+B.tangent:''}·${B.crossings.join('')}`)
+  const BT=signature.bogdanovTakens
+  if(level>=3)parts.push(!BT?'BT—':`BT${BT.asymptotes}∞·x${BT.crossings??'—'}`)
   return parts.join(' | ')
 }
 
 const plural=(n,one,many)=>`${n} ${n===1?one:many}`
 
 /** Plain-language description of level 1: how J sits relative to E. */
-export function describeInflection(signature){
+export function describeInflection(signature,{short=false}={}){
   const J=signature.inflection
   if(!J)return '𝒥 degenerado neste fluxo'
   if(J.lines!==undefined)return J.lines?`𝒥: ${plural(J.lines,'reta','retas')} pelo umbílico`:'𝒥: nenhuma reta real pelo umbílico'
+  if(short)return `𝒥 ${plural(Math.max(1,J.asymptotes),'ramo','ramos')}, ${plural(J.contacts,'contato','contatos')}${J.crossings?`, ${J.crossings} × ℰ`:''}`
   const parts=[`𝒥: ${plural(Math.max(1,J.asymptotes),'ramo','ramos')}`]
   parts.push(J.contacts?`toca ℰ em ${plural(J.contacts,'ponto','pontos')}`:'não toca ℰ')
   if(J.crossings)parts.push(`cruza ℰ em ${plural(J.crossings,'outro ponto','outros pontos')}`)
@@ -277,6 +388,16 @@ export function describeBifurcation(signature,{short=false}={}){
   return `𝓑±: ${lines} ${tangent}; ${crossing}`
 }
 
+/** Plain-language description of level 3: ext E, the projection of BT± off E. */
+export function describeBogdanovTakens(signature,{short=false}={}){
+  const BT=signature.bogdanovTakens
+  if(!BT)return '𝓑𝓣±: —'
+  const shape=BT.asymptotes?`${plural(BT.asymptotes,'direção','direções')} ao infinito`:'limitada'
+  if(BT.crossings===null)return `𝓑𝓣±: ext ℰ ${shape}`
+  const crossing=BT.crossings?`cruza 𝒥 em ${plural(BT.crossings,'ponto','pontos')}`:'não cruza 𝒥'
+  return short?`ext ℰ ${BT.asymptotes?BT.asymptotes+' ∞':'limitada'}, ${BT.crossings} × 𝒥`:`𝓑𝓣±: ext ℰ ${shape}, ${crossing}`
+}
+
 /**
  * Level-1 subregions of a two-parameter normal form over a window of
  * (a20, b02). A coarse grid is refined only where neighbouring cells differ,
@@ -289,8 +410,9 @@ export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=
   const keys=[],codes=new Map()
   const code=key=>{if(!codes.has(key)){codes.set(key,keys.length);keys.push(key)}return codes.get(key)}
   // Off-centre samples, so that round boundaries (a20 = 1/2, 1) are not hit exactly.
-  // The grid is keyed by level 1; level 2 (B±) is read inside each region below.
-  const keyAt=(fx,fy)=>code(signatureKey(curveSignature(fluxAt(aMin+(aMax-aMin)*fx,bMax-(bMax-bMin)*fy),{level:1}),1))
+  // The grid is keyed by levels 1 and 3; level 2 (B±) follows from level 1 in
+  // the normal forms and is read inside each region below.
+  const keyAt=(fx,fy)=>code(signatureKey(curveSignature(fluxAt(aMin+(aMax-aMin)*fx,bMax-(bMax-bMin)*fy),{bifurcation:false}),3))
   const coarse=new Int32Array(cells*cells)
   for(let j=0;j<cells;j++)for(let i=0;i<cells;i++)coarse[j*cells+i]=keyAt((i+.437)/cells,(j+.437)/cells)
   const fine=new Int32Array(size*size)
@@ -334,7 +456,7 @@ export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=
       fine[k-1]===value&&fine[k+1]===value&&fine[k-size]===value&&fine[k+size]===value)
     const k=at<0?fine.indexOf(value):at
     const signature=curveSignature(fluxAt(aMin+(aMax-aMin)*((k%size)+.437)/size,bMax-(bMax-bMin)*(Math.floor(k/size)+.437)/size))
-    return {key,index:index+1,share:count/fine.length,signature,description:describeInflection(signature),bifurcation:describeBifurcation(signature)}
+    return {key,index:index+1,share:count/fine.length,signature,description:describeInflection(signature),bifurcation:describeBifurcation(signature),bogdanovTakens:describeBogdanovTakens(signature)}
   })
   const indexOf=new Map([...counts.keys()].map(value=>[value,regions.find(region=>region.key===keys[value]).index]))
   const grid=Uint8Array.from(fine,value=>indexOf.get(value))
@@ -526,7 +648,7 @@ function smoothLoop(loop,rounds){
  */
 export function lineSubregions(fluxAt,[aMin,aMax],{samples=400}={}){
   const signatureAt=a20=>curveSignature(fluxAt(a20))
-  const keyAt=a20=>signatureKey(curveSignature(fluxAt(a20),{level:1}),1)
+  const keyAt=a20=>signatureKey(curveSignature(fluxAt(a20),{bifurcation:false}),3)
   // Off-grid samples, so that round boundaries are not hit exactly.
   const at=k=>aMin+(aMax-aMin)*(k+.437)/samples
   const step=(aMax-aMin)/samples
@@ -555,7 +677,7 @@ export function lineSubregions(fluxAt,[aMin,aMax],{samples=400}={}){
   for(const interval of intervals)lengths.set(interval.key,(lengths.get(interval.key)??0)+interval.to-interval.from)
   const regions=[...lengths].sort((a,b)=>b[1]-a[1]).map(([key,length],index)=>{
     const signature=signatureAt(intervals.find(interval=>interval.key===key).middle)
-    return {key,index:index+1,share:length/(aMax-aMin),signature,description:describeInflection(signature),bifurcation:describeBifurcation(signature)}
+    return {key,index:index+1,share:length/(aMax-aMin),signature,description:describeInflection(signature),bifurcation:describeBifurcation(signature),bogdanovTakens:describeBogdanovTakens(signature)}
   })
   const indexOf=new Map(regions.map(region=>[region.key,region.index]))
   return {intervals:intervals.map(interval=>({...interval,region:indexOf.get(interval.key)})),boundaries,regions}

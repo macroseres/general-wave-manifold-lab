@@ -2,7 +2,8 @@ import {useEffect,useMemo,useState} from 'react'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {fluxInvariants} from './ParametersComparison.jsx'
-import {curveSignature,describeBifurcation,describeInflection,lineSubregions,planeSubregions} from '../geometry/state/curveHierarchy.js'
+import {curveSignature,describeBifurcation,describeBogdanovTakens,describeInflection} from '../geometry/state/curveHierarchy.js'
+import {computeSubregions} from '../geometry/state/curveHierarchySubregions.js'
 import {MapSummary,PointLegend,currentMarkerShape,previewMarkerShape,representativeMarkerShape,representativesLabel} from './ParameterMapMarkers.jsx'
 import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
 import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,coincidenceLinearKey,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
@@ -113,18 +114,25 @@ export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
 }
 
 /**
- * The plane map costs a few tenths of a second, so it runs after paint and
- * only the result for the current window is shown.
+ * The subregion maps take a few seconds (level 3 evaluates a resultant along
+ * ext E for every sample), so they run in a worker; only the result for the
+ * current request is shown, and a newer request stops the older one.
  */
-function usePlaneSubregions(kind,b10,center,span){
-  const request=kind?JSON.stringify([kind,b10,center,span]):null
+function useSubregions(request){
   const [result,setResult]=useState(null)
   useEffect(()=>{
     if(!request)return
-    const [form,bit,[cx,cy],[X,Y]]=JSON.parse(request)
-    const timer=setTimeout(()=>setResult({request,data:planeSubregions((a20,b02)=>coincidenceFormFlux(form,{a20,b02:Math.abs(b02),b10:bit}),
-      {a20:[cx-X,cx+X],b02:[cy-Y,cy+Y]})}),30)
-    return ()=>clearTimeout(timer)
+    const finish=data=>setResult({request,data})
+    let worker,timer
+    try{
+      worker=new Worker(new URL('../geometry/state/curveHierarchy.worker.js',import.meta.url),{type:'module'})
+      worker.onmessage=({data})=>{finish(data.result);worker.terminate()}
+      worker.onerror=()=>{worker.terminate();finish(computeSubregions(JSON.parse(request)))}
+      worker.postMessage({id:0,request:JSON.parse(request)})
+    }catch{
+      timer=setTimeout(()=>finish(computeSubregions(JSON.parse(request))),30)
+    }
+    return ()=>{worker?.terminate();clearTimeout(timer)}
   },[request])
   return result?.request===request?result.data:null
 }
@@ -138,14 +146,11 @@ function regionPaths(subregions,size){
 export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
   const {center,span,current,preview,values}=coincidenceFormWindow(kind,p,draft,view)
   const elliptic=isFolded(kind)
-  // Level-1 subregions of the curve hierarchy (E, then J), for the discrete choices in the drawer.
+  // Subregions of the curve hierarchy (levels 1 to 3), for the discrete choices in the drawer.
   const {b10,b02,a01}=values
-  const planeRegions=usePlaneSubregions(elliptic?kind:null,b10,center,span)
-  const lineRegions=useMemo(()=>elliptic?null:lineSubregions(a20=>coincidenceFormFlux(kind,{a20,b02,a01}),[center[0]-span[0],center[0]+span[0]]),
-    // center and span are fresh arrays on each render; their numbers are the dependency.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [kind,elliptic,b02,a01,center[0],span[0]])
-  const subregions=elliptic?planeRegions:lineRegions
+  const subregions=useSubregions(elliptic
+    ?JSON.stringify({type:'plane',kind,b10,window:{a20:[center[0]-span[0],center[0]+span[0]],b02:[center[1]-span[1],center[1]+span[1]]}})
+    :JSON.stringify({type:'line',kind,b02,a01,range:[center[0]-span[0],center[0]+span[0]]}))
   // Every real invariant direction gives a representative, numbered as in the analysis column.
   const representatives=useMemo(()=>reduceToCoincidenceForms(p,1e-8).map((rep,index)=>rep.available&&rep.kind===kind?{...rep.parameters,index:index+1}:null).filter(Boolean),[p,kind])
   return <section className="parametersStage" aria-label={'Mapa da forma '+kindNames[kind]}>
@@ -172,13 +177,16 @@ const groupBoundaries=(boundaries=[])=>{
   return [...groups].map(([description,values])=>({description,values}))
 }
 
-/** Legend of the level-1 subregions; on a line, also its boundary values. */
+const SubregionPending=()=><div className="parameterDiagramLegend"><span className="parametersSubregionScope">Calculando sub-regiões…</span></div>
+
+/** Legend of the subregions; on a line, also its boundary values. */
 function SubregionLegend({subregions,choice}){
-  return <div className="parameterDiagramLegend" aria-label="Sub-regiões do nível 𝒥">
-    {subregions.regions.map(region=><span key={region.key}><i style={{background:subregionColors[(region.index-1)%subregionColors.length]}}/>{subregions.regions.length>1?region.index+' · ':''}{region.description} · {describeBifurcation(region.signature,{short:true})}</span>)}
+  const many=subregions.regions.length>3
+  return <div className={'parameterDiagramLegend'+(many?' parameterDiagramLegend--regions':'')} aria-label="Sub-regiões da hierarquia de curvas">
+    {subregions.regions.map(region=><span key={region.key} title={[region.description,region.bifurcation,region.bogdanovTakens].join('\n')}><i style={{background:subregionColors[(region.index-1)%subregionColors.length]}}/>{subregions.regions.length>1?region.index+' · ':''}{describeInflection(region.signature,{short:true})} · {describeBogdanovTakens(region.signature,{short:true})}</span>)}
     {groupBoundaries(subregions.boundaries).map(group=><span key={group.description} className="parametersSubregionScope">
       <MathLabel>{'a_{20}='+group.values.map(value=>value===.5?String.raw`\tfrac12`:String(value)).join(',\\ ')}</MathLabel>: {group.description.replace(/^𝒥: /,'')}</span>)}
-    <span className="parametersSubregionScope">Níveis ℰ → 𝒥 → 𝓑± · {choice}</span>
+    <span className="parametersSubregionScope">Níveis ℰ → 𝒥 → 𝓑± → 𝓑𝓣± · {choice}</span>
   </div>
 }
 
@@ -203,7 +211,7 @@ function CoincidenceFormMap({kind,subregions,b10,current,representatives,preview
       <div className="parametersSectionHeading"><h2>{coincidenceForms[kind].label} · parâmetros <MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel></h2></div>
       <p>Fora de <MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel>, <MathLabel>{String.raw`\Delta=0`}</MathLabel> é sempre {b10Choices[kind][0]} (<MathLabel>{String.raw`b_{10}=1`}</MathLabel>) ou, no umbílico (<MathLabel>{String.raw`b_{10}=0`}</MathLabel>), {b10Choices[kind][1]}: o mapa só escolhe os parâmetros. A metade <MathLabel>{String.raw`b_{02}<0`}</MathLabel> repete <MathLabel>{String.raw`b_{02}>0`}</MathLabel> pelo espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel>.</p>
       <MapSummary>{formSummary(current,representatives)}</MapSummary>
-      {subregions&&<SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{10}=${b10}`}</MathLabel>}/>}
+      {subregions?<SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{10}=${b10}`}</MathLabel>}/>:<SubregionPending/>}
     </>
     <svg className="parameterDiagram coincidenceFormMap" viewBox="0 0 440 440" role="group" aria-label={`Mapa a₂₀ × b₀₂ da forma ${kindNames[kind]}`} onClick={pick}>
       <defs><clipPath id="coincidenceFormClip"><rect width="369" height="369"/></clipPath></defs>
@@ -258,10 +266,10 @@ function ParabolicLine({subregions,choice,current,representatives,preview,center
     <div className="parametersSectionHeading"><h2>{coincidenceForms.parabolic.label} · parâmetro <MathLabel>{'a_{20}'}</MathLabel></h2></div>
     <p>Com <MathLabel>{String.raw`b_{02},a_{01}\in\{0,1\}`}</MathLabel>, só <MathLabel>{'a_{20}'}</MathLabel> varia. Os dois representantes de um fluxo trocam por <MathLabel>{String.raw`a_{20}\mapsto a_{20}/(2a_{20}-1)`}</MathLabel>, que fixa 0 e 1: o intervalo <MathLabel>{'(0,1)'}</MathLabel> repete o lado de fora.</p>
     <MapSummary>{formSummary(current,representatives)}</MapSummary>
-    <SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{02}=${choice.b02},\\ a_{01}=${choice.a01}`}</MathLabel>}/>
+    {subregions?<SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{02}=${choice.b02},\\ a_{01}=${choice.a01}`}</MathLabel>}/>:<SubregionPending/>}
     <svg className="parameterDiagram coincidenceFormLine" viewBox="0 0 620 165" role="group" aria-label="Reta a₂₀ da forma parabólica" onClick={pick}>
       <rect x={left} y="30" width={width} height="110" className="coincidenceFormDomain" pointerEvents="none"/>
-      <g pointerEvents="none">{subregions.intervals.map(interval=><rect key={interval.from} x={clip(interval.from)} y="30" width={Math.max(0,clip(interval.to)-clip(interval.from))} height="110"
+      <g pointerEvents="none">{subregions?.intervals.map(interval=><rect key={interval.from} x={clip(interval.from)} y="30" width={Math.max(0,clip(interval.to)-clip(interval.from))} height="110"
         fill={subregionColors[(interval.region-1)%subregionColors.length]} fillOpacity=".55"/>)}</g>
       {clip(1)>clip(0)&&<g pointerEvents="none"><rect x={clip(0)} y="30" width={clip(1)-clip(0)} height="110" className="parametersMirror"/>
         <text x={(clip(0)+clip(1))/2} y="134" textAnchor="middle" className="parametersMirrorLabel">imagem de fora de (0, 1)</text></g>}
@@ -399,11 +407,13 @@ function CurveHierarchyPanel({p}){
       <div><dt>Nível 0 · <MathLabel>{String.raw`\mathcal E`}</MathLabel></dt><dd>{signature.conic}</dd></div>
       <div><dt>Nível 1 · <MathLabel>{String.raw`\mathcal J`}</MathLabel></dt><dd>{describeInflection(signature).replace(/^𝒥: /,'')}</dd></div>
       <div><dt>Nível 2 · <MathLabel>{String.raw`\mathcal B^\pm`}</MathLabel></dt><dd>{describeBifurcation(signature).replace(/^𝓑±: /,'')}</dd></div>
+      <div><dt>Nível 3 · <MathLabel>{String.raw`\mathcal{BT}^\pm`}</MathLabel></dt><dd>{describeBogdanovTakens(signature).replace(/^𝓑𝓣±: /,'')}</dd></div>
     </dl>
     <details className="workspaceSubsection"><summary>Ordem e critério</summary><div className="workspaceSubsectionBody">
       <p>As curvas entram na ordem <MathLabel>{String.raw`\mathcal E\to\mathcal J\to\mathcal B^\pm\to\mathcal{BT}^\pm\to\mathcal H\mathrm{ys}^\pm\to\mathcal{DS}`}</MathLabel>, que vem da relação de Rankine–Hugoniot: em cada folheação, a singularidade, depois <MathLabel>ds=0</MathLabel>, depois a perda de transversalidade (Isaacson–Marchesin–Palmeira–Plohr, 1992). Cada nível refina as sub-regiões do anterior.</p>
       <p>No nível 1 contam os ramos de <MathLabel>{String.raw`\mathcal J`}</MathLabel> (um por par de direções ao infinito), os contatos com <MathLabel>{String.raw`\mathcal E`}</MathLabel> na superfície característica (um por direção invariante real; a projeção dobra sobre <MathLabel>{String.raw`\mathcal E`}</MathLabel>, então ali <MathLabel>{String.raw`\mathcal J`}</MathLabel> é tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel>) e os outros encontros, raízes de <MathLabel>{String.raw`\Delta(\mathcal J(z))=0`}</MathLabel>. A assinatura não muda com a troca de variáveis.</p>
-      <p>No nível 2 entram as retas de bifurcação secundária <MathLabel>{String.raw`\mathcal B^\pm`}</MathLabel> no plano de estados, uma por direção invariante real: cada uma é tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel> no contato e conta-se quantas vezes cruza <MathLabel>{String.raw`\mathcal J`}</MathLabel> fora dele. Nas formas normais isso fica determinado pelo nível 1 (uma reta por contato, um cruzamento cada), então o mapa não ganha sub-regiões novas; a legenda mostra as retas de cada região.</p>
+      <p>No nível 2 entram as retas de bifurcação secundária <MathLabel>{String.raw`\mathcal B^\pm`}</MathLabel> no plano de estados, uma por direção invariante real: cada uma é tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel> no contato e conta-se quantas vezes cruza <MathLabel>{String.raw`\mathcal J`}</MathLabel> fora dele. Nas formas normais isso fica determinado pelo nível 1 (uma reta por contato, um cruzamento cada).</p>
+      <p>No nível 3 entra <MathLabel>{String.raw`\mathcal{BT}^\pm`}</MathLabel>. Na variedade de ondas ele fica sobre <MathLabel>{String.raw`\mathcal E`}</MathLabel>, então uma das projeções é a própria <MathLabel>{String.raw`\mathcal E`}</MathLabel>; a outra é a extensão <MathLabel>{String.raw`\operatorname{ext}\mathcal E`}</MathLabel>, tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel> nos contatos. Contam-se as direções de <MathLabel>{String.raw`\operatorname{ext}\mathcal E`}</MathLabel> ao infinito e quantas vezes ela cruza <MathLabel>{String.raw`\mathcal J`}</MathLabel>; é este nível que divide as regiões do mapa.</p>
     </div></details>
   </section>
 }
