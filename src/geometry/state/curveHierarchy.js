@@ -26,12 +26,19 @@ const degreeOf=poly=>{
 }
 
 /** Homogeneous value of a polynomial in z=x/y, of the given degree, at the direction θ. */
-const homogeneous=(poly,degree,theta)=>{
-  const x=Math.cos(theta),y=Math.sin(theta)
-  let sum=0
-  for(let i=0;i<=degree;i++)sum+=(poly[i]??0)*x**i*y**(degree-i)
+const homogeneous=(poly,degree,theta)=>homogeneousAt(poly,degree,Math.cos(theta),Math.sin(theta))
+
+/** Horner form of Σ a_i x^i y^(d-i). */
+function homogeneousAt(poly,degree,x,y){
+  let sum=poly[degree]??0,yPower=1
+  for(let i=degree-1;i>=0;i--){yPower*=y;sum=sum*x+(poly[i]??0)*yPower}
   return sum
 }
+
+// Directions sampled along the projective line when counting sign changes.
+const SIGN_SAMPLES=720
+const SAMPLE_COS=Float64Array.from({length:SIGN_SAMPLES+1},(_,k)=>Math.cos(Math.PI*k/SIGN_SAMPLES))
+const SAMPLE_SIN=Float64Array.from({length:SIGN_SAMPLES+1},(_,k)=>Math.sin(Math.PI*k/SIGN_SAMPLES))
 
 /** Roots in [-1, 1], plus tangent (even-order) roots that rounding may have pushed off the axis. */
 function chartRoots(poly){
@@ -146,13 +153,12 @@ function meetings(p,J,touching=[]){
   const terms=[[q.u2,mul(U,U)],[q.uv,mul(U,V)],[q.v2,mul(V,V)],[q.u,mul(U,D)],[q.v,mul(V,D)],[q.c,mul(D,D)]]
   const composed=terms.reduce((sum,[k,poly])=>add(sum,scale(poly,k)),[0]),degree=2*J.degree
   const value=theta=>homogeneous(composed,degree,theta)
-  const samples=2048,result=[]
-  let previous=value(0)
+  const samples=SIGN_SAMPLES,result=[]
+  let previous=homogeneousAt(composed,degree,SAMPLE_COS[0],SAMPLE_SIN[0])
   for(let k=1;k<=samples;k++){
-    let hi=Math.PI*k/samples
-    const current=value(hi)
+    const current=homogeneousAt(composed,degree,SAMPLE_COS[k],SAMPLE_SIN[k])
     if(previous*current<0){
-      let lo=Math.PI*(k-1)/samples,low=previous
+      let hi=Math.PI*k/samples,lo=Math.PI*(k-1)/samples,low=previous
       for(let n=0;n<50;n++){const mid=(lo+hi)/2,v=value(mid);if(low*v<=0)hi=mid;else{lo=mid;low=v}}
       const theta=(lo+hi)/2
       const nearContact=touching.some(contact=>{const d=Math.abs(contact.theta-theta)%Math.PI;return Math.min(d,Math.PI-d)<2e-3})
@@ -205,25 +211,135 @@ export function describeInflection(signature){
 }
 
 /**
- * Level-1 subregions of a two-parameter normal form on a grid of (a20, b02):
- * cells keyed by signature, regions ordered by area. Keys covering less than
- * `boundaryShare` of the grid are boundaries (tangencies, degenerate strata).
+ * Level-1 subregions of a two-parameter normal form over a window of
+ * (a20, b02). A coarse grid is refined only where neighbouring cells differ,
+ * so boundaries come out at `cells·refine` resolution for a fraction of the
+ * cost. Specks smaller than `speck` fine cells (sampling noise at a boundary)
+ * join the surrounding region. Rows run top to bottom (b02 decreasing).
  */
-export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=46,boundaryShare=.015}={}){
-  const grid=[],counts=new Map(),examples=new Map()
+export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=48,refine=4,speck=6}={}){
+  const size=cells*refine
+  const keys=[],codes=new Map()
+  const code=key=>{if(!codes.has(key)){codes.set(key,keys.length);keys.push(key)}return codes.get(key)}
+  // Off-centre samples, so that round boundaries (a20 = 1/2, 1) are not hit exactly.
+  const keyAt=(fx,fy)=>code(signatureKey(curveSignature(fluxAt(aMin+(aMax-aMin)*fx,bMax-(bMax-bMin)*fy)),1))
+  const coarse=new Int32Array(cells*cells)
+  for(let j=0;j<cells;j++)for(let i=0;i<cells;i++)coarse[j*cells+i]=keyAt((i+.437)/cells,(j+.437)/cells)
+  const fine=new Int32Array(size*size)
   for(let j=0;j<cells;j++)for(let i=0;i<cells;i++){
-    // Sample off the cell centre so that round boundaries (a20 = 1/2, 1) are not hit exactly.
-    const a20=aMin+(aMax-aMin)*(i+.437)/cells,b02=bMax-(bMax-bMin)*(j+.437)/cells
-    const signature=curveSignature(fluxAt(a20,Math.abs(b02)))
-    const key=signatureKey(signature,1)
-    grid.push({i,j,key})
-    counts.set(key,(counts.get(key)??0)+1)
-    if(!examples.has(key))examples.set(key,signature)
+    const own=coarse[j*cells+i]
+    const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([di,dj])=>{
+      const ni=i+di,nj=j+dj
+      return ni>=0&&nj>=0&&ni<cells&&nj<cells&&coarse[nj*cells+ni]!==own
+    })
+    for(let v=0;v<refine;v++)for(let u=0;u<refine;u++){
+      const I=i*refine+u,J=j*refine+v
+      fine[J*size+I]=edge?keyAt((I+.437)/size,(J+.437)/size):own
+    }
   }
-  const regions=[...counts].filter(([,count])=>count>=boundaryShare*cells*cells)
-    .sort((a,b)=>b[1]-a[1]).map(([key,count],index)=>({key,index:index+1,share:count/(cells*cells),signature:examples.get(key),description:describeInflection(examples.get(key))}))
-  const indexOf=new Map(regions.map(region=>[region.key,region.index]))
-  return {cells,grid:grid.map(cell=>({...cell,region:indexOf.get(cell.key)??0})),regions}
+  // Fold specks (sampling noise) and signatures covering a sliver of the
+  // window (boundary strata) into the surrounding region.
+  foldInto(fine,size,list=>list.length<speck)
+  const share=new Map()
+  for(const value of fine)share.set(value,(share.get(value)??0)+1/fine.length)
+  foldInto(fine,size,list=>share.get(fine[list[0]])<.004)
+  const counts=new Map()
+  for(const value of fine)counts.set(value,(counts.get(value)??0)+1)
+  const regions=[...counts].sort((a,b)=>b[1]-a[1]).map(([value,count],index)=>{
+    const key=keys[value]
+    // Describe the region from a sample well inside it, not from a boundary cell.
+    const at=fine.findIndex((v,k)=>v===value&&k%size>0&&k%size<size-1&&
+      fine[k-1]===value&&fine[k+1]===value&&fine[k-size]===value&&fine[k+size]===value)
+    const k=at<0?fine.indexOf(value):at
+    const signature=curveSignature(fluxAt(aMin+(aMax-aMin)*((k%size)+.437)/size,bMax-(bMax-bMin)*(Math.floor(k/size)+.437)/size))
+    return {key,index:index+1,share:count/fine.length,signature,description:describeInflection(signature)}
+  })
+  const indexOf=new Map([...counts.keys()].map(value=>[value,regions.find(region=>region.key===keys[value]).index]))
+  const grid=Uint8Array.from(fine,value=>indexOf.get(value))
+  // Labels go in the b02 > 0 half when it is in view: the other half is its mirror.
+  const rows=bMax>0&&bMin<0?Math.round(bMax/(bMax-bMin)*size):size
+  return {size,grid,regions,labels:regionLabels(grid,size,regions.length,rows),edges:regionEdges(grid,size)}
+}
+
+/** Connected components (4-neighbour) of equal value; those matching `small` take the neighbours' majority value. */
+function foldInto(fine,size,small){
+  const component=new Int32Array(size*size).fill(-1)
+  for(let start=0;start<fine.length;start++){
+    if(component[start]>=0)continue
+    const stack=[start],list=[]
+    component[start]=start
+    while(stack.length){
+      const at=stack.pop();list.push(at)
+      const x=at%size,y=(at-x)/size
+      for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+        if(nx<0||ny<0||nx>=size||ny>=size)continue
+        const next=ny*size+nx
+        if(component[next]<0&&fine[next]===fine[start]){component[next]=start;stack.push(next)}
+      }
+    }
+    if(!small(list))continue
+    const votes=new Map()
+    for(const at of list){
+      const x=at%size,y=(at-x)/size
+      for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+        if(nx<0||ny<0||nx>=size||ny>=size)continue
+        const other=fine[ny*size+nx]
+        if(other!==fine[start])votes.set(other,(votes.get(other)??0)+1)
+      }
+    }
+    const winner=[...votes].sort((p,q)=>q[1]-p[1])[0]?.[0]
+    if(winner!==undefined)for(const at of list)fine[at]=winner
+  }
+}
+
+/** One label per region, at the point of its largest piece farthest from any other region. */
+function regionLabels(grid,size,count,rows=size){
+  const distance=new Float64Array(size*size)
+  for(let k=0;k<grid.length;k++){
+    const x=k%size,y=(k-x)/size
+    const inner=x>0&&y>0&&x<size-1&&y<rows-1&&grid[k-1]===grid[k]&&grid[k+1]===grid[k]&&grid[k-size]===grid[k]&&grid[k+size]===grid[k]
+    distance[k]=inner?Infinity:0
+  }
+  // Two-pass chamfer distance to the region's boundary (the window edge counts too).
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const k=y*size+x
+    if(x>0)distance[k]=Math.min(distance[k],distance[k-1]+1)
+    if(y>0)distance[k]=Math.min(distance[k],distance[k-size]+1)
+  }
+  for(let y=size-1;y>=0;y--)for(let x=size-1;x>=0;x--){
+    const k=y*size+x
+    if(x<size-1)distance[k]=Math.min(distance[k],distance[k+1]+1)
+    if(y<size-1)distance[k]=Math.min(distance[k],distance[k+size]+1)
+  }
+  const best=new Array(count+1).fill(null)
+  for(let k=0;k<grid.length;k++){
+    const region=grid[k]
+    if(!best[region]||distance[k]>best[region].depth)best[region]={depth:distance[k],x:(k%size+.5)/size,y:(Math.floor(k/size)+.5)/size}
+  }
+  // A region too thin to hold a label is named in the legend only.
+  return best.map((spot,region)=>spot&&spot.depth>=3?{region,x:spot.x,y:spot.y}:null).filter(Boolean)
+}
+
+/** Boundary segments between fine cells of different regions, merged into runs, in [0, 1]. */
+function regionEdges(grid,size){
+  const segments=[]
+  for(let y=0;y<size;y++){
+    let start=-1
+    for(let x=0;x<=size;x++){
+      const differs=x<size&&y<size-1&&grid[y*size+x]!==grid[(y+1)*size+x]
+      if(differs&&start<0)start=x
+      if(!differs&&start>=0){segments.push([start/size,(y+1)/size,x/size,(y+1)/size]);start=-1}
+    }
+  }
+  for(let x=0;x<size-1;x++){
+    let start=-1
+    for(let y=0;y<=size;y++){
+      const differs=y<size&&grid[y*size+x]!==grid[y*size+x+1]
+      if(differs&&start<0)start=y
+      if(!differs&&start>=0){segments.push([(x+1)/size,start/size,(x+1)/size,y/size]);start=-1}
+    }
+  }
+  return segments
 }
 
 /**

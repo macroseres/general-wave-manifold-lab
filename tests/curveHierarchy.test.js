@@ -42,14 +42,14 @@ test('the signature does not change under a change of variables',()=>{
 })
 
 test('the elliptic map splits into three level-1 subregions',()=>{
-  const {regions}=planeSubregions((a20,b02)=>elliptic(a20,b02),{a20:[-4,3],b02:[-3,3]},{cells:40})
+  const {regions}=planeSubregions((a20,b02)=>elliptic(a20,b02),{a20:[-4,3],b02:[-3,3]},{cells:24})
   assert.deepEqual(regions.map(region=>region.description),[
     '𝒥: 1 ramo, toca ℰ em 3 pontos','𝒥: 3 ramos, toca ℰ em 3 pontos','𝒥: 1 ramo, toca ℰ em 1 ponto',
   ])
 })
 
 test('the hyperbolic map splits into four level-1 subregions',()=>{
-  const {regions}=planeSubregions((a20,b02)=>coincidenceFormFlux('hyperbolic',{a20,b02,b10:1}),{a20:[-4,5],b02:[-4,4]},{cells:40})
+  const {regions}=planeSubregions((a20,b02)=>coincidenceFormFlux('hyperbolic',{a20,b02,b10:1}),{a20:[-4,5],b02:[-4,4]},{cells:24})
   assert.deepEqual(regions.map(region=>region.description).sort(),[
     '𝒥: 1 ramo, toca ℰ em 1 ponto','𝒥: 1 ramo, toca ℰ em 3 pontos','𝒥: 3 ramos, toca ℰ em 1 ponto','𝒥: 3 ramos, toca ℰ em 3 pontos',
   ])

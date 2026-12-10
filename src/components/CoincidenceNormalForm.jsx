@@ -1,4 +1,4 @@
-import {useMemo} from 'react'
+import {useEffect,useMemo,useState} from 'react'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {fluxInvariants} from './ParametersComparison.jsx'
@@ -112,14 +112,50 @@ export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
   </>
 }
 
+/**
+ * The plane map costs a few tenths of a second, so it runs after paint and
+ * only the result for the current window is shown.
+ */
+function usePlaneSubregions(kind,b10,center,span){
+  const request=kind?JSON.stringify([kind,b10,center,span]):null
+  const [result,setResult]=useState(null)
+  useEffect(()=>{
+    if(!request)return
+    const [form,bit,[cx,cy],[X,Y]]=JSON.parse(request)
+    const timer=setTimeout(()=>setResult({request,data:planeSubregions((a20,b02)=>coincidenceFormFlux(form,{a20,b02:Math.abs(b02),b10:bit}),
+      {a20:[cx-X,cx+X],b02:[cy-Y,cy+Y]})}),30)
+    return ()=>clearTimeout(timer)
+  },[request])
+  return result?.request===request?result.data:null
+}
+
+/** One fill path per region, from the runs of each row of the fine grid. */
+function regionPaths(subregions,size){
+  const {grid,size:n}=subregions,cell=size/n,paths=new Map()
+  for(let y=0;y<n;y++){
+    let x=0
+    while(x<n){
+      const region=grid[y*n+x]
+      let end=x+1
+      while(end<n&&grid[y*n+end]===region)end++
+      paths.set(region,(paths.get(region)??'')+`M${(x*cell).toFixed(2)} ${(y*cell).toFixed(2)}h${((end-x)*cell).toFixed(2)}v${cell.toFixed(2)}h-${((end-x)*cell).toFixed(2)}z`)
+      x=end
+    }
+  }
+  return [...paths]
+}
+
 export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
   const {center,span,current,preview,values}=coincidenceFormWindow(kind,p,draft,view)
   const elliptic=isFolded(kind)
   // Level-1 subregions of the curve hierarchy (E, then J), for the discrete choices in the drawer.
   const {b10,b02,a01}=values
-  const subregions=useMemo(()=>elliptic
-    ?planeSubregions((a20,b)=>coincidenceFormFlux(kind,{a20,b02:b,b10}),{a20:[center[0]-span[0],center[0]+span[0]],b02:[center[1]-span[1],center[1]+span[1]]})
-    :lineSubregions(a20=>coincidenceFormFlux(kind,{a20,b02,a01}),[center[0]-span[0],center[0]+span[0]]),[kind,elliptic,b10,b02,a01,center,span])
+  const planeRegions=usePlaneSubregions(elliptic?kind:null,b10,center,span)
+  const lineRegions=useMemo(()=>elliptic?null:lineSubregions(a20=>coincidenceFormFlux(kind,{a20,b02,a01}),[center[0]-span[0],center[0]+span[0]]),
+    // center and span are fresh arrays on each render; their numbers are the dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kind,elliptic,b02,a01,center[0],span[0]])
+  const subregions=elliptic?planeRegions:lineRegions
   // Every real invariant direction gives a representative, numbered as in the analysis column.
   const representatives=useMemo(()=>reduceToCoincidenceForms(p,1e-8).map((rep,index)=>rep.available&&rep.kind===kind?{...rep.parameters,index:index+1}:null).filter(Boolean),[p,kind])
   return <section className="parametersStage" aria-label={'Mapa da forma '+kindNames[kind]}>
@@ -170,6 +206,8 @@ function CoincidenceFormMap({kind,subregions,b10,current,representatives,preview
     if(fx<0||fx>1||fy<0||fy>1)return
     onPick({a20:tick(cx+(2*fx-1)*X),b02:tick(cy+(1-2*fy)*Y)})
   }
+  const fills=useMemo(()=>subregions?regionPaths(subregions,size):null,[subregions])
+  const edges=useMemo(()=>subregions?subregions.edges.map(([x0,y0,x1,y1])=>`M${(x0*size).toFixed(2)} ${(y0*size).toFixed(2)}L${(x1*size).toFixed(2)} ${(y1*size).toFixed(2)}`).join(''):'',[subregions])
   const marker=(point,shape)=>point&&inside(point.a20,point.b02)&&<g transform={`translate(${position(point.a20,point.b02).join(' ')})`} pointerEvents="none">{shape}</g>
   return <div className="coincidenceFormMapPanel">
     <>
@@ -182,12 +220,13 @@ function CoincidenceFormMap({kind,subregions,b10,current,representatives,preview
       <g transform="translate(50 16)">
           <g pointerEvents="none">
             <rect width={size} height={size} className="coincidenceFormDomain"/>
-            {subregions&&<g shapeRendering="crispEdges">{subregions.grid.filter(cell=>cell.region).map(cell=>
-              <rect key={cell.i+'-'+cell.j} x={cell.i*size/subregions.cells} y={cell.j*size/subregions.cells} width={size/subregions.cells+.5} height={size/subregions.cells+.5}
-                fill={subregionColors[(cell.region-1)%subregionColors.length]} fillOpacity=".55"/>)}</g>}
+            {fills&&<g shapeRendering="crispEdges">{fills.map(([region,path])=><path key={region} d={path} fill={subregionColors[(region-1)%subregionColors.length]} fillOpacity=".55"/>)}</g>}
             {mirrorTop<size&&<><rect y={mirrorTop} width={size} height={size-mirrorTop} className="parametersMirror"/>
               <text x={size-8} y={size-10} textAnchor="end" className="parametersMirrorLabel">espelho de b₀₂ &gt; 0</text></>}
             {inside(cx,0)&&<line x1="0" x2={size} y1={mirrorTop} y2={mirrorTop} className="coincidenceFormAxis"/>}
+            {edges&&<path d={edges} className="coincidenceFormSubregionEdge"/>}
+            {subregions?.regions.length>1&&subregions.labels.map(label=><g key={label.region} transform={`translate(${(label.x*size).toFixed(1)} ${(label.y*size).toFixed(1)})`} className="coincidenceFormSubregionLabel">
+              <circle r="9" fill={subregionColors[(label.region-1)%subregionColors.length]}/><text dy="3.6" textAnchor="middle">{label.region}</text></g>)}
           </g>
         <rect width={size} height={size} fill="none" stroke="#b5c9d5" pointerEvents="none"/>
         {inside(.5,cy)&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><line x1={position(.5,0)[0]} x2={position(.5,0)[0]} y1="0" y2={size} stroke={'#77b9e9'} strokeWidth="3" strokeDasharray="6 4"/><text x={position(.5,0)[0]+6} y="14" fill={'#77b9e9'}>a₂₀ = ½ · parabólica</text></g>}
