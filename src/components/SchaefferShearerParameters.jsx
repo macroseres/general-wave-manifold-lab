@@ -264,10 +264,9 @@ export default function SchaefferShearerAnalysis({selection: ss, diagnosis}) {
   return <section className="parametersPanel">
     <span className="parametersEyebrow">Forma normal</span>
     <h2>Schaeffer–Shearer</h2>
-    <details className="workspaceSubsection"><summary>Forma de Schaeffer–Shearer</summary>
+    <MathBlock>{String.raw`\begin{aligned}F_1&=\tfrac12(au^2+2buv+v^2)\\F_2&=\tfrac12(bu^2+2uv)\end{aligned}`}</MathBlock>
+    <details className="workspaceSubsection"><summary>Correspondência com os coeficientes do fluxo</summary>
         <div className="workspaceSubsectionBody">
-          <MathBlock>{String.raw`\begin{aligned}F_1&=\tfrac12(au^2+2buv+v^2)\\F_2&=\tfrac12(bu^2+2uv)\end{aligned}`}</MathBlock>
-          <h3>Correspondência com os coeficientes do fluxo</h3>
           <MathBlock>{String.raw`\begin{aligned}
             a_{20}&=a/2, & b_{20}&=b/2\\
             a_{11}&=b, & b_{11}&=1\\

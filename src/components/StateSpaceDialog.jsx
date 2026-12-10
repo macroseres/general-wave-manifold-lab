@@ -589,7 +589,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   },[placement,riemannStates])
   const [draftStates,setDraftStates]=useState({left:['',''],right:['','']})
   useEffect(()=>{if(riemannStates)setDraftStates({left:(riemannStates.left?.map(String)??['','']),right:(riemannStates.right?.map(String)??['',''])})},[riemannStates])
-  const [showKSConstruction,setShowKSConstruction]=useWorkspacePreference('states.showKSConstruction',true)
+  const [showKSConstruction,setShowKSConstruction]=useWorkspacePreference('states.showKSConstruction',false)
   const generatorProjections=useMemo(()=>{
     const rarefaction=ksConnection?.sourceArcs.find(arc=>arc.kind==='rarefaction')
     const composite=ksConnection?.sourceArcs.find(arc=>arc.kind==='composite')
@@ -609,8 +609,8 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     })
     return activeProfile?.pattern==='KK'&&projections.length!==2?[]:projections
   },[activeProfile?.pattern,ksConnection,nativeGenerators,p,stateProjection])
-  const [showSKConstruction,setShowSKConstruction]=useWorkspacePreference('states.showSKConstruction',true)
-  const [showKKConstruction,setShowKKConstruction]=useWorkspacePreference('states.showKKConstruction',true)
+  const [showSKConstruction,setShowSKConstruction]=useWorkspacePreference('states.showSKConstruction',false)
+  const [showKKConstruction,setShowKKConstruction]=useWorkspacePreference('states.showKKConstruction',false)
   const generatorSettings={
     KS:[showKSConstruction,setShowKSConstruction,'Construção 3D da KS'],
     SK:[showSKConstruction,setShowSKConstruction,'Construção 3D da SK'],
