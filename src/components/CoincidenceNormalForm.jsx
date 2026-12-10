@@ -1,16 +1,12 @@
 import {useMemo} from 'react'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
-import {classifyFluxConic} from '../math/flux/conicClassification.js'
-import {conicCategory,matchesConicTarget} from '../math/flux/parameterDiagram.js'
 import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
 import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,coincidenceLinearKey,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
 
 // Normal forms by the type of the coincidence locus Δ=0 (elliptic, hyperbolic,
 // parabolic), written with the flux's own coefficients. The Palmeiras and
 // Schaeffer–Shearer sections stay separate.
-const colors={compacto:'#56b68c',vazio:'#7d8796',hiperbólico:'#e8aa62',parabólico:'#77b9e9',retas:'#c79adf',degenerado:'#e17d88'}
-const categoryLabels={compacto:'Elipse / ponto',vazio:'Sem pontos reais',hiperbólico:'Hipérbole / retas concorrentes',parabólico:'Parábola',retas:'Retas paralelas / reta',degenerado:'Outras degenerações'}
 const kindNames={elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}
 const a02Value={elliptic:'\\tfrac12',hyperbolic:'-\\tfrac12',parabolic:'0'}
 // Elliptic and hyperbolic forms: b10 is a choice and b02 >= 0 up to a change of variables.
@@ -52,7 +48,9 @@ export function coincidenceFormWindow(kind,p,draft,view){
 export function coincidenceFormValues(kind,p,draft){
   const values={...(readCoincidenceForm(kind,p)??defaultsOf(kind)),...draft}
   // b10 is a choice: any b10 != 0 is b10 = 1 up to the scale U = lambda V.
-  return isFolded(kind)?{...values,b10:Number(values.b10)===0?0:1}:values
+  const bit=value=>Number(value)===0?0:1
+  // The parabolic b02 and a01 are choices too, up to the v-scale and U = lambda V.
+  return isFolded(kind)?{...values,b10:bit(values.b10)}:{...values,b02:bit(values.b02),a01:bit(values.a01)}
 }
 
 export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
@@ -61,10 +59,10 @@ export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
   const current=readCoincidenceForm(kind,p)
   const values=coincidenceFormValues(kind,p,draft)
   const ready=finite(kind,values)
-  const [quadraticFields,linearFields]=[fieldsOf(kind).slice(0,2),fieldsOf(kind).slice(2)]
+  const quadraticFields=fieldsOf(kind).slice(0,2)
   const linearKey=coincidenceLinearKey(kind)
   const elliptic=isFolded(kind)
-  const outside=elliptic&&current&&(current.b02<0||![0,1].includes(current.b10))
+  const outside=current&&(elliptic?current.b02<0||![0,1].includes(current.b10):![0,1].includes(current.b02)||![0,1].includes(current.a01)||current.a20>0&&current.a20<1)
   const apply=event=>{event.preventDefault();if(ready)setP(coincidenceFormFlux(kind,numbers(kind,values)))}
   const row=({key,tex,label})=><label className="sceneNumericRow" key={key}>
     <MathLabel>{tex}</MathLabel>
@@ -75,71 +73,68 @@ export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
     <summary>Parâmetros da forma {kindNames[kind]}</summary>
     <div className="statePanelSectionBody">
       {!current&&<p>O fluxo atual não está escrito nesta forma. O formulário começa com valores de exemplo; o painel principal mostra como reduzir o fluxo atual.</p>}
-      {outside&&<p>O fluxo atual está nesta forma, mas fora do domínio normalizado <MathLabel>{String.raw`b_{02}\ge0,\ b_{10}\in\{0,1\}`}</MathLabel>. O painel principal mostra o representante.</p>}
+      {outside&&<p>O fluxo atual está nesta forma, mas fora do domínio normalizado <MathLabel>{elliptic?String.raw`b_{02}\ge0,\ b_{10}\in\{0,1\}`:String.raw`a_{20}\notin(0,1),\ b_{02},a_{01}\in\{0,1\}`}</MathLabel>. O painel principal mostra o representante.</p>}
       <form className="palmeirasEditor" onSubmit={apply}>
         <fieldset className="workspaceControlGroup">
           <legend>Parâmetros</legend>
-          <div className="parametersCoefficients">{quadraticFields.map(row)}{!elliptic&&linearFields.map(row)}</div>
+          <div className="parametersCoefficients">{quadraticFields.filter(field=>elliptic||field.key==='a20').map(row)}</div>
           {elliptic&&<div className="parametersChoice" role="radiogroup" aria-label="Parte linear b10">
             <label><input type="radio" name={`${kind}B10`} checked={values.b10!==0} onChange={()=>onEdit({b10:1})}/><span>Genérico · <MathLabel>{String.raw`b_{10}=1`}</MathLabel>, <MathLabel>{String.raw`\Delta=0`}</MathLabel> é {b10Choices[kind][0]}</span></label>
             <label><input type="radio" name={`${kind}B10`} checked={values.b10===0} onChange={()=>onEdit({b10:0})}/><span>Umbílico · <MathLabel>{String.raw`b_{10}=0`}</MathLabel>, <MathLabel>{String.raw`\Delta=0`}</MathLabel> são {b10Choices[kind][1]}</span></label>
           </div>}
+          {!elliptic&&<>
+            <div className="parametersChoice" role="radiogroup" aria-label="Coeficiente b02">
+              <label><input type="radio" name="parabolicB02" checked={values.b02!==0} onChange={()=>onEdit({b02:1})}/><span>Genérico · <MathLabel>{String.raw`b_{02}=1`}</MathLabel></span></label>
+              <label><input type="radio" name="parabolicB02" checked={values.b02===0} onChange={()=>onEdit({b02:0})}/><span>Degenerado · <MathLabel>{String.raw`b_{02}=0`}</MathLabel></span></label>
+            </div>
+            <div className="parametersChoice" role="radiogroup" aria-label="Parte linear a01">
+              <label><input type="radio" name="parabolicA01" checked={values.a01!==0} onChange={()=>onEdit({a01:1})}/><span><MathLabel>{String.raw`a_{01}=1`}</MathLabel>, <MathLabel>{String.raw`\Delta=0`}</MathLabel> é uma parábola</span></label>
+              <label><input type="radio" name="parabolicA01" checked={values.a01===0} onChange={()=>onEdit({a01:0})}/><span><MathLabel>{String.raw`a_{01}=0`}</MathLabel>, <MathLabel>{String.raw`\Delta=0`}</MathLabel> é uma reta dupla</span></label>
+            </div>
+          </>}
         </fieldset>
         <p className="parametersFormNote">Fixos: <MathLabel>{String.raw`a_{11}=b_{20}=0,\ a_{02}=${a02Value[kind]},\ b_{11}=1`}</MathLabel> e <MathLabel>{`${zeroLinear}=0`}</MathLabel>.</p>
         {elliptic
           ?<p className="parametersFormNote">A escala <MathLabel>{String.raw`U=\lambda V`}</MathLabel>, <MathLabel>{String.raw`t'=t/\lambda`}</MathLabel> divide a parte linear por <MathLabel>{String.raw`\lambda`}</MathLabel>, então todo <MathLabel>{String.raw`b_{10}\ne0`}</MathLabel> equivale a <MathLabel>{String.raw`b_{10}=1`}</MathLabel>; o espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel> identifica <MathLabel>{'b_{02}'}</MathLabel> com <MathLabel>{'-b_{02}'}</MathLabel>.</p>
-          :<p className="parametersFormNote">Translação de estados e referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> anulam os outros três coeficientes lineares.</p>}
-        {kind==='parabolic'&&<p className="parametersFormNote">Com <MathLabel>{String.raw`b_{02}\ne0`}</MathLabel>, uma escala em <MathLabel>v</MathLabel> leva a <MathLabel>{String.raw`b_{02}=1`}</MathLabel>; <MathLabel>{String.raw`b_{02}=0`}</MathLabel> é uma degeneração a mais.</p>}
+          :<p className="parametersFormNote">A escala em <MathLabel>v</MathLabel> leva <MathLabel>{String.raw`b_{02}\ne0`}</MathLabel> a 1, e <MathLabel>{String.raw`U=\lambda V`}</MathLabel>, <MathLabel>{String.raw`t'=t/\lambda`}</MathLabel> leva <MathLabel>{String.raw`a_{01}\ne0`}</MathLabel> a 1. Os dois representantes trocam por <MathLabel>{String.raw`a_{20}\mapsto a_{20}/(2a_{20}-1)`}</MathLabel>.</p>}
         <button type="submit" className="parametersPrimaryAction gwmlPrimaryAction" disabled={!ready}>Aplicar forma {kindNames[kind]}</button>
         <small className="parametersFormNote">{form.label}: <MathLabel>{deltaTex[kind]}</MathLabel></small>
       </form>
     </div>
   </details>
-  <MapRegionControls axes={['a_{20}','b_{02}']} center={mapWindow.center} span={mapWindow.span}
+  <MapRegionControls axes={['a_{20}','b_{02}']} center={mapWindow.center} span={mapWindow.span} linked={!elliptic}
+    axisControls={elliptic?undefined:<p className="parametersSidebarHint">Reta em <MathLabel>{'a_{20}'}</MathLabel></p>}
     onSpan={span=>onView({center:mapWindow.center,span})} onCenter={()=>onView(null)}
     note="Sem janela própria, o mapa fica centrado em a₂₀ = ½, onde o tipo quadrático degenera."/>
   </>
 }
 
-export function CoincidenceFormStage({kind,p,draft,view,onView,filter,onFilter,onPick}){
-  const {center,span,current,preview,values}=coincidenceFormWindow(kind,p,draft,view)
+export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
+  const {center,span,current,preview}=coincidenceFormWindow(kind,p,draft,view)
   const elliptic=isFolded(kind)
   // Every real invariant direction gives a representative, numbered as in the analysis column.
-  const representatives=useMemo(()=>elliptic?reduceToCoincidenceForms(p,1e-8).map((rep,index)=>rep.available&&rep.kind===kind?{...rep.parameters,index:index+1}:null).filter(Boolean):[],[elliptic,p,kind])
+  const representatives=useMemo(()=>reduceToCoincidenceForms(p,1e-8).map((rep,index)=>rep.available&&rep.kind===kind?{...rep.parameters,index:index+1}:null).filter(Boolean),[p,kind])
   return <section className="parametersStage" aria-label={'Mapa da forma '+kindNames[kind]}>
     <ParameterMapToolbar label="mapa da forma normal" onZoom={factor=>onView(zoomView({span},center,factor))} onCenter={()=>onView(null)}
-      filter={filter} onFilter={elliptic?undefined:onFilter} title={<>Forma {kindNames[kind]} · <MathLabel>{'a_{20}\\times b_{02}'}</MathLabel></>}/>
+      title={<>Forma {kindNames[kind]} · <MathLabel>{elliptic?'a_{20}\\times b_{02}':'a_{20}'}</MathLabel></>}/>
     <div className="parametersStageBody">
-      <CoincidenceFormMap kind={kind} current={current} representatives={representatives} values={values} preview={preview} center={center} span={span} filter={elliptic?'all':filter} onPick={onPick}/>
+      {elliptic
+        ?<CoincidenceFormMap kind={kind} current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>
+        :<ParabolicLine current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>}
     </div>
   </section>
 }
 
 /**
  * Off a20 = 1/2 the type of Delta = 0 is constant in each normal form, so the
- * elliptic map is a plain parameter picker: it marks the parabolic line and the
- * mirror half b02 < 0. The other forms still colour the coincidence conic.
+ * elliptic and hyperbolic maps are plain parameter pickers: they mark the
+ * parabolic line a20 = 1/2 and the mirror half b02 < 0.
  */
-function CoincidenceFormMap({kind,current,representatives,values,preview,center,span,filter,onPick}){
-  const elliptic=isFolded(kind)
-  const linearKey=coincidenceLinearKey(kind)
-  const linear=finite(kind,values)?numbers(kind,values):{...defaultsOf(kind),...current}
-  const linearValue=linear[linearKey]
+function CoincidenceFormMap({kind,current,representatives,preview,center,span,onPick}){
   const [X,Y]=span,[cx,cy]=center
-  const n=41,size=369
-  const cells=useMemo(()=>{
-    if(elliptic)return []
-    const out=[]
-    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-      const a20=cx-X+(i+.5)*2*X/n,b02=cy+Y-(j+.5)*2*Y/n
-      const type=classifyFluxConic(coincidenceFormFlux(kind,{a20,b02,[linearKey]:linearValue})).type
-      out.push({i,j,a20,b02,type,category:conicCategory(type)})
-    }
-    return out
-  },[elliptic,kind,X,Y,cx,cy,linearKey,linearValue])
+  const size=369
   const position=(a20,b02)=>[(a20-cx+X)/(2*X)*size,(cy+Y-b02)/(2*Y)*size]
   const inside=(a20,b02)=>Math.abs(a20-cx)<=X&&Math.abs(b02-cy)<=Y
-  const present=[...new Set(cells.map(cell=>cell.category))]
   const mirrorTop=Math.max(0,Math.min(size,position(cx,0)[1]))
   const pick=event=>{
     const matrix=event.currentTarget.getScreenCTM()
@@ -151,26 +146,20 @@ function CoincidenceFormMap({kind,current,representatives,values,preview,center,
   }
   const marker=(point,shape)=>point&&inside(point.a20,point.b02)&&<g transform={`translate(${position(point.a20,point.b02).join(' ')})`} pointerEvents="none">{shape}</g>
   return <div className="coincidenceFormMapPanel">
-    {elliptic?<>
+    <>
       <div className="parametersSectionHeading"><h2>{coincidenceForms[kind].label} · parâmetros <MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel></h2></div>
       <p>Fora de <MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel>, <MathLabel>{String.raw`\Delta=0`}</MathLabel> é sempre {b10Choices[kind][0]} (<MathLabel>{String.raw`b_{10}=1`}</MathLabel>) ou, no umbílico (<MathLabel>{String.raw`b_{10}=0`}</MathLabel>), {b10Choices[kind][1]}: o mapa só escolhe os parâmetros. A metade <MathLabel>{String.raw`b_{02}<0`}</MathLabel> repete <MathLabel>{String.raw`b_{02}>0`}</MathLabel> pelo espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel>.</p>
-    </>:<>
-      <div className="parametersSectionHeading"><h2>{coincidenceForms[kind].label} · tipo de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div>
-      <p>Corte em <MathLabel>{String.raw`${texName(linearKey)}=${tick(linear[linearKey])}`}</MathLabel>, o coeficiente linear que resta.</p>
-      <div className="parameterDiagramLegend">{present.map(key=><span key={key}><i style={{background:colors[key]}}/>{categoryLabels[key]}</span>)}</div>
-    </>}
+    </>
     <svg className="parameterDiagram coincidenceFormMap" viewBox="0 0 440 440" role="group" aria-label={`Mapa a₂₀ × b₀₂ da forma ${kindNames[kind]}`} onClick={pick}>
       <g transform="translate(50 16)">
-        {elliptic
-          ?<g pointerEvents="none">
+          <g pointerEvents="none">
             <rect width={size} height={size} className="coincidenceFormDomain"/>
             {mirrorTop<size&&<><rect y={mirrorTop} width={size} height={size-mirrorTop} className="coincidenceFormMirror"/>
               <text x={size-8} y={size-10} textAnchor="end" className="coincidenceFormMirrorLabel">espelho de b₀₂ &gt; 0</text></>}
             {inside(cx,0)&&<line x1="0" x2={size} y1={mirrorTop} y2={mirrorTop} className="coincidenceFormAxis"/>}
           </g>
-          :<g shapeRendering="crispEdges">{cells.map(cell=><rect key={`${cell.i}-${cell.j}`} x={cell.i*9} y={cell.j*9} width="9" height="9" fill={colors[cell.category]} fillOpacity={filter==='all'||matchesConicTarget(cell.type,filter)?1:.16}><title>{`a₂₀=${tick(cell.a20)}, b₀₂=${tick(cell.b02)}: ${cell.type}`}</title></rect>)}</g>}
         <rect width={size} height={size} fill="none" stroke="#b5c9d5" pointerEvents="none"/>
-        {kind!=='parabolic'&&inside(.5,cy)&&<g pointerEvents="none" className={`coincidenceFormZeroLine${elliptic?" isOnDark":""}`}><line x1={position(.5,0)[0]} x2={position(.5,0)[0]} y1="0" y2={size} stroke={elliptic?'#77b9e9':'#14252b'} strokeWidth="3" strokeDasharray="6 4"/><text x={position(.5,0)[0]+6} y="14" fill={elliptic?'#77b9e9':'#14252b'}>a₂₀ = ½ · {elliptic?'parabólica':'δ = 0'}</text></g>}
+        {inside(.5,cy)&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><line x1={position(.5,0)[0]} x2={position(.5,0)[0]} y1="0" y2={size} stroke={'#77b9e9'} strokeWidth="3" strokeDasharray="6 4"/><text x={position(.5,0)[0]+6} y="14" fill={'#77b9e9'}>a₂₀ = ½ · parabólica</text></g>}
         {representatives?.map(rep=><g key={rep.index}>{marker(rep,<><path d="M0 -8 L8 0 L0 8 L-8 0 Z" fill="none" stroke="#f2c14e" strokeWidth="2.5"/>{representatives.length>1&&<text x="10" y="-8" className="coincidenceRepresentativeIndex">{rep.index}</text>}</>)}</g>)}
         {marker(current,<><circle r="6" fill="none" stroke="#14252b" strokeWidth="5"/><circle r="6" fill="none" stroke="#fff" strokeWidth="2"/></>)}
         {marker(preview,<><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#14252b" strokeWidth="5"/><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#fff" strokeWidth="2"/></>)}
@@ -181,10 +170,66 @@ function CoincidenceFormMap({kind,current,representatives,values,preview,center,
     </svg>
     <div className="parametersPointLegend" aria-label="Identificação dos pontos">
       <span><i className="palmeirasAppliedKey"/>Fluxo atual</span>
-      {elliptic&&<span><i className="coincidenceRepresentativeKey"/>{representatives?.length>1?'Representantes do fluxo atual':'Representante do fluxo atual'}</span>}
+      <span><i className="coincidenceRepresentativeKey"/>{representatives?.length>1?'Representantes do fluxo atual':'Representante do fluxo atual'}</span>
       <span><i className="parametersPointLegendInspected"/>Prévia</span>
     </div>
     <p className="parameterMapHint">Clique no mapa para preencher <MathLabel>{'a_{20}'}</MathLabel> e <MathLabel>{'b_{02}'}</MathLabel>. O fluxo muda ao aplicar.</p>
+  </div>
+}
+
+/**
+ * The parabolic form has one continuous parameter, a20. Its two
+ * representatives are exchanged by a20 -> a20/(2a20-1), with fixed points 0
+ * and 1, so (0, 1) repeats the outside; a20 = 1/2 makes Delta = 0 two
+ * parallel lines.
+ */
+function ParabolicLine({current,representatives,preview,center,span,onPick}){
+  const [X]=span,[cx]=center
+  const width=560,left=30,axisY=85
+  const x=a20=>left+(a20-cx+X)/(2*X)*width
+  const inside=a20=>Math.abs(a20-cx)<=X
+  const clip=a20=>Math.max(left,Math.min(left+width,x(a20)))
+  const pick=event=>{
+    const matrix=event.currentTarget.getScreenCTM()
+    if(!matrix)return
+    const q=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse())
+    const f=(q.x-left)/width
+    if(f<0||f>1||q.y<30||q.y>140)return
+    onPick({a20:tick(cx+(2*f-1)*X)})
+  }
+  const marker=(point,shape,dy=0)=>point&&inside(point.a20)&&<g transform={`translate(${x(point.a20)} ${axisY+dy})`} pointerEvents="none">{shape}</g>
+  return <div className="coincidenceFormMapPanel">
+    <div className="parametersSectionHeading"><h2>{coincidenceForms.parabolic.label} · parâmetro <MathLabel>{'a_{20}'}</MathLabel></h2></div>
+    <p>Com <MathLabel>{String.raw`b_{02},a_{01}\in\{0,1\}`}</MathLabel>, só <MathLabel>{'a_{20}'}</MathLabel> varia. Os dois representantes de um fluxo trocam por <MathLabel>{String.raw`a_{20}\mapsto a_{20}/(2a_{20}-1)`}</MathLabel>, que fixa 0 e 1: o intervalo <MathLabel>{'(0,1)'}</MathLabel> repete o lado de fora.</p>
+    <svg className="parameterDiagram coincidenceFormLine" viewBox="0 0 620 165" role="group" aria-label="Reta a₂₀ da forma parabólica" onClick={pick}>
+      <rect x={left} y="30" width={width} height="110" className="coincidenceFormDomain" pointerEvents="none"/>
+      {clip(1)>clip(0)&&<g pointerEvents="none"><rect x={clip(0)} y="30" width={clip(1)-clip(0)} height="110" className="coincidenceFormMirror"/>
+        <text x={(clip(0)+clip(1))/2} y="134" textAnchor="middle" className="coincidenceFormMirrorLabel">imagem de fora de (0, 1)</text></g>}
+      <line x1={left} x2={left+width} y1={axisY} y2={axisY} className="coincidenceFormAxis" pointerEvents="none"/>
+      {inside(.5)&&<g pointerEvents="none"><line x1={x(.5)} x2={x(.5)} y1="30" y2="140" stroke="#77b9e9" strokeWidth="3" strokeDasharray="6 4"/>
+        <text x={x(.5)} y="22" textAnchor="middle" className="coincidenceFormLineLabel">a₂₀ = ½ · retas paralelas</text></g>}
+      {[0,1].filter(inside).map(value=><g key={value} pointerEvents="none"><circle cx={x(value)} cy={axisY} r="3.5" className="coincidenceFormFixed"/>
+        <text x={x(value)} y={axisY+20} textAnchor="middle" className="coincidenceFormMirrorLabel">ponto fixo</text></g>)}
+      {representatives.map(rep=><g key={rep.index}>{marker(rep,<><path d="M0 -8 L8 0 L0 8 L-8 0 Z" fill="none" stroke="#f2c14e" strokeWidth="2.5"/>{representatives.length>1&&<text x="0" y="-12" textAnchor="middle" className="coincidenceRepresentativeIndex">{rep.index}</text>}</>,-22)}</g>)}
+      {marker(current,<><circle r="6" fill="none" stroke="#14252b" strokeWidth="5"/><circle r="6" fill="none" stroke="#fff" strokeWidth="2"/></>)}
+      {marker(preview,<><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#14252b" strokeWidth="5"/><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#fff" strokeWidth="2"/></>,22)}
+      <g fill="currentColor" fontSize="11">{[0,.25,.5,.75,1].map(f=><text key={f} x={left+width*f} y="158" textAnchor="middle">{tick(cx-X+2*X*f)}</text>)}</g>
+    </svg>
+    <div className="parametersPointLegend" aria-label="Identificação dos pontos">
+      <span><i className="palmeirasAppliedKey"/>Fluxo atual</span>
+      <span><i className="coincidenceRepresentativeKey"/>{representatives.length>1?'Representantes do fluxo atual':'Representante do fluxo atual'}</span>
+      <span><i className="parametersPointLegendInspected"/>Prévia</span>
+    </div>
+    <p className="parameterMapHint">Clique na reta para preencher <MathLabel>{'a_{20}'}</MathLabel>. O fluxo muda ao aplicar.</p>
+    <table className="parametersCaseTable">
+      <caption>Casos discretos: a curva <MathLabel>{String.raw`\Delta=0`}</MathLabel></caption>
+      <thead><tr><th><MathLabel>{'b_{02}'}</MathLabel></th><th><MathLabel>{'a_{01}'}</MathLabel></th><th><MathLabel>{String.raw`a_{20}\ne\tfrac12`}</MathLabel></th><th><MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel></th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>1</td><td>parábola</td><td>duas retas paralelas</td></tr>
+        <tr><td>0</td><td>1</td><td>parábola</td><td>uma reta</td></tr>
+        <tr><td>1 ou 0</td><td>0</td><td>reta dupla</td><td>reta dupla</td></tr>
+      </tbody>
+    </table>
   </div>
 }
 
@@ -282,10 +327,10 @@ export default function CoincidenceFormAnalysis({kind,p,onApply,onPreview,onSele
         <details className="workspaceSubsection"><summary>Por que esta forma é genérica</summary><div className="workspaceSubsectionBody">
           <p>Leva-se uma direção invariante da parte quadrática ao eixo <MathLabel>u</MathLabel> (<MathLabel>{String.raw`b_{20}=0`}</MathLabel>), um cisalhamento anula <MathLabel>{String.raw`a_{11}`}</MathLabel> e uma escala dá <MathLabel>{String.raw`b_{11}=1`}</MathLabel> e <MathLabel>{String.raw`a_{02}\in\{\tfrac12,-\tfrac12,0\}`}</MathLabel>. O sinal de <MathLabel>{String.raw`a_{02}b_{11}`}</MathLabel> não muda e decide o tipo.</p>
           {kind==='parabolic'
-            ?<p>A coincidência parabólica tem codimensão 1: resta um parâmetro quadrático, <MathLabel>{'a_{20}'}</MathLabel>. Duas das três direções invariantes levam a esta forma; a terceira tem <MathLabel>{String.raw`b_{11}=0`}</MathLabel>.</p>
+            ?<p>A coincidência parabólica tem codimensão 1: resta um parâmetro quadrático, <MathLabel>{'a_{20}'}</MathLabel>. Duas das três direções invariantes levam a esta forma; a terceira tem <MathLabel>{String.raw`b_{11}=0`}</MathLabel>. Os dois representantes trocam por <MathLabel>{String.raw`a_{20}\mapsto a_{20}/(2a_{20}-1)`}</MathLabel>, uma involução com pontos fixos 0 e 1: basta <MathLabel>{String.raw`a_{20}\le0`}</MathLabel> ou <MathLabel>{String.raw`a_{20}\ge1`}</MathLabel>. Com <MathLabel>{String.raw`\Delta=((2a_{20}-1)u-2b_{02}v)^2+4a_{01}v`}</MathLabel>, a reta <MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel> torna <MathLabel>{String.raw`\Delta=0`}</MathLabel> duas retas paralelas.</p>
             :<p>A classe é aberta: seis coeficientes quadráticos menos as quatro dimensões de <MathLabel>{String.raw`GL(2)`}</MathLabel> deixam dois parâmetros, <MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel>. A troca <MathLabel>{String.raw`v\mapsto-v`}</MathLabel> identifica <MathLabel>{'b_{02}'}</MathLabel> com <MathLabel>{'-b_{02}'}</MathLabel>, e cada direção invariante real dá um representante. A reta <MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel> já é parabólica.</p>}
           {kind==='parabolic'
-            ?<p>Parte linear: a translação <MathLabel>{String.raw`U=U_0+V`}</MathLabel> e o referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> somam três parâmetros e anulam <MathLabel>{String.raw`a_{10},b_{10},b_{01}`}</MathLabel>. O termo <MathLabel>{String.raw`a_{01}v`}</MathLabel> não muda com a translação, porque <MathLabel>{String.raw`\partial_vF_1`}</MathLabel> não depende do estado.</p>
+            ?<p>Parte linear: a translação <MathLabel>{String.raw`U=U_0+V`}</MathLabel> e o referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> somam três parâmetros e anulam <MathLabel>{String.raw`a_{10},b_{10},b_{01}`}</MathLabel>. O termo <MathLabel>{String.raw`a_{01}v`}</MathLabel> não muda com a translação, porque <MathLabel>{String.raw`\partial_vF_1`}</MathLabel> não depende do estado, mas a escala <MathLabel>{String.raw`U=\lambda V`}</MathLabel>, <MathLabel>{String.raw`t'=t/\lambda`}</MathLabel> o divide por <MathLabel>{String.raw`\lambda`}</MathLabel>: <MathLabel>{String.raw`a_{01}\in\{0,1\}`}</MathLabel>, e a escala em <MathLabel>v</MathLabel> dá <MathLabel>{String.raw`b_{02}\in\{0,1\}`}</MathLabel>. Sobra um parâmetro, <MathLabel>{'a_{20}'}</MathLabel>.</p>
             :<p>Parte linear: a translação <MathLabel>{String.raw`U=U_0+V`}</MathLabel> e o referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> somam três parâmetros e anulam <MathLabel>{String.raw`a_{10},a_{01},b_{01}`}</MathLabel>; resta <MathLabel>{String.raw`b_{10}`}</MathLabel>, o <MathLabel>{String.raw`\rho`}</MathLabel> do referencial móvel. Como <MathLabel>{String.raw`\Delta`}</MathLabel> não depende de <MathLabel>d</MathLabel> e a translação só desloca a cônica, restam <MathLabel>{String.raw`(a_{20},b_{02},b_{10})`}</MathLabel>.</p>}
           {isFolded(kind)&&<p>A escala <MathLabel>{String.raw`U=\lambda V`}</MathLabel> com <MathLabel>{String.raw`t'=t/\lambda`}</MathLabel> mantém a parte quadrática e divide a linear por <MathLabel>{String.raw`\lambda`}</MathLabel>; com <MathLabel>{String.raw`\lambda=b_{10}`}</MathLabel>, fica <MathLabel>{String.raw`b_{10}=1`}</MathLabel>. O espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel> dá <MathLabel>{String.raw`b_{02}\ge0`}</MathLabel>. A forma {kindNames[kind]} tem então dois parâmetros, <MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel>, e uma escolha: genérico (<MathLabel>{String.raw`b_{10}=1`}</MathLabel>) ou umbílico (<MathLabel>{String.raw`b_{10}=0`}</MathLabel>, <MathLabel>{String.raw`J(0)=0`}</MathLabel>{kind==='elliptic'?', Schaeffer–Shearer':', no cruzamento das retas'}).{kind==='elliptic'&&<> É a família de Palmeiras normalizada: <MathLabel>{String.raw`b_1=2a_{20}-1`}</MathLabel>, <MathLabel>{String.raw`b_2=-2b_{02}`}</MathLabel>, <MathLabel>{String.raw`c=b_{10}`}</MathLabel>, e <MathLabel>{String.raw`\delta=-16b_1^2`}</MathLabel>.</>}</p>}
         </div></details>

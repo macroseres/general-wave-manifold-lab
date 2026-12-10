@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {coincidenceFormDelta,coincidenceFormFlux,coincidenceLinearKey,invariantDirections,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../src/math/flux/coincidenceNormalForms.js'
+import {parabolicInvolution,coincidenceFormDelta,coincidenceFormFlux,coincidenceLinearKey,invariantDirections,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../src/math/flux/coincidenceNormalForms.js'
 import {discriminantPolynomial,transformQuadraticFlux} from '../src/math/flux/affineClassification.js'
 import {classifyFluxConic} from '../src/math/flux/conicClassification.js'
 import {defaultCoefficients} from '../src/math/flux/quadraticFlux.js'
@@ -47,7 +47,7 @@ test('every representative is the flux in the states U=AV+U0 seen from the frame
       for(const key of Object.keys(rep.flux))assert.ok(Math.abs(back[key]-rep.flux[key])<1e-8,`${kind} ${key}`)
       const keep=coincidenceLinearKey(kind)
       for(const key of ['a10','a01','b10','b01'].filter(key=>key!==keep))assert.ok(Math.abs(back[key])<1e-8,`${kind} ${key} vanishes`)
-      if(kind==='parabolic')assert.ok(Math.abs(rep.parameters.b02-1)<1e-8)
+      if(kind==='parabolic')assert.ok(rep.parameters.b02===1&&rep.parameters.a01===1)
       if(kind!=='parabolic')assert.ok(rep.parameters.b02>=0&&rep.parameters.b10===1)
     }
   }
@@ -83,4 +83,16 @@ test('the hyperbolic umbilic slice b10 = 0 has J(0) = 0 and stays b10 = 0', () =
   assert.ok(reps.length>=1)
   for(const rep of reps){assert.equal(rep.kind,'hyperbolic');assert.equal(rep.parameters.b10,0);assert.ok(rep.parameters.b02>=0)}
   assert.equal(classifyFluxConic(form).type,'duas retas concorrentes')
+})
+
+test('the two parabolic representatives are exchanged by a20 -> a20/(2a20-1), outside (0, 1) first', () => {
+  for(const a20 of [2,-1,.3,.75]){
+    const p=transformQuadraticFlux({...coincidenceFormFlux('parabolic',{a20,b02:1,a01:.7}),a10:.2,b10:-.1},[[1,.3],[-.4,1.2]],[.1,.2]).coefficients
+    const reps=reduceToCoincidenceForms(p,1e-8).filter(rep=>rep.available)
+    assert.equal(reps.length,2)
+    const [first,second]=reps.map(rep=>rep.parameters.a20)
+    assert.ok(first<=0||first>=1,String(first))
+    assert.ok(Math.abs(parabolicInvolution(first)-second)<1e-8)
+    assert.ok(reps.every(rep=>rep.parameters.a01===1&&rep.parameters.b02===1))
+  }
 })

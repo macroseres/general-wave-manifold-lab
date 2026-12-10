@@ -1101,3 +1101,9 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .coincidenceFormMap .coincidenceFormZeroLine.isOnDark text {stroke:#14252b}
 .workspaceLayout--parameters .parametersControlSidebar .parametersChoice input[type="radio"] {width:14px;height:14px;min-width:0;min-height:0;block-size:14px;padding:0;margin:3px 0 0;flex:none}
 .coincidenceRepresentativeIndex {fill:#f2c14e;font-size:12px;font-weight:700;paint-order:stroke;stroke:#14252b;stroke-width:3px}
+.coincidenceFormLine {width:100%;max-width:760px;height:auto;cursor:crosshair}
+.coincidenceFormLineLabel {fill:#77b9e9;font-size:12px;font-weight:600}
+.coincidenceFormFixed {fill:#9fb0bb}
+.parametersCaseTable {width:100%;max-width:760px;margin-top:14px;border-collapse:collapse;font-size:var(--gwml-fs-sm)}
+.parametersCaseTable caption {text-align:left;margin-bottom:6px;color:var(--gwml-text-secondary)}
+.parametersCaseTable th,.parametersCaseTable td {padding:5px 8px;border-bottom:1px solid var(--gwml-border, #2b3942);text-align:left}

@@ -127,7 +127,7 @@ const multiply=(A,B)=>A.map(row=>B[0].map((_,j)=>row[0]*B[0][j]+row[1]*B[1][j]))
  */
 export function reduceToCoincidenceForms(p,tolerance=1e-9) {
   const type=quadraticTypeOf(p,tolerance)
-  return invariantDirections(p).map(([c,s])=>{
+  const representatives=invariantDirections(p).map(([c,s])=>{
     const R=[[c,-s],[s,c]]
     const rotated=transformQuadraticFlux(p,R).coefficients
     const quadraticScale=Math.max(...['a20','a11','a02','b20','b11','b02'].map(key=>Math.abs(rotated[key])),1e-300)
@@ -160,8 +160,31 @@ export function reduceToCoincidenceForms(p,tolerance=1e-9) {
     const clean={...reduced,a11:0,b20:0,b11:1,a02:coincidenceForms[kind].a02,...Object.fromEntries(['a10','a01','b10','b01'].filter(key=>key!==keep).map(key=>[key,0]))}
     const shiftScale=Math.max(...t.map(Math.abs),1)
     const rep={direction:[c,s],available:true,kind,A:A.map(row=>row.map(value=>tidy(value,matrixScale))),translation:t.map(value=>tidy(value,shiftScale)),speed:tidy(linear.speed,Math.max(1,Math.abs(linear.speed))),scale:1,flux:clean,parameters:readCoincidenceForm(kind,clean)}
-    return kind==='parabolic'?rep:foldCoincidenceForm(rep,tolerance)
+    return kind==='parabolic'?foldParabolicForm(rep,tolerance):foldCoincidenceForm(rep,tolerance)
   })
+  // The two parabolic representatives are exchanged by a20 -> a20/(2a20-1); the one outside (0, 1) comes first.
+  const rank=rep=>!rep.available?2:rep.kind==='parabolic'&&rep.parameters.a20>0&&rep.parameters.a20<1?1:0
+  return type==='parabolic'?[...representatives].sort((a,b)=>rank(a)-rank(b)):representatives
+}
+
+/**
+ * Exchange of the two parabolic representatives: a20 -> a20/(2a20-1), an
+ * involution with fixed points 0 and 1 and a pole at a20 = 1/2.
+ */
+export function parabolicInvolution(a20){return a20/(2*a20-1)}
+
+/**
+ * The parabolic form keeps one continuous parameter. The v-scale already gives
+ * b02 in {0, 1}; U = lambda V with t' = t/lambda divides a01 by lambda, so a01
+ * is 1, or 0 when Delta = 0 is a double line.
+ */
+function foldParabolicForm(rep,tolerance){
+  let {A,flux}=rep,scale=1
+  const lambda=Math.abs(flux.a01)<=tolerance*Math.max(1,Math.abs(flux.a20))?0:flux.a01
+  if(lambda!==0){A=A.map(row=>row.map(value=>value*lambda));scale=1/lambda;flux={...flux,a01:1}}
+  else flux={...flux,a01:0}
+  flux={...flux,b02:flux.b02===0?0:1}
+  return {...rep,A:A.map(row=>row.map(value=>value===0?0:Number(value.toPrecision(13)))),scale,flux,parameters:readCoincidenceForm('parabolic',flux)}
 }
 
 /**
