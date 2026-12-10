@@ -19,6 +19,15 @@ import {cubicRealRoots} from '../numerics/polynomialRoots.js'
  *   s= 0  parabolic coincidence (delta identically zero; b02 scales to 1 or 0).
  * Elliptic and hyperbolic forms are open, with two quadratic moduli (a20, b02);
  * the parabolic one has codimension one and the single modulus a20.
+ *
+ * The linear part is then normalized by a translation of states U=U0+V and a
+ * moving frame x'=x-dt, F -> F(U0+V)-F(U0)-dV. These three parameters remove
+ * three of the four linear coefficients when a20 != 1/2:
+ *   s != 0:  a01 = a10 = b01 = 0, leaving b10 (the rho of the moving frame),
+ *   s  = 0:  a10 = b10 = b01 = 0, leaving a01 (a01 cannot be translated away).
+ * The complete forms have three parameters:
+ *   F = ( a20 u^2 + s v^2 ,  uv + b02 v^2 + b10 u )        (s = +1, -1)
+ *   F = ( a20 u^2 + a01 v  ,  uv + b02 v^2 )               (s = 0)
  */
 export const coincidenceForms=Object.freeze({
   elliptic:{id:'elliptic',sign:1,a02:1,conic:'elipse',label:'Coincidência elíptica'},
@@ -26,19 +35,41 @@ export const coincidenceForms=Object.freeze({
   parabolic:{id:'parabolic',sign:0,a02:0,conic:'parábola',label:'Coincidência parabólica'},
 })
 
-export const coincidenceFormKeys=Object.freeze(['a20','b02','a10','a01','b10','b01'])
+/** The linear coefficient that survives the linear normalization of each form. */
+export const coincidenceLinearKey=kind=>kind==='parabolic'?'a01':'b10'
+export const coincidenceFormKeys=kind=>['a20','b02',coincidenceLinearKey(kind)]
 
-export function coincidenceFormFlux(kind,{a20,b02,a10=0,a01=0,b10=0,b01=0}) {
+export function coincidenceFormFlux(kind,values) {
   const form=coincidenceForms[kind]
   if(!form)throw new Error('Forma normal desconhecida')
-  return {a20,a11:0,a02:form.a02,b20:0,b11:1,b02,a10,a01,b10,b01}
+  const linear=coincidenceLinearKey(kind)
+  return {a20:values.a20,a11:0,a02:form.a02,b20:0,b11:1,b02:values.b02,a10:0,a01:0,b10:0,b01:0,[linear]:values[linear]??0}
 }
 
 /** Free coefficients of p when it is written exactly in the given normal form. */
 export function readCoincidenceForm(kind,p) {
   const form=coincidenceForms[kind]
   if(!form||p.a11!==0||p.b20!==0||p.b11!==1||p.a02!==form.a02)return null
-  return Object.fromEntries(coincidenceFormKeys.map(key=>[key,p[key]]))
+  const linear=coincidenceLinearKey(kind)
+  if(['a10','a01','b10','b01'].some(key=>key!==linear&&p[key]!==0))return null
+  return Object.fromEntries(coincidenceFormKeys(kind).map(key=>[key,p[key]]))
+}
+
+/**
+ * Translation V0 and frame speed d that normalize the linear part of a flux
+ * already in quadratic normal form (a11=b20=0, b11=1). Null on a20=1/2.
+ */
+export function linearNormalizationOf(q,kind,tolerance=1e-9) {
+  const L=2*q.a20-1
+  if(Math.abs(L)<=tolerance*Math.max(1,Math.abs(q.a20)))return null
+  const v0=kind==='parabolic'?-q.b10:-q.a01/(2*q.a02)
+  const u0=(q.b01+2*q.b02*v0-q.a10)/L
+  return {translation:[u0,v0],speed:q.a10+2*q.a20*u0}
+}
+
+/** F(U0+V)-F(U0)-dV: the flux seen from states shifted by U0 in the frame x'=x-dt. */
+export function movingFrameFlux(p,speed){
+  return {...p,a10:p.a10-speed,b01:p.b01-speed}
 }
 
 /** delta = B^2-4AC of the quadratic part of Delta, in normal-form coefficients. */
@@ -86,9 +117,10 @@ const multiply=(A,B)=>A.map(row=>B[0].map((_,j)=>row[0]*B[0][j]+row[1]*B[1][j]))
 /**
  * Reduce the whole flux (quadratic and linear part) to a coincidence normal
  * form along each real invariant direction. Each representative carries the
- * change of states U=AV that produces it. Directions on which the shear or
- * the scaling is singular (2a20=b11 or b11=0 after the rotation) are reported
- * as unavailable: they lie on exceptional strata.
+ * change of states U=AV+U0 and the frame speed d that produce it. Directions
+ * on which the shear or the scaling is singular (2a20=b11 or b11=0 after the
+ * rotation) are reported as unavailable, and so is a20=1/2 in the reduced
+ * form, where the linear part cannot be normalized: exceptional strata.
  */
 export function reduceToCoincidenceForms(p,tolerance=1e-9) {
   const type=quadraticTypeOf(p,tolerance)
@@ -111,12 +143,19 @@ export function reduceToCoincidenceForms(p,tolerance=1e-9) {
     const A=multiply(multiply(R,S),[[alpha,0],[0,beta]])
     // Rounding residue of the composed change: zero what is tiny and trim the last digits.
     const tidy=(value,scale)=>Math.abs(value)<=1e-12*scale?0:Number(value.toPrecision(13))
-    const raw=transformQuadraticFlux(p,A).coefficients
+    const quadratic=transformQuadraticFlux(p,A).coefficients
+    const kind=parabolic?'parabolic':quadratic.a02>0?'elliptic':'hyperbolic'
+    const linear=linearNormalizationOf({...quadratic,a11:0,b20:0,b11:1,a02:coincidenceForms[kind].a02},kind,tolerance)
+    if(!linear)return {direction:[c,s],available:false,reason:'a20=1/2'}
+    const [u0,v0]=linear.translation
+    const t=[A[0][0]*u0+A[0][1]*v0,A[1][0]*u0+A[1][1]*v0]
+    const raw=movingFrameFlux(transformQuadraticFlux(p,A,t).coefficients,linear.speed)
     const fluxScale=Math.max(...Object.values(raw).map(Math.abs),1e-300)
     const reduced=Object.fromEntries(Object.entries(raw).map(([key,value])=>[key,tidy(value,fluxScale)]))
     const matrixScale=Math.max(...A.flat().map(Math.abs))
-    const kind=parabolic?'parabolic':reduced.a02>0?'elliptic':'hyperbolic'
-    const clean={...reduced,a11:0,b20:0,b11:1,a02:coincidenceForms[kind].a02}
-    return {direction:[c,s],available:true,kind,A:A.map(row=>row.map(value=>tidy(value,matrixScale))),flux:clean,parameters:readCoincidenceForm(kind,clean)}
+    const keep=coincidenceLinearKey(kind)
+    const clean={...reduced,a11:0,b20:0,b11:1,a02:coincidenceForms[kind].a02,...Object.fromEntries(['a10','a01','b10','b01'].filter(key=>key!==keep).map(key=>[key,0]))}
+    const shiftScale=Math.max(...t.map(Math.abs),1)
+    return {direction:[c,s],available:true,kind,A:A.map(row=>row.map(value=>tidy(value,matrixScale))),translation:t.map(value=>tidy(value,shiftScale)),speed:tidy(linear.speed,Math.max(1,Math.abs(linear.speed))),flux:clean,parameters:readCoincidenceForm(kind,clean)}
   })
 }

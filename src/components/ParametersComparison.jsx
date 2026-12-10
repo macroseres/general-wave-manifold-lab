@@ -98,12 +98,12 @@ export function TransformAnalysis({p,A,t,preview}){
   return <section className="parametersPanel">
     <span className="parametersEyebrow">Prévia</span>
     <h2>Troca de estados</h2>
-    <MathBlock>{String.raw`U=AV+U_0`}</MathBlock>
+    <MathBlock>{String.raw`U=AV+U_0,\quad x'=x${(preview?.speed??0)<0?'+':'-'}${texNumber(Math.abs(preview?.speed??0))}\,t`}</MathBlock>
     <MathBlock>{String.raw`A=\begin{pmatrix}${texNumber(A[0][0])}&${texNumber(A[0][1])}\\${texNumber(A[1][0])}&${texNumber(A[1][1])}\end{pmatrix},\quad U_0=\begin{pmatrix}${texNumber(t[0])}\\${texNumber(t[1])}\end{pmatrix}`}</MathBlock>
     {preview?<>
       <p><MathLabel>{String.raw`\det A=${texNumber(preview.determinant)}`}</MathLabel></p>
       <TypeRows before={p} after={preview.coefficients} beforeLabel="fluxo atual" afterLabel="transformado"/>
-      <small>A troca de estados conjuga o jacobiano, então <MathLabel>{String.raw`\Delta'(V)=\Delta(AV+U_0)`}</MathLabel> e o tipo da coincidência se preserva. O termo constante é descartado: não afeta a lei de conservação.</small>
+      <small>A troca de estados conjuga o jacobiano, então <MathLabel>{String.raw`\Delta'(V)=\Delta(AV+U_0)`}</MathLabel> e o tipo da coincidência se preserva. O referencial móvel subtrai <MathLabel>dV</MathLabel> do fluxo: as velocidades caem de <MathLabel>d</MathLabel> e <MathLabel>{String.raw`\Delta`}</MathLabel> não muda. O termo constante é descartado: não afeta a lei de conservação.</small>
     </>:<p role="status">Transformação não invertível.</p>}
   </section>
 }

@@ -2282,5 +2282,9 @@
   "Nada a refazer": "Nothing to redo",
   "Restaurar este fluxo": "Restore this flux",
   "Comparar um fluxo do histórico com o atual": "Compare a flux from history with the current one",
-  "Hiperbolicidade em um estado (u,v)": "Hyperbolicity at a state (u,v)"
+  "Hiperbolicidade em um estado (u,v)": "Hyperbolicity at a state (u,v)",
+  "Normalizar parte linear": "Normalize linear part",
+  "Parte linear normalizada": "Normalized linear part",
+  "Velocidade do referencial": "Frame speed",
+  "Transformar · referencial móvel": "Transform · moving frame"
 }

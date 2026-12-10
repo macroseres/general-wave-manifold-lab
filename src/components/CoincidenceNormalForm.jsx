@@ -3,7 +3,7 @@ import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {classifyFluxConic} from '../math/flux/conicClassification.js'
 import {conicCategory,matchesConicTarget} from '../math/flux/parameterDiagram.js'
-import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
+import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,coincidenceLinearKey,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
 
 // Normal forms by the type of the coincidence locus Δ=0 (elliptic, hyperbolic,
 // parabolic), written with the flux's own coefficients. The Palmeiras and
@@ -11,18 +11,22 @@ import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,quadraticTypeOf
 const colors={compacto:'#56b68c',vazio:'#7d8796',hiperbólico:'#e8aa62',parabólico:'#77b9e9',retas:'#c79adf',degenerado:'#e17d88'}
 const categoryLabels={compacto:'Elipse / ponto',vazio:'Sem pontos reais',hiperbólico:'Hipérbole / retas concorrentes',parabólico:'Parábola',retas:'Retas paralelas / reta',degenerado:'Outras degenerações'}
 const kindNames={elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}
-const signTex={elliptic:'+v^2',hyperbolic:'-v^2',parabolic:''}
 const a02Value={elliptic:'1',hyperbolic:'-1',parabolic:'0'}
 const deltaTex={elliptic:'\\delta=-32\\,(2a_{20}-1)^2<0',hyperbolic:'\\delta=32\\,(2a_{20}-1)^2>0',parabolic:'\\delta\\equiv0'}
 const texName=key=>`${key[0]}_{${key.slice(1)}}`
-const fields=coincidenceFormKeys.map(key=>({key,tex:texName(key),label:`Coeficiente ${key}`}))
-const quadraticFields=fields.slice(0,2),linearFields=fields.slice(2)
+const fieldsOf=kind=>coincidenceFormKeys(kind).map(key=>({key,tex:texName(key),label:`Coeficiente ${key}`}))
 const linearKeys=['a10','a01','b10','b01']
-const defaults={a20:2,b02:.5,a10:0,a01:0,b10:1,b01:0}
+const defaultsOf=kind=>({a20:2,b02:kind==='parabolic'?1:.5,[coincidenceLinearKey(kind)]:1})
 const tick=value=>Number(value.toPrecision(4)).toString()
 const texNumber=value=>Number(value.toPrecision(5)).toString().replace(/e([+-]?\d+)/,(_,e)=>String.raw`\times10^{${Number(e)}}`)
-const finite=values=>fields.every(({key})=>values[key]!==''&&values[key]!=null&&Number.isFinite(Number(values[key])))
-const numbers=values=>Object.fromEntries(fields.map(({key})=>[key,Number(values[key])]))
+const finite=(kind,values)=>fieldsOf(kind).every(({key})=>values[key]!==''&&values[key]!=null&&Number.isFinite(Number(values[key])))
+const numbers=(kind,values)=>Object.fromEntries(fieldsOf(kind).map(({key})=>[key,Number(values[key])]))
+// The complete normal form, quadratic and linear part, in TeX.
+const formTex={
+  elliptic:String.raw`\begin{aligned}F_1&=a_{20}u^2+v^2\\F_2&=uv+b_{02}v^2+b_{10}u\end{aligned}`,
+  hyperbolic:String.raw`\begin{aligned}F_1&=a_{20}u^2-v^2\\F_2&=uv+b_{02}v^2+b_{10}u\end{aligned}`,
+  parabolic:String.raw`\begin{aligned}F_1&=a_{20}u^2+a_{01}v\\F_2&=uv+b_{02}v^2\end{aligned}`,
+}
 
 /**
  * Window of the a20 × b02 map. Without a stored view it is centred on a20=1/2,
@@ -32,14 +36,14 @@ const numbers=values=>Object.fromEntries(fields.map(({key})=>[key,Number(values[
 export function coincidenceFormWindow(kind,p,draft,view){
   const current=readCoincidenceForm(kind,p)
   const values=coincidenceFormValues(kind,p,draft)
-  const preview=draft&&finite(values)?numbers(values):null
+  const preview=draft&&finite(kind,values)?numbers(kind,values):null
   const X=Math.max(4,Math.abs((current?.a20??.5)-.5)*1.15,Math.abs((preview?.a20??.5)-.5)*1.15)
   const Y=Math.max(4,Math.abs(current?.b02??0)*1.15,Math.abs(preview?.b02??0)*1.15)
   return {center:view?.center??[.5,0],span:view?.span??[X,Y],current,preview,values}
 }
 
 export function coincidenceFormValues(kind,p,draft){
-  return {...(readCoincidenceForm(kind,p)??defaults),...draft}
+  return {...(readCoincidenceForm(kind,p)??defaultsOf(kind)),...draft}
 }
 
 export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
@@ -47,8 +51,10 @@ export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
   const form=coincidenceForms[kind]
   const current=readCoincidenceForm(kind,p)
   const values=coincidenceFormValues(kind,p,draft)
-  const ready=finite(values)
-  const apply=event=>{event.preventDefault();if(ready)setP(coincidenceFormFlux(kind,numbers(values)))}
+  const ready=finite(kind,values)
+  const [quadraticFields,linearFields]=[fieldsOf(kind).slice(0,2),fieldsOf(kind).slice(2)]
+  const linearKey=coincidenceLinearKey(kind)
+  const apply=event=>{event.preventDefault();if(ready)setP(coincidenceFormFlux(kind,numbers(kind,values)))}
   const row=({key,tex,label})=><label className="sceneNumericRow" key={key}>
     <MathLabel>{tex}</MathLabel>
     <input name={key} aria-label={label} type="number" step="any" required value={values[key]} onChange={event=>onEdit({[key]:event.target.value})}/>
@@ -68,8 +74,14 @@ export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
           </div>
         </fieldset>
         <fieldset className="workspaceControlGroup">
-          <legend>Coeficientes lineares</legend>
-          <div className="parametersCoefficients">{linearFields.map(row)}</div>
+          <legend>Parte linear normalizada</legend>
+          <div className="parametersCoefficients">
+            {linearFields.map(row)}
+            {linearKeys.filter(key=>key!==linearKey).map(key=>
+              <label className="sceneNumericRow" key={key}><MathLabel>{`${texName(key)}=0`}</MathLabel>
+                <input aria-label={`Coeficiente fixo ${key}`} type="text" value="0" disabled/></label>)}
+          </div>
+          <small className="parametersFormNote">Translação de estados e referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> anulam os outros três.</small>
         </fieldset>
         {kind==='parabolic'&&<p className="parametersFormNote">Com <MathLabel>{String.raw`b_{02}\ne0`}</MathLabel>, uma escala em <MathLabel>v</MathLabel> leva a <MathLabel>{String.raw`b_{02}=1`}</MathLabel>; <MathLabel>{String.raw`b_{02}=0`}</MathLabel> é uma degeneração a mais.</p>}
         <button type="submit" className="parametersPrimaryAction gwmlPrimaryAction" disabled={!ready}>Aplicar forma {kindNames[kind]}</button>
@@ -95,18 +107,20 @@ export function CoincidenceFormStage({kind,p,draft,view,onView,filter,onFilter,o
 }
 
 function CoincidenceFormMap({kind,current,values,preview,center,span,filter,onPick}){
-  const linear=finite(values)?numbers(values):{...defaults,...current}
+  const linearKey=coincidenceLinearKey(kind)
+  const linear=finite(kind,values)?numbers(kind,values):{...defaultsOf(kind),...current}
+  const linearValue=linear[linearKey]
   const [X,Y]=span,[cx,cy]=center
   const n=41,size=369
   const cells=useMemo(()=>{
     const out=[]
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){
       const a20=cx-X+(i+.5)*2*X/n,b02=cy+Y-(j+.5)*2*Y/n
-      const type=classifyFluxConic(coincidenceFormFlux(kind,{...linear,a20,b02})).type
+      const type=classifyFluxConic(coincidenceFormFlux(kind,{a20,b02,[linearKey]:linearValue})).type
       out.push({i,j,a20,b02,type,category:conicCategory(type)})
     }
     return out
-  },[kind,X,Y,cx,cy,linear.a10,linear.a01,linear.b10,linear.b01]) // eslint-disable-line react-hooks/exhaustive-deps
+  },[kind,X,Y,cx,cy,linearKey,linearValue])
   const position=(a20,b02)=>[(a20-cx+X)/(2*X)*size,(cy+Y-b02)/(2*Y)*size]
   const inside=(a20,b02)=>Math.abs(a20-cx)<=X&&Math.abs(b02-cy)<=Y
   const present=[...new Set(cells.map(cell=>cell.category))]
@@ -120,7 +134,7 @@ function CoincidenceFormMap({kind,current,values,preview,center,span,filter,onPi
   }
   return <div className="coincidenceFormMapPanel">
     <div className="parametersSectionHeading"><h2>{coincidenceForms[kind].label} · tipo de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div>
-    <p>A parte linear fica fixa em <MathLabel>{String.raw`(a_{10},a_{01},b_{10},b_{01})=(${linearKeys.map(key=>tick(linear[key])).join(',\\ ')})`}</MathLabel>. Ela decide se a cônica é real, imaginária ou degenerada.</p>
+    <p>Corte em <MathLabel>{String.raw`${texName(linearKey)}=${tick(linear[linearKey])}`}</MathLabel>, o coeficiente linear que resta. Ele decide se a cônica é real, imaginária ou degenerada.</p>
     <div className="parameterDiagramLegend">{present.map(key=><span key={key}><i style={{background:colors[key]}}/>{categoryLabels[key]}</span>)}</div>
     <svg className="parameterDiagram coincidenceFormMap" viewBox="0 0 440 440" role="group" aria-label={`Mapa a₂₀ × b₀₂ da forma ${kindNames[kind]}`} onClick={pick}>
       <g transform="translate(50 16)">
@@ -152,16 +166,18 @@ function CurrentFluxReduction({kind,p,setP,onSelectKind}){
       <p>A parte quadrática do fluxo atual tem coincidência <strong>{kindNames[type]}</strong>. A troca de estados preserva o tipo de <MathLabel>{String.raw`\Delta=0`}</MathLabel>, então ele não se reduz a esta forma.</p>
       <button type="button" onClick={()=>onSelectKind(type)}>Abrir a forma {kindNames[type]}</button>
     </>:<>
-      <p>Um representante por direção invariante real da parte quadrática. A troca de estados <MathLabel>{String.raw`U=AV`}</MathLabel> leva <MathLabel>F</MathLabel> a <MathLabel>{String.raw`A^{-1}F(AV)`}</MathLabel>.</p>
+      <p>Um representante por direção invariante real da parte quadrática. A troca de estados <MathLabel>{String.raw`U=AV+U_0`}</MathLabel> no referencial <MathLabel>{String.raw`x'=x-dt`}</MathLabel> leva <MathLabel>F</MathLabel> a <MathLabel>{String.raw`A^{-1}F(AV+U_0)-dV`}</MathLabel>, a menos de constante.</p>
       <ol className="coincidenceRepresentatives">{representatives.map((rep,index)=><li key={index}>
         {rep.available?<>
-          <MathLabel>{String.raw`(a_{20},b_{02})=(${texNumber(rep.parameters.a20)},\ ${texNumber(rep.parameters.b02)})`}</MathLabel>
-          <MathLabel>{String.raw`(a_{10},a_{01},b_{10},b_{01})=(${linearKeys.map(key=>texNumber(rep.parameters[key])).join(',\\ ')})`}</MathLabel>
+          <MathLabel>{String.raw`a_{20}=${texNumber(rep.parameters.a20)},\quad b_{02}=${texNumber(rep.parameters.b02)}`}</MathLabel>
+          <MathLabel>{String.raw`${texName(coincidenceLinearKey(kind))}=${texNumber(rep.parameters[coincidenceLinearKey(kind)])}`}</MathLabel>
           <MathLabel>{String.raw`A=\begin{pmatrix}${texNumber(rep.A[0][0])}&${texNumber(rep.A[0][1])}\\${texNumber(rep.A[1][0])}&${texNumber(rep.A[1][1])}\end{pmatrix}`}</MathLabel>
+          <MathLabel>{String.raw`U_0=(${texNumber(rep.translation[0])},\ ${texNumber(rep.translation[1])})`}</MathLabel>
+          <MathLabel>{String.raw`d=${texNumber(rep.speed)}`}</MathLabel>
           <button type="button" onClick={()=>setP(rep.flux)}>Aplicar este representante</button>
-        </>:<span>Direção excepcional (<MathLabel>{rep.reason==='b11=0'?'b_{11}=0':'2a_{20}=b_{11}'}</MathLabel> após a rotação): não leva a esta forma.</span>}
+        </>:<span>Direção excepcional (<MathLabel>{{'b11=0':'b_{11}=0','2a20=b11':'2a_{20}=b_{11}','a20=1/2':String.raw`a_{20}=\tfrac12`}[rep.reason]}</MathLabel> após a rotação): não leva a esta forma.</span>}
       </li>)}</ol>
-      <small>Redução numérica. Aplicar um representante troca as coordenadas de estado; os outros ambientes passam a mostrar o fluxo nas novas coordenadas.</small>
+      <small>Redução numérica. Aplicar um representante troca as coordenadas de estado e o referencial: velocidades e posições no plano <MathLabel>(x,t)</MathLabel> ficam deslocadas de <MathLabel>d</MathLabel>.</small>
     </>}
   </section>
 }
@@ -173,13 +189,16 @@ export default function CoincidenceFormAnalysis({kind,p,setP,onSelectKind}){
       <section className="parametersPanel">
         <span className="parametersEyebrow">Forma normal</span>
         <h2>{coincidenceForms[kind].label}</h2>
-        <MathBlock>{String.raw`\begin{aligned}F_1&=a_{20}u^2${signTex[kind]}\\&\quad+a_{10}u+a_{01}v\\F_2&=uv+b_{02}v^2\\&\quad+b_{10}u+b_{01}v\end{aligned}`}</MathBlock>
+        <MathBlock>{formTex[kind]}</MathBlock>
         <p>Tipo da parte quadrática de <MathLabel>{String.raw`\Delta`}</MathLabel>: <MathLabel>{String.raw`\delta=B^2-4AC`}</MathLabel>, com <MathLabel>{deltaTex[kind]}</MathLabel>.</p>
         <details className="workspaceSubsection"><summary>Por que esta forma é genérica</summary><div className="workspaceSubsectionBody">
           <p>Leva-se uma direção invariante da parte quadrática ao eixo <MathLabel>u</MathLabel> (<MathLabel>{String.raw`b_{20}=0`}</MathLabel>), um cisalhamento anula <MathLabel>{String.raw`a_{11}`}</MathLabel> e uma escala dá <MathLabel>{String.raw`b_{11}=1`}</MathLabel> e <MathLabel>{String.raw`a_{02}\in\{1,-1,0\}`}</MathLabel>. O sinal de <MathLabel>{String.raw`a_{02}b_{11}`}</MathLabel> não muda e decide o tipo.</p>
           {kind==='parabolic'
             ?<p>A coincidência parabólica tem codimensão 1: resta um parâmetro quadrático, <MathLabel>{'a_{20}'}</MathLabel>. Duas das três direções invariantes levam a esta forma; a terceira tem <MathLabel>{String.raw`b_{11}=0`}</MathLabel>.</p>
             :<p>A classe é aberta: seis coeficientes quadráticos menos as quatro dimensões de <MathLabel>{String.raw`GL(2)`}</MathLabel> deixam dois parâmetros, <MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel>. A troca <MathLabel>{String.raw`v\mapsto-v`}</MathLabel> identifica <MathLabel>{'b_{02}'}</MathLabel> com <MathLabel>{'-b_{02}'}</MathLabel>, e cada direção invariante real dá um representante. A reta <MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel> já é parabólica.</p>}
+          {kind==='parabolic'
+            ?<p>Parte linear: a translação <MathLabel>{String.raw`U=U_0+V`}</MathLabel> e o referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> somam três parâmetros e anulam <MathLabel>{String.raw`a_{10},b_{10},b_{01}`}</MathLabel>. O termo <MathLabel>{String.raw`a_{01}v`}</MathLabel> não muda com a translação, porque <MathLabel>{String.raw`\partial_vF_1`}</MathLabel> não depende do estado.</p>
+            :<p>Parte linear: a translação <MathLabel>{String.raw`U=U_0+V`}</MathLabel> e o referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> somam três parâmetros e anulam <MathLabel>{String.raw`a_{10},a_{01},b_{01}`}</MathLabel>; resta <MathLabel>{String.raw`b_{10}`}</MathLabel>, o <MathLabel>{String.raw`\rho`}</MathLabel> do referencial móvel. Como <MathLabel>{String.raw`\Delta`}</MathLabel> não depende de <MathLabel>d</MathLabel> e a translação só desloca a cônica, os três parâmetros <MathLabel>{String.raw`(a_{20},b_{02},b_{10})`}</MathLabel> descrevem a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel>. No caso elíptico é a família de Palmeiras normalizada, com <MathLabel>{String.raw`a_{02}=1`}</MathLabel> no lugar de <MathLabel>{String.raw`\tfrac12`}</MathLabel>.</p>}
         </div></details>
       </section>
       <CurrentFluxReduction kind={kind} p={p} setP={setP} onSelectKind={onSelectKind}/>
