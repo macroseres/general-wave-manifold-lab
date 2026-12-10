@@ -980,7 +980,7 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
    fixed plot with a docked toolbar; the analyses sit beside it in a drawer-like
    column, one level at a time (current flux, one state, or the slice point). */
 .parametersMain.parametersMain--map {
-  display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,32%,420px);grid-template-rows:minmax(0,1fr);
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--parameters-analysis-width,clamp(300px,32%,420px));grid-template-rows:minmax(0,1fr);
   gap:var(--workspace-gap);padding:0;overflow:hidden;align-items:stretch;align-content:stretch;
 }
 .parametersStage {
@@ -1042,6 +1042,15 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 }
 .parametersAnalysisBody > .parametersPanel {padding:12px}
 
+/* The left edge of the analysis column resizes it, as the Físico column in Estados. */
+.parametersAnalysisResize {
+  position:absolute;inset-block:0;z-index:2;touch-action:none;cursor:col-resize;
+  right:calc(var(--parameters-analysis-width,clamp(300px,32%,420px)) - 3px);width:calc(var(--workspace-gap) + 6px);
+}
+.parametersAnalysisResize::after {content:'';position:absolute;inset-block:8px;left:50%;width:2px;transform:translateX(-50%);border-radius:1px;background:transparent}
+.parametersAnalysisResize:hover::after,.parametersAnalysisResize:focus-visible::after {background:var(--gwml-focus)}
+.parametersAnalysisResize:focus-visible {outline:none}
+
 /* Analysis column hidden from the map toolbar: the map takes the whole width. */
 .parametersMain.parametersMain--map[data-analysis="hidden"] {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .parametersMain--map[data-analysis="hidden"] > .parametersAnalysis {display:none}
@@ -1051,6 +1060,7 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
   .parametersMain.parametersMain--map {grid-template-columns:minmax(0,1fr);grid-template-rows:min(680px,72vh) auto;overflow:auto}
   .parametersAnalysis.workspacePanelDrawer {overflow:visible}
   .parametersAnalysisBody.workspaceDrawerScroll {overflow:visible}
+  .parametersAnalysisResize {display:none}
 }
 .parametersMapLegends .parameterDiagramLegend {gap:4px 10px;font-size:var(--gwml-fs-xs)}
 .parametersStageBody > .parametersMapNotes {flex:0 0 auto;margin:4px 0 0}
@@ -1187,3 +1197,7 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .coincidenceFormReadout i {width:10px;height:10px;border-radius:2px}
 .coincidenceFormSubregionLabel circle {stroke:#e8f1f6;stroke-width:1.5}
 .coincidenceFormSubregionLabel text {fill:#fff;font-size:11px;font-weight:700}
+
+/* Every map can be dragged: the cursor says so while it moves. */
+svg.parameterPlot.is-dragging,
+svg.parameterPlot.is-dragging * {cursor:grabbing}

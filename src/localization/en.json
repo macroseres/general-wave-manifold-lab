@@ -2190,6 +2190,8 @@
   "Mostrar a solução física (x, t) ao lado do plano": "Show the physical solution (x, t) beside the plane",
   "Mostrar a solução física (x, t) ao lado da cena": "Show the physical solution (x, t) beside the scene",
   "Largura da coluna física": "Physical column width",
+  "Largura da coluna de análises": "Analyses column width",
+  "Arraste para ajustar a largura da coluna · duplo clique restaura": "Drag to adjust the column width · double-click restores",
   "Solução física (x, t): expressão e análises": "Physical solution (x, t): expression and analyses",
   "Sem cadeia selecionada: as expressões e as análises aparecem depois da busca em Ondas.": "No chain selected: the expressions and analyses appear after the search in Waves.",
   "Expressão da solução": "Solution expression",

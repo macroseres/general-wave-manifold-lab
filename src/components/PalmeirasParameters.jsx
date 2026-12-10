@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react'
-import {PLOT_MARGIN,PlotAxes,useParameterPlot} from './ParameterPlot.jsx'
+import {PLOT_MARGIN,PlotAxes,useParameterPlot,usePlotPan,usePlotWheel,zoomedRadius} from './ParameterPlot.jsx'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {polynomialRow} from './math/formatPolynomial.js'
 import {defaultCoefficients,oldWavePreset} from '../math/flux/quadraticFlux.js'
@@ -113,20 +113,21 @@ export function PalmeirasEditor({p,draft,onEdit,setP}){
   </details>
 }
 
-/** Radii of the b1 × b2 map; the map stays centred on (0,0), its axis of symmetry. */
+/** Window of the b1 × b2 map: a centre on the b1 axis and two radii; b2 stays symmetric about its mirror b2 = 0. */
 export function palmeirasWindow(p,view){
   const current=readPalmeirasParameters(p)
-  return {center:[0,0],span:view?.span??[Math.max(10,Math.abs(current?.B1??0)*1.15),Math.max(4,Math.abs(current?.B2??0)*1.15)]}
+  return {center:[view?.center?.[0]??0,0],span:view?.span??[Math.max(10,Math.abs(current?.B1??0)*1.15),Math.max(4,Math.abs(current?.B2??0)*1.15)]}
 }
 
 export function PalmeirasMapControls({p,view,onView}){
   const {center,span}=palmeirasWindow(p,view)
-  return <MapRegionControls axes={['b_1','b_2']} center={center} span={span} onSpan={next=>onView({span:next})} onCenter={()=>onView(null)}
-    note="O mapa fica centrado em (0, 0): a reta b₁ = 0 e a faixa b₂ = 0 são os eixos de simetria."/>
+  return <MapRegionControls axes={['b_1','b_2']} center={center} span={span} onSpan={next=>onView({center,span:next})} onCenter={()=>onView(null)}
+    note="O eixo b₂ fica simétrico em torno de b₂ = 0, o espelho. Centralizar volta a (0, 0)."/>
 }
 
-function PalmeirasMap({current,representatives,draft,onPick,span}){
+function PalmeirasMap({current,representatives,draft,onPick,center,span,onView}){
   const [xRadius,yRadius] = span
+  const cx = center[0]
   const [frame,setFrame] = useState(null)
   const plot = useParameterPlot(frame)
   const pw = plot.plotWidth, ph = plot.plotHeight
@@ -135,7 +136,21 @@ function PalmeirasMap({current,representatives,draft,onPick,span}){
   const tick = value => Number(value.toPrecision(4)).toString()
   const rows = Array.from({length:161}, (_,i)=>1-i/80)
   const slices = rows.map(level=>({y:y(level),...palmeirasSubcaseSlice(level*yRadius)}))
-  const boundedX = value=>x(Math.max(-1,Math.min(1,value/xRadius)))
+  // Values of b1 to the plot: the window is cx ± xRadius.
+  const xv = value=>x((value-cx)/xRadius)
+  const boundedX = value=>x(Math.max(-1,Math.min(1,(value-cx)/xRadius)))
+  const zeroInside = Math.abs(cx)<=xRadius
+  // Drag moves the window along b1; the wheel zooms about the cursor in b1,
+  // and about the mirror b2 = 0 in b2.
+  const [svg,setSvg] = useState(null)
+  const panTo = (b0,dx)=>onView({center:[b0-dx*2*xRadius/pw,0],span})
+  const pan = usePlotPan({begin:()=>cx,move:panTo,end:panTo})
+  usePlotWheel(svg,(factor,px,py)=>{
+    if(px<0||py<0||px>pw||py>ph)return false
+    const b1=cx+(2*px/pw-1)*xRadius, radius=zoomedRadius(xRadius,factor)
+    onView({center:[b1-(2*px/pw-1)*radius,0],span:[radius,zoomedRadius(yRadius,factor)]})
+    return true
+  })
   const sliceEdge = (levels,project) => levels.map(slice=>[boundedX(project(slice)),slice.y].join(',')).join(' ')
   const preview = [draft?.B1,draft?.B2].every(value=>value!=null&&value!==''&&Number.isFinite(Number(value)))
     ? [Number(draft.B1),Number(draft.B2)] : null
@@ -143,9 +158,9 @@ function PalmeirasMap({current,representatives,draft,onPick,span}){
     const bounds = event.currentTarget.getBoundingClientRect()
     const fx = (event.clientX-bounds.left)/bounds.width
     const fy = (event.clientY-bounds.top)/bounds.height
-    const onZeroLine = Math.abs(fx-.5)*bounds.width <= 4
+    const onZeroLine = zeroInside && Math.abs(fx-(1-cx/xRadius)/2)*bounds.width <= 4
     const onSymmetricLine = Math.abs(fy-.5)*bounds.height <= 4
-    onPick({B1:onZeroLine?'0':tick((2*fx-1)*xRadius),B2:onSymmetricLine?'0':tick((1-2*fy)*yRadius)})
+    onPick({B1:onZeroLine?'0':tick(cx+(2*fx-1)*xRadius),B2:onSymmetricLine?'0':tick((1-2*fy)*yRadius)})
   }
   return <div className="palmeirasMapPanel">
     <div className="parametersSectionHeading"><h2>Palmeiras · subcasos em <MathLabel>{String.raw`(b_1,b_2)`}</MathLabel></h2></div>
@@ -158,15 +173,15 @@ function PalmeirasMap({current,representatives,draft,onPick,span}){
         · Cônica degenerada</span>
     </div>
     <div className="parameterDiagramFrame" ref={setFrame}>
-    <svg className="schaefferShearerMap palmeirasMap parameterPlot" style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label="Mapa b₁ × b₂ da família de Palmeiras">
+    <svg ref={setSvg} {...pan.handlers} className={pan.dragging?'schaefferShearerMap palmeirasMap parameterPlot is-dragging':'schaefferShearerMap palmeirasMap parameterPlot'} style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label="Mapa b₁ × b₂ da família de Palmeiras">
         {Object.entries(subcaseColors).map(([region,color])=><polygon key={region} data-subcase={region}
           fill={color} fillOpacity=".58"
           points={sliceEdge(slices,slice=>slice.bands[region][0])+' '+sliceEdge(slices.toReversed(),slice=>slice.bands[region][1])}/>)}
         {slices[0].boundaries.map((_,i)=><polyline key={i} data-boundary={i}
           points={sliceEdge(slices,slice=>slice.boundaries[i])} fill="none" stroke="currentColor" opacity=".55"/>)}
-      <g transform={`translate(${PLOT_MARGIN.left} ${PLOT_MARGIN.top})`}><PlotAxes width={pw} height={ph} x={[-xRadius,xRadius]} y={[-yRadius,yRadius]} xLabel="b_1" yLabel="b_2"/></g>
-      <path d={`M${x(0)} ${y(1)}V${y(-1)} M${x(-1)} ${y(0)}H${x(1)}`} stroke="currentColor" opacity=".65" pointerEvents="none"/>
-      <line className="palmeirasZeroLine" x1={x(0)} x2={x(0)} y1={y(1)} y2={y(-1)} stroke="currentColor" strokeWidth="2" strokeDasharray="5 3"/>
+      <g transform={`translate(${PLOT_MARGIN.left} ${PLOT_MARGIN.top})`}><PlotAxes width={pw} height={ph} x={[cx-xRadius,cx+xRadius]} y={[-yRadius,yRadius]} xLabel="b_1" yLabel="b_2"/></g>
+      <path d={`${zeroInside?`M${xv(0)} ${y(1)}V${y(-1)} `:''}M${x(-1)} ${y(0)}H${x(1)}`} stroke="currentColor" opacity=".65" pointerEvents="none"/>
+      {zeroInside&&<line className="palmeirasZeroLine" x1={xv(0)} x2={xv(0)} y1={y(1)} y2={y(-1)} stroke="currentColor" strokeWidth="2" strokeDasharray="5 3"/>}
       <g className="palmeirasSymmetricSlice" role="group" aria-label="Recorte simétrico b₂ = 0 · Casos I–IV" pointerEvents="none">
         {symmetricCases.map(([region,left,right])=>{
           const x1=boundedX(left), x2=boundedX(right)
@@ -175,7 +190,7 @@ function PalmeirasMap({current,representatives,draft,onPick,span}){
             {x2-x1>=19&&<text x={(x1+x2)/2} y={y(0)+15} textAnchor="middle">{region}</text>}
           </g>
         })}
-        {[-1,0,1].map(b1=><circle key={b1} cx={boundedX(b1)} cy={y(0)} r="3"/>)}
+        {[-1,0,1].filter(b1=>Math.abs(b1-cx)<=xRadius).map(b1=><circle key={b1} cx={boundedX(b1)} cy={y(0)} r="3"/>)}
       </g>
       <g pointerEvents="none">
         <rect className="parametersMirror" x={x(-1)} y={y(1)} width={pw} height={y(0)-y(1)}/>
@@ -193,17 +208,17 @@ function PalmeirasMap({current,representatives,draft,onPick,span}){
             if(event.key==='Enter'||event.key===' '){event.preventDefault();choose()}
           }}><title>{description}</title></circle>
       })}
-      {representatives.filter(rep=>Math.abs(rep.B1)<=xRadius&&Math.abs(rep.B2)<=yRadius).map(rep=>placeMarker(x(rep.B1/xRadius),y(rep.B2/yRadius),
+      {representatives.filter(rep=>Math.abs(rep.B1-cx)<=xRadius&&Math.abs(rep.B2)<=yRadius).map(rep=>placeMarker(xv(rep.B1),y(rep.B2/yRadius),
         representativeMarkerShape({index:rep.index,numbered:representatives.length>1,title:`Representante ${rep.index}: ${rep.subcase?`caso ${rep.subcase}`:'fronteira'}`}),rep.index))}
-      {current&&Math.abs(current.B1)<=xRadius&&Math.abs(current.B2)<=yRadius&&placeMarker(x(current.B1/xRadius),y(current.B2/yRadius),currentMarkerShape)}
-      {preview&&Math.abs(preview[0])<=xRadius&&Math.abs(preview[1])<=yRadius&&placeMarker(x(preview[0]/xRadius),y(preview[1]/yRadius),previewMarkerShape)}
+      {current&&Math.abs(current.B1-cx)<=xRadius&&Math.abs(current.B2)<=yRadius&&placeMarker(xv(current.B1),y(current.B2/yRadius),currentMarkerShape)}
+      {preview&&Math.abs(preview[0]-cx)<=xRadius&&Math.abs(preview[1])<=yRadius&&placeMarker(xv(preview[0]),y(preview[1]/yRadius),previewMarkerShape)}
     </svg>
     </div>
     <PointLegend current={Boolean(current)} representatives={representatives.length?{label:representativesLabel(representatives.length)}:null}>
       <span><i className="palmeirasPresetKey"/>Presets</span>
       <span>Faixa horizontal · <MathLabel>b_2=0</MathLabel></span>
     </PointLegend>
-    <p className="parameterMapHint">Clique no mapa para preencher <MathLabel>{'b_1'}</MathLabel> e <MathLabel>{'b_2'}</MathLabel> na gaveta. O fluxo muda ao aplicar.</p>
+    <p className="parameterMapHint">Clique no mapa para preencher <MathLabel>{'b_1'}</MathLabel> e <MathLabel>{'b_2'}</MathLabel> na gaveta. O fluxo muda ao aplicar. Arraste para mover a janela em <MathLabel>{'b_1'}</MathLabel>; a rodinha aproxima ou afasta em torno do cursor.</p>
   </div>
 }
 
@@ -212,13 +227,13 @@ export function PalmeirasStage({p,draft,onPick,view,onView}){
   const representatives=useMemo(()=>palmeirasRepresentatives(p),[p])
   const {center,span}=palmeirasWindow(p,view)
   return <section className="parametersStage" aria-label="Mapa de Palmeiras">
-    <ParameterMapToolbar label="mapa de Palmeiras" onZoom={factor=>onView({span:zoomView({span},center,factor).span})} onCenter={()=>onView(null)}
+    <ParameterMapToolbar label="mapa de Palmeiras" onZoom={factor=>onView(zoomView({span},center,factor))} onCenter={()=>onView(null)}
       title={<>Palmeiras · <MathLabel>{String.raw`b_1\times b_2`}</MathLabel></>}/>
     <div className="parametersStageBody">
       {current?.c===0?<div role="status">
         <h2>{outsideHomogeneous}</h2>
         <p><MathLabel>c=a_3-a_2=0</MathLabel>. A forma normal de Palmeiras exige <MathLabel>{String.raw`c\ne0`}</MathLabel>.</p>
-      </div>:<PalmeirasMap current={current} representatives={representatives} draft={draft} onPick={onPick} span={span}/>}
+      </div>:<PalmeirasMap current={current} representatives={representatives} draft={draft} onPick={onPick} center={center} span={span} onView={onView}/>}
     </div>
   </section>
 }

@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react'
-import {PLOT_MARGIN,PlotAxes,useParameterPlot} from './ParameterPlot.jsx'
+import {PLOT_MARGIN,PlotAxes,useParameterPlot,usePlotPan,usePlotWheel,zoomedRadius} from './ParameterPlot.jsx'
 import {reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
@@ -40,13 +40,24 @@ export function schaefferShearerWindow(diagnosis,selected,view) {
   return {center:[(aMin+aMax)/2,0],span:[(aMax-aMin)/2,bMax]}
 }
 
-function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect, center, span}) {
+function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect, center, span, onView}) {
   const aMin = center[0]-span[0], aMax = center[0]+span[0], bMax = span[1]
   const [frame, setFrame] = useState(null)
   const plot = useParameterPlot(frame)
   const width = plot.plotWidth, height = plot.plotHeight
   const x = a => (a-aMin)/(aMax-aMin)*width
   const y = b => (bMax-b)/(2*bMax)*height
+  // Drag moves the window along a; the wheel zooms about the cursor in a, and
+  // about b = 0 in b (the map stays symmetric in b).
+  const [svg, setSvg] = useState(null)
+  const panTo = (a0, dx) => onView({center:[a0-dx*(aMax-aMin)/width,0],span})
+  const pan = usePlotPan({begin:() => center[0], move:panTo, end:panTo})
+  usePlotWheel(svg, (factor, px, py) => {
+    if (px<0||py<0||px>width||py>height) return false
+    const a = aMin+px/width*(aMax-aMin), radius = zoomedRadius(span[0],factor)
+    onView({center:[a-(2*px/width-1)*radius,0],span:[radius,zoomedRadius(span[1],factor)]})
+    return true
+  })
   const levels = Array.from({length:241}, (_,i) => {
     const level = 1-i/120
     const b = bMax*level*Math.abs(level)
@@ -83,7 +94,7 @@ function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect
     }
     onSelect({a:Number(a.toFixed(4)), b:Number(b.toFixed(4))})
   }
-  return <div className="parameterDiagramFrame" ref={setFrame}><svg className="schaefferShearerMap parameterPlot" style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label="Mapa a × b dos casos de Schaeffer–Shearer">
+  return <div className="parameterDiagramFrame" ref={setFrame}><svg ref={setSvg} {...pan.handlers} className={pan.dragging?'schaefferShearerMap parameterPlot is-dragging':'schaefferShearerMap parameterPlot'} style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label="Mapa a × b dos casos de Schaeffer–Shearer">
     <g transform={`translate(${PLOT_MARGIN.left} ${PLOT_MARGIN.top})`}>
       <svg width={width} height={height} aria-hidden="true">
         {Object.entries(colors).map(([region,color],i) => <polygon key={region}
@@ -222,11 +233,11 @@ export function SchaefferShearerStage({diagnosis, selection: ss, view, onView, p
       <div className="parameterDiagramLegend" aria-label="Regiões do mapa">
         {Object.entries(colors).map(([key,color]) => <span key={key}><i style={{background:color}}/>Caso {key}</span>)}
       </div>
-      <SchaefferShearerMap current={current} points={points} quadraticOnly={!current} selected={selected} onSelect={select} center={center} span={span}/>
+      <SchaefferShearerMap current={current} points={points} quadraticOnly={!current} selected={selected} onSelect={select} center={center} span={span} onView={onView}/>
       <PointLegend current={Boolean(current)} representatives={points.length?{label:current?(points.length>1?'Pontos do fluxo atual':'Ponto do fluxo atual'):'Parte quadrática do fluxo atual',dashed:!current}:null}>
         <span><i className="schaefferPresetKey"/>Referências quadráticas</span>
       </PointLegend>
-      <p className="parameterMapHint">Clique no mapa ou numa referência para preencher <MathLabel>a</MathLabel> e <MathLabel>b</MathLabel> na gaveta. O fluxo muda ao aplicar.</p>
+      <p className="parameterMapHint">Clique no mapa ou numa referência para preencher <MathLabel>a</MathLabel> e <MathLabel>b</MathLabel> na gaveta. O fluxo muda ao aplicar. Arraste para mover a janela em <MathLabel>a</MathLabel>; a rodinha aproxima ou afasta em torno do cursor.</p>
     </div>
   </section>
 }

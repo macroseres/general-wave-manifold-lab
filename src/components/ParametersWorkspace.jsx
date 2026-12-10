@@ -53,6 +53,42 @@ function DiagramAxisSelector({label,value,otherAxis,onSelect}){
 }
 
 // Axis values: enough digits to tell the ticks apart, no trailing zeros.
+/**
+ * The left edge of the analysis column, as in the Físico column of Estados:
+ * drag it or use the arrow keys; a double click restores the default width.
+ * The column keeps 280 px at least, and the map 420 px.
+ */
+function AnalysisResizeHandle({width,onWidthChange}){
+  const clampWidth=(next,handle)=>{
+    const total=handle.closest('.parametersMain')?.getBoundingClientRect().width??1000
+    return Math.round(Math.max(280,Math.min(next,total-420,.62*total)))
+  }
+  const current=handle=>handle.closest('.parametersMain')?.querySelector(':scope > .parametersAnalysis')?.getBoundingClientRect().width??360
+  const startResize=event=>{
+    if(event.button!==0)return
+    const handle=event.currentTarget,main=handle.closest('.parametersMain')
+    if(!main)return
+    event.preventDefault()
+    handle.setPointerCapture?.(event.pointerId)
+    const right=main.getBoundingClientRect().right
+    const move=moveEvent=>onWidthChange(clampWidth(right-moveEvent.clientX,handle))
+    const stop=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',stop);handle.removeEventListener('pointercancel',stop)}
+    handle.addEventListener('pointermove',move)
+    handle.addEventListener('pointerup',stop)
+    handle.addEventListener('pointercancel',stop)
+  }
+  const resizeByKey=event=>{
+    const step=event.shiftKey?60:20,handle=event.currentTarget,from=width??current(handle)
+    if(event.key==='ArrowLeft')onWidthChange(clampWidth(from+step,handle))
+    else if(event.key==='ArrowRight')onWidthChange(clampWidth(from-step,handle))
+    else return
+    event.preventDefault()
+  }
+  return <div className="parametersAnalysisResize" role="separator" aria-orientation="vertical" aria-label="Largura da coluna de análises"
+    title="Arraste para ajustar a largura da coluna · duplo clique restaura" aria-valuenow={width??undefined} aria-valuemin={280} tabIndex={0}
+    onPointerDown={startResize} onKeyDown={resizeByKey} onDoubleClick={()=>onWidthChange(null)}/>
+}
+
 function axisTick(value,range){
   const digits=Math.max(2,Math.min(8,Math.ceil(Math.log10(Math.abs(value)/Math.abs(range)+1))+2))
   const v=Number(value.toPrecision(digits))
@@ -62,6 +98,8 @@ function axisTick(value,range){
 export default function ParametersWorkspace({p,setP,riemannStates,history,onHistory}){
   // The analysis column beside the map can be hidden, like the physical column in Estados.
   const [showAnalysis,setShowAnalysis]=useWorkspacePreference('parameters.showAnalysis',true)
+  // Width of the analysis column, set by dragging its left edge (null: the default).
+  const [analysisWidth,setAnalysisWidth]=useWorkspacePreference('parameters.analysisWidth',null)
   const analysisColumn=useMemo(()=>({visible:showAnalysis,toggle:()=>setShowAnalysis(value=>!value)}),[showAnalysis,setShowAnalysis])
  // Each section names its changes, so the history says where every flux came from.
  const setFrom=(origin,coalesce)=>next=>setP(next,origin,coalesce)
@@ -398,7 +436,8 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
     </WorkspacePanelBody>
    </WorkspaceDrawer>}
    <AnalysisColumnContext.Provider value={analysisColumn}>
-   <main className="parametersMain parametersMain--map" aria-label="Análise dos parâmetros" data-analysis={showAnalysis?undefined:'hidden'}>
+   <main className="parametersMain parametersMain--map" aria-label="Análise dos parâmetros" data-analysis={showAnalysis?undefined:'hidden'}
+    style={analysisWidth?{'--parameters-analysis-width':analysisWidth+'px'}:undefined}>
     {/* Every section: its plot or comparison in the centre, its analyses beside it. */}
     {formKind?<>
      <CoincidenceFormStage kind={formKind} p={p} draft={formDraft} view={views[activePanel]} onView={view=>setView(activePanel,view)} filter={conicTarget} onFilter={setConicTarget} onPick={values=>{editForm(values);setSidebarOpen(true)}}/>
@@ -510,6 +549,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
      </div>
     </aside>
     </>}
+    {showAnalysis&&<AnalysisResizeHandle width={analysisWidth} onWidthChange={setAnalysisWidth}/>}
    </main>
    </AnalysisColumnContext.Provider>
   </div>

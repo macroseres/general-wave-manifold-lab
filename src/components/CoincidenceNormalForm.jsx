@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import TablerNavIcon from './TablerNavIcon.jsx'
-import {PLOT_MARGIN,PlotAxes,useParameterPlot} from './ParameterPlot.jsx'
+import {PLOT_MARGIN,PlotAxes,useParameterPlot,usePlotPan,usePlotWheel} from './ParameterPlot.jsx'
 import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {fluxInvariants} from './ParametersComparison.jsx'
@@ -223,8 +223,8 @@ export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
       title={<>Forma {kindNames[kind]} · <MathLabel>{elliptic?'a_{20}\\times b_{02}':'a_{20}'}</MathLabel></>}/>
     <div className="parametersStageBody">
       {elliptic
-        ?<CoincidenceFormMap kind={kind} subregions={subregions} showTable={showTable} disk={disk} lens={disk?lens:noLens} onLens={setLens} onWindowZoom={windowZoom} b10={b10} current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>
-        :<ParabolicLine subregions={subregions} showTable={showTable} choice={{b02,a01}} current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>}
+        ?<CoincidenceFormMap kind={kind} subregions={subregions} showTable={showTable} disk={disk} lens={disk?lens:noLens} onLens={setLens} onWindowZoom={windowZoom} onWindow={onView} b10={b10} current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>
+        :<ParabolicLine subregions={subregions} showTable={showTable} choice={{b02,a01}} current={current} representatives={representatives} preview={preview} center={center} span={span} onWindow={onView} onWindowZoom={windowZoom} onPick={onPick}/>}
     </div>
   </section>
 }
@@ -283,7 +283,7 @@ const clampLens=({k,x,y})=>{
   return {k:K,x:Math.min(1-margin,Math.max(margin,x)),y:Math.min(1-margin,Math.max(margin,y))}
 }
 
-function CoincidenceFormMap({kind,subregions,showTable,b10,current,representatives,preview,center,span,disk,lens=noLens,onLens,onWindowZoom,onPick}){
+function CoincidenceFormMap({kind,subregions,showTable,b10,current,representatives,preview,center,span,disk,lens=noLens,onLens,onWindowZoom,onWindow,onPick}){
   // The common map frame: the window fills the rectangle (each axis its own
   // radius); the disk stays round.
   const bodyRef=useRef(null),[body,setBody]=useState(null)
@@ -309,7 +309,7 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
   // The wheel zooms about the point under the cursor: the disk picture (lens,
   // nothing recomputed) or the window. Listened to by hand, as a non-passive
   // listener, so the page does not scroll meanwhile.
-  const svgRef=useRef(null),wheel=useRef(null)
+  const [svg,setSvg]=useState(null),wheel=useRef(null)
   wheel.current=(factor,px,py)=>{
     if(px<0||py<0||px>W||py>H)return false
     if(!chart){onWindowZoom?.(factor,px/W,py/H);return true}
@@ -320,19 +320,14 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
     })
     return true
   }
-  useEffect(()=>{
-    const svg=svgRef.current
-    if(!svg)return
-    const onWheel=event=>{
-      const matrix=svg.getScreenCTM()
-      if(!matrix)return
-      const q=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse())
-      const delta=event.deltaMode===1?event.deltaY*16:event.deltaMode===2?event.deltaY*400:event.deltaY
-      if(wheel.current(Math.exp(-delta*.0015),q.x-PLOT_MARGIN.left,q.y-PLOT_MARGIN.top))event.preventDefault()
-    }
-    svg.addEventListener('wheel',onWheel,{passive:false})
-    return ()=>svg.removeEventListener('wheel',onWheel)
-  },[])
+  usePlotWheel(svg,(factor,px,py)=>wheel.current(factor,px,py))
+  // Dragging the window moves the picture under the cursor and, on release,
+  // asks for the new window (one computation, not one per frame).
+  const [offset,setOffset]=useState(null)
+  const pan=usePlotPan({enabled:!chart,begin:()=>({center,span}),move:(_,dx,dy)=>setOffset([dx,dy]),
+    end:(from,dx,dy)=>{setOffset(null);onWindow?.({center:[from.center[0]-dx*2*from.span[0]/W,from.center[1]+dy*2*from.span[1]/H],span:from.span})}})
+  const shift=offset?`translate(${offset[0].toFixed(1)} ${offset[1].toFixed(1)})`:undefined
+  const shiftX=offset?offset[0]*2*X/W:0,shiftY=offset?offset[1]*2*Y/H:0
   // Reading under the cursor: the exact signature of the point (about half a
   // millisecond), its region in the map, and the row of the table.
   const [hover,setHover]=useState(null)
@@ -364,11 +359,13 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
   // Dragging moves the magnified disk; a drag is not a click.
   const drag=useRef(null)
   const startDrag=event=>{
+    pan.handlers.onPointerDown(event)
     if(!chart||lens.k===1||event.button!==0)return
     drag.current={x:event.clientX,y:event.clientY,lens,moved:false}
     try{event.currentTarget.setPointerCapture(event.pointerId)}catch{/* no active pointer */}
   }
   const moveDrag=event=>{
+    if(pan.onPointerMove(event)){leave();return}
     const start=drag.current
     if(!start){hoverAt(event);return}
     const dx=event.clientX-start.x,dy=event.clientY-start.y
@@ -379,6 +376,7 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
     onLens(clampLens({...start.lens,x:start.lens.x-dx/unit/(size*start.lens.k),y:start.lens.y-dy/unit/(size*start.lens.k)}))
   }
   const endDrag=event=>{
+    pan.handlers.onPointerUp(event)
     if(drag.current?.moved)drag.current.suppressClick=true
     else drag.current=null
     if(event.currentTarget.hasPointerCapture?.(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId)
@@ -421,13 +419,13 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
       <MapSummary>{formSummary(current,representatives)}</MapSummary>
     </>
     <div className={plot.side?'coincidenceFormMapBody isSide':'coincidenceFormMapBody'} ref={setBodyNode}>
-    <svg className={magnified?'parameterDiagram parameterPlot coincidenceFormMap isMagnified':'parameterDiagram parameterPlot coincidenceFormMap'} ref={svgRef} style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label={`Mapa a₂₀ × b₀₂ da forma ${kindNames[kind]}`}
-      onClick={pick} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={leave}>
+    <svg className={'parameterDiagram parameterPlot coincidenceFormMap'+(magnified?' isMagnified':'')+(pan.dragging?' is-dragging':'')} ref={setSvg} style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label={`Mapa a₂₀ × b₀₂ da forma ${kindNames[kind]}`}
+      onClick={pick} onClickCapture={pan.handlers.onClickCapture} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={leave}>
       <defs><clipPath id={chart?'coincidenceFormDiskClip':'coincidenceFormClip'}>{chart?<circle cx={half} cy={half} r={half}/>:<rect width={W} height={H}/>}</clipPath>
         <clipPath id="coincidenceFormViewClip"><rect width={W} height={H}/></clipPath></defs>
       <g transform={`translate(${ML} ${MT})`}>
-        {!chart&&<PlotAxes width={W} height={H} x={[cx-X,cx+X]} y={[cy-Y,cy+Y]} xLabel="a_{20}" yLabel="b_{02}" frame={false}/>}
-        <g clipPath={chart?'url(#coincidenceFormViewClip)':undefined}>
+        {!chart&&<PlotAxes width={W} height={H} x={[cx-X-shiftX,cx+X-shiftX]} y={[cy-Y+shiftY,cy+Y+shiftY]} xLabel="a_{20}" yLabel="b_{02}" frame={false}/>}
+        <g clipPath={chart||offset?'url(#coincidenceFormViewClip)':undefined}><g transform={shift}>
           <g pointerEvents="none" transform={chart?lensTransform:undefined} className={chart?'coincidenceFormLens':undefined}>
             {chart?<circle cx={half} cy={half} r={half} className="coincidenceFormDomain"/>:<rect width={W} height={H} className="coincidenceFormDomain"/>}
             {fills&&<g clipPath={chart?'url(#coincidenceFormDiskClip)':'url(#coincidenceFormClip)'}>{fills.map(([region,path])=><path key={region} d={path} fillRule="evenodd" fill={subregionColors[(region-1)%subregionColors.length]} fillOpacity=".55"/>)}</g>}
@@ -449,13 +447,15 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
             return shown([x,y])&&<g key={label.region} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} className="coincidenceFormSubregionLabel" pointerEvents="none">
               <circle r="9" fill={subregionColors[(label.region-1)%subregionColors.length]}/><text dy="3.6" textAnchor="middle">{label.region}</text></g>})}
           {chart&&(([x,y])=>shown([x,y])&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><text x={x+6} y={y} fill={'#77b9e9'}>a₂₀ = ½ · parabólica</text></g>)(place(.5,disk.scale*2))}
-        </g>
+        </g></g>
         {chart?(magnified&&<rect width={size} height={size} fill="none" stroke="#b5c9d5" pointerEvents="none"/>):<rect width={W} height={H} className="parameterPlotFrame" pointerEvents="none"/>}
+        <g clipPath={offset?'url(#coincidenceFormViewClip)':undefined}><g transform={shift}>
         {chart?null
           :inside(.5,cy)&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><line x1={position(.5,0)[0]} x2={position(.5,0)[0]} y1="0" y2={H} stroke={'#77b9e9'} strokeWidth="3" strokeDasharray="6 4"/><text x={position(.5,0)[0]+6} y="14" fill={'#77b9e9'}>a₂₀ = ½ · parabólica</text></g>}
         {representatives.map(rep=><g key={rep.index}>{marker(rep,representativeMarkerShape({index:rep.index,numbered:representatives.length>1}))}</g>)}
         {marker(current,currentMarkerShape)}
         {marker(preview,previewMarkerShape)}
+        </g></g>
       </g>
       {chart?<g fill="currentColor" fontSize="10" pointerEvents="none">
         {/* Values along the two diameters; the rim is infinity. */}
@@ -476,7 +476,7 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
     </div>
     <PointLegend current={Boolean(current)} representatives={representatives.length?{label:representativesLabel(representatives.length)}:null}/>
     {chart&&<p className="parameterMapHint">Disco de Poincaré centrado em <MathLabel>{`(a_{20},b_{02})=(${tick(cx)},0)`}</MathLabel>, escala <MathLabel>{tick(disk.scale)}</MathLabel>: o bordo é o infinito (pontos opostos, mesma direção) e as retas viram meias-elipses.{magnified?` Ampliado ${tick(lens.k)}×: arraste para mover.`:' Use a rodinha ou ＋ para ampliar.'}</p>}
-    <p className="parameterMapHint">Clique no mapa para preencher <MathLabel>{'a_{20}'}</MathLabel> e <MathLabel>{'b_{02}'}</MathLabel> na gaveta. O fluxo muda ao aplicar.{!chart&&' A rodinha aproxima ou afasta a janela em torno do cursor.'}</p>
+    <p className="parameterMapHint">Clique no mapa para preencher <MathLabel>{'a_{20}'}</MathLabel> e <MathLabel>{'b_{02}'}</MathLabel> na gaveta. O fluxo muda ao aplicar.{!chart&&' Arraste para mover a janela; a rodinha aproxima ou afasta em torno do cursor.'}</p>
   </div>
 }
 
@@ -486,7 +486,7 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
  * and 1, so (0, 1) repeats the outside; a20 = 1/2 makes Delta = 0 two
  * parallel lines.
  */
-function ParabolicLine({subregions,showTable,choice,current,representatives,preview,center,span,onPick}){
+function ParabolicLine({subregions,showTable,choice,current,representatives,preview,center,span,onWindow,onWindowZoom,onPick}){
   // The common map frame, as wide as the stage; the band keeps a fixed height.
   const [frame,setFrame]=useState(null)
   const plot=useParameterPlot(frame,{maxAspect:100})
@@ -504,6 +504,19 @@ function ParabolicLine({subregions,showTable,choice,current,representatives,prev
     if(f<0||f>1||q.y<top||q.y>top+band)return
     onPick({a20:tick(cx+(2*f-1)*X)})
   }
+  // Drag moves the line under the cursor and asks for the new window on
+  // release; the wheel zooms about the cursor.
+  const [svg,setSvg]=useState(null)
+  const [offset,setOffset]=useState(0)
+  const pan=usePlotPan({begin:()=>({center,span}),move:(_,dx)=>setOffset(dx),
+    end:(from,dx)=>{setOffset(0);onWindow?.({center:[from.center[0]-dx*2*from.span[0]/width,from.center[1]],span:from.span})}})
+  usePlotWheel(svg,(factor,px,py)=>{
+    const y=py+PLOT_MARGIN.top
+    if(px<0||px>width||y<top||y>top+band)return false
+    onWindowZoom?.(factor,px/width,.5)
+    return true
+  })
+  const shiftX=offset*2*X/width
   const marker=(point,shape,dy=0)=>point&&inside(point.a20)&&<g transform={`translate(${x(point.a20)} ${axisY+dy})`} pointerEvents="none">{shape}</g>
   return <div className="coincidenceFormMapPanel">
     <div className="parametersSectionHeading"><h2>{coincidenceForms.parabolic.label} · parâmetro <MathLabel>{'a_{20}'}</MathLabel></h2></div>
@@ -511,7 +524,9 @@ function ParabolicLine({subregions,showTable,choice,current,representatives,prev
     <MapSummary>{formSummary(current,representatives)}</MapSummary>
     {showTable&&(subregions?<SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{02}=${choice.b02},\\ a_{01}=${choice.a01}`}</MathLabel>}/>:<SubregionPending/>)}
     <div className="parameterDiagramFrame" ref={setFrame}>
-    <svg className="parameterDiagram parameterPlot coincidenceFormLine" style={{width:left+width+PLOT_MARGIN.right,height:svgHeight}} viewBox={`0 0 ${left+width+PLOT_MARGIN.right} ${svgHeight}`} role="group" aria-label="Reta a₂₀ da forma parabólica" onClick={pick}>
+    <svg ref={setSvg} {...pan.handlers} className={pan.dragging?'parameterDiagram parameterPlot coincidenceFormLine is-dragging':'parameterDiagram parameterPlot coincidenceFormLine'} style={{width:left+width+PLOT_MARGIN.right,height:svgHeight}} viewBox={`0 0 ${left+width+PLOT_MARGIN.right} ${svgHeight}`} role="group" aria-label="Reta a₂₀ da forma parabólica" onClick={pick}>
+      <defs><clipPath id="parabolicLineClip"><rect x={left} y="0" width={width} height={svgHeight}/></clipPath></defs>
+      <g clipPath={offset?'url(#parabolicLineClip)':undefined}><g transform={offset?`translate(${offset.toFixed(1)} 0)`:undefined}>
       <rect x={left} y={top} width={width} height={band} className="coincidenceFormDomain" pointerEvents="none"/>
       <g pointerEvents="none">{subregions?.intervals.map(interval=><rect key={interval.from} x={clip(interval.from)} y={top} width={Math.max(0,clip(interval.to)-clip(interval.from))} height={band}
         fill={subregionColors[(interval.region-1)%subregionColors.length]} fillOpacity=".55"/>)}</g>
@@ -525,11 +540,12 @@ function ParabolicLine({subregions,showTable,choice,current,representatives,prev
       {representatives.map(rep=><g key={rep.index}>{marker(rep,representativeMarkerShape({index:rep.index,numbered:representatives.length>1}),-22)}</g>)}
       {marker(current,currentMarkerShape)}
       {marker(preview,previewMarkerShape,22)}
-      <g transform={`translate(${left} ${top})`}><PlotAxes width={width} height={band} x={[cx-X,cx+X]} xLabel="a_{20}"/></g>
+      </g></g>
+      <g transform={`translate(${left} ${top})`}><PlotAxes width={width} height={band} x={[cx-X-shiftX,cx+X-shiftX]} xLabel="a_{20}"/></g>
     </svg>
     </div>
     <PointLegend current={Boolean(current)} representatives={representatives.length?{label:representativesLabel(representatives.length)}:null}/>
-    <p className="parameterMapHint">Clique na reta para preencher <MathLabel>{'a_{20}'}</MathLabel> na gaveta. O fluxo muda ao aplicar.</p>
+    <p className="parameterMapHint">Clique na reta para preencher <MathLabel>{'a_{20}'}</MathLabel> na gaveta. O fluxo muda ao aplicar. Arraste para mover a janela; a rodinha aproxima ou afasta em torno do cursor.</p>
     <table className="parametersCaseTable">
       <caption>Casos discretos: a curva <MathLabel>{String.raw`\Delta=0`}</MathLabel></caption>
       <thead><tr><th><MathLabel>{'b_{02}'}</MathLabel></th><th><MathLabel>{'a_{01}'}</MathLabel></th><th><MathLabel>{String.raw`a_{20}\ne\tfrac12`}</MathLabel></th><th><MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel></th></tr></thead>

@@ -1,4 +1,4 @@
-import {useLayoutEffect,useState} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {MathLabel} from './math/MathLabel.jsx'
 
 /**
@@ -98,3 +98,78 @@ export function PlotAxes({width,height,x,y=null,xLabel,yLabel,grid=true,frame=tr
     {yLabel&&<foreignObject x={-PLOT_MARGIN.left} y={height/2-11} width="22" height="22"><div className="parameterAxisLabel"><MathLabel>{yLabel}</MathLabel></div></foreignObject>}
   </g>
 }
+
+/**
+ * Dragging a map. `begin()` keeps what the drag starts from; `move` (once a
+ * frame) and `end` get it with the shift (dx, dy) in svg units since the
+ * press. A press that moves less than 4 px stays a click; a drag is not one.
+ * Spread `handlers` on the svg; `dragging` is true while it moves.
+ */
+export function usePlotPan({begin,move,end,enabled=true}){
+  const drag=useRef(null),latest=useRef(null),frame=useRef(0)
+  const [dragging,setDragging]=useState(false)
+  latest.current={begin,move,end}
+  useEffect(()=>()=>cancelAnimationFrame(frame.current),[])
+  const onPointerDown=event=>{
+    if(!enabled||event.button!==0)return
+    drag.current={x:event.clientX,y:event.clientY,scale:event.currentTarget.getScreenCTM()?.a||1,moved:false,last:[0,0],from:latest.current.begin?.()}
+  }
+  const onPointerMove=event=>{
+    const start=drag.current
+    if(!start||start.done)return false
+    const dx=(event.clientX-start.x)/start.scale,dy=(event.clientY-start.y)/start.scale
+    if(!start.moved){
+      if(Math.hypot(dx,dy)*start.scale<4)return true
+      start.moved=true
+      setDragging(true)
+      try{event.currentTarget.setPointerCapture(event.pointerId)}catch{/* no active pointer */}
+    }
+    start.last=[dx,dy]
+    cancelAnimationFrame(frame.current)
+    frame.current=requestAnimationFrame(()=>latest.current.move?.(start.from,dx,dy))
+    return true
+  }
+  const finish=event=>{
+    const start=drag.current
+    if(!start||start.done)return
+    cancelAnimationFrame(frame.current)
+    if(start.moved){
+      start.done=true
+      setDragging(false)
+      latest.current.end?.(start.from,...start.last)
+      // The click that follows the release is the drag's, not a pick.
+      setTimeout(()=>{if(drag.current===start)drag.current=null},0)
+    }else drag.current=null
+    if(event.currentTarget.hasPointerCapture?.(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId)
+  }
+  const onClickCapture=event=>{
+    if(drag.current?.done){event.stopPropagation();event.preventDefault()}
+    drag.current=null
+  }
+  return {dragging,onPointerMove,handlers:{onPointerDown,onPointerMove,onPointerUp:finish,onPointerCancel:finish,onClickCapture}}
+}
+
+/**
+ * The mouse wheel on a map: `onWheel(factor, px, py)` with factor > 1 to zoom
+ * in, about the point (px, py) of the plot (inside the margins). It returns
+ * true when it used the wheel, and then the page does not scroll.
+ */
+export function usePlotWheel(element,onWheel){
+  const latest=useRef(onWheel)
+  latest.current=onWheel
+  useEffect(()=>{
+    if(!element)return
+    const listener=event=>{
+      const matrix=element.getScreenCTM()
+      if(!matrix)return
+      const q=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse())
+      const delta=event.deltaMode===1?event.deltaY*16:event.deltaMode===2?event.deltaY*400:event.deltaY
+      if(latest.current(Math.exp(-delta*.0015),q.x-PLOT_MARGIN.left,q.y-PLOT_MARGIN.top))event.preventDefault()
+    }
+    element.addEventListener('wheel',listener,{passive:false})
+    return ()=>element.removeEventListener('wheel',listener)
+  },[element])
+}
+
+/** Radius after a zoom by `factor` (> 1 zooms in), kept in a sane range. */
+export const zoomedRadius=(radius,factor)=>Math.max(1e-6,Math.min(1e12,radius/factor))
