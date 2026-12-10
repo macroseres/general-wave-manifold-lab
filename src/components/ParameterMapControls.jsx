@@ -1,3 +1,4 @@
+import {createContext,useContext} from 'react'
 import TablerNavIcon from './TablerNavIcon.jsx'
 import WorkspaceToolbar from './WorkspaceToolbar.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
@@ -8,7 +9,11 @@ import {conicTargets} from '../math/flux/parameterDiagram.js'
  * plot and the "Mapa" block of the section drawer. Each section owns its view
  * (centre and radii); these components only edit it.
  */
-export function ParameterMapToolbar({label,title,disabled=false,onZoom,onCenter,filter,onFilter,onSuggest,suggestTitle}) {
+/** Visibility of the analysis column beside every map, shared by all sections: {visible, toggle}. */
+export const AnalysisColumnContext=createContext(null)
+
+export function ParameterMapToolbar({label,title,disabled=false,onZoom,onCenter,filter,onFilter,onSuggest,suggestTitle,tools}) {
+  const analysis=useContext(AnalysisColumnContext)
   return <WorkspaceToolbar className="workspaceToolbar--docked"><div className="workspaceToolbarActions" role="toolbar" aria-label={`Ferramentas do ${label}`}>
     {onZoom&&<div className="workspaceToolbarGroup" role="group" aria-label="Janela do mapa">
       <button type="button" disabled={disabled} title="Ampliar" aria-label="Ampliar mapa" onClick={()=>onZoom(.8)}>＋</button>
@@ -22,6 +27,12 @@ export function ParameterMapToolbar({label,title,disabled=false,onZoom,onCenter,
     </div>}
     {onSuggest&&<div className="workspaceToolbarGroup" role="group" aria-label="Corte">
       <button type="button" className="parametersSuggestSlice" title={suggestTitle} onClick={onSuggest}><TablerNavIcon name="charts"/><span>Sugerir corte</span></button>
+    </div>}
+    {tools}
+    {analysis&&<div className="workspaceToolbarGroup" role="group" aria-label="Análises">
+      <button type="button" title={analysis.visible?'Ocultar a coluna de análises':'Mostrar a coluna de análises ao lado do mapa'}
+        aria-label="Coluna de análises" aria-pressed={analysis.visible} className={analysis.visible?'active':''}
+        onClick={analysis.toggle}><TablerNavIcon name="analysisPanel"/></button>
     </div>}
     {title&&<span className="parametersStageTitle">{title}</span>}
   </div></WorkspaceToolbar>

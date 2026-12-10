@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import CoincidenceFormAnalysis,{FluxInvariants,CoincidenceFormEditor,CoincidenceFormStage} from './CoincidenceNormalForm.jsx'
-import {MapRegionControls,ParameterMapToolbar} from './ParameterMapControls.jsx'
+import {AnalysisColumnContext,MapRegionControls,ParameterMapToolbar} from './ParameterMapControls.jsx'
+import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import {MapSummary,currentMarkerShape} from './ParameterMapMarkers.jsx'
 import {FluxComparison,FluxHistoryControls,TransformAnalysis,TransformStage} from './ParametersComparison.jsx'
 import {changeFlux,transportRiemannStates} from '../math/flux/changeOfVariables.js'
@@ -50,6 +51,9 @@ function DiagramAxisSelector({label,value,otherAxis,onSelect}){
 }
 
 export default function ParametersWorkspace({p,setP,riemannStates,history,onHistory}){
+  // The analysis column beside the map can be hidden, like the physical column in Estados.
+  const [showAnalysis,setShowAnalysis]=useWorkspacePreference('parameters.showAnalysis',true)
+  const analysisColumn=useMemo(()=>({visible:showAnalysis,toggle:()=>setShowAnalysis(value=>!value)}),[showAnalysis,setShowAnalysis])
  // Each section names its changes, so the history says where every flux came from.
  const setFrom=(origin,coalesce)=>next=>setP(next,origin,coalesce)
  const [compareId,setCompareId]=useState(null)
@@ -334,7 +338,8 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
      </>}
     </WorkspacePanelBody>
    </WorkspaceDrawer>}
-   <main className="parametersMain parametersMain--map" aria-label="Análise dos parâmetros">
+   <AnalysisColumnContext.Provider value={analysisColumn}>
+   <main className="parametersMain parametersMain--map" aria-label="Análise dos parâmetros" data-analysis={showAnalysis?undefined:'hidden'}>
     {/* Every section: its plot or comparison in the centre, its analyses beside it. */}
     {formKind?<>
      <CoincidenceFormStage kind={formKind} p={p} draft={formDraft} view={views[activePanel]} onView={view=>setView(activePanel,view)} filter={conicTarget} onFilter={setConicTarget} onPick={values=>{editForm(values);setSidebarOpen(true)}}/>
@@ -443,6 +448,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
     </aside>
     </>}
    </main>
+   </AnalysisColumnContext.Provider>
   </div>
  </div>
 }

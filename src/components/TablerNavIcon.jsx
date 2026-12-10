@@ -32,6 +32,8 @@ const paths = {
   save: <path d="M6 4h11l3 3v13H4V4h2m2 0v5h8V4m1 16v-6H7v6"/>,
   experiment: <><path d="M9 3h6m-5 0v6l-5 8a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-8V3M8 13h8"/></>,
   index: <><path d="M5 5h14M5 10h14M5 15h14M5 20h14"/></>,
+  disk: <><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c-3 2.5-3 15.5 0 18" opacity=".6"/></>,
+  analysisPanel: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></>,
   reference: <><path d="M4 5c3-2 6-2 8 0 2-2 5-2 8 0v14c-3-2-6-2-8 0-2-2-5-2-8 0Z"/><path d="M12 5v14"/></>,
   search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>,
   glossary: <><path d="M4 5h16M4 10h16M4 15h16M4 20h16"/><path d="M7 3v4M7 13v4"/></>,

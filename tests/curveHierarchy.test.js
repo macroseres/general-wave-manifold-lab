@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {curveSignature,describeBifurcation,describeBogdanovTakens,describeHysteresis,describeInflection,lineSubregions,planeSubregions,signatureKey} from '../src/geometry/state/curveHierarchy.js'
+import {curveSignature,describeBifurcation,describeBogdanovTakens,describeDoubleSonic,describeHysteresis,describeInflection,lineSubregions,planeSubregions,signatureKey} from '../src/geometry/state/curveHierarchy.js'
 import {secondaryBifurcationStateLines} from '../src/geometry/state/secondaryBifurcation.js'
 import {coincidenceFormFlux} from '../src/math/flux/coincidenceNormalForms.js'
 import {changeFlux} from '../src/math/flux/changeOfVariables.js'
@@ -37,7 +37,7 @@ test('the signature does not change under a change of variables',()=>{
       const A=[[r(),r()],[r(),r()]]
       if(Math.abs(A[0][0]*A[1][1]-A[0][1]*A[1][0])<.3)continue
       const q=changeFlux(p,{A,t:[r(),r()],speed:r(),scale:[1,-1,2][i%3]}).coefficients
-      assert.equal(signatureKey(curveSignature(q),4),signatureKey(curveSignature(p),4),`${name}, change ${i}`)
+      assert.equal(signatureKey(curveSignature(q),5),signatureKey(curveSignature(p),5),`${name}, change ${i}`)
     }
   }
 })
@@ -113,4 +113,32 @@ test('level 4: ext J is the projection of Hys± off J',()=>{
   const p=coincidenceFormFlux('parabolic',{a20:.7,b02:0,a01:1})
   assert.equal(curveSignature(p).hysteresis,null)
   assert.equal(curveSignature(changeFlux(p,{A:[[1.2,.3],[-.4,.9]],t:[.3,-.2],speed:.4}).coefficients).hysteresis,null)
+})
+
+test('level 5: the double-sonic lines follow level 1 in the normal forms',()=>{
+  const one=curveSignature(elliptic(-1,1))
+  assert.deepEqual(one.doubleSonic,{lines:2,tangent:2,crossings:[1,1]})
+  assert.equal(describeDoubleSonic(one),'𝒟𝒮: 2 retas tangentes a ℰ; cada uma cruza 𝒥 uma vez')
+  assert.equal(describeDoubleSonic(curveSignature(elliptic(-2,.1))),'𝒟𝒮: nenhuma reta real')
+  assert.equal(curveSignature(coincidenceFormFlux('parabolic',{a20:2,b02:1,a01:1})).doubleSonic.lines,1)
+  // Maps leave DS out, like B±.
+  assert.equal(curveSignature(elliptic(-1,1),{bifurcation:false}).doubleSonic,null)
+})
+
+test('the disk chart compactifies the (a20, b02) plane and round-trips',async()=>{
+  const {computeSubregions,diskChart}=await import('../src/geometry/state/curveHierarchySubregions.js')
+  const chart=diskChart({center:.5,scale:4})
+  for(const [a20,b02] of [[.5,0],[3,1],[-2,-7],[400,-900]]){
+    const [fx,fy]=chart.toDisk(a20,b02)
+    assert.ok(Math.hypot(2*fx-1,2*fy-1)<1)
+    const [a,b]=chart.toPlane(fx,fy)
+    assert.ok(Math.abs(a-a20)<1e-9*Math.max(1,Math.abs(a20))&&Math.abs(b-b02)<1e-9*Math.max(1,Math.abs(b02)))
+  }
+  assert.equal(chart.toPlane(.99,.99),null)
+  // The whole plane in the disk: the regions of the window, and the outside of the disk in none.
+  const disk=computeSubregions({type:'disk',kind:'elliptic',b10:1,disk:{center:.5,scale:4}},{quick:true})
+  assert.ok(disk.regions.length>=6)
+  assert.ok(Math.abs(disk.regions.reduce((sum,region)=>sum+region.share,0)-1)<1e-9)
+  assert.equal(disk.grid[0],0)
+  assert.ok(!disk.regions.some(region=>region.key==='fora'))
 })

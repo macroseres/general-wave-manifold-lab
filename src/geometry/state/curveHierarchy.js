@@ -4,6 +4,9 @@ import {add,boundedPolynomialRoots,mul,scale} from './forwardSonicIntersections.
 import {discriminantPolynomial} from '../../math/flux/affineClassification.js'
 import {classifyFluxConic} from '../../math/flux/conicClassification.js'
 import {secondaryBifurcationStateLines} from './secondaryBifurcation.js'
+import {doubleSonicDirections} from '../../math/sonic/intersections.js'
+import {sonicData} from '../../math/sonic/sonic.js'
+import {waveState} from '../../math/manifold/waveState.js'
 
 // Hierarchy of state-space curves used to subdivide parameter space, in the
 // order derived from the Rankine–Hugoniot map (Isaacson–Marchesin–Palmeira–
@@ -187,7 +190,7 @@ export function meetings(p,J,touching=[]){
  * directions to infinity), its contacts with E on the characteristic surface
  * and the other states where the projected J meets E (roots of Δ(J(z)) = 0).
  */
-export function curveSignature(p,{level=4,bifurcation:withBifurcation=true}={}){
+export function curveSignature(p,{level=5,bifurcation:withBifurcation=true}={}){
   const conic=classifyFluxConic(p).type
   const E=rationalCurve(p,'trace'),J=rationalCurve(p,'K')
   const rationalJ=J?.kind==='rational'?J:null
@@ -195,8 +198,10 @@ export function curveSignature(p,{level=4,bifurcation:withBifurcation=true}={}){
   const equation=level>=3&&rationalJ?inflectionEquation(rationalJ):null
   const bogdanovTakens=level>=3?extendedCoincidence(p,equation):null
   const hysteresis=level>=4&&rationalJ?extendedInflection(p,equation):null
-  if(!J)return {conic,inflection:null,bifurcation,bogdanovTakens,hysteresis}
-  if(J.kind==='lines')return {conic,inflection:{lines:J.lines},bifurcation,bogdanovTakens,hysteresis}
+  // Like B±, DS follows from level 1 in the normal forms: maps leave it out of their keys.
+  const doubleSonic=level>=5&&withBifurcation?doubleSonicLines(p,rationalJ):null
+  if(!J)return {conic,inflection:null,bifurcation,bogdanovTakens,hysteresis,doubleSonic}
+  if(J.kind==='lines')return {conic,inflection:{lines:J.lines},bifurcation,bogdanovTakens,hysteresis,doubleSonic}
   const touching=E?.kind==='rational'?contacts(p,J):[]
   const crossing=meetings(p,J,touching)
   return {
@@ -205,6 +210,7 @@ export function curveSignature(p,{level=4,bifurcation:withBifurcation=true}={}){
     bifurcation,
     bogdanovTakens,
     hysteresis,
+    doubleSonic,
   }
 }
 
@@ -395,8 +401,51 @@ function extendedCoincidence(p,equation){
  * n·J(θ) - c along J (a tangency is an even root and does not count).
  */
 function bifurcationLines(p,J){
-  const loci=secondaryBifurcationStateLines(p),lines=[]
-  for(const side of ['left','right'])for(const projection of ['minus','plus'])for(const {point,direction} of loci[side][projection]){
+  const loci=secondaryBifurcationStateLines(p)
+  return describeStateLines(p,J,['left','right'].flatMap(side=>['minus','plus'].flatMap(projection=>loci[side][projection])))
+}
+
+/**
+ * Level 5: the double-sonic lines DS. A base point (τ, z) of DS has
+ * det M = K = 0; its fibre projects, on both sides, onto the line through
+ * Ubar (a state of J) along r = (z, 1).
+ */
+function doubleSonicLines(p,J){
+  // Size of K over a few generic fibres, to tell a direction where K ≡ 0.
+  const reference=Math.max(...[-1,0,1,2].flatMap(z=>[0,1].map(tau=>{
+    const d=sonicData(tau,z,p)
+    return d.kind==='regular'&&Number.isFinite(d.K)?Math.abs(d.K):0
+  })))
+  // det M along r = (z, 1) is a quadratic in z; identically 0 means every fibre is critical.
+  const quadratic=Math.max(...['a20','a11','a02','b20','b11','b02'].map(key=>Math.abs(p[key]??0)))**2
+  const det=[p.a20*p.b11-p.a11*p.b20,p.a20*p.b02-p.a02*p.b20,p.a11*p.b02-p.a02*p.b11]
+  if(det.every(value=>Math.abs(value)<=1e-9*quadratic))return {degenerate:1}
+  let degenerate=0
+  const lines=doubleSonicDirections(p).flatMap(z=>{
+    // Along a direction with det M = 0, K is affine in τ: solve it with a
+    // tolerance relative to its size (z can be large after a change of variables).
+    const [k0,k1]=[0,1].map(tau=>sonicData(tau,z,p))
+    // K ≡ 0 along the direction (or the whole fibre is singular, the same
+    // case in other coordinates): a family of double-sonic fibres.
+    if(k0.kind==='degenerate'&&k1.kind==='degenerate'){degenerate++;return []}
+    if(k0.kind!=='regular'||k1.kind!=='regular')return []
+    const slope=k1.K-k0.K,size=Math.max(Math.abs(k0.K),Math.abs(k1.K))
+    if(size<=1e-9*reference){degenerate++;return []}
+    if(!(Math.abs(slope)>1e-9*size))return []
+    const tau=-k0.K/slope,check=sonicData(tau,z,p)
+    if(check.kind!=='regular'||Math.abs(check.K)>1e-7*size)return []
+    const state=waveState(tau,0,z,p)
+    if(!state.Ubar?.every(Number.isFinite))return []
+    const length=Math.hypot(z,1)
+    return [{point:state.Ubar,direction:[z/length,1/length]}]
+  })
+  return degenerate?{degenerate}:describeStateLines(p,J,lines)
+}
+
+/** A set of state-plane lines, without repeats: each one's tangency to E and its crossings with J. */
+function describeStateLines(p,J,candidates){
+  const lines=[]
+  for(const {point,direction} of candidates){
     const normal=[-direction[1],direction[0]],offset=normal[0]*point[0]+normal[1]*point[1]
     const same=lines.some(line=>Math.abs(line.normal[0]*normal[1]-line.normal[1]*normal[0])<1e-6&&
       Math.abs(Math.abs(line.offset)-Math.abs(offset))<1e-6*Math.max(1,Math.abs(offset))&&
@@ -440,6 +489,8 @@ export function signatureKey(signature,level=1){
   if(level>=3)parts.push(!BT?'BT—':`BT${BT.asymptotes}∞·x${BT.crossings??'—'}`)
   const H=signature.hysteresis
   if(level>=4)parts.push(!H?'H—':`H${H.asymptotes}∞·xE${H.coincidence}·xJ${H.inflection??'—'}`)
+  const DS=signature.doubleSonic
+  if(level>=5)parts.push(!DS?'DS—':DS.degenerate?'DS*':`DS${DS.lines}${DS.tangent<DS.lines?'~'+DS.tangent:''}·${DS.crossings.join('')}`)
   return parts.join(' | ')
 }
 
@@ -457,20 +508,29 @@ export function describeInflection(signature,{short=false}={}){
   return parts.join(', ')
 }
 
+/** Plain-language description of level 5: the double-sonic lines DS. */
+export function describeDoubleSonic(signature,options){
+  if(signature.doubleSonic?.degenerate)return '𝒟𝒮: degenerado, K ≡ 0 ao longo de uma direção'
+  return describeLines(signature.doubleSonic,'𝒟𝒮',options,'')
+}
+
 /** Plain-language description of level 2: the secondary bifurcation lines B±. */
-export function describeBifurcation(signature,{short=false}={}){
-  const B=signature.bifurcation
-  if(!B)return '𝓑±: —'
-  if(!B.lines)return '𝓑±: nenhuma reta real'
+export function describeBifurcation(signature,options){
+  return describeLines(signature.bifurcation,'𝓑±',options)
+}
+
+function describeLines(B,name,{short=false}={},where=' fora do contato'){
+  if(!B)return `${name}: —`
+  if(!B.lines)return `${name}: nenhuma reta real`
   const lines=plural(B.lines,'reta','retas')
   const tangent=B.tangent===B.lines?(B.lines===1?'tangente a ℰ':'tangentes a ℰ'):`${B.tangent} tangente${B.tangent===1?'':'s'} a ℰ`
-  if(short)return `𝓑±: ${lines} ${tangent}`
-  if(!B.crossings.length)return `𝓑±: ${lines} ${tangent}`
+  if(short)return `${name}: ${lines} ${tangent}`
+  if(!B.crossings.length)return `${name}: ${lines} ${tangent}`
   const counts=[...new Set(B.crossings)]
   const crossing=counts.length===1
-    ?(B.lines===1?`cruza 𝒥 ${counts[0]===1?'uma vez':counts[0]+' vezes'} fora do contato`:`cada uma cruza 𝒥 ${counts[0]===1?'uma vez':counts[0]+' vezes'} fora do contato`)
-    :`cruzam 𝒥 ${B.crossings.join(', ')} vezes fora do contato`
-  return `𝓑±: ${lines} ${tangent}; ${crossing}`
+    ?(B.lines===1?`cruza 𝒥 ${counts[0]===1?'uma vez':counts[0]+' vezes'}${where}`:`cada uma cruza 𝒥 ${counts[0]===1?'uma vez':counts[0]+' vezes'}${where}`)
+    :`cruzam 𝒥 ${B.crossings.join(', ')} vezes${where}`
+  return `${name}: ${lines} ${tangent}; ${crossing}`
 }
 
 /** Plain-language description of level 3: ext E, the projection of BT± off E. */
@@ -501,10 +561,14 @@ export function describeHysteresis(signature,{short=false}={}){
  * cost. Specks smaller than `speck` fine cells (sampling noise at a boundary)
  * join the surrounding region. Rows run top to bottom (b02 decreasing).
  */
-export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=48,refine=4,speck=6,even=false}={}){
+export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=48,refine=4,speck=6,even=false,chart=null}={}){
   const size=cells*refine
   const keys=[],codes=new Map()
   const code=key=>{if(!codes.has(key)){codes.set(key,keys.length);keys.push(key)}return codes.get(key)}
+  // Unit square of the picture -> (a20, b02); `chart` gives another picture
+  // (a disk, say) and null outside it.
+  const toPlane=chart??((fx,fy)=>[aMin+(aMax-aMin)*fx,bMax-(bMax-bMin)*fy])
+  const OUTSIDE=code('fora')
   // Off-centre samples, so that round boundaries (a20 = 1/2, 1) are not hit exactly.
   // The grid is keyed by levels 1 and 3; level 2 (B±) follows from level 1 in
   // the normal forms and is read inside each region below.
@@ -513,8 +577,10 @@ export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=
   // the samples of a window symmetric about b02 = 0 pair up exactly.
   const memo=new Map(),rowOffset=even?.5:.437
   const keyAt=(fx,fy)=>{
-    const a=aMin+(aMax-aMin)*fx,b=bMax-(bMax-bMin)*fy
-    const id=a+','+(even?Math.abs(b):b)
+    const point=toPlane(fx,fy)
+    if(!point)return OUTSIDE
+    const [a,b]=point
+    const id=a.toPrecision(13)+','+(even?Math.abs(b):b).toPrecision(13)
     let value=memo.get(id)
     if(value===undefined){value=code(signatureKey(curveSignature(fluxAt(a,b),{bifurcation:false}),4));memo.set(id,value)}
     return value
@@ -549,25 +615,28 @@ export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=
   }
   // Fold specks (sampling noise) and signatures covering a sliver of the
   // window (boundary strata) into the surrounding region.
-  foldInto(fine,size,list=>list.length<speck)
+  // The outside of the picture is never folded, nor folded into.
+  foldInto(fine,size,list=>list.length<speck,OUTSIDE)
   const share=new Map()
   for(const value of fine)share.set(value,(share.get(value)??0)+1/fine.length)
-  foldInto(fine,size,list=>share.get(fine[list[0]])<.004)
+  foldInto(fine,size,list=>share.get(fine[list[0]])<.004,OUTSIDE)
   const counts=new Map()
-  for(const value of fine)counts.set(value,(counts.get(value)??0)+1)
+  for(const value of fine)if(value!==OUTSIDE)counts.set(value,(counts.get(value)??0)+1)
+  const total=[...counts.values()].reduce((sum,count)=>sum+count,0)
   const regions=[...counts].sort((a,b)=>b[1]-a[1]).map(([value,count],index)=>{
     const key=keys[value]
     // Describe the region from a sample well inside it, not from a boundary cell.
     const at=fine.findIndex((v,k)=>v===value&&k%size>0&&k%size<size-1&&
       fine[k-1]===value&&fine[k+1]===value&&fine[k-size]===value&&fine[k+size]===value)
     const k=at<0?fine.indexOf(value):at
-    const signature=curveSignature(fluxAt(aMin+(aMax-aMin)*((k%size)+.437)/size,bMax-(bMax-bMin)*(Math.floor(k/size)+rowOffset)/size))
-    return {key,index:index+1,share:count/fine.length,signature,description:describeInflection(signature),bifurcation:describeBifurcation(signature),bogdanovTakens:describeBogdanovTakens(signature),hysteresis:describeHysteresis(signature)}
+    const signature=curveSignature(fluxAt(...toPlane(((k%size)+.437)/size,(Math.floor(k/size)+rowOffset)/size)))
+    return {key,index:index+1,share:count/total,signature,description:describeInflection(signature),bifurcation:describeBifurcation(signature),bogdanovTakens:describeBogdanovTakens(signature),hysteresis:describeHysteresis(signature)}
   })
   const indexOf=new Map([...counts.keys()].map(value=>[value,regions.find(region=>region.key===keys[value]).index]))
-  const grid=Uint8Array.from(fine,value=>indexOf.get(value))
-  // Labels go in the b02 > 0 half when it is in view: the other half is its mirror.
-  const rows=bMax>0&&bMin<0?Math.round(bMax/(bMax-bMin)*size):size
+  const grid=Uint8Array.from(fine,value=>indexOf.get(value)??0)
+  // Labels go in the b02 > 0 half when it is in view: the other half is its mirror
+  // (a chart keeps b02 = 0 on its middle row).
+  const rows=chart?size/2:bMax>0&&bMin<0?Math.round(bMax/(bMax-bMin)*size):size
   // Sample positions of the fine lattice, and the true boundary between two of them.
   const at=(x,y)=>[(x+.437)/size,(y+rowOffset)/size]
   const regionOf=(fx,fy)=>{
@@ -590,7 +659,7 @@ export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=
 }
 
 /** Connected components (4-neighbour) of equal value; those matching `small` take the neighbours' majority value. */
-function foldInto(fine,size,small){
+function foldInto(fine,size,small,keep=-1){
   const component=new Int32Array(size*size).fill(-1)
   for(let start=0;start<fine.length;start++){
     if(component[start]>=0)continue
@@ -605,14 +674,14 @@ function foldInto(fine,size,small){
         if(component[next]<0&&fine[next]===fine[start]){component[next]=start;stack.push(next)}
       }
     }
-    if(!small(list))continue
+    if(fine[start]===keep||!small(list))continue
     const votes=new Map()
     for(const at of list){
       const x=at%size,y=(at-x)/size
       for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
         if(nx<0||ny<0||nx>=size||ny>=size)continue
         const other=fine[ny*size+nx]
-        if(other!==fine[start])votes.set(other,(votes.get(other)??0)+1)
+        if(other!==fine[start]&&other!==keep)votes.set(other,(votes.get(other)??0)+1)
       }
     }
     const winner=[...votes].sort((p,q)=>q[1]-p[1])[0]?.[0]
@@ -645,7 +714,7 @@ function regionLabels(grid,size,count,rows=size){
     if(!best[region]||distance[k]>best[region].depth)best[region]={depth:distance[k],x:(k%size+.5)/size,y:(Math.floor(k/size)+.5)/size}
   }
   // A region too thin to hold a label is named in the legend only.
-  return best.map((spot,region)=>spot&&spot.depth>=3?{region,x:spot.x,y:spot.y}:null).filter(Boolean)
+  return best.map((spot,region)=>region>0&&spot&&spot.depth>=3?{region,x:spot.x,y:spot.y}:null).filter(Boolean)
 }
 
 /**
