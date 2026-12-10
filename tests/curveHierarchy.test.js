@@ -167,3 +167,17 @@ test('the subregion boundaries run through the zeros of the exact equations',asy
       equationValue(equation,A-da,B-db)*equationValue(equation,A+da,B+db)<=0)),`${A}, ${B}`)
   }
 })
+
+test('the documentation prints the long boundary polynomials the maps use',async()=>{
+  const {readFileSync}=await import('node:fs')
+  const {equationText,formEquations}=await import('../src/geometry/state/hierarchyEquations.js')
+  for(const [file,lang] of [['docs/mathematics/30-equacoes-fronteiras-subregioes.html','pt'],['docs/translations/en/mathematics/30-equacoes-fronteiras-subregioes.html','en']]){
+    const html=readFileSync(new URL('../'+file,import.meta.url),'utf8')
+    const blocks=[...html.matchAll(/<pre data-equation="(elliptic|hyperbolic)([^"]+)">([\s\S]*?)<\/pre>/g)]
+    assert.equal(blocks.length,4,lang)
+    for(const [,kind,source,text] of blocks){
+      const equation=formEquations(kind,1).find(eq=>eq.sources.join()===source)
+      assert.equal(text.replace(/\s*\r?\n\s*/g,' '),equationText(equation),`${lang} ${kind} ${source}`)
+    }
+  }
+})

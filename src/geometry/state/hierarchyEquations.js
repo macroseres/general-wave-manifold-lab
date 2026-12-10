@@ -106,6 +106,21 @@ export function describeEquation(equation){
   return {level,degree,terms:equation.terms.length,tex:equationTex(equation),role:roles[source]??source}
 }
 
+/**
+ * Plain text of f(a, b) = 0 with a = a20 and b = b02, highest degree first and
+ * the leading coefficient positive, as the documentation prints the long ones.
+ */
+export function equationText({terms}){
+  const sorted=[...terms].sort((p,q)=>(q[0]+q[1])-(p[0]+p[1])||q[0]-p[0])
+  const sign=sorted[0][2]<0?-1:1
+  const power=(name,k)=>k?name+(k>1?'^'+k:''):''
+  return sorted.map(([i,j,c],n)=>{
+    const value=sign*c,mono=[power('a',i),power('b',j)].filter(Boolean).join(' ')
+    const size=Math.abs(value)===1&&mono?'':String(Math.abs(value))
+    return (n?(value<0?' - ':' + '):(value<0?'-':''))+[size,mono].filter(Boolean).join(' ')
+  }).join('')+' = 0'
+}
+
 /** TeX of f(a20, b02) = 0, highest degree first; null when it has too many terms to read. */
 export function equationTex({terms},maxTerms=8){
   if(terms.length>maxTerms)return null

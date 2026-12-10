@@ -34,7 +34,7 @@ const glossary = [
 ]
 const libraryCategories={
  notation:'Notação e padrões de traçado',
- mathematics:'Atlas de fluxos e parâmetros · capítulos 27 a 29',
+ mathematics:'Atlas de fluxos e parâmetros · capítulos 27 a 30',
  'user-manual':'Manual do usuário',
  traditional:'Construção tradicional',
  architecture:'Arquitetura e verificação',

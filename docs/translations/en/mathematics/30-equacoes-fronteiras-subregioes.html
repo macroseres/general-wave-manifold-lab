@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>30-equacoes-fronteiras-subregioes</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
+h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
+pre,blockquote{padding:1rem;background:#f3f6f8} pre{overflow:auto} code{overflow-wrap:anywhere}
+table{display:block;overflow:auto;border-collapse:collapse} th,td{padding:.4rem .65rem;border:1px solid #cdd5df;text-align:left}
+</style>
+</head>
+<body>
+<main>
+<h1 id="equacoes-das-fronteiras-das-sub-regioes">Equations of the subregion boundaries</h1>
+<p>This chapter lists the exact equations of the curves that split the maps of the Elliptic and Hyperbolic sections of Parameters into subregions. Each subregion has one signature of the curve hierarchy ℰ → 𝒥 → B± → BT± → Hys± → DS; the boundaries are the curves where some count of that hierarchy changes.</p>
+<h2 id="formas-e-plano-de-parametros">1. Forms and parameter plane</h2>
+<p>The two folded coincidence forms are</p>
+<p>\[
+F_1=a_{20}u^2+\tfrac s2v^2,\qquad F_2=uv+b_{02}v^2+b_{10}u,
+\]</p>
+<p>with \(s=+1\) for the elliptic form and \(s=-1\) for the hyperbolic one. The scaling \(U=\lambda V\), \(t'=t/\lambda\) reduces \(b_{10}\ne0\) to \(b_{10}=1\) (generic); \(b_{10}=0\) is the umbilic. The mirror \(v\mapsto-v\) identifies \(b_{02}\) with \(-b_{02}\), and the map is drawn at \(|b_{02}|\). Below, \(a=a_{20}\) and \(b=b_{02}\).</p>
+<h2 id="de-onde-vem-cada-equacao">2. Where each equation comes from</h2>
+<p>Each level of the hierarchy counts real roots of a polynomial in the direction \(z\) of the finite chart: the poles of 𝒥 (the denominator \(2az^3\pm3z\pm2b\)), the contacts of 𝒥 with ℰ (the invariant quadratic \(2(1-a)z^2+2bz-s\) and \(z=\infty\)), and, for the extensions ext ℰ (BT±) and ext 𝒥 (Hys±), their poles and their meetings with ℰ and 𝒥. The coefficients of these polynomials are integer polynomials in \((a,b)\). A count can only change when</p>
+<ul>
+<li>two roots collide: the discriminant in \(z\) vanishes;</li>
+<li>a root runs into a forced root, such as a contact: the resultant with it vanishes;</li>
+<li>a root goes through \(z=\infty\): the leading coefficient vanishes.</li>
+</ul>
+<p>These discriminants and resultants were computed in exact integer arithmetic and factored; each factor appears once, even when it comes from several levels. Forced factors, such as the square of the contact quadratic where ext ℰ meets 𝒥 and the square of \(K=2az^2+4abz\mp1\) where ext 𝒥 meets 𝒥, are divided out before the discriminant, which they would make identically zero.</p>
+<h2 id="fronteiras-de-e-j-e-contatos">3. Boundaries of ℰ, 𝒥 and the contacts</h2>
+<p>They hold for \(b_{10}=1\) and also at the umbilic \(b_{10}=0\), where they are the only boundaries.</p>
+<table>
+<thead><tr><th>Boundary</th><th>Equation</th></tr></thead>
+<tbody>
+<tr><td>ℰ degenerates to a parabola</td><td>\(2a-1=0\)</td></tr>
+<tr><td>contacts of 𝒥 with ℰ</td><td>\(a-1=0\)</td></tr>
+<tr><td>contacts of 𝒥 with ℰ</td><td>\(b^2=2s(a-1)\)</td></tr>
+<tr><td>branches of 𝒥 to infinity</td><td>\(a=0\)</td></tr>
+<tr><td>branches of 𝒥 to infinity</td><td>\(2ab^2+s=0\)</td></tr>
+<tr><td>branch of 𝒥 to infinity through a contact</td><td>\((2a-3)^2+4sb^2=0\)</td></tr>
+</tbody>
+</table>
+<p>The last equation is a curve only in the hyperbolic form, where it factors into the lines \(2a-3=\pm2b\). In the elliptic form it vanishes only at the point \((3/2,0)\).</p>
+<h2 id="fronteiras-de-bt">4. Boundaries of BT± (ext ℰ)</h2>
+<p>Only for \(b_{10}=1\). The denominator of ext ℰ is \((1-2a)\bigl[(2az^2+1)^2+4(z+b)^2\bigr]\) in the elliptic form and \((2az^2-1)^2-4(z+b)^2\) in the hyperbolic one, which factors.</p>
+<table>
+<thead><tr><th>Boundary</th><th>Equation</th></tr></thead>
+<tbody>
+<tr><td>directions of ext ℰ to infinity (elliptic)</td><td>\(16a^2b^2+(2a+1)^2=0\)</td></tr>
+<tr><td>directions of ext ℰ to infinity (hyperbolic)</td><td>\(4ab+2a+1=0\) and \(4ab-2a-1=0\)</td></tr>
+<tr><td>ext ℰ crosses 𝒥 at a contact</td><td>\(21a^2b^4-12s\,a^3b^2-12ab^4+4a^4+36s\,a^2b^2+3b^4-8a^3-18s\,ab^2+12a^2+6s\,b^2-8a+4=0\)</td></tr>
+<tr><td>ext ℰ crosses 𝒥 at infinity</td><td>\(3a^2+1=0\)</td></tr>
+<tr><td>ext ℰ tangent to 𝒥</td><td>polynomial of degree 46 (section 6)</td></tr>
+</tbody>
+</table>
+<p>In the elliptic form the first equation vanishes only at the point \((-\tfrac12,0)\), so the asymptotes of ext ℰ do not change in number across the plane: the BT± boundaries come from \(2ab^2+1=0\), from the crossing at a contact and from the tangency. The equation \(3a^2+1=0\) has no real zero.</p>
+<h2 id="fronteiras-de-hys">5. Boundaries of Hys± (ext 𝒥)</h2>
+<p>Only for \(b_{10}=1\). Divided by the contact quadratic, ext 𝒥 is a cubic in \(z\), with denominator \((2a-1)\bigl[(1+4ab^2)+6abz+6az^2-4a^2bz^3\bigr]\).</p>
+<table>
+<thead><tr><th>Boundary</th><th>Equation</th></tr></thead>
+<tbody>
+<tr><td>directions of ext 𝒥 to infinity</td><td>\(b=0\)</td></tr>
+<tr><td>asymptote of ext 𝒥 through a contact</td><td>\((a-1)(2a+1)^2=4s\,ab^2\)</td></tr>
+<tr><td>ext 𝒥 crosses 𝒥 where the two touch</td><td>\(s\,a(2a+1)^2+2b^2(4a^2+2a-1)=0\)</td></tr>
+<tr><td>ext 𝒥 tangent to 𝒥</td><td>polynomial of degree 20 (section 6)</td></tr>
+</tbody>
+</table>
+<p>In the elliptic form, the asymptote through a contact is the Palmeiras curve C3, \((a-1)(2a+1)^2=4ab^2\), in the notation of this form.</p>
+<h2 id="polinomios-longos">6. The two long discriminants</h2>
+<p>The tangencies of ext ℰ and of ext 𝒥 with 𝒥 are discriminants that do not factor over the integers. They are written out below, with \(a=a_{20}\), \(b=b_{02}\) and a positive leading coefficient; the map evaluates them exactly in this form.</p>
+<details>
+<summary>ext ℰ tangent to 𝒥, elliptic form (degree 46, 340 terms)</summary>
+<pre data-equation="ellipticBTxJ:disc">902961561600 a^24 b^22 + 561305272320 a^25 b^20
++ 561305272320 a^23 b^22 + 314261876736 a^26 b^18
++ 4795070026752 a^24 b^20 + 334596427776 a^22 b^22
++ 329085960192 a^27 b^16 + 3381204466944 a^25 b^18
++ 4194112981248 a^23 b^20 + 201925840896 a^21 b^22
++ 244604289024 a^28 b^14 + 1718020758528 a^26 b^16
++ 11876122922688 a^24 b^18 + 2603167224192 a^22 b^20
+- 159256101888 a^20 b^22 + 134170804224 a^29 b^12
++ 1255468207104 a^27 b^14 + 8545027413888 a^25 b^16
++ 13141434022272 a^23 b^18 + 1708613413056 a^21 b^20
+- 103281942528 a^19 b^22 + 46492090368 a^30 b^10
++ 750504738816 a^28 b^12 + 4172249196288 a^26 b^14
++ 19020016244736 a^24 b^16 + 8961415036704 a^22 b^18
+- 442120758048 a^20 b^20 - 19983959040 a^18 b^22
++ 11679301632 a^31 b^8 + 347129131008 a^29 b^10
++ 2261788976640 a^27 b^12 + 12476145630720 a^25 b^14
++ 23450300771712 a^23 b^16 + 5984592283824 a^21 b^18
+- 565017196224 a^19 b^20 + 49253462016 a^17 b^22
++ 1756102656 a^32 b^6 + 103310868480 a^30 b^8
++ 1053554828288 a^28 b^10 + 5770065881088 a^26 b^12
++ 22153701368064 a^24 b^14 + 18023437507968 a^22 b^16
++ 576782970060 a^20 b^18 - 151256239392 a^18 b^20
+- 4923261952 a^16 b^22 + 169869312 a^33 b^4
++ 21398765568 a^31 b^6 + 382156466176 a^29 b^8
++ 2440474617856 a^27 b^10 + 12153982448640 a^25 b^12
++ 27324657794688 a^23 b^14 + 12077358256920 a^21 b^16
+- 1026374387304 a^19 b^18 + 161149486528 a^17 b^20
++ 8602574848 a^15 b^22 + 2583822336 a^32 b^4
++ 92264255488 a^30 b^6 + 874848567296 a^28 b^8
++ 5040383083520 a^26 b^10 + 19170284471808 a^24 b^12
++ 23470535227104 a^22 b^14 + 4253927261520 a^20 b^16
+- 287580492680 a^18 b^18 + 5637713888 a^16 b^20
+- 5909091328 a^14 b^22 + 169869312 a^33 b^2
++ 14486937600 a^31 b^4 + 232684888064 a^29 b^6
++ 1691444545536 a^27 b^8 + 8483094447104 a^25 b^10
++ 22529961863872 a^23 b^12 + 16112120665024 a^21 b^14
+- 152006187820 a^19 b^16 + 123566531320 a^17 b^18
++ 43279678528 a^15 b^20 - 546041856 a^13 b^22
++ 1277558784 a^32 b^2 + 41674145792 a^30 b^4
++ 456976060416 a^28 b^6 + 2928169021440 a^26 b^8
++ 12171244220160 a^24 b^10 + 20816386053760 a^22 b^12
++ 8420182217616 a^20 b^14 + 94509032848 a^18 b^16
++ 63876581064 a^16 b^18 - 15118754720 a^14 b^20
+- 1097161728 a^12 b^22 + 42467328 a^33 + 4298244096 a^31 b^2
++ 83989381120 a^29 b^4 + 764890462208 a^27 b^6
++ 4314610176512 a^25 b^8 + 13704228516864 a^23 b^10
++ 15123402636576 a^21 b^12 + 2330412252172 a^19 b^14
+- 13298137760 a^17 b^16 + 79477133176 a^15 b^18
+- 8839182784 a^13 b^20 + 1564401664 a^11 b^22 + 212336640 a^32
++ 9594937344 a^30 b^2 + 147173179392 a^28 b^4
++ 1148982034944 a^26 b^6 + 5592536630272 a^24 b^8
++ 12967099282112 a^22 b^10 + 9358731118496 a^20 b^12
++ 1117928191163 a^18 b^14 + 122555691216 a^16 b^16
++ 5782166328 a^14 b^18 - 4386320608 a^12 b^20
+- 338070528 a^10 b^22 + 472449024 a^31 + 17206644736 a^29 b^2
++ 220288758784 a^27 b^4 + 1557399696384 a^25 b^6
++ 6168873336320 a^23 b^8 + 10156303756304 a^21 b^10
++ 4310064693102 a^19 b^12 + 267887679710 a^17 b^14
++ 81903292416 a^15 b^16 - 31586682184 a^13 b^18
++ 5678191552 a^11 b^20 - 39481344 a^9 b^22 + 908623872 a^30
++ 26597229568 a^28 b^2 + 297044195328 a^26 b^4
++ 1832689319680 a^24 b^6 + 5779047335360 a^22 b^8
++ 6799496676924 a^20 b^10 + 1992120633904 a^18 b^12
++ 162029512462 a^16 b^14 + 46819522064 a^14 b^16
+- 4197629856 a^12 b^18 - 901998432 a^10 b^20 - 38185984 a^8 b^22
++ 1558923264 a^29 + 37056636928 a^27 b^2 + 374882063872 a^25 b^4
++ 1990114449728 a^23 b^6 + 4827350984280 a^21 b^8
++ 4002973200856 a^19 b^10 + 876271053666 a^17 b^12
++ 110968151222 a^15 b^14 - 47283649568 a^13 b^16
++ 5802181960 a^11 b^18 - 114425024 a^9 b^20 + 43704320 a^7 b^22
++ 2056679424 a^28 + 46161345536 a^26 b^2 + 413640414208 a^24 b^4
++ 1842575767056 a^22 b^6 + 3425333458912 a^20 b^8
++ 1993177460308 a^18 b^10 + 267952124464 a^16 b^12
++ 46478081762 a^14 b^14 + 1565566448 a^12 b^16
+- 182170744 a^10 b^18 - 127293792 a^8 b^20 - 13970432 a^6 b^22
++ 2798005248 a^27 + 53616590592 a^25 b^2 + 431729409696 a^23 b^4
++ 1580793776032 a^21 b^6 + 2267333491984 a^19 b^8
++ 1073470066080 a^17 b^10 + 193605349170 a^15 b^12
+- 27970799882 a^13 b^14 - 802032376 a^11 b^16
+- 305169048 a^9 b^18 + 124921280 a^7 b^20 + 1990656 a^5 b^22
++ 3284769792 a^26 + 58423246144 a^24 b^2 + 404889800192 a^22 b^4
++ 1203638232960 a^20 b^6 + 1289453036384 a^18 b^8
++ 385542301878 a^16 b^10 + 30648052800 a^14 b^12
++ 605690822 a^12 b^14 + 1171981616 a^10 b^16 + 87767352 a^8 b^18
+- 53882208 a^6 b^20 - 110592 a^4 b^22 + 3438118016 a^25
++ 56261459072 a^23 b^2 + 341615838880 a^21 b^4
++ 824259593504 a^19 b^6 + 723301447940 a^17 b^8
++ 225699298032 a^15 b^10 + 7546183418 a^13 b^12
+- 3771161386 a^11 b^14 - 498795728 a^9 b^16 + 6172456 a^7 b^18
++ 17131520 a^5 b^20 + 3903299072 a^24 + 54911001920 a^22 b^2
++ 280455869696 a^20 b^4 + 543443295584 a^18 b^6
++ 345129421600 a^16 b^8 + 52498574124 a^14 b^10
+- 4995093824 a^12 b^12 - 140828152 a^10 b^14
++ 624224496 a^8 b^16 - 51817528 a^6 b^18 - 3831424 a^4 b^20
++ 3350770688 a^23 + 44873301504 a^21 b^2 + 193847349216 a^19 b^4
++ 302556853632 a^17 b^6 + 163782029776 a^15 b^8
++ 23635711684 a^13 b^10 - 760942666 a^11 b^12
++ 138846858 a^9 b^14 - 313312992 a^7 b^16 + 32937400 a^5 b^18
++ 497664 a^3 b^20 + 3413419520 a^22 + 38029772192 a^20 b^2
++ 140657298432 a^18 b^4 + 180112738320 a^16 b^6
++ 68633164056 a^14 b^8 - 28078294 a^12 b^10
+- 2716418672 a^10 b^12 + 532988746 a^8 b^14 + 54892464 a^6 b^16
+- 10093868 a^4 b^18 - 27648 a^2 b^20 + 2820871616 a^21
++ 28295731584 a^19 b^2 + 82602659296 a^17 b^4
++ 79251124188 a^15 b^6 + 20338302424 a^13 b^8
++ 453033796 a^11 b^10 + 1061497830 a^9 b^12 - 329984894 a^7 b^14
++ 4647432 a^5 b^16 + 1964288 a^3 b^18 + 2172667904 a^20
++ 19456872128 a^18 b^2 + 52331087136 a^16 b^4
++ 44621340091 a^14 b^6 + 8439133088 a^12 b^8
+- 2227720236 a^10 b^10 - 208918000 a^8 b^12 + 124530430 a^6 b^14
+- 5779328 a^4 b^16 - 288288 a^2 b^18 + 2055348352 a^19
++ 14319276016 a^17 b^2 + 26502810918 a^15 b^4
++ 12651389090 a^13 b^6 - 64728416 a^11 b^8 + 738883344 a^9 b^10
++ 14401286 a^7 b^12 - 37363758 a^5 b^14 + 2211716 a^3 b^16
++ 31104 a b^18 + 1004798656 a^18 + 7425560772 a^16 b^2
++ 14524603856 a^14 b^4 + 7840605646 a^12 b^6 + 70819040 a^10 b^8
+- 470908270 a^8 b^10 + 46181632 a^6 b^12 + 6341650 a^4 b^14
+- 504320 a^2 b^16 - 1728 b^18 + 1229322568 a^17
++ 5667181240 a^15 b^2 + 5893263546 a^13 b^4 + 440136334 a^11 b^6
+- 82782044 a^9 b^8 + 175319200 a^7 b^10 - 27000930 a^5 b^12
+- 141466 a^3 b^14 + 63216 a b^16 + 338801888 a^16
++ 2123507900 a^14 b^2 + 2932264408 a^12 b^4 + 858785880 a^10 b^6
+- 166007088 a^8 b^8 - 33892884 a^6 b^10 + 7422432 a^4 b^12
+- 139907 a^2 b^14 - 3456 b^16 + 570004112 a^15
++ 1650398184 a^13 b^2 + 717657030 a^11 b^4 - 193064630 a^9 b^6
++ 60975584 a^7 b^8 + 4117724 a^5 b^10 - 1470492 a^3 b^12
++ 24592 a b^14 + 83804672 a^14 + 448749260 a^12 b^2
++ 407856768 a^10 b^4 + 40328638 a^8 b^6 - 26279768 a^6 b^8
++ 570002 a^4 b^10 + 209408 a^2 b^12 - 1728 b^14 + 195758728 a^13
++ 323483256 a^11 b^2 + 2471534 a^9 b^4 - 19862866 a^7 b^6
++ 8538120 a^5 b^8 - 546828 a^3 b^10 - 15616 a b^12
++ 15291232 a^12 + 67141556 a^10 b^2 + 36310760 a^8 b^4
+- 2202899 a^6 b^6 - 1560880 a^4 b^8 + 108992 a^2 b^10
++ 47655904 a^11 + 36568056 a^9 b^2 - 10161124 a^7 b^4
++ 960700 a^5 b^6 + 179392 a^3 b^8 - 8960 a b^10 + 2033408 a^10
++ 6581280 a^8 b^2 + 1875728 a^6 b^4 - 398604 a^4 b^6
+- 20992 a^2 b^8 + 7739264 a^9 + 1384128 a^7 b^2 - 855536 a^5 b^4
++ 110912 a^3 b^6 + 181760 a^8 + 375616 a^6 b^2 + 43264 a^4 b^4
+- 15104 a^2 b^6 + 750080 a^7 - 112768 a^5 b^2 - 7168 a^3 b^4
++ 8192 a^6 + 10240 a^4 b^2 + 32768 a^5 - 8192 a^3 b^2 = 0</pre>
+</details>
+<details>
+<summary>ext ℰ tangent to 𝒥, hyperbolic form (degree 46, 340 terms)</summary>
+<pre data-equation="hyperbolicBTxJ:disc">902961561600 a^24 b^22 - 561305272320 a^25 b^20
++ 561305272320 a^23 b^22 + 314261876736 a^26 b^18
+- 4795070026752 a^24 b^20 + 334596427776 a^22 b^22
+- 329085960192 a^27 b^16 + 3381204466944 a^25 b^18
+- 4194112981248 a^23 b^20 + 201925840896 a^21 b^22
++ 244604289024 a^28 b^14 - 1718020758528 a^26 b^16
++ 11876122922688 a^24 b^18 - 2603167224192 a^22 b^20
+- 159256101888 a^20 b^22 - 134170804224 a^29 b^12
++ 1255468207104 a^27 b^14 - 8545027413888 a^25 b^16
++ 13141434022272 a^23 b^18 - 1708613413056 a^21 b^20
+- 103281942528 a^19 b^22 + 46492090368 a^30 b^10
+- 750504738816 a^28 b^12 + 4172249196288 a^26 b^14
+- 19020016244736 a^24 b^16 + 8961415036704 a^22 b^18
++ 442120758048 a^20 b^20 - 19983959040 a^18 b^22
+- 11679301632 a^31 b^8 + 347129131008 a^29 b^10
+- 2261788976640 a^27 b^12 + 12476145630720 a^25 b^14
+- 23450300771712 a^23 b^16 + 5984592283824 a^21 b^18
++ 565017196224 a^19 b^20 + 49253462016 a^17 b^22
++ 1756102656 a^32 b^6 - 103310868480 a^30 b^8
++ 1053554828288 a^28 b^10 - 5770065881088 a^26 b^12
++ 22153701368064 a^24 b^14 - 18023437507968 a^22 b^16
++ 576782970060 a^20 b^18 + 151256239392 a^18 b^20
+- 4923261952 a^16 b^22 - 169869312 a^33 b^4
++ 21398765568 a^31 b^6 - 382156466176 a^29 b^8
++ 2440474617856 a^27 b^10 - 12153982448640 a^25 b^12
++ 27324657794688 a^23 b^14 - 12077358256920 a^21 b^16
+- 1026374387304 a^19 b^18 - 161149486528 a^17 b^20
++ 8602574848 a^15 b^22 - 2583822336 a^32 b^4
++ 92264255488 a^30 b^6 - 874848567296 a^28 b^8
++ 5040383083520 a^26 b^10 - 19170284471808 a^24 b^12
++ 23470535227104 a^22 b^14 - 4253927261520 a^20 b^16
+- 287580492680 a^18 b^18 - 5637713888 a^16 b^20
+- 5909091328 a^14 b^22 + 169869312 a^33 b^2
+- 14486937600 a^31 b^4 + 232684888064 a^29 b^6
+- 1691444545536 a^27 b^8 + 8483094447104 a^25 b^10
+- 22529961863872 a^23 b^12 + 16112120665024 a^21 b^14
++ 152006187820 a^19 b^16 + 123566531320 a^17 b^18
+- 43279678528 a^15 b^20 - 546041856 a^13 b^22
++ 1277558784 a^32 b^2 - 41674145792 a^30 b^4
++ 456976060416 a^28 b^6 - 2928169021440 a^26 b^8
++ 12171244220160 a^24 b^10 - 20816386053760 a^22 b^12
++ 8420182217616 a^20 b^14 - 94509032848 a^18 b^16
++ 63876581064 a^16 b^18 + 15118754720 a^14 b^20
+- 1097161728 a^12 b^22 - 42467328 a^33 + 4298244096 a^31 b^2
+- 83989381120 a^29 b^4 + 764890462208 a^27 b^6
+- 4314610176512 a^25 b^8 + 13704228516864 a^23 b^10
+- 15123402636576 a^21 b^12 + 2330412252172 a^19 b^14
++ 13298137760 a^17 b^16 + 79477133176 a^15 b^18
++ 8839182784 a^13 b^20 + 1564401664 a^11 b^22 - 212336640 a^32
++ 9594937344 a^30 b^2 - 147173179392 a^28 b^4
++ 1148982034944 a^26 b^6 - 5592536630272 a^24 b^8
++ 12967099282112 a^22 b^10 - 9358731118496 a^20 b^12
++ 1117928191163 a^18 b^14 - 122555691216 a^16 b^16
++ 5782166328 a^14 b^18 + 4386320608 a^12 b^20
+- 338070528 a^10 b^22 - 472449024 a^31 + 17206644736 a^29 b^2
+- 220288758784 a^27 b^4 + 1557399696384 a^25 b^6
+- 6168873336320 a^23 b^8 + 10156303756304 a^21 b^10
+- 4310064693102 a^19 b^12 + 267887679710 a^17 b^14
+- 81903292416 a^15 b^16 - 31586682184 a^13 b^18
+- 5678191552 a^11 b^20 - 39481344 a^9 b^22 - 908623872 a^30
++ 26597229568 a^28 b^2 - 297044195328 a^26 b^4
++ 1832689319680 a^24 b^6 - 5779047335360 a^22 b^8
++ 6799496676924 a^20 b^10 - 1992120633904 a^18 b^12
++ 162029512462 a^16 b^14 - 46819522064 a^14 b^16
+- 4197629856 a^12 b^18 + 901998432 a^10 b^20 - 38185984 a^8 b^22
+- 1558923264 a^29 + 37056636928 a^27 b^2 - 374882063872 a^25 b^4
++ 1990114449728 a^23 b^6 - 4827350984280 a^21 b^8
++ 4002973200856 a^19 b^10 - 876271053666 a^17 b^12
++ 110968151222 a^15 b^14 + 47283649568 a^13 b^16
++ 5802181960 a^11 b^18 + 114425024 a^9 b^20 + 43704320 a^7 b^22
+- 2056679424 a^28 + 46161345536 a^26 b^2 - 413640414208 a^24 b^4
++ 1842575767056 a^22 b^6 - 3425333458912 a^20 b^8
++ 1993177460308 a^18 b^10 - 267952124464 a^16 b^12
++ 46478081762 a^14 b^14 - 1565566448 a^12 b^16
+- 182170744 a^10 b^18 + 127293792 a^8 b^20 - 13970432 a^6 b^22
+- 2798005248 a^27 + 53616590592 a^25 b^2 - 431729409696 a^23 b^4
++ 1580793776032 a^21 b^6 - 2267333491984 a^19 b^8
++ 1073470066080 a^17 b^10 - 193605349170 a^15 b^12
+- 27970799882 a^13 b^14 + 802032376 a^11 b^16
+- 305169048 a^9 b^18 - 124921280 a^7 b^20 + 1990656 a^5 b^22
+- 3284769792 a^26 + 58423246144 a^24 b^2 - 404889800192 a^22 b^4
++ 1203638232960 a^20 b^6 - 1289453036384 a^18 b^8
++ 385542301878 a^16 b^10 - 30648052800 a^14 b^12
++ 605690822 a^12 b^14 - 1171981616 a^10 b^16 + 87767352 a^8 b^18
++ 53882208 a^6 b^20 - 110592 a^4 b^22 - 3438118016 a^25
++ 56261459072 a^23 b^2 - 341615838880 a^21 b^4
++ 824259593504 a^19 b^6 - 723301447940 a^17 b^8
++ 225699298032 a^15 b^10 - 7546183418 a^13 b^12
+- 3771161386 a^11 b^14 + 498795728 a^9 b^16 + 6172456 a^7 b^18
+- 17131520 a^5 b^20 - 3903299072 a^24 + 54911001920 a^22 b^2
+- 280455869696 a^20 b^4 + 543443295584 a^18 b^6
+- 345129421600 a^16 b^8 + 52498574124 a^14 b^10
++ 4995093824 a^12 b^12 - 140828152 a^10 b^14
+- 624224496 a^8 b^16 - 51817528 a^6 b^18 + 3831424 a^4 b^20
+- 3350770688 a^23 + 44873301504 a^21 b^2 - 193847349216 a^19 b^4
++ 302556853632 a^17 b^6 - 163782029776 a^15 b^8
++ 23635711684 a^13 b^10 + 760942666 a^11 b^12
++ 138846858 a^9 b^14 + 313312992 a^7 b^16 + 32937400 a^5 b^18
+- 497664 a^3 b^20 - 3413419520 a^22 + 38029772192 a^20 b^2
+- 140657298432 a^18 b^4 + 180112738320 a^16 b^6
+- 68633164056 a^14 b^8 - 28078294 a^12 b^10
++ 2716418672 a^10 b^12 + 532988746 a^8 b^14 - 54892464 a^6 b^16
+- 10093868 a^4 b^18 + 27648 a^2 b^20 - 2820871616 a^21
++ 28295731584 a^19 b^2 - 82602659296 a^17 b^4
++ 79251124188 a^15 b^6 - 20338302424 a^13 b^8
++ 453033796 a^11 b^10 - 1061497830 a^9 b^12 - 329984894 a^7 b^14
+- 4647432 a^5 b^16 + 1964288 a^3 b^18 - 2172667904 a^20
++ 19456872128 a^18 b^2 - 52331087136 a^16 b^4
++ 44621340091 a^14 b^6 - 8439133088 a^12 b^8
+- 2227720236 a^10 b^10 + 208918000 a^8 b^12 + 124530430 a^6 b^14
++ 5779328 a^4 b^16 - 288288 a^2 b^18 - 2055348352 a^19
++ 14319276016 a^17 b^2 - 26502810918 a^15 b^4
++ 12651389090 a^13 b^6 + 64728416 a^11 b^8 + 738883344 a^9 b^10
+- 14401286 a^7 b^12 - 37363758 a^5 b^14 - 2211716 a^3 b^16
++ 31104 a b^18 - 1004798656 a^18 + 7425560772 a^16 b^2
+- 14524603856 a^14 b^4 + 7840605646 a^12 b^6 - 70819040 a^10 b^8
+- 470908270 a^8 b^10 - 46181632 a^6 b^12 + 6341650 a^4 b^14
++ 504320 a^2 b^16 - 1728 b^18 - 1229322568 a^17
++ 5667181240 a^15 b^2 - 5893263546 a^13 b^4 + 440136334 a^11 b^6
++ 82782044 a^9 b^8 + 175319200 a^7 b^10 + 27000930 a^5 b^12
+- 141466 a^3 b^14 - 63216 a b^16 - 338801888 a^16
++ 2123507900 a^14 b^2 - 2932264408 a^12 b^4 + 858785880 a^10 b^6
++ 166007088 a^8 b^8 - 33892884 a^6 b^10 - 7422432 a^4 b^12
+- 139907 a^2 b^14 + 3456 b^16 - 570004112 a^15
++ 1650398184 a^13 b^2 - 717657030 a^11 b^4 - 193064630 a^9 b^6
+- 60975584 a^7 b^8 + 4117724 a^5 b^10 + 1470492 a^3 b^12
++ 24592 a b^14 - 83804672 a^14 + 448749260 a^12 b^2
+- 407856768 a^10 b^4 + 40328638 a^8 b^6 + 26279768 a^6 b^8
++ 570002 a^4 b^10 - 209408 a^2 b^12 - 1728 b^14 - 195758728 a^13
++ 323483256 a^11 b^2 - 2471534 a^9 b^4 - 19862866 a^7 b^6
+- 8538120 a^5 b^8 - 546828 a^3 b^10 + 15616 a b^12
+- 15291232 a^12 + 67141556 a^10 b^2 - 36310760 a^8 b^4
+- 2202899 a^6 b^6 + 1560880 a^4 b^8 + 108992 a^2 b^10
+- 47655904 a^11 + 36568056 a^9 b^2 + 10161124 a^7 b^4
++ 960700 a^5 b^6 - 179392 a^3 b^8 - 8960 a b^10 - 2033408 a^10
++ 6581280 a^8 b^2 - 1875728 a^6 b^4 - 398604 a^4 b^6
++ 20992 a^2 b^8 - 7739264 a^9 + 1384128 a^7 b^2 + 855536 a^5 b^4
++ 110912 a^3 b^6 - 181760 a^8 + 375616 a^6 b^2 - 43264 a^4 b^4
+- 15104 a^2 b^6 - 750080 a^7 - 112768 a^5 b^2 + 7168 a^3 b^4
+- 8192 a^6 + 10240 a^4 b^2 - 32768 a^5 - 8192 a^3 b^2 = 0</pre>
+</details>
+<details>
+<summary>ext 𝒥 tangent to 𝒥, elliptic form (degree 20, 69 terms)</summary>
+<pre data-equation="ellipticHxJ:disc">120050 a^10 b^10 - 223440 a^11 b^8 - 223440 a^9 b^10
++ 52528 a^12 b^6 + 448016 a^10 b^8 + 164248 a^8 b^10
++ 34496 a^13 b^4 - 20576 a^11 b^6 - 171799 a^9 b^8
+- 18032 a^7 b^10 - 10976 a^14 b^2 - 28992 a^12 b^4
+- 432920 a^10 b^6 - 225400 a^8 b^8 - 49588 a^6 b^10
+- 8064 a^13 b^2 - 37352 a^11 b^4 + 776200 a^9 b^6
++ 249500 a^7 b^8 + 47824 a^5 b^10 + 52768 a^12 b^2
++ 92880 a^10 b^4 - 381944 a^8 b^6 - 68776 a^6 b^8
+- 20776 a^4 b^10 + 2704 a^13 + 736 a^11 b^2 - 188056 a^9 b^4
+- 199016 a^7 b^6 + 118 a^5 b^8 + 5488 a^3 b^10 + 4160 a^12
+- 101152 a^10 b^2 + 264768 a^8 b^4 + 259544 a^6 b^6
++ 16696 a^4 b^8 - 686 a^2 b^10 - 12960 a^11 + 41600 a^9 b^2
+- 122392 a^7 b^4 - 73720 a^5 b^6 - 5460 a^3 b^8 - 12864 a^10
++ 94304 a^8 b^2 - 98992 a^6 b^4 + 12520 a^4 b^6 + 1624 a^2 b^8
++ 21648 a^9 - 35872 a^7 b^2 + 70680 a^5 b^4 + 10344 a^3 b^6
+- 343 a b^8 + 10368 a^8 - 66688 a^6 b^2 + 15264 a^4 b^4
+- 3232 a^2 b^6 - 6144 a^7 + 19264 a^5 b^2 - 3712 a^3 b^4
++ 336 a b^6 - 9984 a^6 + 12032 a^4 b^2 + 1856 a^2 b^4 - 64 b^6
++ 2560 a^3 b^2 - 448 a b^4 + 2048 a^4 - 512 a^2 b^2 + 1024 a^3
+= 0</pre>
+</details>
+<details>
+<summary>ext 𝒥 tangent to 𝒥, hyperbolic form (degree 20, 69 terms)</summary>
+<pre data-equation="hyperbolicHxJ:disc">120050 a^10 b^10 + 223440 a^11 b^8 - 223440 a^9 b^10
++ 52528 a^12 b^6 - 448016 a^10 b^8 + 164248 a^8 b^10
+- 34496 a^13 b^4 - 20576 a^11 b^6 + 171799 a^9 b^8
+- 18032 a^7 b^10 - 10976 a^14 b^2 + 28992 a^12 b^4
+- 432920 a^10 b^6 + 225400 a^8 b^8 - 49588 a^6 b^10
+- 8064 a^13 b^2 + 37352 a^11 b^4 + 776200 a^9 b^6
+- 249500 a^7 b^8 + 47824 a^5 b^10 + 52768 a^12 b^2
+- 92880 a^10 b^4 - 381944 a^8 b^6 + 68776 a^6 b^8
+- 20776 a^4 b^10 - 2704 a^13 + 736 a^11 b^2 + 188056 a^9 b^4
+- 199016 a^7 b^6 - 118 a^5 b^8 + 5488 a^3 b^10 - 4160 a^12
+- 101152 a^10 b^2 - 264768 a^8 b^4 + 259544 a^6 b^6
+- 16696 a^4 b^8 - 686 a^2 b^10 + 12960 a^11 + 41600 a^9 b^2
++ 122392 a^7 b^4 - 73720 a^5 b^6 + 5460 a^3 b^8 + 12864 a^10
++ 94304 a^8 b^2 + 98992 a^6 b^4 + 12520 a^4 b^6 - 1624 a^2 b^8
+- 21648 a^9 - 35872 a^7 b^2 - 70680 a^5 b^4 + 10344 a^3 b^6
++ 343 a b^8 - 10368 a^8 - 66688 a^6 b^2 - 15264 a^4 b^4
+- 3232 a^2 b^6 + 6144 a^7 + 19264 a^5 b^2 + 3712 a^3 b^4
++ 336 a b^6 + 9984 a^6 + 12032 a^4 b^2 - 1856 a^2 b^4 - 64 b^6
++ 2560 a^3 b^2 + 448 a b^4 - 2048 a^4 - 512 a^2 b^2 - 1024 a^3
+= 0</pre>
+</details>
+<h2 id="como-o-mapa-usa-as-equacoes">7. How the map uses the equations</h2>
+<p>At each point of a lattice, the map keeps the signs of all the equations of the form. Inside a set with the same signs the hierarchy signature is constant, so it is computed only at a few interior points of each set. The contour runs through the zero of each equation, found by bisection, and those points are not smoothed; this is why the shape of the boundaries does not change with zoom. The legend of each map lists the equations of the boundaries in the current window.</p>
+<p>An equation marks where a count can change, not where it must: a zero may separate two sets with the same signature, and then no boundary is visible there.</p>
+<h2 id="implementacao-e-verificacao">8. Implementation and verification</h2>
+<p><code>src/geometry/state/hierarchyEquations.js</code> stores the equations as integer terms \([i,j,c]\) of \(c\,a^ib^j\), per form and per value of \(b_{10}\). <code>scripts/derive-hierarchy-equations.js</code> redoes the whole derivation with exact integer polynomials (BigInt, Bareiss determinants and Sylvester resultants) and regenerates that file identically. <code>tests/curveHierarchy.test.js</code> checks the identity of the ext ℰ denominator, that every exact contour point is a sign change of some equation, and that the polynomials on this page are the ones the app uses.</p>
+</main>
+</body>
+</html>
