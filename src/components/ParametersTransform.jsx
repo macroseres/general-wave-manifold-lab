@@ -34,7 +34,8 @@ export default function TransformControls({A,setA,t,setT,frameSpeed,setFrameSpee
   const statesPresent=hasRiemannStates(riemannStates)
   return <details className="workspaceDisclosure" open><summary>Troca de variáveis</summary><div className="statePanelSectionBody">
     <p className="parametersChangeSummary"><MathLabel>{String.raw`U=AV+U_0`}</MathLabel><MathLabel>{String.raw`x'=x-dt,\ t'=t/k`}</MathLabel></p>
-    <button type="button" disabled={!canNormalize} onClick={onNormalize} title={canNormalize?'Preenche U₀ e d para anular a parte linear, exceto ρu':'O centro não existe para este fluxo'}>Normalizar parte linear</button>
+    <button type="button" disabled={!canNormalize} onClick={onNormalize} aria-describedby="parametersLinearNote" title={canNormalize?'Preenche U₀ e d para anular a parte linear, exceto c·u':'O centro não existe para este fluxo'}>Normalizar parte linear</button>
+    <small id="parametersLinearNote" className="parametersSidebarHint">Só <MathLabel>{String.raw`U_0`}</MathLabel> e <MathLabel>d</MathLabel>: anula a parte linear, menos <MathLabel>{String.raw`c\,u`}</MathLabel>, e mantém a base.</small>
     <label className="parametersNormalFormPick">Forma normal<select aria-describedby="parametersNormalFormNote" value="" disabled={!representatives.some(rep=>rep.available)}
       onChange={event=>{const rep=representatives[Number(event.target.value)];if(rep?.available)onRepresentative(rep)}}>
       <option value="">{representatives.some(rep=>rep.available)?'Escolher representante':'Sem representante'}</option>

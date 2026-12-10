@@ -2339,5 +2339,6 @@
   "Tipo de Δ = 0": "Type of Δ = 0",
   "Direções invariantes reais": "Real invariant directions",
   "Caso I–IV da parte quadrática": "Case I–IV of the quadratic part",
-  "Os três invariantes se preservam, como deve ser numa troca invertível.": "The three invariants are preserved, as they must be under an invertible change."
+  "Os três invariantes se preservam, como deve ser numa troca invertível.": "The three invariants are preserved, as they must be under an invertible change.",
+  "Preenche U₀ e d para anular a parte linear, exceto c·u": "Fills U₀ and d to cancel the linear part, except c·u"
 }
