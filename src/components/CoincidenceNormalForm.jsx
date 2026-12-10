@@ -2,6 +2,7 @@ import {useMemo} from 'react'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {fluxInvariants} from './ParametersComparison.jsx'
+import {curveSignature,describeInflection,ellipticSubregions} from '../math/flux/curveHierarchy.js'
 import {MapSummary,PointLegend,currentMarkerShape,previewMarkerShape,representativeMarkerShape,representativesLabel} from './ParameterMapMarkers.jsx'
 import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
 import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,coincidenceLinearKey,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
@@ -112,8 +113,12 @@ export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
 }
 
 export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
-  const {center,span,current,preview}=coincidenceFormWindow(kind,p,draft,view)
+  const {center,span,current,preview,values}=coincidenceFormWindow(kind,p,draft,view)
   const elliptic=isFolded(kind)
+  // Level-1 subregions of the curve hierarchy (E, then J), for the b10 chosen in the drawer.
+  const b10=values.b10
+  const subregions=useMemo(()=>kind==='elliptic'?ellipticSubregions((a20,b02)=>coincidenceFormFlux('elliptic',{a20,b02,b10}),
+    {a20:[center[0]-span[0],center[0]+span[0]],b02:[center[1]-span[1],center[1]+span[1]]}):null,[kind,b10,center,span])
   // Every real invariant direction gives a representative, numbered as in the analysis column.
   const representatives=useMemo(()=>reduceToCoincidenceForms(p,1e-8).map((rep,index)=>rep.available&&rep.kind===kind?{...rep.parameters,index:index+1}:null).filter(Boolean),[p,kind])
   return <section className="parametersStage" aria-label={'Mapa da forma '+kindNames[kind]}>
@@ -121,7 +126,7 @@ export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
       title={<>Forma {kindNames[kind]} · <MathLabel>{elliptic?'a_{20}\\times b_{02}':'a_{20}'}</MathLabel></>}/>
     <div className="parametersStageBody">
       {elliptic
-        ?<CoincidenceFormMap kind={kind} current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>
+        ?<CoincidenceFormMap kind={kind} subregions={subregions} b10={b10} current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>
         :<ParabolicLine current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>}
     </div>
   </section>
@@ -132,7 +137,9 @@ export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
  * elliptic and hyperbolic maps are plain parameter pickers: they mark the
  * parabolic line a20 = 1/2 and the mirror half b02 < 0.
  */
-function CoincidenceFormMap({kind,current,representatives,preview,center,span,onPick}){
+const subregionColors=['#3f6f8f','#7a5a92','#3f8068','#93703c','#8f3f56','#5d6f2f']
+
+function CoincidenceFormMap({kind,subregions,b10,current,representatives,preview,center,span,onPick}){
   const [X,Y]=span,[cx,cy]=center
   const size=369
   const position=(a20,b02)=>[(a20-cx+X)/(2*X)*size,(cy+Y-b02)/(2*Y)*size]
@@ -152,11 +159,18 @@ function CoincidenceFormMap({kind,current,representatives,preview,center,span,on
       <div className="parametersSectionHeading"><h2>{coincidenceForms[kind].label} · parâmetros <MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel></h2></div>
       <p>Fora de <MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel>, <MathLabel>{String.raw`\Delta=0`}</MathLabel> é sempre {b10Choices[kind][0]} (<MathLabel>{String.raw`b_{10}=1`}</MathLabel>) ou, no umbílico (<MathLabel>{String.raw`b_{10}=0`}</MathLabel>), {b10Choices[kind][1]}: o mapa só escolhe os parâmetros. A metade <MathLabel>{String.raw`b_{02}<0`}</MathLabel> repete <MathLabel>{String.raw`b_{02}>0`}</MathLabel> pelo espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel>.</p>
       <MapSummary>{formSummary(current,representatives)}</MapSummary>
+      {subregions&&<div className="parameterDiagramLegend" aria-label="Sub-regiões do nível 𝒥">
+        {subregions.regions.map(region=><span key={region.key}><i style={{background:subregionColors[(region.index-1)%subregionColors.length]}}/>{region.index} · {region.description}</span>)}
+        <span className="parametersSubregionScope">Nível ℰ → 𝒥 · <MathLabel>{`b_{10}=${b10}`}</MathLabel></span>
+      </div>}
     </>
     <svg className="parameterDiagram coincidenceFormMap" viewBox="0 0 440 440" role="group" aria-label={`Mapa a₂₀ × b₀₂ da forma ${kindNames[kind]}`} onClick={pick}>
       <g transform="translate(50 16)">
           <g pointerEvents="none">
             <rect width={size} height={size} className="coincidenceFormDomain"/>
+            {subregions&&<g shapeRendering="crispEdges">{subregions.grid.filter(cell=>cell.region).map(cell=>
+              <rect key={cell.i+'-'+cell.j} x={cell.i*size/subregions.cells} y={cell.j*size/subregions.cells} width={size/subregions.cells+.5} height={size/subregions.cells+.5}
+                fill={subregionColors[(cell.region-1)%subregionColors.length]} fillOpacity=".55"/>)}</g>}
             {mirrorTop<size&&<><rect y={mirrorTop} width={size} height={size-mirrorTop} className="parametersMirror"/>
               <text x={size-8} y={size-10} textAnchor="end" className="parametersMirrorLabel">espelho de b₀₂ &gt; 0</text></>}
             {inside(cx,0)&&<line x1="0" x2={size} y1={mirrorTop} y2={mirrorTop} className="coincidenceFormAxis"/>}
@@ -326,6 +340,26 @@ function CurrentFluxReduction({kind,p,onApply,onPreview,onSelectKind,onOpenUmbil
   </section>
 }
 
+/**
+ * Signature of the current flux in the curve hierarchy E -> J -> B± -> BT± ->
+ * Hys± -> DS, derived from the Rankine–Hugoniot map. Levels 0 and 1 so far.
+ */
+function CurveHierarchyPanel({p}){
+  const signature=useMemo(()=>curveSignature(p),[p])
+  return <section className="parametersPanel">
+    <span className="parametersEyebrow">Fluxo atual</span>
+    <h2>Hierarquia de curvas</h2>
+    <dl className="parametersDiagnosticList">
+      <div><dt>Nível 0 · <MathLabel>{String.raw`\mathcal E`}</MathLabel></dt><dd>{signature.conic}</dd></div>
+      <div><dt>Nível 1 · <MathLabel>{String.raw`\mathcal J`}</MathLabel></dt><dd>{describeInflection(signature).replace(/^𝒥: /,'')}</dd></div>
+    </dl>
+    <details className="workspaceSubsection"><summary>Ordem e critério</summary><div className="workspaceSubsectionBody">
+      <p>As curvas entram na ordem <MathLabel>{String.raw`\mathcal E\to\mathcal J\to\mathcal B^\pm\to\mathcal{BT}^\pm\to\mathcal H\mathrm{ys}^\pm\to\mathcal{DS}`}</MathLabel>, que vem da relação de Rankine–Hugoniot: em cada folheação, a singularidade, depois <MathLabel>ds=0</MathLabel>, depois a perda de transversalidade (Isaacson–Marchesin–Palmeira–Plohr, 1992). Cada nível refina as sub-regiões do anterior.</p>
+      <p>No nível 1 contam os ramos de <MathLabel>{String.raw`\mathcal J`}</MathLabel> (um por par de direções ao infinito), os contatos com <MathLabel>{String.raw`\mathcal E`}</MathLabel> na superfície característica (um por direção invariante real; a projeção dobra sobre <MathLabel>{String.raw`\mathcal E`}</MathLabel>, então ali <MathLabel>{String.raw`\mathcal J`}</MathLabel> é tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel>) e os outros encontros, raízes de <MathLabel>{String.raw`\Delta(\mathcal J(z))=0`}</MathLabel>. A assinatura não muda com a troca de variáveis.</p>
+    </div></details>
+  </section>
+}
+
 /** Analysis column of a Δ=0 section: the normal form and the current flux reduced to it. */
 export default function CoincidenceFormAnalysis({kind,p,onApply,onPreview,onSelectKind,onOpenUmbilic}){
   return <>
@@ -347,6 +381,7 @@ export default function CoincidenceFormAnalysis({kind,p,onApply,onPreview,onSele
         </div></details>
       </section>
       <CurrentFluxReduction kind={kind} p={p} onApply={onApply} onPreview={onPreview} onSelectKind={onSelectKind} onOpenUmbilic={onOpenUmbilic}/>
+      <CurveHierarchyPanel p={p}/>
     </div>
   </>
 }

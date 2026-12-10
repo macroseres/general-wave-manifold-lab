@@ -1130,3 +1130,4 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersStageBody .parameterMapHint {margin:0 0 4px}
 .parametersAnalysisBody .parametersPanel {padding:12px}
 .parametersStageBody.schaefferMapPanel .schaefferShearerMap {margin:4px auto}
+.parameterDiagramLegend .parametersSubregionScope {color:var(--gwml-text-secondary)}

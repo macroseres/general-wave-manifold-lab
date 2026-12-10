@@ -65,6 +65,15 @@ export function inflectionCoincidenceStatePoints(p){
   })
 }
 
+/** Rational parametrization [U(z), V(z), D(z)] of the coincidence ('trace') or
+ * inflection ('K') curve, with r=(z,1): the state is (U/D, V/D). */
+export function characteristicRationalCurve(p,condition){
+  const {columns:[u,v,c]}=sonicDirectionPolynomials(p)
+  const den=det2(u.fibre,v.fibre,u[condition],v[condition])
+  if(!den.some(Boolean))return null
+  return [det2(v.fibre,c.fibre,v[condition],c[condition]),det2(c.fibre,u.fibre,c[condition],u[condition]),den]
+}
+
 function characteristicStatePaths(p,condition){
   const {columns:[u,v,c]}=sonicDirectionPolynomials(p)
   const den=det2(u.fibre,v.fibre,u[condition],v[condition])
