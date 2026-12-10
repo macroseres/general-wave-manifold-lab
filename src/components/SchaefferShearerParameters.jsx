@@ -121,7 +121,7 @@ function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect
 }
 
 export function SchaefferShearerControls({diagnosis}) {
-  return <details className="workspaceDisclosure" open>
+  return <details className="workspaceDisclosure">
     <summary>Teste de umbílico isolado</summary>
     <div className="statePanelSectionBody">
       <p role="status">{diagnosis.status==='ready'?'O fluxo atual tem um umbílico hiperbólico isolado.':messages[diagnosis.status]}</p>
@@ -164,7 +164,7 @@ export function SchaefferShearerPreviewControls({diagnosis, selection: ss, setP}
   const {selection,setSelection,a,setA,b,setB,selected,region,select,clear} = ss
   const current = diagnosis.status === 'ready' ? diagnosis : null
   return <details className="workspaceDisclosure" open>
-    <summary>Prévia do fluxo canônico</summary>
+    <summary>Parâmetros de Schaeffer–Shearer</summary>
     <div className="statePanelSectionBody schaefferSelection">
       {current&&<button type="button" onClick={() => select(current)}>Usar a conversão do fluxo atual</button>}
       <label>Experimento de referência<select aria-describedby="schaefferReferenceNote" value={presets.find(preset => preset.chart===selection)?.id??''}

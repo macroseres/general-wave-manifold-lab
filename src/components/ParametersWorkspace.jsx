@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import CoincidenceFormAnalysis,{FluxInvariants,CoincidenceFormEditor,CoincidenceFormStage} from './CoincidenceNormalForm.jsx'
 import {MapRegionControls,ParameterMapToolbar} from './ParameterMapControls.jsx'
-import {currentMarkerShape} from './ParameterMapMarkers.jsx'
+import {MapSummary,currentMarkerShape} from './ParameterMapMarkers.jsx'
 import {FluxComparison,FluxHistoryControls,TransformAnalysis,TransformStage} from './ParametersComparison.jsx'
 import {changeFlux,transportRiemannStates} from '../math/flux/changeOfVariables.js'
 import TransformControls,{hasRiemannStates} from './ParametersTransform.jsx'
@@ -294,11 +294,6 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       </details>
       <p className="parametersSidebarHint">Coeficientes compartilhados entre os ambientes.</p>
       <FluxHistoryControls history={history} onGo={onHistory} compareId={compareId} onCompare={id=>{setCompareId(id);setAnalysisLevel('compare')}}/>
-      <MapRegionControls linked center={center} span={[span,span]} onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
-       axisControls={<>
-        <DiagramAxisSelector label="Eixo horizontal" value={axes[0]} otherAxis={axes[1]} onSelect={key=>selectAxis(0,key)}/>
-        <DiagramAxisSelector label="Eixo vertical" value={axes[1]} otherAxis={axes[0]} onSelect={key=>selectAxis(1,key)}/>
-       </>}/>
       <details className="workspaceDisclosure"><summary>Exemplos classificados</summary><div className="statePanelSectionBody">
        <label>Geometria procurada<select aria-label="Filtrar exemplos por geometria" value={exampleFilter} onChange={e=>{setExampleFilter(e.target.value);setSelectedExampleId('');setExampleMessage('')}}>{parameterFilterOptions.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
        <p className="parametersSidebarHint">{matchingExamples.length} exemplo(s) verificado(s) no catálogo finito. A ausência de exemplos não demonstra impossibilidade matemática.</p>
@@ -316,6 +311,11 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
        </div>}
        {exampleMessage&&<p role="status">{exampleMessage}</p>}
       </div></details>
+      <MapRegionControls linked center={center} span={[span,span]} onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
+       axisControls={<>
+        <DiagramAxisSelector label="Eixo horizontal" value={axes[0]} otherAxis={axes[1]} onSelect={key=>selectAxis(0,key)}/>
+        <DiagramAxisSelector label="Eixo vertical" value={axes[1]} otherAxis={axes[0]} onSelect={key=>selectAxis(1,key)}/>
+       </>}/>
      </>}
      {formKind&&<CoincidenceFormEditor key={formKind} kind={formKind} p={p} draft={formDraft} onEdit={editForm} setP={setFrom(`Forma ${{elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}[formKind]}`)} view={views[activePanel]} onView={view=>setView(activePanel,view)}/>}
      {activePanel==='palmeiras'&&<>
@@ -323,8 +323,8 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       <PalmeirasMapControls p={p} view={views.palmeiras} onView={view=>setView('palmeiras',view)}/>
      </>}
      {schaefferShearer&&<>
-      <SchaefferShearerControls diagnosis={umbilic}/>
       <SchaefferShearerPreviewControls diagnosis={umbilic} selection={ss} setP={setFrom('Schaeffer–Shearer · fluxo canônico')}/>
+      <SchaefferShearerControls diagnosis={umbilic}/>
       <SchaefferShearerMapControls diagnosis={umbilic} selection={ss} view={views.schaefferShearer} onView={view=>setView('schaefferShearer',view)}/>
      </>}
      {activePanel==='transform'&&<>
@@ -356,10 +356,11 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       filter={conicTarget} onFilter={value=>{setConicTarget(value);setSliceMessage('');setInspectedCell(null)}}
       onSuggest={suggestSlice}
       suggestTitle={conicTarget==='all'?'Escolher o par de coeficientes cujo corte mostra mais tipos de cônica nesta janela':'Escolher o par de coeficientes cujo corte mostra melhor o tipo escolhido'}
-      title={<>Corte <MathLabel>{String.raw`${coefficientLatex(axes[0])} \times ${coefficientLatex(axes[1])}`}</MathLabel></>}/>
+      title={<>Fluxo · corte <MathLabel>{String.raw`${coefficientLatex(axes[0])} \times ${coefficientLatex(axes[1])}`}</MathLabel></>}/>
      {!mapFlux?<section className="parametersPanel" role="status"><h2>Mapa normalizado indisponível</h2><p>O centro desta carta não pode ser calculado para o fluxo atual.</p></section>:<div className="parametersStageBody">
       <div className="parametersSectionHeading"><h2>Explore a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div>
       <p className="parametersMapScope">Corte nos coeficientes brutos: a maioria das direções é removível por troca de variáveis. As direções essenciais estão nos mapas das seções <MathLabel>{String.raw`\Delta=0`}</MathLabel>.</p>
+      <MapSummary>Fluxo atual · <MathLabel>{String.raw`${coefficientLatex(axes[0])}=${Number(currentX.toPrecision(4))}, ${coefficientLatex(axes[1])}=${Number(currentY.toPrecision(4))}`}</MathLabel> · {conic.type}</MapSummary>
       {sliceMessage&&<p className="parametersSliceMessage" role="status">{sliceMessage}</p>}
       {conicTarget!=='all'&&mapFlux&&<p className="parametersTargetStatus" role="status">{conicTarget==='parábola'
         ?(curve?.identical?'δ = 0 em todo este corte: os seis coeficientes quadráticos não variam nele. Escolha um corte com coeficiente quadrático.'
@@ -367,7 +368,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
           :<>A curva <MathLabel>{String.raw`\delta=0`}</MathLabel> não cruza esta janela. Use Sugerir corte ou amplie o raio.</>)
         :targetShare>0?`${Math.round(targetShare*100)}% das células são ${conicTarget==='elipse'?'elipse real':'hipérbole ou retas concorrentes'}; as demais estão apagadas.`
         :'Nenhuma célula desta janela tem esse tipo. Use Sugerir corte ou amplie o raio.'}</p>}
-      <div className="parametersMapLegends"><div className="parameterDiagramLegend">{Object.entries(colors).map(([key,color])=><span key={key}><i style={{background:color}}/>{categoryLabels[key]}</span>)}</div><div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="palmeirasAppliedKey"/>Fluxo atual</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div></div>
+      <div className="parameterDiagramLegend">{Object.entries(colors).map(([key,color])=><span key={key}><i style={{background:color}}/>{categoryLabels[key]}</span>)}</div>
       <svg ref={setMapElement} className={`parameterDiagram ${mapDragging?'is-dragging':''}`} tabIndex={0} aria-describedby="parameter-map-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape" onPointerDown={startMapGesture} onPointerMove={dragMap} onPointerUp={endMapGesture} onPointerCancel={endMapGesture} onLostPointerCapture={endMapGesture} onKeyDown={mapKey} onDoubleClick={centerMapAtPointer} viewBox="0 0 440 440" role="img" aria-label={`Diagrama de classificação de Δ=0 nos parâmetros ${axes[0]} e ${axes[1]}`}>
       <g transform="translate(50 16)">
         <g shapeRendering="crispEdges">{diagram.map(cell=><rect key={`${cell.i}-${cell.j}`} x={cell.i*9} y={cell.j*9} width="9" height="9" fill={colors[cell.category]} fillOpacity={conicTarget==='all'||matchesConicTarget(cell.type,conicTarget)?1:.16} stroke="none"><title>{`${coefficientText(axes[0])}=${cell.x.toPrecision(4)}, ${coefficientText(axes[1])}=${cell.y.toPrecision(4)}: ${cell.type}. Clique para inspecionar.`}</title></rect>)}</g>
@@ -385,7 +386,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       <foreignObject x="194" y="411" width="80" height="28"><div className="parameterAxisLabel"><MathLabel>{coefficientLatex(axes[0])}</MathLabel></div></foreignObject>
       <g transform="translate(12 200) rotate(-90)"><foreignObject x="-40" y="-14" width="80" height="28"><div className="parameterAxisLabel"><MathLabel>{coefficientLatex(axes[1])}</MathLabel></div></foreignObject></g>
     </svg>
-      
+      <div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="palmeirasAppliedKey"/>Fluxo atual</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div>
       <p className="parameterMapHint" id="parameter-map-help">Clique no mapa ou use as setas para inspecionar um ponto na aba Corte. O fluxo não muda.</p>
       <details className="workspaceSubsection parametersMapNotes"><summary>Como ler o mapa</summary><div className="workspaceSubsectionBody">
        {<p>Varie dois coeficientes mantendo os outros oito fixos. Clique em uma célula para inspecionar.</p>}

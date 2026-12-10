@@ -230,7 +230,8 @@ export default function PalmeirasAnalysis({p}){
   const chart=current?normalizeQuadraticLinearPart(p):null
   const centerTex=chart?.center.map(value=>mathNumber(value,4)).join(', ')
   return <><section className="parametersPanel palmeirasFormulaPanel">
-    <h2>Forma normal de Palmeiras</h2>
+    <span className="parametersEyebrow">Forma normal</span>
+    <h2>Palmeiras</h2>
     <MathBlock>{String.raw`\begin{aligned}F_1&=\tfrac12(b_1+1)u^2+\tfrac12v^2\\&\quad+a_1u+a_2v\\F_2&=uv-\tfrac12 b_2v^2+a_3u+a_4v\end{aligned}`}</MathBlock>
     <details className="workspaceSubsection">
       <summary>Correspondência com os coeficientes do fluxo</summary>

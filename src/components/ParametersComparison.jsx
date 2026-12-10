@@ -1,4 +1,5 @@
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
+import {ParameterMapToolbar} from './ParameterMapControls.jsx'
 import {coefficientKeys} from '../math/flux/affineClassification.js'
 import {classifyFluxConic} from '../math/flux/conicClassification.js'
 import {invariantDirections,quadraticTypeOf} from '../math/flux/coincidenceNormalForms.js'
@@ -100,8 +101,10 @@ export function FluxComparison({history,p,compareId,onCompare}){
 
 export function TransformStage({p,preview}){
   return <section className="parametersStage parametersComparisonStage" aria-label="Prévia da transformação">
+    <ParameterMapToolbar label="comparação" title="Troca de variáveis · coeficientes"/>
     <div className="parametersStageBody">
-      <div className="parametersSectionHeading"><span className="parametersEyebrow">Troca de variáveis</span><h2>Fluxo atual → fluxo transformado</h2></div>
+      <div className="parametersSectionHeading"><h2>Fluxo atual → fluxo transformado</h2></div>
+      <p className="parametersMapScope">Os dez coeficientes antes e depois da troca preparada na gaveta. O fluxo só muda ao aplicar.</p>
       {preview
         ?<FluxComparisonTable before={p} after={preview.coefficients} beforeLabel="Fluxo atual" afterLabel="Transformado"/>
         :<p>A matriz <MathLabel>A</MathLabel> não é invertível. Ajuste-a na gaveta para ver a prévia.</p>}

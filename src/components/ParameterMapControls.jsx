@@ -10,11 +10,11 @@ import {conicTargets} from '../math/flux/parameterDiagram.js'
  */
 export function ParameterMapToolbar({label,title,disabled=false,onZoom,onCenter,filter,onFilter,onSuggest,suggestTitle}) {
   return <WorkspaceToolbar className="workspaceToolbar--docked"><div className="workspaceToolbarActions" role="toolbar" aria-label={`Ferramentas do ${label}`}>
-    <div className="workspaceToolbarGroup" role="group" aria-label="Janela do mapa">
+    {onZoom&&<div className="workspaceToolbarGroup" role="group" aria-label="Janela do mapa">
       <button type="button" disabled={disabled} title="Ampliar" aria-label="Ampliar mapa" onClick={()=>onZoom(.8)}>＋</button>
       <button type="button" disabled={disabled} title="Reduzir" aria-label="Reduzir mapa" onClick={()=>onZoom(1.25)}>－</button>
       <button type="button" disabled={disabled} title="Voltar à janela inicial, centrada no fluxo atual" aria-label="Centralizar mapa" onClick={onCenter}><TablerNavIcon name="point"/></button>
-    </div>
+    </div>}
     {onFilter&&<div className="workspaceToolbarGroup" role="group" aria-label="Tipo de Δ = 0">
       <select className="parametersConicTarget" value={filter} title="Mostrar só fluxos cuja curva Δ = 0 é deste tipo" aria-label="Tipo da curva Δ = 0" onChange={event=>onFilter(event.target.value)}>
         {conicTargets.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}

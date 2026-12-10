@@ -1114,3 +1114,19 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersRepresentativeList li > span {grid-column:1;color:var(--gwml-text-secondary)}
 .parametersRepresentativeList li > :not(span):not(button) {grid-column:1;min-width:0;overflow-x:auto}
 .parametersRepresentativeList li > button {grid-column:2;grid-row:1 / span 2}
+
+/* Parâmetros template. Every stage reads, top to bottom: heading, description,
+   status line of the current flux, region legend, plot, point legend, hint.
+   Every analysis panel has the same padding. */
+.parametersStageBody .parametersSectionHeading {margin:0 0 6px}
+.parametersStageBody .parametersSectionHeading h2 {margin:0}
+.parametersStageBody :is(.coincidenceFormMapPanel,.palmeirasMapPanel) > p:not([class]),
+.parametersStageBody.schaefferMapPanel > p:not([class]),
+.parametersStageBody .parametersMapScope {margin:0 0 6px;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-sm);line-height:1.45}
+.parametersStageBody .parametersMapSummary {margin:0 0 8px}
+.parametersStageBody .parameterDiagramLegend {margin:0 0 6px}
+.parametersStageBody :is(svg.parameterDiagram,svg.schaefferShearerMap) {margin:4px auto}
+.parametersStageBody .parametersPointLegend {margin:4px 0}
+.parametersStageBody .parameterMapHint {margin:0 0 4px}
+.parametersAnalysisBody .parametersPanel {padding:12px}
+.parametersStageBody.schaefferMapPanel .schaefferShearerMap {margin:4px auto}

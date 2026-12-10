@@ -2343,5 +2343,8 @@
   "Preenche U₀ e d para anular a parte linear, exceto c·u": "Fills U₀ and d to cancel the linear part, except c·u",
   "Representante na forma normal:": "Representative in normal form:",
   "Clique no mapa ou use as setas para inspecionar um ponto na aba Corte. O fluxo não muda.": "Click the map or use the arrows to inspect a point in the Slice tab. The flux does not change.",
-  "Teclado: setas inspecionam, Enter seleciona o centro, Shift + setas move o mapa, + e − ampliam e reduzem.": "Keyboard: arrows inspect, Enter selects the centre, Shift + arrows move the map, + and − zoom in and out."
+  "Teclado: setas inspecionam, Enter seleciona o centro, Shift + setas move o mapa, + e − ampliam e reduzem.": "Keyboard: arrows inspect, Enter selects the centre, Shift + arrows move the map, + and − zoom in and out.",
+  "Parâmetros de Schaeffer–Shearer": "Schaeffer–Shearer parameters",
+  "Os dez coeficientes antes e depois da troca preparada na gaveta. O fluxo só muda ao aplicar.": "The ten coefficients before and after the change prepared in the drawer. The flux changes only when applied.",
+  "Troca de variáveis · coeficientes": "Change of variables · coefficients"
 }
