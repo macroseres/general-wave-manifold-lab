@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import CoincidenceFormAnalysis,{CoincidenceFormEditor,CoincidenceFormStage} from './CoincidenceNormalForm.jsx'
+import CoincidenceFormAnalysis,{FluxInvariants,CoincidenceFormEditor,CoincidenceFormStage} from './CoincidenceNormalForm.jsx'
 import {MapRegionControls,ParameterMapToolbar} from './ParameterMapControls.jsx'
 import {FluxComparison,FluxHistoryControls,TransformAnalysis,TransformStage} from './ParametersComparison.jsx'
 import {changeFlux,transportRiemannStates} from '../math/flux/changeOfVariables.js'
@@ -281,7 +281,6 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
    {sidebarOpen&&<WorkspaceDrawer as="aside" scrollBody className="parametersControlSidebar" aria-label="Controles dos parâmetros">
     <WorkspacePanelBody className="parametersSidebarBody" key={activePanel}>
      {activePanel==='flux'&&<>
-      <FluxHistoryControls history={history} onGo={onHistory} compareId={compareId} onCompare={id=>{setCompareId(id);setAnalysisLevel('compare')}}/>
       {['a','b'].map((prefix,i)=><details className="workspaceDisclosure" open key={prefix}><summary><span>Componente {i+1} · <MathLabel>{i===0?'f(u,v)':'g(u,v)'}</MathLabel></span></summary><div className="statePanelSectionBody"><div className="parametersCoefficients">{coefficientKeys.filter(k=>k.startsWith(prefix)).map(k=><label className="sceneNumericRow" key={k}><MathLabel>{coefficientLatex(k)}</MathLabel><input type="number" aria-label={`Coeficiente ${k}`} step="any" value={p[k]} onChange={e=>setP({...p,[k]:Number(e.target.value)},'Edição de coeficientes',true)}/></label>)}</div></div></details>)}
       <details className="workspaceDisclosure">
        <summary>Expressões do fluxo</summary>
@@ -291,6 +290,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
        </div>
       </details>
       <p className="parametersSidebarHint">Coeficientes compartilhados entre os ambientes.</p>
+      <FluxHistoryControls history={history} onGo={onHistory} compareId={compareId} onCompare={id=>{setCompareId(id);setAnalysisLevel('compare')}}/>
       <MapRegionControls linked center={center} span={[span,span]} onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
        axisControls={<>
         <DiagramAxisSelector label="Eixo horizontal" value={axes[0]} otherAxis={axes[1]} onSelect={key=>selectAxis(0,key)}/>
@@ -356,6 +356,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       title={<>Corte <MathLabel>{String.raw`${coefficientLatex(axes[0])} \times ${coefficientLatex(axes[1])}`}</MathLabel></>}/>
      {!mapFlux?<section className="parametersPanel" role="status"><h2>Mapa normalizado indisponível</h2><p>O centro desta carta não pode ser calculado para o fluxo atual.</p></section>:<div className="parametersStageBody">
       <div className="parametersSectionHeading"><h2>Explore a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div>
+      <p className="parametersMapScope">Corte nos coeficientes brutos: a maioria das direções é removível por troca de variáveis. As direções essenciais estão nos mapas das seções <MathLabel>{String.raw`\Delta=0`}</MathLabel>.</p>
       {sliceMessage&&<p className="parametersSliceMessage" role="status">{sliceMessage}</p>}
       {conicTarget!=='all'&&mapFlux&&<p className="parametersTargetStatus" role="status">{conicTarget==='parábola'
         ?(curve?.identical?'δ = 0 em todo este corte: os seis coeficientes quadráticos não variam nele. Escolha um corte com coeficiente quadrático.'
@@ -395,6 +396,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
      </div>
      <div className="parametersAnalysisBody workspaceDrawerScroll">
       {analysisLevel==='flux'&&<>
+       <FluxInvariants p={p} onOpenForm={kind=>setActivePanel(formPanelOf[kind])} onOpenUmbilic={()=>setActivePanel('schaefferShearer')}/>
        <section className="parametersPanel parametersClassificationPanel"><div className="parametersSectionHeading"><span className="parametersEyebrow">Fluxo atual</span><h2>Geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div><p className="parametersConicResult"><strong>{conic.type}</strong><span>{conic.realLocus}</span></p><small>Classificação numérica com tolerância relativa de <MathLabel>{String.raw`10^{-9}`}</MathLabel>.</small><details className="workspaceSubsection"><summary>Expressão e detalhes da cônica</summary><div className="workspaceSubsectionBody"><div className="parametersEquation"><MathBlock>{deltaLatex}</MathBlock></div><p>Posto da parte quadrática: {conic.rank}; discriminante da parte quadrática: {conic.quadraticDiscriminant.toPrecision(6)}.</p>{conic.center&&<p>Centro: ({conic.center.map(x=>Number.isFinite(x)?x.toPrecision(6):String(x)).join(', ')}).</p>}<small>Perto de degenerações, confira com álgebra exata.</small></div></details></section>
        <ParameterClassification classification={currentClassification}/>
        <FifteenChainDiagnostic p={p}/>

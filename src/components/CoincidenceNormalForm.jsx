@@ -158,17 +158,50 @@ function CoincidenceFormMap({kind,current,values,preview,center,span,filter,onPi
 }
 
 const umbilicLabels={umbilic:'fronteira II–III','I–II':'fronteira I–II','III–IV':'fronteira III–IV'}
+const umbilicText=chart=>umbilicLabels[chart.region]??`caso ${chart.region}`
+
+/** b10 = 0 in the elliptic form is the Schaeffer–Shearer slice: an isolated umbilic point. */
+function umbilicOf(rep){
+  if(!rep?.available||rep.kind!=='elliptic'||rep.parameters.b10!==0)return null
+  const chart=normalizeSchaefferShearer(rep.flux)
+  return chart.status==='ready'?chart:null
+}
+
+/**
+ * What the current flux is up to a change of variables: the type of Delta = 0,
+ * its normal-form representative and, on the umbilic slice, the
+ * Schaeffer–Shearer case. Shown first in the Fluxo analysis.
+ */
+export function FluxInvariants({p,onOpenForm,onOpenUmbilic}){
+  const type=useMemo(()=>quadraticTypeOf(p,1e-8),[p])
+  const representatives=useMemo(()=>reduceToCoincidenceForms(p,1e-8),[p])
+  const rep=representatives.find(item=>item.available)
+  const umbilic=useMemo(()=>umbilicOf(rep),[rep])
+  const linearKey=rep&&coincidenceLinearKey(rep.kind)
+  return <section className="parametersPanel parametersInvariants">
+    <span className="parametersEyebrow">Invariantes</span>
+    <h2>O fluxo a menos de troca de variáveis</h2>
+    <p>Coincidência <strong>{kindNames[type]}</strong>: o tipo de <MathLabel>{String.raw`\Delta=0`}</MathLabel> não muda com a troca de variáveis.</p>
+    {rep?<>
+      <p>Representante na forma {kindNames[rep.kind]}{representatives.length>1?` (1 de ${representatives.filter(item=>item.available).length})`:''}:</p>
+      <ul className="parametersStateMoves">
+        <li><MathLabel>{String.raw`a_{20}=${texNumber(rep.parameters.a20)},\quad b_{02}=${texNumber(rep.parameters.b02)}`}</MathLabel></li>
+        <li><MathLabel>{String.raw`${texName(linearKey)}=${texNumber(rep.parameters[linearKey])}`}</MathLabel></li>
+      </ul>
+    </>:<p>Sem representante: as direções invariantes da parte quadrática são excepcionais.</p>}
+    {umbilic&&<p>Umbílico isolado, {umbilicText(umbilic)} de Schaeffer–Shearer, <MathLabel>{String.raw`(a,b)=(${texNumber(umbilic.a)},\ ${texNumber(umbilic.b)})`}</MathLabel>.</p>}
+    <div className="parametersButtonRow">
+      <button type="button" onClick={()=>onOpenForm(rep?.kind??type)}>Abrir na forma {kindNames[rep?.kind??type]}</button>
+      {umbilic&&<button type="button" onClick={onOpenUmbilic}>Abrir Schaeffer–Shearer</button>}
+    </div>
+  </section>
+}
 
 function CurrentFluxReduction({kind,p,onApply,onPreview,onSelectKind,onOpenUmbilic}){
   const type=useMemo(()=>quadraticTypeOf(p,1e-8),[p])
   const representatives=useMemo(()=>type===kind?reduceToCoincidenceForms(p,1e-8):[],[p,type,kind])
   // b10 = 0 is the Schaeffer–Shearer slice: Delta = 0 shrinks to an isolated umbilic point.
-  const umbilic=useMemo(()=>{
-    const rep=kind==='elliptic'?representatives.find(item=>item.available):null
-    if(!rep||rep.parameters.b10!==0)return null
-    const chart=normalizeSchaefferShearer(rep.flux)
-    return chart.status==='ready'?chart:null
-  },[kind,representatives])
+  const umbilic=useMemo(()=>kind==='elliptic'?umbilicOf(representatives.find(item=>item.available)):null,[kind,representatives])
   return <section className="parametersPanel">
     <span className="parametersEyebrow">Fluxo atual</span>
     <h2>Redução à forma {kindNames[kind]}</h2>
@@ -178,7 +211,7 @@ function CurrentFluxReduction({kind,p,onApply,onPreview,onSelectKind,onOpenUmbil
     </>:<>
       <p>Um representante por direção invariante real da parte quadrática. A troca de estados <MathLabel>{String.raw`U=AV+U_0`}</MathLabel> no referencial <MathLabel>{String.raw`x'=x-dt`}</MathLabel> leva <MathLabel>F</MathLabel> a <MathLabel>{String.raw`A^{-1}F(AV+U_0)-dV`}</MathLabel>, a menos de constante.</p>
       {umbilic&&<div className="parametersUmbilicNote" role="note">
-        <p>Com <MathLabel>{String.raw`b_{10}=0`}</MathLabel> a elipse <MathLabel>{String.raw`\Delta=0`}</MathLabel> se reduz a um ponto: o fluxo tem um umbílico isolado, {umbilicLabels[umbilic.region]??`caso ${umbilic.region}`} de Schaeffer–Shearer, <MathLabel>{String.raw`(a,b)=(${texNumber(umbilic.a)},\ ${texNumber(umbilic.b)})`}</MathLabel>.</p>
+        <p>Com <MathLabel>{String.raw`b_{10}=0`}</MathLabel> a elipse <MathLabel>{String.raw`\Delta=0`}</MathLabel> se reduz a um ponto: o fluxo tem um umbílico isolado, {umbilicText(umbilic)} de Schaeffer–Shearer, <MathLabel>{String.raw`(a,b)=(${texNumber(umbilic.a)},\ ${texNumber(umbilic.b)})`}</MathLabel>.</p>
         {onOpenUmbilic&&<button type="button" onClick={onOpenUmbilic}>Abrir Schaeffer–Shearer</button>}
       </div>}
       <ol className="coincidenceRepresentatives">{representatives.map((rep,index)=><li key={index}>

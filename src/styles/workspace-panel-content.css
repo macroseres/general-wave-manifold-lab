@@ -1089,3 +1089,4 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersChangeSummary {display:flex;flex-wrap:wrap;gap:4px 14px}
 .parametersStateMoves {list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:4px}
 .parametersStateMoves li {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.parametersMapScope {margin:2px 0 6px;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-xs)}

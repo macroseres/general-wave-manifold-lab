@@ -46,7 +46,7 @@ const ordinal=(history,entry)=>history.entries.indexOf(entry)+1
 export function FluxHistoryControls({history,onGo,compareId,onCompare}){
   const {entries,index}=history
   const recent=entries.map((entry,i)=>({entry,i})).reverse().slice(0,8)
-  return <details className="workspaceDisclosure fluxHistory" open>
+  return <details className="workspaceDisclosure fluxHistory">
     <summary>Histórico do fluxo</summary>
     <div className="statePanelSectionBody">
       <div className="fluxHistoryButtons">
