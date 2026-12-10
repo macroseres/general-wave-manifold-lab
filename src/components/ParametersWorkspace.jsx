@@ -2,8 +2,9 @@ import {useEffect,useMemo,useRef,useState} from 'react'
 import CoincidenceFormAnalysis,{CoincidenceFormEditor,CoincidenceFormStage} from './CoincidenceNormalForm.jsx'
 import {MapRegionControls,ParameterMapToolbar} from './ParameterMapControls.jsx'
 import {FluxComparison,FluxHistoryControls,TransformAnalysis,TransformStage} from './ParametersComparison.jsx'
-import {movingFrameFlux} from '../math/flux/coincidenceNormalForms.js'
-import {coefficientKeys,transformQuadraticFlux,discriminantPolynomial,classifyState,classifyStateDetailed} from '../math/flux/affineClassification.js'
+import {changeFlux,transportRiemannStates} from '../math/flux/changeOfVariables.js'
+import TransformControls,{hasRiemannStates} from './ParametersTransform.jsx'
+import {coefficientKeys,discriminantPolynomial,classifyState,classifyStateDetailed} from '../math/flux/affineClassification.js'
 import {discriminant} from '../math/characteristic/spectrum.js'
 import WorkspaceRail from './WorkspaceRail.jsx'
 import WorkspaceDrawer from './WorkspaceDrawer.jsx'
@@ -46,7 +47,7 @@ function DiagramAxisSelector({label,value,otherAxis,onSelect}){
  </details>
 }
 
-export default function ParametersWorkspace({p,setP,history,onHistory}){
+export default function ParametersWorkspace({p,setP,riemannStates,history,onHistory}){
  // Each section names its changes, so the history says where every flux came from.
  const setFrom=(origin,coalesce)=>next=>setP(next,origin,coalesce)
  const [compareId,setCompareId]=useState(null)
@@ -73,6 +74,9 @@ export default function ParametersWorkspace({p,setP,history,onHistory}){
  const [t,setT]=useState([0,0])
  // Speed of the moving frame x'=x-dt, the third piece of a change of variables.
  const [frameSpeed,setFrameSpeed]=useState(0)
+ // Time scale t'=t/k: multiplies the flux by k.
+ const [timeScale,setTimeScale]=useState(1)
+ const [carryStates,setCarryStates]=useState(true)
  const [sample,setSample]=useState([0,0])
  const [error,setError]=useState('')
  // Open on the slice around the current flux that shows the most conic types.
@@ -221,18 +225,18 @@ export default function ParametersWorkspace({p,setP,history,onHistory}){
  const inspectedState=sample
  const inspectedDelta=inspectedFlux?discriminant(inspectedState,inspectedFlux):null
  const polynomial=useMemo(()=>discriminantPolynomial(p),[p])
- // The transformed coefficients come from sampling: rounding residue far below the flux scale is zeroed.
- const preview=useMemo(()=>{try{
-  const next=transformQuadraticFlux(p,A,t)
-  const raw=movingFrameFlux(next.coefficients,frameSpeed)
-  const scale=Math.max(1,...Object.values(raw).map(Math.abs))
-  return {...next,coefficients:Object.fromEntries(Object.entries(raw).map(([key,value])=>[key,Math.abs(value)<=1e-12*scale?0:value])),speed:frameSpeed}
- }catch{return null}},[p,A,t,frameSpeed])
- const resetTransform=()=>{setA([[1,0],[0,1]]);setT([0,0]);setFrameSpeed(0)}
+ const preview=useMemo(()=>{try{return changeFlux(p,{A,t,speed:frameSpeed,scale:timeScale})}catch{return null}},[p,A,t,frameSpeed,timeScale])
+ const resetTransform=()=>{setA([[1,0],[0,1]]);setT([0,0]);setFrameSpeed(0);setTimeScale(1)}
+ // A change of variables moves the Riemann states with the flux unless the user opts out.
+ const commitChange=(next,origin,change)=>{
+  const states=carryStates&&hasRiemannStates(riemannStates)?{before:riemannStates,after:transportRiemannStates(riemannStates,change)}:undefined
+  setP(next,origin,false,states)
+ }
+ const applyRepresentative=(rep,origin)=>commitChange(rep.flux,origin,{A:rep.A,t:rep.translation})
+ const previewRepresentative=rep=>{setA(rep.A.map(row=>[...row]));setT([...rep.translation]);setFrameSpeed(rep.speed);setTimeScale(1);setError('');setActivePanel('transform')}
  // U0 and d that leave the linear part as rho*u in the second component (f_v = f_u - g_v = 0).
  const normalizeLinearPart=()=>{if(!chart)return;setA([[1,0],[0,1]]);setT([...chart.center]);setFrameSpeed(chart.speed);setError('')}
- const setMatrix=(i,j,v)=>setA(old=>old.map((r,k)=>k===i?r.map((x,l)=>l===j?v:x):r))
- const apply=()=>{try{if(!preview)throw new Error('Transformação afim não invertível ou não finita');const next=preview.coefficients;setP(next,frameSpeed?'Transformar · referencial móvel':'Transformar');resetTransform();setError('Transformação aplicada; termo constante removido (não afeta a lei de conservação).')}catch(e){setError(e.message)}}
+ const apply=()=>{try{if(!preview)throw new Error('Transformação afim não invertível ou não finita');commitChange(preview.coefficients,'Transformar',{A,t});resetTransform();setError('Transformação aplicada; termo constante removido (não afeta a lei de conservação).')}catch(e){setError(e.message)}}
  const q=polynomial
  const latexNumber=(value,digits=4)=>{const n=Number(value);return Number.isFinite(n)?n.toPrecision(digits).replace(/e([+-]?\d+)/,(_,exponent)=>String.raw`\times 10^{${Number(exponent)}}`):String(value)}
  const deltaLatex=String.raw`\Delta(u,v) = ` + [
@@ -321,7 +325,9 @@ export default function ParametersWorkspace({p,setP,history,onHistory}){
       <SchaefferShearerMapControls diagnosis={umbilic} selection={ss} view={views.schaefferShearer} onView={view=>setView('schaefferShearer',view)}/>
      </>}
      {activePanel==='transform'&&<>
-      <details className="workspaceDisclosure" open><summary>Transformação afim</summary><div className="statePanelSectionBody"><p><MathLabel>{String.raw`U=AV+U_0,\quad x'=x-dt,\quad\det A\ne0`}</MathLabel></p><button type="button" disabled={!chart} onClick={normalizeLinearPart} title={chart?'Preenche U₀ e d para anular a parte linear, exceto ρu':'O centro não existe para este fluxo'}>Normalizar parte linear</button><fieldset className="workspaceControlGroup"><legend>Matriz <MathLabel>A</MathLabel> · mudança de base</legend><div className="parametersMatrix">{A.map((row,i)=>row.map((x,j)=><label className="sceneNumericRow" key={`${i}${j}`}><MathLabel>{`A_{${i+1}${j+1}}`}</MathLabel><input aria-label={`Entrada A ${i+1}, ${j+1}`} type="number" step="any" value={x} onChange={e=>setMatrix(i,j,Number(e.target.value))}/></label>))}</div></fieldset><fieldset className="workspaceControlGroup"><legend>Vetor <MathLabel>{String.raw`U_0`}</MathLabel> · translação</legend><div className="parametersMatrix">{t.map((x,i)=><label className="sceneNumericRow" key={i}><MathLabel>{`(U_0)_{${i+1}}`}</MathLabel><input aria-label={`Componente ${i+1} da translação`} type="number" step="any" value={x} onChange={e=>setT(old=>old.map((v,j)=>i===j?Number(e.target.value):v))}/></label>)}</div></fieldset><fieldset className="workspaceControlGroup"><legend>Referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel></legend><div className="parametersMatrix"><label className="sceneNumericRow"><MathLabel>d</MathLabel><input aria-label="Velocidade do referencial" type="number" step="any" value={frameSpeed} onChange={e=>setFrameSpeed(Number(e.target.value))}/></label></div></fieldset><p><MathLabel>{String.raw`\det A`}</MathLabel>: {preview?preview.determinant.toPrecision(6):'não invertível'}</p><p className="parametersSidebarHint">A comparação coeficiente por coeficiente aparece no centro antes de aplicar.</p><button className="parametersPrimaryAction gwmlPrimaryAction" disabled={!preview} onClick={apply}>Aplicar transformação</button><button onClick={resetTransform}>Identidade</button>{error&&<p role="status">{error}</p>}</div></details>
+      <TransformControls A={A} setA={setA} t={t} setT={setT} frameSpeed={frameSpeed} setFrameSpeed={setFrameSpeed} timeScale={timeScale} setTimeScale={setTimeScale}
+       preview={preview} canNormalize={Boolean(chart)} onNormalize={normalizeLinearPart} onApply={apply} onReset={resetTransform} error={error}
+       carryStates={carryStates} setCarryStates={setCarryStates} riemannStates={riemannStates}/>
      </>}
     </WorkspacePanelBody>
    </WorkspaceDrawer>}
@@ -329,7 +335,7 @@ export default function ParametersWorkspace({p,setP,history,onHistory}){
     {/* Every section: its plot or comparison in the centre, its analyses beside it. */}
     {formKind?<>
      <CoincidenceFormStage kind={formKind} p={p} draft={formDraft} view={views[activePanel]} onView={view=>setView(activePanel,view)} filter={conicTarget} onFilter={setConicTarget} onPick={values=>{editForm(values);setSidebarOpen(true)}}/>
-     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><CoincidenceFormAnalysis kind={formKind} p={p} setP={setFrom(`Forma ${{elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}[formKind]} · representante`)} onSelectKind={kind=>setActivePanel(formPanelOf[kind])} onOpenUmbilic={()=>setActivePanel('schaefferShearer')}/></div></aside>
+     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><CoincidenceFormAnalysis kind={formKind} p={p} onApply={rep=>applyRepresentative(rep,`Forma ${{elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}[formKind]} · representante`)} onPreview={previewRepresentative} onSelectKind={kind=>setActivePanel(formPanelOf[kind])} onOpenUmbilic={()=>setActivePanel('schaefferShearer')}/></div></aside>
     </>:activePanel==='palmeiras'?<>
      <PalmeirasStage p={p} draft={palmeirasDraft} view={views.palmeiras} onView={view=>setView('palmeiras',view)} onPick={values=>{editPalmeiras(values);setSidebarOpen(true)}}/>
      <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><PalmeirasAnalysis p={p}/></div></aside>
@@ -338,7 +344,7 @@ export default function ParametersWorkspace({p,setP,history,onHistory}){
      <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><SchaefferShearerAnalysis selection={ss} diagnosis={umbilic}/></div></aside>
     </>:activePanel==='transform'?<>
      <TransformStage p={p} preview={preview}/>
-     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><TransformAnalysis p={p} A={A} t={t} preview={preview}/></div></aside>
+     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><TransformAnalysis p={p} A={A} t={t} preview={preview} states={carryStates&&hasRiemannStates(riemannStates)?riemannStates:null}/></div></aside>
     </>:<>
     {/* The map is the fixed plot, as in Estados and Variedade: a docked toolbar above,
         the analyses beside it. */}

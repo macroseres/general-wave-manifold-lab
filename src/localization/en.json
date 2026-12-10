@@ -2289,5 +2289,20 @@
   "Transformar · referencial móvel": "Transform · moving frame",
   "Abrir Schaeffer–Shearer": "Open Schaeffer–Shearer",
   "Forma normal de coincidência elíptica": "Elliptic coincidence normal form",
-  "Escolha um ponto no mapa para ver o representante na forma elíptica.": "Pick a point on the map to see its representative in the elliptic form."
+  "Escolha um ponto no mapa para ver o representante na forma elíptica.": "Pick a point on the map to see its representative in the elliptic form.",
+  "Troca de variáveis": "Change of variables",
+  "Atalho": "Shortcut",
+  "Compor com A": "Compose with A",
+  "Referencial e tempo": "Frame and time",
+  "Aplicar troca de variáveis": "Apply change of variables",
+  "Ver em Transformar": "View in Transform",
+  "Trocar u ↔ v": "Swap u ↔ v",
+  "Refletir u → −u": "Reflect u → −u",
+  "Refletir v → −v": "Reflect v → −v",
+  "Rotação por θ (graus)": "Rotation by θ (degrees)",
+  "Escala em u por α": "Scale u by α",
+  "Escala em v por β": "Scale v by β",
+  "Cisalhamento u → u + s v": "Shear u → u + s v",
+  "Escala do tempo k": "Time scale k",
+  "Não há estados de Riemann definidos em Estados.": "No Riemann states are set in States."
 }

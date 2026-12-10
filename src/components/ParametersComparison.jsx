@@ -2,6 +2,7 @@ import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {coefficientKeys} from '../math/flux/affineClassification.js'
 import {classifyFluxConic} from '../math/flux/conicClassification.js'
 import {quadraticTypeOf} from '../math/flux/coincidenceNormalForms.js'
+import {transportRiemannStates} from '../math/flux/changeOfVariables.js'
 
 // Comparisons of the Parâmetros workspace: two fluxes side by side,
 // coefficient by coefficient, with the type of their coincidence locus Δ=0.
@@ -86,7 +87,7 @@ export function FluxComparison({history,p,compareId,onCompare}){
 export function TransformStage({p,preview}){
   return <section className="parametersStage parametersComparisonStage" aria-label="Prévia da transformação">
     <div className="parametersStageBody">
-      <div className="parametersSectionHeading"><span className="parametersEyebrow">Transformação afim</span><h2>Fluxo atual → fluxo transformado</h2></div>
+      <div className="parametersSectionHeading"><span className="parametersEyebrow">Troca de variáveis</span><h2>Fluxo atual → fluxo transformado</h2></div>
       {preview
         ?<FluxComparisonTable before={p} after={preview.coefficients} beforeLabel="Fluxo atual" afterLabel="Transformado"/>
         :<p>A matriz <MathLabel>A</MathLabel> não é invertível. Ajuste-a na gaveta para ver a prévia.</p>}
@@ -94,16 +95,25 @@ export function TransformStage({p,preview}){
   </section>
 }
 
-export function TransformAnalysis({p,A,t,preview}){
+const stateTex=U=>Array.isArray(U)&&U.every(Number.isFinite)?`(${texNumber(U[0])},\\ ${texNumber(U[1])})`:null
+
+export function TransformAnalysis({p,A,t,preview,states}){
+  const speed=preview?.speed??0,scale=preview?.scale??1
+  const moved=preview&&states?transportRiemannStates(states,{A,t}):null
   return <section className="parametersPanel">
     <span className="parametersEyebrow">Prévia</span>
-    <h2>Troca de estados</h2>
-    <MathBlock>{String.raw`U=AV+U_0,\quad x'=x${(preview?.speed??0)<0?'+':'-'}${texNumber(Math.abs(preview?.speed??0))}\,t`}</MathBlock>
+    <h2>Troca de variáveis</h2>
+    <MathBlock>{String.raw`U=AV+U_0`}</MathBlock>
+    <MathBlock>{String.raw`x'=x${speed<0?'+':'-'}${texNumber(Math.abs(speed))}\,t,\quad t'=t/${texNumber(scale)}`}</MathBlock>
     <MathBlock>{String.raw`A=\begin{pmatrix}${texNumber(A[0][0])}&${texNumber(A[0][1])}\\${texNumber(A[1][0])}&${texNumber(A[1][1])}\end{pmatrix},\quad U_0=\begin{pmatrix}${texNumber(t[0])}\\${texNumber(t[1])}\end{pmatrix}`}</MathBlock>
     {preview?<>
       <p><MathLabel>{String.raw`\det A=${texNumber(preview.determinant)}`}</MathLabel></p>
       <TypeRows before={p} after={preview.coefficients} beforeLabel="fluxo atual" afterLabel="transformado"/>
-      <small>A troca de estados conjuga o jacobiano, então <MathLabel>{String.raw`\Delta'(V)=\Delta(AV+U_0)`}</MathLabel> e o tipo da coincidência se preserva. O referencial móvel subtrai <MathLabel>dV</MathLabel> do fluxo: as velocidades caem de <MathLabel>d</MathLabel> e <MathLabel>{String.raw`\Delta`}</MathLabel> não muda. O termo constante é descartado: não afeta a lei de conservação.</small>
-    </>:<p role="status">Transformação não invertível.</p>}
+      {moved&&<ul className="parametersStateMoves" aria-label="Estados de Riemann">
+        {[['left','U_L','V_L'],['right','U_R','V_R']].filter(([side])=>stateTex(states[side])).map(([side,from,to])=>
+          <li key={side}><MathLabel>{`${from}=${stateTex(states[side])}`}</MathLabel><span aria-hidden="true">→</span><MathLabel>{`${to}=${stateTex(moved[side])}`}</MathLabel></li>)}
+      </ul>}
+      <small>A troca de estados conjuga o jacobiano, então <MathLabel>{String.raw`\Delta'(V)=k^2\Delta(AV+U_0)`}</MathLabel> e o tipo da coincidência se preserva. O referencial móvel e a escala do tempo mudam as velocidades para <MathLabel>{String.raw`k(\lambda-d)`}</MathLabel>. O termo constante é descartado: não afeta a lei de conservação.</small>
+    </>:<p role="status">Troca não invertível: confira <MathLabel>{String.raw`\det A`}</MathLabel> e <MathLabel>k</MathLabel>.</p>}
   </section>
 }

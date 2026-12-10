@@ -159,7 +159,7 @@ function CoincidenceFormMap({kind,current,values,preview,center,span,filter,onPi
 
 const umbilicLabels={umbilic:'fronteira II–III','I–II':'fronteira I–II','III–IV':'fronteira III–IV'}
 
-function CurrentFluxReduction({kind,p,setP,onSelectKind,onOpenUmbilic}){
+function CurrentFluxReduction({kind,p,onApply,onPreview,onSelectKind,onOpenUmbilic}){
   const type=useMemo(()=>quadraticTypeOf(p,1e-8),[p])
   const representatives=useMemo(()=>type===kind?reduceToCoincidenceForms(p,1e-8):[],[p,type,kind])
   // b10 = 0 is the Schaeffer–Shearer slice: Delta = 0 shrinks to an isolated umbilic point.
@@ -188,16 +188,16 @@ function CurrentFluxReduction({kind,p,setP,onSelectKind,onOpenUmbilic}){
           <MathLabel>{String.raw`A=\begin{pmatrix}${texNumber(rep.A[0][0])}&${texNumber(rep.A[0][1])}\\${texNumber(rep.A[1][0])}&${texNumber(rep.A[1][1])}\end{pmatrix}`}</MathLabel>
           <MathLabel>{String.raw`U_0=(${texNumber(rep.translation[0])},\ ${texNumber(rep.translation[1])})`}</MathLabel>
           <MathLabel>{String.raw`d=${texNumber(rep.speed)}`}</MathLabel>
-          <button type="button" onClick={()=>setP(rep.flux)}>Aplicar este representante</button>
+          <div className="parametersButtonRow"><button type="button" onClick={()=>onApply(rep)}>Aplicar este representante</button><button type="button" onClick={()=>onPreview(rep)} title="Preenche A, U₀ e d em Transformar para ver a comparação antes de aplicar">Ver em Transformar</button></div>
         </>:<span>Direção excepcional (<MathLabel>{{'b11=0':'b_{11}=0','2a20=b11':'2a_{20}=b_{11}','a20=1/2':String.raw`a_{20}=\tfrac12`}[rep.reason]}</MathLabel> após a rotação): não leva a esta forma.</span>}
       </li>)}</ol>
-      <small>Redução numérica. Aplicar um representante troca as coordenadas de estado e o referencial: velocidades e posições no plano <MathLabel>(x,t)</MathLabel> ficam deslocadas de <MathLabel>d</MathLabel>.</small>
+      <small>Redução numérica. Aplicar um representante troca as coordenadas de estado e o referencial: velocidades e posições no plano <MathLabel>(x,t)</MathLabel> ficam deslocadas de <MathLabel>d</MathLabel>, e os estados de Riemann vão junto, como em Transformar.</small>
     </>}
   </section>
 }
 
 /** Analysis column of a Δ=0 section: the normal form and the current flux reduced to it. */
-export default function CoincidenceFormAnalysis({kind,p,setP,onSelectKind,onOpenUmbilic}){
+export default function CoincidenceFormAnalysis({kind,p,onApply,onPreview,onSelectKind,onOpenUmbilic}){
   return <>
     <div className="parametersAnalysisStack">
       <section className="parametersPanel">
@@ -215,7 +215,7 @@ export default function CoincidenceFormAnalysis({kind,p,setP,onSelectKind,onOpen
             :<p>Parte linear: a translação <MathLabel>{String.raw`U=U_0+V`}</MathLabel> e o referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> somam três parâmetros e anulam <MathLabel>{String.raw`a_{10},a_{01},b_{01}`}</MathLabel>; resta <MathLabel>{String.raw`b_{10}`}</MathLabel>, o <MathLabel>{String.raw`\rho`}</MathLabel> do referencial móvel. Como <MathLabel>{String.raw`\Delta`}</MathLabel> não depende de <MathLabel>d</MathLabel> e a translação só desloca a cônica, os três parâmetros <MathLabel>{String.raw`(a_{20},b_{02},b_{10})`}</MathLabel> descrevem a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel>. No caso elíptico é exatamente a família de Palmeiras normalizada: <MathLabel>{String.raw`b_1=2a_{20}-1`}</MathLabel>, <MathLabel>{String.raw`b_2=-2b_{02}`}</MathLabel>, <MathLabel>{String.raw`c=b_{10}`}</MathLabel>, e <MathLabel>{String.raw`\delta=-16b_1^2`}</MathLabel>.</p>}
         </div></details>
       </section>
-      <CurrentFluxReduction kind={kind} p={p} setP={setP} onSelectKind={onSelectKind} onOpenUmbilic={onOpenUmbilic}/>
+      <CurrentFluxReduction kind={kind} p={p} onApply={onApply} onPreview={onPreview} onSelectKind={onSelectKind} onOpenUmbilic={onOpenUmbilic}/>
     </div>
   </>
 }
