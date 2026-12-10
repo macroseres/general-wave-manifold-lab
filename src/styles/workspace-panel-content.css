@@ -1043,7 +1043,7 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 
 /* Parâmetros · formas normais por tipo de coincidência. */
 .coincidenceFormMapPanel {display:flex;flex-direction:column;min-width:0}
-.coincidenceFormMapPanel > p {margin:4px 0;font-size:var(--gwml-fs-sm)}
+:is(.coincidenceFormMapPanel,.palmeirasMapPanel,.schaefferMapPanel) > p {margin:4px 0;font-size:var(--gwml-fs-sm)}
 .parametersMain .coincidenceFormMap {cursor:crosshair}
 .coincidenceFormMap .coincidenceFormZeroLine text {font-size:11px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:3px}
 .parametersFormNote {display:block;margin:8px 0 0;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-xs);line-height:1.5}
@@ -1091,8 +1091,8 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersStateMoves li {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
 .parametersMapScope {margin:2px 0 6px;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-xs)}
 .coincidenceFormDomain {fill:#24313a}
-.coincidenceFormMirror {fill:#0f171c;fill-opacity:.55}
-.coincidenceFormMirrorLabel {fill:#9fb0bb;font-size:12px}
+.parametersMirror {fill:#0f171c;fill-opacity:.5}
+.parametersMirrorLabel {fill:#9fb0bb;font-size:12px}
 .coincidenceFormAxis {stroke:#9fb0bb;stroke-width:1.5}
 .coincidenceRepresentativeKey {display:inline-block;width:10px;height:10px;border:2.5px solid #f2c14e;transform:rotate(45deg);margin-right:6px}
 .parametersChoice {display:flex;flex-direction:column;gap:6px;margin-top:8px;font-size:var(--gwml-fs-sm)}
@@ -1107,6 +1107,5 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersCaseTable {width:100%;max-width:760px;margin-top:14px;border-collapse:collapse;font-size:var(--gwml-fs-sm)}
 .parametersCaseTable caption {text-align:left;margin-bottom:6px;color:var(--gwml-text-secondary)}
 .parametersCaseTable th,.parametersCaseTable td {padding:5px 8px;border-bottom:1px solid var(--gwml-border, #2b3942);text-align:left}
-.palmeirasMirror {fill:#0f171c;fill-opacity:.5}
-.palmeirasMapPanel .palmeirasMapHeader {height:auto;min-height:74px}
 .coincidenceRepresentativeKey.isDashed {border-style:dashed}
+.parametersStageBody .parametersMapSummary {margin:4px 0 8px;font-size:var(--gwml-fs-sm);color:var(--gwml-text-primary)}

@@ -1,6 +1,7 @@
 import {useMemo} from 'react'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
+import {MapSummary,PointLegend,currentMarkerShape,previewMarkerShape,representativeMarkerShape,representativesLabel} from './ParameterMapMarkers.jsx'
 import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
 import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,coincidenceLinearKey,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
 
@@ -149,31 +150,28 @@ function CoincidenceFormMap({kind,current,representatives,preview,center,span,on
     <>
       <div className="parametersSectionHeading"><h2>{coincidenceForms[kind].label} · parâmetros <MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel></h2></div>
       <p>Fora de <MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel>, <MathLabel>{String.raw`\Delta=0`}</MathLabel> é sempre {b10Choices[kind][0]} (<MathLabel>{String.raw`b_{10}=1`}</MathLabel>) ou, no umbílico (<MathLabel>{String.raw`b_{10}=0`}</MathLabel>), {b10Choices[kind][1]}: o mapa só escolhe os parâmetros. A metade <MathLabel>{String.raw`b_{02}<0`}</MathLabel> repete <MathLabel>{String.raw`b_{02}>0`}</MathLabel> pelo espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel>.</p>
+      <MapSummary>{formSummary(current,representatives)}</MapSummary>
     </>
     <svg className="parameterDiagram coincidenceFormMap" viewBox="0 0 440 440" role="group" aria-label={`Mapa a₂₀ × b₀₂ da forma ${kindNames[kind]}`} onClick={pick}>
       <g transform="translate(50 16)">
           <g pointerEvents="none">
             <rect width={size} height={size} className="coincidenceFormDomain"/>
-            {mirrorTop<size&&<><rect y={mirrorTop} width={size} height={size-mirrorTop} className="coincidenceFormMirror"/>
-              <text x={size-8} y={size-10} textAnchor="end" className="coincidenceFormMirrorLabel">espelho de b₀₂ &gt; 0</text></>}
+            {mirrorTop<size&&<><rect y={mirrorTop} width={size} height={size-mirrorTop} className="parametersMirror"/>
+              <text x={size-8} y={size-10} textAnchor="end" className="parametersMirrorLabel">espelho de b₀₂ &gt; 0</text></>}
             {inside(cx,0)&&<line x1="0" x2={size} y1={mirrorTop} y2={mirrorTop} className="coincidenceFormAxis"/>}
           </g>
         <rect width={size} height={size} fill="none" stroke="#b5c9d5" pointerEvents="none"/>
         {inside(.5,cy)&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><line x1={position(.5,0)[0]} x2={position(.5,0)[0]} y1="0" y2={size} stroke={'#77b9e9'} strokeWidth="3" strokeDasharray="6 4"/><text x={position(.5,0)[0]+6} y="14" fill={'#77b9e9'}>a₂₀ = ½ · parabólica</text></g>}
-        {representatives?.map(rep=><g key={rep.index}>{marker(rep,<><path d="M0 -8 L8 0 L0 8 L-8 0 Z" fill="none" stroke="#f2c14e" strokeWidth="2.5"/>{representatives.length>1&&<text x="10" y="-8" className="coincidenceRepresentativeIndex">{rep.index}</text>}</>)}</g>)}
-        {marker(current,<><circle r="6" fill="none" stroke="#14252b" strokeWidth="5"/><circle r="6" fill="none" stroke="#fff" strokeWidth="2"/></>)}
-        {marker(preview,<><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#14252b" strokeWidth="5"/><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#fff" strokeWidth="2"/></>)}
+        {representatives.map(rep=><g key={rep.index}>{marker(rep,representativeMarkerShape({index:rep.index,numbered:representatives.length>1}))}</g>)}
+        {marker(current,currentMarkerShape)}
+        {marker(preview,previewMarkerShape)}
       </g>
       <g fill="currentColor" fontSize="10">{[0,.25,.5,.75,1].map(f=><g key={f}><text x={50+size*f} y="400" textAnchor="middle">{tick(cx-X+2*X*f)}</text><text x="42" y={20+size*f} textAnchor="end">{tick(cy+Y-2*Y*f)}</text></g>)}</g>
       <foreignObject x="200" y="408" width="60" height="28"><div className="parameterAxisLabel"><MathLabel>{'a_{20}'}</MathLabel></div></foreignObject>
       <foreignObject x="0" y="186" width="34" height="28"><div className="parameterAxisLabel"><MathLabel>{'b_{02}'}</MathLabel></div></foreignObject>
     </svg>
-    <div className="parametersPointLegend" aria-label="Identificação dos pontos">
-      <span><i className="palmeirasAppliedKey"/>Fluxo atual</span>
-      <span><i className="coincidenceRepresentativeKey"/>{representatives?.length>1?'Representantes do fluxo atual':'Representante do fluxo atual'}</span>
-      <span><i className="parametersPointLegendInspected"/>Prévia</span>
-    </div>
-    <p className="parameterMapHint">Clique no mapa para preencher <MathLabel>{'a_{20}'}</MathLabel> e <MathLabel>{'b_{02}'}</MathLabel>. O fluxo muda ao aplicar.</p>
+    <PointLegend current={Boolean(current)} representatives={representatives.length?{label:representativesLabel(representatives.length)}:null}/>
+    <p className="parameterMapHint">Clique no mapa para preencher <MathLabel>{'a_{20}'}</MathLabel> e <MathLabel>{'b_{02}'}</MathLabel> na gaveta. O fluxo muda ao aplicar.</p>
   </div>
 }
 
@@ -201,26 +199,23 @@ function ParabolicLine({current,representatives,preview,center,span,onPick}){
   return <div className="coincidenceFormMapPanel">
     <div className="parametersSectionHeading"><h2>{coincidenceForms.parabolic.label} · parâmetro <MathLabel>{'a_{20}'}</MathLabel></h2></div>
     <p>Com <MathLabel>{String.raw`b_{02},a_{01}\in\{0,1\}`}</MathLabel>, só <MathLabel>{'a_{20}'}</MathLabel> varia. Os dois representantes de um fluxo trocam por <MathLabel>{String.raw`a_{20}\mapsto a_{20}/(2a_{20}-1)`}</MathLabel>, que fixa 0 e 1: o intervalo <MathLabel>{'(0,1)'}</MathLabel> repete o lado de fora.</p>
+    <MapSummary>{formSummary(current,representatives)}</MapSummary>
     <svg className="parameterDiagram coincidenceFormLine" viewBox="0 0 620 165" role="group" aria-label="Reta a₂₀ da forma parabólica" onClick={pick}>
       <rect x={left} y="30" width={width} height="110" className="coincidenceFormDomain" pointerEvents="none"/>
-      {clip(1)>clip(0)&&<g pointerEvents="none"><rect x={clip(0)} y="30" width={clip(1)-clip(0)} height="110" className="coincidenceFormMirror"/>
-        <text x={(clip(0)+clip(1))/2} y="134" textAnchor="middle" className="coincidenceFormMirrorLabel">imagem de fora de (0, 1)</text></g>}
+      {clip(1)>clip(0)&&<g pointerEvents="none"><rect x={clip(0)} y="30" width={clip(1)-clip(0)} height="110" className="parametersMirror"/>
+        <text x={(clip(0)+clip(1))/2} y="134" textAnchor="middle" className="parametersMirrorLabel">imagem de fora de (0, 1)</text></g>}
       <line x1={left} x2={left+width} y1={axisY} y2={axisY} className="coincidenceFormAxis" pointerEvents="none"/>
       {inside(.5)&&<g pointerEvents="none"><line x1={x(.5)} x2={x(.5)} y1="30" y2="140" stroke="#77b9e9" strokeWidth="3" strokeDasharray="6 4"/>
         <text x={x(.5)} y="22" textAnchor="middle" className="coincidenceFormLineLabel">a₂₀ = ½ · retas paralelas</text></g>}
       {[0,1].filter(inside).map(value=><g key={value} pointerEvents="none"><circle cx={x(value)} cy={axisY} r="3.5" className="coincidenceFormFixed"/>
-        <text x={x(value)} y={axisY+20} textAnchor="middle" className="coincidenceFormMirrorLabel">ponto fixo</text></g>)}
-      {representatives.map(rep=><g key={rep.index}>{marker(rep,<><path d="M0 -8 L8 0 L0 8 L-8 0 Z" fill="none" stroke="#f2c14e" strokeWidth="2.5"/>{representatives.length>1&&<text x="0" y="-12" textAnchor="middle" className="coincidenceRepresentativeIndex">{rep.index}</text>}</>,-22)}</g>)}
-      {marker(current,<><circle r="6" fill="none" stroke="#14252b" strokeWidth="5"/><circle r="6" fill="none" stroke="#fff" strokeWidth="2"/></>)}
-      {marker(preview,<><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#14252b" strokeWidth="5"/><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#fff" strokeWidth="2"/></>,22)}
+        <text x={x(value)} y={axisY+20} textAnchor="middle" className="parametersMirrorLabel">ponto fixo</text></g>)}
+      {representatives.map(rep=><g key={rep.index}>{marker(rep,representativeMarkerShape({index:rep.index,numbered:representatives.length>1}),-22)}</g>)}
+      {marker(current,currentMarkerShape)}
+      {marker(preview,previewMarkerShape,22)}
       <g fill="currentColor" fontSize="11">{[0,.25,.5,.75,1].map(f=><text key={f} x={left+width*f} y="158" textAnchor="middle">{tick(cx-X+2*X*f)}</text>)}</g>
     </svg>
-    <div className="parametersPointLegend" aria-label="Identificação dos pontos">
-      <span><i className="palmeirasAppliedKey"/>Fluxo atual</span>
-      <span><i className="coincidenceRepresentativeKey"/>{representatives.length>1?'Representantes do fluxo atual':'Representante do fluxo atual'}</span>
-      <span><i className="parametersPointLegendInspected"/>Prévia</span>
-    </div>
-    <p className="parameterMapHint">Clique na reta para preencher <MathLabel>{'a_{20}'}</MathLabel>. O fluxo muda ao aplicar.</p>
+    <PointLegend current={Boolean(current)} representatives={representatives.length?{label:representativesLabel(representatives.length)}:null}/>
+    <p className="parameterMapHint">Clique na reta para preencher <MathLabel>{'a_{20}'}</MathLabel> na gaveta. O fluxo muda ao aplicar.</p>
     <table className="parametersCaseTable">
       <caption>Casos discretos: a curva <MathLabel>{String.raw`\Delta=0`}</MathLabel></caption>
       <thead><tr><th><MathLabel>{'b_{02}'}</MathLabel></th><th><MathLabel>{'a_{01}'}</MathLabel></th><th><MathLabel>{String.raw`a_{20}\ne\tfrac12`}</MathLabel></th><th><MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel></th></tr></thead>
@@ -232,6 +227,11 @@ function ParabolicLine({current,representatives,preview,center,span,onPick}){
     </table>
   </div>
 }
+
+/** Status line of a Δ=0 map: how many representatives the current flux has in this form. */
+const formSummary=(current,representatives)=>representatives.length
+  ?`Fluxo atual · ${representatives.length===1?'1 representante':`${representatives.length} representantes`} nesta forma${current?' · já escrito nela':''}`
+  :'Fluxo atual sem representante nesta forma: o tipo de Δ = 0 é outro ou a direção é excepcional.'
 
 const umbilicLabels={umbilic:'fronteira II–III','I–II':'fronteira I–II','III–IV':'fronteira III–IV'}
 const umbilicText=chart=>umbilicLabels[chart.region]??`caso ${chart.region}`

@@ -2,6 +2,7 @@ import {useMemo,useState} from 'react'
 import {reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
+import {MapSummary,PointLegend,currentMarkerShape,placeMarker,previewMarkerShape,representativeMarkerShape} from './ParameterMapMarkers.jsx'
 import {schaefferShearerExamples, symmetricSchaefferShearerExamples} from '../experiment/schaefferShearerExamples.js'
 import {
   normalizeSchaefferShearer, schaefferShearerFlux, schaefferShearerPoints, schaefferShearerRegion, schaefferShearerUpperBoundary,
@@ -85,8 +86,8 @@ function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect
         {Object.entries(colors).map(([region,color],i) => <polygon key={region}
           points={edge(i,levels)+' '+edge(i+1,levels.toReversed())} fill={color} fillOpacity=".40"/>)}
         <path d={`M0 ${y(0)}H${width} M${x(0)} 0V${height}`} stroke="currentColor" opacity=".4"/>
-        <rect className="palmeirasMirror" x="0" y={y(0)} width={width} height={height-y(0)}/>
-        <text className="coincidenceFormMirrorLabel" x={width-8} y={height-10} textAnchor="end">espelho de b &gt; 0</text>
+        <rect className="parametersMirror" x="0" y={y(0)} width={width} height={height-y(0)}/>
+        <text className="parametersMirrorLabel" x={width-8} y={height-10} textAnchor="end">espelho de b &gt; 0</text>
         {[1,2,3].map(i => <polyline key={i} data-curve={curveNames[i-1]} points={edge(i,levels)} fill="none" stroke="currentColor"
           strokeWidth={i===2?1.7:1} strokeDasharray={i===2?'5 3':undefined}/>)}
       </svg>
@@ -111,13 +112,10 @@ function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect
             }
           }}><title>{description}</title></circle>
       })}
-      {points.filter(point => point.a>=aMin && point.a<=aMax && point.b<=bMax).map(point => <g key={point.index} pointerEvents="none" transform={`translate(${x(point.a)} ${y(point.b)})`}>
-        <path d="M0 -8 L8 0 L0 8 L-8 0 Z" fill="none" stroke="#f2c14e" strokeWidth="2.5" strokeDasharray={quadraticOnly?'3 2':undefined}/>
-        {points.length>1&&<text x="10" y="-8" className="coincidenceRepresentativeIndex">{point.index}</text>}
-        <title>{`${quadraticOnly?'Parte quadrática':'Fluxo atual'} · ponto ${point.index}: (${fmt(point.a)}, ${fmt(point.b)})`}</title>
-      </g>)}
-      {current&&<circle cx={x(current.a)} cy={y(current.b)} r="9" className="schaefferCurrentMarker"><title>Fluxo atual</title></circle>}
-      {selected&&<circle cx={x(selected.a)} cy={y(selected.b)} r="8" className="schaefferSelectedMarker"><title>Ponto inspecionado</title></circle>}
+      {points.filter(point => point.a>=aMin && point.a<=aMax && point.b<=bMax).map(point => placeMarker(x(point.a),y(point.b),
+        representativeMarkerShape({index:point.index,numbered:points.length>1,dashed:quadraticOnly,title:`${quadraticOnly?'Parte quadrática':'Fluxo atual'} · ponto ${point.index}: (${fmt(point.a)}, ${fmt(point.b)})`}),point.index))}
+      {current&&placeMarker(x(current.a),y(current.b),currentMarkerShape)}
+      {selected&&placeMarker(x(selected.a),y(selected.b),previewMarkerShape)}
     </g>
   </svg>
 }
@@ -178,9 +176,9 @@ export function SchaefferShearerPreviewControls({diagnosis, selection: ss, setP}
         </optgroup>)}
       </select></label>
       <p id="schaefferReferenceNote" className="schaefferReferenceNote">A referência usa a parte quadrática do experimento. As letras A, B e C identificam os subcasos de origem em Palmeiras.</p>
-      <div className="schaefferInputs">
-        <label><MathLabel>a</MathLabel><input aria-label="a" type="number" step="any" value={a} onChange={event => {setSelection(null);setA(event.target.value)}}/></label>
-        <label><MathLabel>b</MathLabel><input aria-label="b" type="number" step="any" value={b} onChange={event => {setSelection(null);setB(event.target.value)}}/></label>
+      <div className="parametersCoefficients">
+        <label className="sceneNumericRow"><MathLabel>a</MathLabel><input aria-label="a" type="number" step="any" value={a} onChange={event => {setSelection(null);setA(event.target.value)}}/></label>
+        <label className="sceneNumericRow"><MathLabel>b</MathLabel><input aria-label="b" type="number" step="any" value={b} onChange={event => {setSelection(null);setB(event.target.value)}}/></label>
       </div>
       <output aria-live="polite">{selected ? <>Prévia · {regionLabel(region)} · <MathLabel>{`(a,b)=(${mathNumber(selected.a)},${mathNumber(selected.b)})`}</MathLabel></> : 'Escolha uma referência, clique no mapa ou informe a e b.'}</output>
       {region==='umbilic'&&<small>A curva V tem coincidência em uma reta. A aplicação exige um umbílico isolado.</small>}
@@ -221,18 +219,17 @@ export function SchaefferShearerStage({diagnosis, selection: ss, view, onView, p
     <ParameterMapToolbar label="mapa de Schaeffer–Shearer" onZoom={factor => onView(zoomView({span},center,factor))} onCenter={() => onView(null)}
       title={<>Schaeffer–Shearer · <MathLabel>{String.raw`a\times b`}</MathLabel></>}/>
     <div className="parametersStageBody schaefferMapPanel">
-      <p className="schaefferCurrentSummary">{pointsSummary(current,points)}</p>
+      <div className="parametersSectionHeading"><h2>Schaeffer–Shearer · casos em <MathLabel>{String.raw`(a,b)`}</MathLabel></h2></div>
+      <p>Umbílico isolado: o fluxo é o gradiente de uma cúbica, e as curvas <MathLabel>U</MathLabel>, <MathLabel>V</MathLabel> e <MathLabel>W</MathLabel> separam os casos I–IV. A metade <MathLabel>{String.raw`b<0`}</MathLabel> repete <MathLabel>{String.raw`b>0`}</MathLabel>.</p>
+      <MapSummary>{pointsSummary(current,points)}</MapSummary>
       <div className="parameterDiagramLegend" aria-label="Regiões do mapa">
         {Object.entries(colors).map(([key,color]) => <span key={key}><i style={{background:color}}/>Caso {key}</span>)}
       </div>
       <SchaefferShearerMap current={current} points={points} quadraticOnly={!current} selected={selected} onSelect={select} center={center} span={span}/>
-      <div className="parametersPointLegend" aria-label="Identificação dos pontos">
-        {current&&<span><i className="parametersPointLegendCurrent"/>Fluxo atual</span>}
-        {points.length>0&&<span><i className={`coincidenceRepresentativeKey${current?'':' isDashed'}`}/>{current?(points.length>1?'Pontos do fluxo atual':'Ponto do fluxo atual'):'Parte quadrática do fluxo atual'}</span>}
-        <span><i className="parametersPointLegendInspected"/>Prévia</span>
+      <PointLegend current={Boolean(current)} representatives={points.length?{label:current?(points.length>1?'Pontos do fluxo atual':'Ponto do fluxo atual'):'Parte quadrática do fluxo atual',dashed:!current}:null}>
         <span><i className="schaefferPresetKey"/>Referências quadráticas</span>
-      </div>
-      <p className="parameterMapHint">Clique no mapa ou numa referência para preparar a prévia; aplique na gaveta.</p>
+      </PointLegend>
+      <p className="parameterMapHint">Clique no mapa ou numa referência para preencher <MathLabel>a</MathLabel> e <MathLabel>b</MathLabel> na gaveta. O fluxo muda ao aplicar.</p>
     </div>
   </section>
 }

@@ -6,6 +6,7 @@ import {palmeirasRepresentatives,palmeirasSubcase,palmeirasSubcaseSlice} from '.
 import {normalizeQuadraticLinearPart} from '../math/flux/linearNormalization.js'
 import {schaefferShearerExamples} from '../experiment/schaefferShearerExamples.js'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
+import {MapSummary,PointLegend,currentMarkerShape,placeMarker,previewMarkerShape,representativeMarkerShape,representativesLabel} from './ParameterMapMarkers.jsx'
 
 const fields = [
   {key:'B1', tex:'b_1=2a_{20}-1', label:'Parâmetro b1'},
@@ -144,18 +145,9 @@ function PalmeirasMap({current,representatives,draft,onPick,span}){
     onPick({B1:onZeroLine?'0':tick((2*fx-1)*xRadius),B2:onSymmetricLine?'0':tick((1-2*fy)*yRadius)})
   }
   return <div className="palmeirasMapPanel">
-    <header className="palmeirasMapHeader">
-      <div>
-        <h2>Mapa <MathLabel>{String.raw`b_1\times b_2`}</MathLabel></h2>
-        <p><MathLabel>{String.raw`c\ne0,\ b_2\ne0`}</MathLabel> · Subcasos da dobra sônica</p>
-      </div>
-      {current||representatives.length?<dl className="palmeirasCurrent" aria-live="polite">
-        <dt>Fluxo atual</dt><dd>
-          {current&&<MathLabel>{String.raw`(b_1,b_2)=(${tick(current.B1)},\ ${tick(current.B2)}),\quad c=${tick(current.c)}`}</MathLabel>}
-          <span>{representatives.length?caseText(representatives):'Fronteira dos subcasos'}</span>
-        </dd>
-      </dl>:<p>O fluxo atual não tem coincidência elíptica: fica fora da família de Palmeiras.</p>}
-    </header>
+    <div className="parametersSectionHeading"><h2>Palmeiras · subcasos em <MathLabel>{String.raw`(b_1,b_2)`}</MathLabel></h2></div>
+    <p>Subcasos da dobra sônica, com <MathLabel>{String.raw`c\ne0`}</MathLabel>. A metade <MathLabel>{String.raw`b_2>0`}</MathLabel> repete <MathLabel>{String.raw`b_2<0`}</MathLabel> pelo espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel>.</p>
+    <MapSummary>{current||representatives.length?<>Fluxo atual{current&&<> · <MathLabel>{String.raw`(b_1,b_2)=(${tick(current.B1)},\ ${tick(current.B2)}),\ c=${tick(current.c)}`}</MathLabel></>} · {representatives.length?caseText(representatives):'fronteira dos subcasos'}</>:'Fluxo atual sem coincidência elíptica: fica fora da família de Palmeiras.'}</MapSummary>
     <div className="parameterDiagramLegend" aria-label="Regiões do mapa">
       {Object.entries(subcaseColors).map(([region,color])=>
         <span key={region}><i style={{background:color}}/>Caso {region}</span>)}
@@ -189,8 +181,8 @@ function PalmeirasMap({current,representatives,draft,onPick,span}){
         {[-1,0,1].map(b1=><circle key={b1} cx={boundedX(b1)} cy={y(0)} r="3"/>)}
       </g>
       <g pointerEvents="none">
-        <rect className="palmeirasMirror" x={x(-1)} y={y(1)} width="520" height={y(0)-y(1)}/>
-        <text className="coincidenceFormMirrorLabel" x={x(1)-8} y={y(1)+16} textAnchor="end">espelho de b₂ &lt; 0</text>
+        <rect className="parametersMirror" x={x(-1)} y={y(1)} width="520" height={y(0)-y(1)}/>
+        <text className="parametersMirrorLabel" x={x(1)-8} y={y(1)+16} textAnchor="end">espelho de b₂ &lt; 0</text>
       </g>
       <rect className="palmeirasMapTarget" x={x(-1)} y={y(1)} width="520" height="218" fill="transparent"
         onClick={pick} aria-hidden="true"/>
@@ -204,25 +196,16 @@ function PalmeirasMap({current,representatives,draft,onPick,span}){
             if(event.key==='Enter'||event.key===' '){event.preventDefault();choose()}
           }}><title>{description}</title></circle>
       })}
-      {representatives.filter(rep=>Math.abs(rep.B1)<=xRadius&&Math.abs(rep.B2)<=yRadius).map(rep=><g key={rep.index} pointerEvents="none" transform={`translate(${x(rep.B1/xRadius)} ${y(rep.B2/yRadius)})`}>
-        <path d="M0 -8 L8 0 L0 8 L-8 0 Z" fill="none" stroke="#f2c14e" strokeWidth="2.5"/>
-        {representatives.length>1&&<text x="10" y="-8" className="coincidenceRepresentativeIndex">{rep.index}</text>}
-        <title>{`Representante ${rep.index}: ${rep.subcase?`caso ${rep.subcase}`:'fronteira'}`}</title>
-      </g>)}
-      {current&&<circle className="palmeirasMapPoint" cx={x(current.B1/xRadius)} cy={y(current.B2/yRadius)} r="5"/>}
-      {preview&&Math.abs(preview[0])<=xRadius&&Math.abs(preview[1])<=yRadius&&
-        <circle className="schaefferSelectedMarker" cx={x(preview[0]/xRadius)} cy={y(preview[1]/yRadius)} r="8"/>}
+      {representatives.filter(rep=>Math.abs(rep.B1)<=xRadius&&Math.abs(rep.B2)<=yRadius).map(rep=>placeMarker(x(rep.B1/xRadius),y(rep.B2/yRadius),
+        representativeMarkerShape({index:rep.index,numbered:representatives.length>1,title:`Representante ${rep.index}: ${rep.subcase?`caso ${rep.subcase}`:'fronteira'}`}),rep.index))}
+      {current&&Math.abs(current.B1)<=xRadius&&Math.abs(current.B2)<=yRadius&&placeMarker(x(current.B1/xRadius),y(current.B2/yRadius),currentMarkerShape)}
+      {preview&&Math.abs(preview[0])<=xRadius&&Math.abs(preview[1])<=yRadius&&placeMarker(x(preview[0]/xRadius),y(preview[1]/yRadius),previewMarkerShape)}
     </svg>
-    <div className="palmeirasMapFooter">
-      <div className="parametersPointLegend" aria-label="Identificação dos pontos">
-        <span><i className="palmeirasAppliedKey"/>Fluxo atual</span>
-        <span><i className="coincidenceRepresentativeKey"/>{representatives.length>1?'Representantes do fluxo atual':'Representante do fluxo atual'}</span>
-        <span><i className="parametersPointLegendInspected"/>Prévia</span>
-        <span><i className="palmeirasPresetKey"/>Presets</span>
-        <span>Faixa horizontal · <MathLabel>b_2=0</MathLabel></span>
-      </div>
-      <p>Clique no mapa para preencher os dois parâmetros. O fluxo muda ao aplicar.</p>
-    </div>
+    <PointLegend current={Boolean(current)} representatives={representatives.length?{label:representativesLabel(representatives.length)}:null}>
+      <span><i className="palmeirasPresetKey"/>Presets</span>
+      <span>Faixa horizontal · <MathLabel>b_2=0</MathLabel></span>
+    </PointLegend>
+    <p className="parameterMapHint">Clique no mapa para preencher <MathLabel>{'b_1'}</MathLabel> e <MathLabel>{'b_2'}</MathLabel> na gaveta. O fluxo muda ao aplicar.</p>
   </div>
 }
 

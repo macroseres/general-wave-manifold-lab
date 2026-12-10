@@ -2330,5 +2330,7 @@
   "Casos e pontos do mesmo fluxo": "Cases and points of the same flux",
   "Pontos do fluxo atual": "Points of the current flux",
   "Ponto do fluxo atual": "Point of the current flux",
-  "Parte quadrática do fluxo atual": "Quadratic part of the current flux"
+  "Parte quadrática do fluxo atual": "Quadratic part of the current flux",
+  "Fluxo atual sem representante nesta forma: o tipo de Δ = 0 é outro ou a direção é excepcional.": "Current flux without a representative in this form: the type of Δ = 0 differs or the direction is exceptional.",
+  "Fluxo atual sem coincidência elíptica: fica fora da família de Palmeiras.": "Current flux without elliptic coincidence: outside the Palmeiras family."
 }
