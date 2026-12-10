@@ -4,6 +4,7 @@ import {MapRegionControls,ParameterMapToolbar} from './ParameterMapControls.jsx'
 import {FluxComparison,FluxHistoryControls,TransformAnalysis,TransformStage} from './ParametersComparison.jsx'
 import {changeFlux,transportRiemannStates} from '../math/flux/changeOfVariables.js'
 import TransformControls,{hasRiemannStates} from './ParametersTransform.jsx'
+import {reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
 import {coefficientKeys,discriminantPolynomial,classifyState,classifyStateDetailed} from '../math/flux/affineClassification.js'
 import {discriminant} from '../math/characteristic/spectrum.js'
 import WorkspaceRail from './WorkspaceRail.jsx'
@@ -233,6 +234,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
   setP(next,origin,false,states)
  }
  const applyRepresentative=(rep,origin)=>commitChange(rep.flux,origin,{A:rep.A,t:rep.translation})
+ const transformRepresentatives=useMemo(()=>reduceToCoincidenceForms(p,1e-8),[p])
  const previewRepresentative=rep=>{setA(rep.A.map(row=>[...row]));setT([...rep.translation]);setFrameSpeed(rep.speed);setTimeScale(rep.scale??1);setError('');setActivePanel('transform')}
  // U0 and d that leave the linear part as rho*u in the second component (f_v = f_u - g_v = 0).
  const normalizeLinearPart=()=>{if(!chart)return;setA([[1,0],[0,1]]);setT([...chart.center]);setFrameSpeed(chart.speed);setError('')}
@@ -325,7 +327,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       <SchaefferShearerMapControls diagnosis={umbilic} selection={ss} view={views.schaefferShearer} onView={view=>setView('schaefferShearer',view)}/>
      </>}
      {activePanel==='transform'&&<>
-      <TransformControls A={A} setA={setA} t={t} setT={setT} frameSpeed={frameSpeed} setFrameSpeed={setFrameSpeed} timeScale={timeScale} setTimeScale={setTimeScale}
+      <TransformControls representatives={transformRepresentatives} onRepresentative={previewRepresentative} A={A} setA={setA} t={t} setT={setT} frameSpeed={frameSpeed} setFrameSpeed={setFrameSpeed} timeScale={timeScale} setTimeScale={setTimeScale}
        preview={preview} canNormalize={Boolean(chart)} onNormalize={normalizeLinearPart} onApply={apply} onReset={resetTransform} error={error}
        carryStates={carryStates} setCarryStates={setCarryStates} riemannStates={riemannStates}/>
      </>}

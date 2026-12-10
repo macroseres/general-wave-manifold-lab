@@ -1,7 +1,8 @@
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {coefficientKeys} from '../math/flux/affineClassification.js'
 import {classifyFluxConic} from '../math/flux/conicClassification.js'
-import {quadraticTypeOf} from '../math/flux/coincidenceNormalForms.js'
+import {invariantDirections,quadraticTypeOf} from '../math/flux/coincidenceNormalForms.js'
+import {schaefferShearerPoints} from '../math/flux/schaefferShearerNormalization.js'
 import {transportRiemannStates} from '../math/flux/changeOfVariables.js'
 
 // Comparisons of the Parâmetros workspace: two fluxes side by side,
@@ -31,12 +32,25 @@ function FluxComparisonTable({before,after,beforeLabel,afterLabel}){
   </>
 }
 
-function TypeRows({before,after,beforeLabel,afterLabel}){
-  const a=fluxSummary(before),b=fluxSummary(after)
-  return <dl className="parametersDiagnosticList">
-    <div><dt>Coincidência · {beforeLabel}</dt><dd>{typeNames[a.type]} · {a.conic}</dd></div>
-    <div><dt>Coincidência · {afterLabel}</dt><dd>{typeNames[b.type]} · {b.conic}</dd></div>
-  </dl>
+/** Invariants of a change of variables: type of Δ=0, real invariant directions, case I–IV of the quadratic part. */
+export function fluxInvariants(p){
+  const cases=[...new Set(schaefferShearerPoints(p).map(point=>point.region))]
+  return {type:typeNames[quadraticTypeOf(p,1e-8)],directions:String(invariantDirections(p).length),cases:cases.length?cases.map(region=>/^I/.test(region)?`caso ${region}`:region).join(', '):'—'}
+}
+
+function TypeRows({before,after,beforeLabel,afterLabel,preserved=false}){
+  const a=fluxInvariants(before),b=fluxInvariants(after)
+  const rows=[['type','Tipo de Δ = 0'],['directions','Direções invariantes reais'],['cases','Caso I–IV da parte quadrática']]
+  const changed=rows.filter(([key])=>a[key]!==b[key])
+  return <>
+    <table className="parametersComparisonTable parametersInvariantTable">
+      <thead><tr><th scope="col">Invariante</th><th scope="col">{beforeLabel}</th><th scope="col">{afterLabel}</th></tr></thead>
+      <tbody>{rows.map(([key,label])=><tr key={key} className={a[key]!==b[key]?'is-changed':''}><th scope="row">{label}</th><td>{a[key]}</td><td>{b[key]}</td></tr>)}</tbody>
+    </table>
+    {preserved&&<p className="parametersSidebarHint" role={changed.length?'alert':undefined}>{changed.length
+      ?`Atenção: ${changed.map(([,label])=>label.toLowerCase()).join(' e ')} mudou. Uma troca invertível preserva os três; confira se o fluxo está perto de uma fronteira.`
+      :'Os três invariantes se preservam, como deve ser numa troca invertível.'}</p>}
+  </>
 }
 
 const ordinal=(history,entry)=>history.entries.indexOf(entry)+1
@@ -108,7 +122,7 @@ export function TransformAnalysis({p,A,t,preview,states}){
     <MathBlock>{String.raw`A=\begin{pmatrix}${texNumber(A[0][0])}&${texNumber(A[0][1])}\\${texNumber(A[1][0])}&${texNumber(A[1][1])}\end{pmatrix},\quad U_0=\begin{pmatrix}${texNumber(t[0])}\\${texNumber(t[1])}\end{pmatrix}`}</MathBlock>
     {preview?<>
       <p><MathLabel>{String.raw`\det A=${texNumber(preview.determinant)}`}</MathLabel></p>
-      <TypeRows before={p} after={preview.coefficients} beforeLabel="fluxo atual" afterLabel="transformado"/>
+      <TypeRows before={p} after={preview.coefficients} beforeLabel="fluxo atual" afterLabel="transformado" preserved/>
       {moved&&<ul className="parametersStateMoves" aria-label="Estados de Riemann">
         {[['left','U_L','V_L'],['right','U_R','V_R']].filter(([side])=>stateTex(states[side])).map(([side,from,to])=>
           <li key={side}><MathLabel>{`${from}=${stateTex(states[side])}`}</MathLabel><span aria-hidden="true">→</span><MathLabel>{`${to}=${stateTex(moved[side])}`}</MathLabel></li>)}

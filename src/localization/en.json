@@ -2332,5 +2332,12 @@
   "Ponto do fluxo atual": "Point of the current flux",
   "Parte quadrática do fluxo atual": "Quadratic part of the current flux",
   "Fluxo atual sem representante nesta forma: o tipo de Δ = 0 é outro ou a direção é excepcional.": "Current flux without a representative in this form: the type of Δ = 0 differs or the direction is exceptional.",
-  "Fluxo atual sem coincidência elíptica: fica fora da família de Palmeiras.": "Current flux without elliptic coincidence: outside the Palmeiras family."
+  "Fluxo atual sem coincidência elíptica: fica fora da família de Palmeiras.": "Current flux without elliptic coincidence: outside the Palmeiras family.",
+  "Escolher representante": "Choose representative",
+  "Sem representante": "No representative",
+  "Invariante": "Invariant",
+  "Tipo de Δ = 0": "Type of Δ = 0",
+  "Direções invariantes reais": "Real invariant directions",
+  "Caso I–IV da parte quadrática": "Case I–IV of the quadratic part",
+  "Os três invariantes se preservam, como deve ser numa troca invertível.": "The three invariants are preserved, as they must be under an invertible change."
 }

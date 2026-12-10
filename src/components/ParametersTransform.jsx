@@ -23,12 +23,24 @@ function MatrixShortcuts({setA}){
   </div>
 }
 
-export default function TransformControls({A,setA,t,setT,frameSpeed,setFrameSpeed,timeScale,setTimeScale,preview,canNormalize,onNormalize,onApply,onReset,error,carryStates,setCarryStates,riemannStates}){
+const formNames={elliptic:'Elíptica',hyperbolic:'Hiperbólica',parabolic:'Parabólica'}
+const sub={a20:'a₂₀',b02:'b₀₂',a10:'a₁₀',a01:'a₀₁',b10:'b₁₀',b01:'b₀₁'}
+const short=value=>Number(Number(value).toPrecision(4)).toString()
+/** Option text of a representative: its form and the parameters that are not fixed by the form. */
+export const representativeOption=(rep,index)=>`${formNames[rep.kind]} · ${index+1}: ${Object.entries(rep.parameters).filter(([key])=>key in sub).map(([key,value])=>`${sub[key]} = ${short(value)}`).join(', ')}`
+
+export default function TransformControls({A,setA,t,setT,frameSpeed,setFrameSpeed,timeScale,setTimeScale,preview,canNormalize,onNormalize,representatives=[],onRepresentative,onApply,onReset,error,carryStates,setCarryStates,riemannStates}){
   const setMatrix=(i,j,v)=>setA(old=>old.map((row,k)=>k===i?row.map((x,l)=>l===j?v:x):row))
   const statesPresent=hasRiemannStates(riemannStates)
   return <details className="workspaceDisclosure" open><summary>Troca de variáveis</summary><div className="statePanelSectionBody">
     <p className="parametersChangeSummary"><MathLabel>{String.raw`U=AV+U_0`}</MathLabel><MathLabel>{String.raw`x'=x-dt,\ t'=t/k`}</MathLabel></p>
     <button type="button" disabled={!canNormalize} onClick={onNormalize} title={canNormalize?'Preenche U₀ e d para anular a parte linear, exceto ρu':'O centro não existe para este fluxo'}>Normalizar parte linear</button>
+    <label className="parametersNormalFormPick">Forma normal<select aria-describedby="parametersNormalFormNote" value="" disabled={!representatives.some(rep=>rep.available)}
+      onChange={event=>{const rep=representatives[Number(event.target.value)];if(rep?.available)onRepresentative(rep)}}>
+      <option value="">{representatives.some(rep=>rep.available)?'Escolher representante':'Sem representante'}</option>
+      {representatives.map((rep,index)=>rep.available&&<option key={index} value={index}>{representativeOption(rep,index)}</option>)}
+    </select></label>
+    <small id="parametersNormalFormNote" className="parametersSidebarHint">Preenche <MathLabel>A</MathLabel>, <MathLabel>{String.raw`U_0`}</MathLabel>, <MathLabel>d</MathLabel> e <MathLabel>k</MathLabel> com a troca até a forma normal; um representante por direção invariante real.</small>
     <fieldset className="workspaceControlGroup"><legend>Matriz <MathLabel>A</MathLabel> · mudança de base</legend>
       <div className="parametersMatrix">{A.map((row,i)=>row.map((x,j)=><label className="sceneNumericRow" key={`${i}${j}`}><MathLabel>{`A_{${i+1}${j+1}}`}</MathLabel>
         <input aria-label={`Entrada A ${i+1}, ${j+1}`} type="number" step="any" value={x} onChange={e=>setMatrix(i,j,Number(e.target.value))}/></label>))}</div>
