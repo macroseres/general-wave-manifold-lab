@@ -499,13 +499,13 @@
 
 
 /* P2: compact, readable diagnostics within the existing narrow parameter drawer. */
-.parametersControlSidebar .parametersDiagnosticList {
+:is(.parametersControlSidebar,.parametersAnalysis) .parametersDiagnosticList {
   display:grid;
   gap:0;
   margin:4px 0 10px;
   min-width:0;
 }
-.parametersControlSidebar .parametersDiagnosticList > div {
+:is(.parametersControlSidebar,.parametersAnalysis) .parametersDiagnosticList > div {
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,6rem);
   align-items:baseline;
@@ -514,13 +514,13 @@
   padding:8px 0;
   border-bottom:1px solid var(--gwml-hairline);
 }
-.parametersControlSidebar .parametersDiagnosticList dt {
+:is(.parametersControlSidebar,.parametersAnalysis) .parametersDiagnosticList dt {
   color:var(--gwml-text-secondary);
   font-size:var(--gwml-fs-micro);
   line-height:1.4;
   overflow-wrap:anywhere;
 }
-.parametersControlSidebar .parametersDiagnosticList dd {
+:is(.parametersControlSidebar,.parametersAnalysis) .parametersDiagnosticList dd {
   margin:0;
   color:var(--gwml-text-primary);
   font-size:var(--gwml-fs-xs);
@@ -530,7 +530,7 @@
   text-align:right;
   font-variant-numeric:tabular-nums;
 }
-.parametersControlSidebar .parametersDiagnosticList + .workspaceSubsection {
+:is(.parametersControlSidebar,.parametersAnalysis) .parametersDiagnosticList + .workspaceSubsection {
   margin-top:8px;
 }
 .workspaceLayout .workspacePanelDrawer :is(button,input,select,textarea,summary,a,fieldset[tabindex]):focus-visible {
@@ -1109,3 +1109,8 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersCaseTable th,.parametersCaseTable td {padding:5px 8px;border-bottom:1px solid var(--gwml-border, #2b3942);text-align:left}
 .coincidenceRepresentativeKey.isDashed {border-style:dashed}
 .parametersStageBody .parametersMapSummary {margin:4px 0 8px;font-size:var(--gwml-fs-sm);color:var(--gwml-text-primary)}
+.parametersRepresentativeList {list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:6px}
+.parametersRepresentativeList li {display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;padding:6px 8px;border:1px solid var(--gwml-border-subtle);border-radius:6px;font-size:var(--gwml-fs-sm)}
+.parametersRepresentativeList li > span {grid-column:1;color:var(--gwml-text-secondary)}
+.parametersRepresentativeList li > :not(span):not(button) {grid-column:1;min-width:0;overflow-x:auto}
+.parametersRepresentativeList li > button {grid-column:2;grid-row:1 / span 2}

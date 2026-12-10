@@ -1,6 +1,7 @@
 import {useMemo} from 'react'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
+import {fluxInvariants} from './ParametersComparison.jsx'
 import {MapSummary,PointLegend,currentMarkerShape,previewMarkerShape,representativeMarkerShape,representativesLabel} from './ParameterMapMarkers.jsx'
 import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
 import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,coincidenceLinearKey,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
@@ -258,25 +259,35 @@ function umbilicOf(rep){
  */
 export function FluxInvariants({p,onOpenForm,onOpenUmbilic}){
   const type=useMemo(()=>quadraticTypeOf(p,1e-8),[p])
-  const representatives=useMemo(()=>reduceToCoincidenceForms(p,1e-8),[p])
-  const rep=representatives.find(item=>item.available)
+  const invariants=useMemo(()=>fluxInvariants(p),[p])
+  const representatives=useMemo(()=>reduceToCoincidenceForms(p,1e-8).map((rep,index)=>({...rep,index:index+1})),[p])
+  const available=representatives.filter(item=>item.available)
+  const rep=available[0]
   const umbilic=useMemo(()=>umbilicOf(rep),[rep])
-  const linearKey=rep&&coincidenceLinearKey(rep.kind)
   return <section className="parametersPanel parametersInvariants">
     <span className="parametersEyebrow">Invariantes</span>
     <h2>O fluxo a menos de troca de variáveis</h2>
-    <p>Coincidência <strong>{kindNames[type]}</strong>: o tipo de <MathLabel>{String.raw`\Delta=0`}</MathLabel> não muda com a troca de variáveis.</p>
-    {rep?<>
-      <p>Representante na forma {kindNames[rep.kind]}{representatives.length>1?` (1 de ${representatives.filter(item=>item.available).length})`:''}:</p>
-      <ul className="parametersStateMoves">
-        <li><MathLabel>{String.raw`a_{20}=${texNumber(rep.parameters.a20)},\quad b_{02}=${texNumber(rep.parameters.b02)}`}</MathLabel></li>
-        <li><MathLabel>{String.raw`${texName(linearKey)}=${texNumber(rep.parameters[linearKey])}`}</MathLabel></li>
-      </ul>
+    <dl className="parametersDiagnosticList">
+      <div><dt>Tipo de <MathLabel>{String.raw`\Delta=0`}</MathLabel></dt><dd>{invariants.type}</dd></div>
+      <div><dt>Direções invariantes reais</dt><dd>{invariants.directions}</dd></div>
+      <div><dt>Caso I–IV da parte quadrática</dt><dd>{invariants.cases}</dd></div>
+    </dl>
+    {available.length?<>
+      <p>{available.length>1?`${available.length} representantes, um por direção invariante real:`:'Representante na forma normal:'}</p>
+      <ul className="parametersRepresentativeList">{available.map(item=>{
+        const linearKey=coincidenceLinearKey(item.kind)
+        return <li key={item.index}>
+          <span><strong>{item.index}</strong> · forma {kindNames[item.kind]}</span>
+          <MathLabel>{item.kind==='parabolic'
+            ?String.raw`a_{20}=${texNumber(item.parameters.a20)}`
+            :String.raw`a_{20}=${texNumber(item.parameters.a20)},\ b_{02}=${texNumber(item.parameters.b02)},\ ${texName(linearKey)}=${texNumber(item.parameters[linearKey])}`}</MathLabel>
+          <button type="button" onClick={()=>onOpenForm(item.kind)}>Abrir</button>
+        </li>})}</ul>
     </>:<p>Sem representante: as direções invariantes da parte quadrática são excepcionais.</p>}
     {hyperbolicUmbilicOf(rep)&&<HyperbolicUmbilicNote/>}
     {umbilic&&<p>Umbílico isolado, {umbilicText(umbilic)} de Schaeffer–Shearer, <MathLabel>{String.raw`(a,b)=(${texNumber(umbilic.a)},\ ${texNumber(umbilic.b)})`}</MathLabel>.</p>}
     <div className="parametersButtonRow">
-      <button type="button" onClick={()=>onOpenForm(rep?.kind??type)}>Abrir na forma {kindNames[rep?.kind??type]}</button>
+      {!available.length&&<button type="button" onClick={()=>onOpenForm(type)}>Abrir na forma {kindNames[type]}</button>}
       {umbilic&&<button type="button" onClick={onOpenUmbilic}>Abrir Schaeffer–Shearer</button>}
     </div>
   </section>

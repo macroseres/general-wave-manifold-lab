@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import CoincidenceFormAnalysis,{FluxInvariants,CoincidenceFormEditor,CoincidenceFormStage} from './CoincidenceNormalForm.jsx'
 import {MapRegionControls,ParameterMapToolbar} from './ParameterMapControls.jsx'
+import {currentMarkerShape} from './ParameterMapMarkers.jsx'
 import {FluxComparison,FluxHistoryControls,TransformAnalysis,TransformStage} from './ParametersComparison.jsx'
 import {changeFlux,transportRiemannStates} from '../math/flux/changeOfVariables.js'
 import TransformControls,{hasRiemannStates} from './ParametersTransform.jsx'
@@ -366,7 +367,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
           :<>A curva <MathLabel>{String.raw`\delta=0`}</MathLabel> não cruza esta janela. Use Sugerir corte ou amplie o raio.</>)
         :targetShare>0?`${Math.round(targetShare*100)}% das células são ${conicTarget==='elipse'?'elipse real':'hipérbole ou retas concorrentes'}; as demais estão apagadas.`
         :'Nenhuma célula desta janela tem esse tipo. Use Sugerir corte ou amplie o raio.'}</p>}
-      <div className="parametersMapLegends"><div className="parameterDiagramLegend">{Object.entries(colors).map(([key,color])=><span key={key}><i style={{background:color}}/>{categoryLabels[key]}</span>)}</div><div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="parametersPointLegendCurrent"/>Parâmetros atuais</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div></div>
+      <div className="parametersMapLegends"><div className="parameterDiagramLegend">{Object.entries(colors).map(([key,color])=><span key={key}><i style={{background:color}}/>{categoryLabels[key]}</span>)}</div><div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="palmeirasAppliedKey"/>Fluxo atual</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div></div>
       <svg ref={setMapElement} className={`parameterDiagram ${mapDragging?'is-dragging':''}`} tabIndex={0} aria-describedby="parameter-map-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape" onPointerDown={startMapGesture} onPointerMove={dragMap} onPointerUp={endMapGesture} onPointerCancel={endMapGesture} onLostPointerCapture={endMapGesture} onKeyDown={mapKey} onDoubleClick={centerMapAtPointer} viewBox="0 0 440 440" role="img" aria-label={`Diagrama de classificação de Δ=0 nos parâmetros ${axes[0]} e ${axes[1]}`}>
       <g transform="translate(50 16)">
         <g shapeRendering="crispEdges">{diagram.map(cell=><rect key={`${cell.i}-${cell.j}`} x={cell.i*9} y={cell.j*9} width="9" height="9" fill={colors[cell.category]} fillOpacity={conicTarget==='all'||matchesConicTarget(cell.type,conicTarget)?1:.16} stroke="none"><title>{`${coefficientText(axes[0])}=${cell.x.toPrecision(4)}, ${coefficientText(axes[1])}=${cell.y.toPrecision(4)}: ${cell.type}. Clique para inspecionar.`}</title></rect>)}</g>
@@ -378,16 +379,17 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
         </g>}
         {inspectedCell?.exact&&<g pointerEvents="none" transform={`translate(${inspectedCell.exact[0]*369} ${inspectedCell.exact[1]*369})`}><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#14252b" strokeWidth="5"/><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#fff" strokeWidth="2"/></g>}
         {inspectedCell&&!inspectedCell.exact&&<g pointerEvents="none"><rect x={inspectedCell.i*9-1} y={inspectedCell.j*9-1} width="11" height="11" fill="none" stroke="#14252b" strokeWidth="5"/><rect x={inspectedCell.i*9-1} y={inspectedCell.j*9-1} width="11" height="11" fill="none" stroke="#fff" strokeWidth="2"/></g>}
-        {pointInMap(currentX,currentY)&&<g transform={`translate(${positionOnMap(currentX,currentY).join(' ')})`} role="img" aria-label={`Parâmetros atuais: (${currentX}, ${currentY})`} pointerEvents="none"><circle r="6" fill="none" stroke="#14252b" strokeWidth="5"/><circle r="6" fill="none" stroke="#fff" strokeWidth="2"/><circle r="1.5" fill="#fff"/></g>}
+        {pointInMap(currentX,currentY)&&<g transform={`translate(${positionOnMap(currentX,currentY).join(' ')})`} role="img" aria-label={`Fluxo atual: (${currentX}, ${currentY})`} pointerEvents="none">{currentMarkerShape}</g>}
       </g>
       <g className="parameterAxisTicks" fill="currentColor" fontSize="10">{[0,.25,.5,.75,1].map(f=><g key={f}><path d={`M${50+369*f} 385v5M45 ${16+369*f}h5`} stroke="currentColor"/><text x={50+369*f} y="403" textAnchor="middle">{(xMin+(xMax-xMin)*f).toPrecision(3)}</text><text x="41" y={20+369*f} textAnchor="end">{(yMax-(yMax-yMin)*f).toPrecision(3)}</text></g>)}</g>
       <foreignObject x="194" y="411" width="80" height="28"><div className="parameterAxisLabel"><MathLabel>{coefficientLatex(axes[0])}</MathLabel></div></foreignObject>
       <g transform="translate(12 200) rotate(-90)"><foreignObject x="-40" y="-14" width="80" height="28"><div className="parameterAxisLabel"><MathLabel>{coefficientLatex(axes[1])}</MathLabel></div></foreignObject></g>
     </svg>
       
+      <p className="parameterMapHint" id="parameter-map-help">Clique no mapa ou use as setas para inspecionar um ponto na aba Corte. O fluxo não muda.</p>
       <details className="workspaceSubsection parametersMapNotes"><summary>Como ler o mapa</summary><div className="workspaceSubsectionBody">
        {<p>Varie dois coeficientes mantendo os outros oito fixos. Clique em uma célula para inspecionar.</p>}
-       <p className="parameterMapHint" id="parameter-map-help">Clique ou use as setas para inspecionar. Enter seleciona o centro. Shift + setas move o mapa. Use + e − para ampliar e reduzir.</p>
+       <p>Teclado: setas inspecionam, Enter seleciona o centro, Shift + setas move o mapa, + e − ampliam e reduzem.</p>
        <small>As cores classificam a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel>, não a hiperbolicidade de um estado. Mapa amostrado em <MathLabel>{String.raw`41\times41`}</MathLabel> células. Fronteiras e degenerações podem ser mais finas que a malha; cores indicam tipos de cônicas, não uma classificação completa de bifurcações do fluxo.</small>
       </div></details>
      </div>}
@@ -404,7 +406,6 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
        <FifteenChainDiagnostic p={p}/>
       <section className="parametersPanel"><span className="parametersEyebrow">Fluxo atual · sinais de Δ em todo o plano</span><h2>Diagnóstico global</h2><div>
        <dl className="parametersDiagnosticList">
-        <div><dt>Geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></dt><dd>{conic.type} — {conic.realLocus}</dd></div>
         <div><dt>Existe <MathLabel>{String.raw`\Delta>0`}</MathLabel>?</dt><dd>{truth(globalSigns.positive)}</dd></div>
         <div><dt>Existe <MathLabel>{String.raw`\Delta=0`}</MathLabel>?</dt><dd>{truth(globalSigns.zero)}</dd></div>
         <div><dt>Existe <MathLabel>{String.raw`\Delta<0`}</MathLabel>?</dt><dd>{truth(globalSigns.negative)}</dd></div>

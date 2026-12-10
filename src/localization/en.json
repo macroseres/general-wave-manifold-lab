@@ -2340,5 +2340,8 @@
   "Direções invariantes reais": "Real invariant directions",
   "Caso I–IV da parte quadrática": "Case I–IV of the quadratic part",
   "Os três invariantes se preservam, como deve ser numa troca invertível.": "The three invariants are preserved, as they must be under an invertible change.",
-  "Preenche U₀ e d para anular a parte linear, exceto c·u": "Fills U₀ and d to cancel the linear part, except c·u"
+  "Preenche U₀ e d para anular a parte linear, exceto c·u": "Fills U₀ and d to cancel the linear part, except c·u",
+  "Representante na forma normal:": "Representative in normal form:",
+  "Clique no mapa ou use as setas para inspecionar um ponto na aba Corte. O fluxo não muda.": "Click the map or use the arrows to inspect a point in the Slice tab. The flux does not change.",
+  "Teclado: setas inspecionam, Enter seleciona o centro, Shift + setas move o mapa, + e − ampliam e reduzem.": "Keyboard: arrows inspect, Enter selects the centre, Shift + arrows move the map, + and − zoom in and out."
 }
