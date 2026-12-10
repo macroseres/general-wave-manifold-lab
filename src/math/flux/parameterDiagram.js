@@ -26,6 +26,27 @@ export function sampleParameterDiagram(p, horizontal, vertical, xMin, xMax, yMin
 }
 
 /**
+ * The same slice sampled finely for drawing: one byte per pixel, an index into
+ * `types` (row 0 at yMax, as in sampleParameterDiagram). No objects per pixel.
+ */
+export function sampleParameterImage(p, horizontal, vertical, xMin, xMax, yMin, yMax, resolution=240, rows=resolution) {
+  if(horizontal === vertical) throw new Error('Selecione parâmetros distintos')
+  if(![resolution,rows].every(n=>Number.isInteger(n)&&n>=2&&n<=600)) throw new Error('Resolução inválida')
+  const types=[],index=new Map(),pixels=new Uint8Array(resolution*rows),q={...p}
+  for(let j=0;j<rows;j++){
+    q[vertical]=yMax-(j+.5)*(yMax-yMin)/rows
+    for(let i=0;i<resolution;i++){
+      q[horizontal]=xMin+(i+.5)*(xMax-xMin)/resolution
+      const type=classifyFluxConic(q).type
+      let k=index.get(type)
+      if(k===undefined){k=types.length;types.push(type);index.set(type,k)}
+      pixels[j*resolution+i]=k
+    }
+  }
+  return {resolution,rows,types,pixels}
+}
+
+/**
  * Type discriminant of the conic Delta(u,v)=0: delta = B^2-4AC of its
  * quadratic part. delta<0 ellipse type, delta>0 hyperbola type, delta=0
  * parabola type. It depends only on the six quadratic flux coefficients.

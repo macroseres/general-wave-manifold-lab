@@ -1,4 +1,5 @@
 import {useMemo,useState} from 'react'
+import {PLOT_MARGIN,PlotAxes,useParameterPlot} from './ParameterPlot.jsx'
 import {reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
@@ -41,7 +42,9 @@ export function schaefferShearerWindow(diagnosis,selected,view) {
 
 function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect, center, span}) {
   const aMin = center[0]-span[0], aMax = center[0]+span[0], bMax = span[1]
-  const width = 556, height = 260
+  const [frame, setFrame] = useState(null)
+  const plot = useParameterPlot(frame)
+  const width = plot.plotWidth, height = plot.plotHeight
   const x = a => (a-aMin)/(aMax-aMin)*width
   const y = b => (bMax-b)/(2*bMax)*height
   const levels = Array.from({length:241}, (_,i) => {
@@ -80,8 +83,8 @@ function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect
     }
     onSelect({a:Number(a.toFixed(4)), b:Number(b.toFixed(4))})
   }
-  return <svg className="schaefferShearerMap" viewBox="0 0 620 316" role="group" aria-label="Mapa a × b dos casos de Schaeffer–Shearer">
-    <g transform="translate(42 13)">
+  return <div className="parameterDiagramFrame" ref={setFrame}><svg className="schaefferShearerMap parameterPlot" style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label="Mapa a × b dos casos de Schaeffer–Shearer">
+    <g transform={`translate(${PLOT_MARGIN.left} ${PLOT_MARGIN.top})`}>
       <svg width={width} height={height} aria-hidden="true">
         {Object.entries(colors).map(([region,color],i) => <polygon key={region}
           points={edge(i,levels)+' '+edge(i+1,levels.toReversed())} fill={color} fillOpacity=".40"/>)}
@@ -91,15 +94,9 @@ function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect
         {[1,2,3].map(i => <polyline key={i} data-curve={curveNames[i-1]} points={edge(i,levels)} fill="none" stroke="currentColor"
           strokeWidth={i===2?1.7:1} strokeDasharray={i===2?'5 3':undefined}/>)}
       </svg>
-      <rect width={width} height={height} fill="transparent" stroke="currentColor" className="schaefferMapTarget"
+      <PlotAxes width={width} height={height} x={[aMin,aMax]} y={[-bMax,bMax]} xLabel="a" yLabel="b"/>
+      <rect width={width} height={height} fill="transparent" stroke="none" className="schaefferMapTarget"
         onClick={chooseAtPointer} aria-hidden="true"/>
-      {Array.from({length:7}, (_,i) => {
-        const a = aMin+(aMax-aMin)*i/6
-        return <text key={i} x={x(a)} y={height+18} textAnchor="middle">{fmt(a)}</text>
-      })}
-      {[bMax,bMax/2,0,-bMax/2,-bMax].map(b => <text key={b} x="-9" y={y(b)} textAnchor="end" dominantBaseline="middle">{fmt(b)}</text>)}
-      <text x={width/2} y={height+36} textAnchor="middle" className="schaefferAxis">a</text>
-      <text x="-33" y={height/2} textAnchor="middle" className="schaefferAxis">b</text>
       {presets.map(preset => {
         const {id,chart} = preset
         const description = `${name(preset)} (${fmt(chart.a)}, ${fmt(chart.b)}) · ${regionLabel(chart.region)}`
@@ -117,7 +114,7 @@ function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect
       {current&&placeMarker(x(current.a),y(current.b),currentMarkerShape)}
       {selected&&placeMarker(x(selected.a),y(selected.b),previewMarkerShape)}
     </g>
-  </svg>
+  </svg></div>
 }
 
 export function SchaefferShearerControls({diagnosis}) {

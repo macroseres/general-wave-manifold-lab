@@ -1,6 +1,7 @@
-import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import TablerNavIcon from './TablerNavIcon.jsx'
+import {PLOT_MARGIN,PlotAxes,useParameterPlot} from './ParameterPlot.jsx'
 import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {fluxInvariants} from './ParametersComparison.jsx'
@@ -160,9 +161,9 @@ function useSubregions(request){
 }
 
 /** One path per region from its smooth outline loops, in map pixels. */
-function regionPaths(subregions,size){
+function regionPaths(subregions,width,height=width){
   return subregions.contours.map(({region,loops})=>[region,loops.map(loop=>
-    'M'+loop.map(([x,y])=>(x*size).toFixed(2)+' '+(y*size).toFixed(2)).join('L')+'Z').join('')])
+    'M'+loop.map(([x,y])=>(x*width).toFixed(2)+' '+(y*height).toFixed(2)).join('L')+'Z').join('')])
 }
 
 export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
@@ -282,68 +283,42 @@ const clampLens=({k,x,y})=>{
   return {k:K,x:Math.min(1-margin,Math.max(margin,x)),y:Math.min(1-margin,Math.max(margin,y))}
 }
 
-/**
- * Size of the map: the height the stage has left once the text around the map
- * is laid out, capped by the width. The table goes beside the map when the
- * width allows it at that size (or nearly), below it otherwise.
- */
-function useMapFit(panelRef,bodyRef,withTable){
-  const [fit,setFit]=useState({side:false,size:360})
-  useLayoutEffect(()=>{
-    const panel=panelRef.current,body=bodyRef.current,stage=panel?.parentElement
-    if(!panel||!body||!stage)return
-    const measure=()=>{
-      const style=getComputedStyle(stage)
-      const inner=stage.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)
-      let others=0
-      for(const child of panel.children){
-        if(child===body)continue
-        const margins=getComputedStyle(child)
-        others+=child.offsetHeight+parseFloat(margins.marginTop)+parseFloat(margins.marginBottom)
-      }
-      const height=Math.max(240,inner-others-8),width=body.clientWidth
-      const table=withTable?(body.querySelector('.parameterDiagramLegend')?.scrollWidth??300)+14:0
-      const side=withTable&&width-table>=.92*Math.min(height,width)
-      const size=Math.max(220,Math.floor(Math.min(height,side?width-table:width)))
-      setFit(previous=>previous.side===side&&previous.size===size?previous:{side,size})
-    }
-    measure()
-    const observer=new ResizeObserver(measure)
-    observer.observe(stage)
-    for(const child of panel.children)if(child!==body)observer.observe(child)
-    return ()=>observer.disconnect()
-  },[panelRef,bodyRef,withTable])
-  return fit
-}
-
 function CoincidenceFormMap({kind,subregions,showTable,b10,current,representatives,preview,center,span,disk,lens=noLens,onLens,onWindowZoom,onPick}){
-  const panelRef=useRef(null),bodyRef=useRef(null)
-  const fit=useMapFit(panelRef,bodyRef,Boolean(showTable&&subregions))
+  // The common map frame: the window fills the rectangle (each axis its own
+  // radius); the disk stays round.
+  const bodyRef=useRef(null),[body,setBody]=useState(null)
+  const setBodyNode=useCallback(node=>{bodyRef.current=node;setBody(node)},[])
+  const plot=useParameterPlot(body,{table:Boolean(showTable&&subregions),square:Boolean(disk)})
+  const {left:ML,top:MT}=PLOT_MARGIN
   const [X,Y]=span,[cx,cy]=center
-  const size=369,half=size/2
+  const W=plot.plotWidth,H=plot.plotHeight,size=Math.min(W,H),half=size/2
   // In the disk the whole plane is in view (Poincaré compactification).
   const chart=useMemo(()=>disk?diskChart(disk):null,[disk])
   const position=chart?(a20,b02)=>chart.toDisk(a20,b02)?.map(value=>value*size)
-    :(a20,b02)=>[(a20-cx+X)/(2*X)*size,(cy+Y-b02)/(2*Y)*size]
+    :(a20,b02)=>[(a20-cx+X)/(2*X)*W,(cy+Y-b02)/(2*Y)*H]
   const inside=chart?(a20,b02)=>Boolean(chart.toDisk(a20,b02)):(a20,b02)=>Math.abs(a20-cx)<=X&&Math.abs(b02-cy)<=Y
-  const mirrorTop=chart?half:Math.max(0,Math.min(size,position(cx,0)[1]))
+  const mirrorTop=chart?half:Math.max(0,Math.min(H,position(cx,0)[1]))
   // The lens magnifies the picture of the disk by lens.k about (lens.x, lens.y)
   // (unit square): nothing is recomputed. Labels and markers keep their size.
   const view=(x,y)=>[(x-lens.x*size)*lens.k+half,(y-lens.y*size)*lens.k+half]
   const place=(a20,b02)=>{const point=position(a20,b02);return point&&view(...point)}
-  const shown=([x,y])=>x>=-1&&y>=-1&&x<=size+1&&y<=size+1
+  const shown=([x,y])=>x>=-1&&y>=-1&&x<=W+1&&y<=H+1
+  // Plot point (px, py) → unit square of the picture, through the lens in the disk.
+  const unit=(px,py)=>chart?[((px-half)/lens.k+lens.x*size)/size,((py-half)/lens.k+lens.y*size)/size]:[px/W,py/H]
   const lensTransform=`translate(${(half-lens.x*size*lens.k).toFixed(3)} ${(half-lens.y*size*lens.k).toFixed(3)}) scale(${lens.k})`
   // The wheel zooms about the point under the cursor: the disk picture (lens,
   // nothing recomputed) or the window. Listened to by hand, as a non-passive
   // listener, so the page does not scroll meanwhile.
   const svgRef=useRef(null),wheel=useRef(null)
   wheel.current=(factor,px,py)=>{
-    if(!chart){onWindowZoom?.(factor,px/size,py/size);return}
+    if(px<0||py<0||px>W||py>H)return false
+    if(!chart){onWindowZoom?.(factor,px/W,py/H);return true}
     onLens(from=>{
       const k=Math.min(16,Math.max(1,from.k*factor))
       const u=(px-half)/from.k+from.x*size,v=(py-half)/from.k+from.y*size
       return clampLens({k,x:(u-(px-half)/k)/size,y:(v-(py-half)/k)/size})
     })
+    return true
   }
   useEffect(()=>{
     const svg=svgRef.current
@@ -352,11 +327,8 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
       const matrix=svg.getScreenCTM()
       if(!matrix)return
       const q=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse())
-      const px=q.x-50,py=q.y-16
-      if(px<0||py<0||px>size||py>size)return
-      event.preventDefault()
       const delta=event.deltaMode===1?event.deltaY*16:event.deltaMode===2?event.deltaY*400:event.deltaY
-      wheel.current(Math.exp(-delta*.0015),px,py)
+      if(wheel.current(Math.exp(-delta*.0015),q.x-PLOT_MARGIN.left,q.y-PLOT_MARGIN.top))event.preventDefault()
     }
     svg.addEventListener('wheel',onWheel,{passive:false})
     return ()=>svg.removeEventListener('wheel',onWheel)
@@ -371,9 +343,9 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
     const matrix=svg.getScreenCTM(),box=bodyRef.current?.getBoundingClientRect()
     if(!matrix||!box)return null
     const q=new DOMPoint(clientX,clientY).matrixTransform(matrix.inverse())
-    const px=q.x-50,py=q.y-16
-    if(px<0||px>size||py<0||py>size)return null
-    const fx=((px-half)/lens.k+lens.x*size)/size,fy=((py-half)/lens.k+lens.y*size)/size
+    const px=q.x-ML,py=q.y-MT
+    if(px<0||px>W||py<0||py>H)return null
+    const [fx,fy]=unit(px,py)
     const point=chart?chart.toPlane(fx,fy):[cx+(2*fx-1)*X,cy+(1-2*fy)*Y]
     if(!point)return null
     const [a20,b02]=point
@@ -417,9 +389,9 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
     const matrix=event.currentTarget.getScreenCTM()
     if(!matrix)return
     const q=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse())
-    const px=q.x-50,py=q.y-16
-    if(px<0||px>size||py<0||py>size)return
-    const fx=((px-half)/lens.k+lens.x*size)/size,fy=((py-half)/lens.k+lens.y*size)/size
+    const px=q.x-ML,py=q.y-MT
+    if(px<0||px>W||py<0||py>H)return
+    const [fx,fy]=unit(px,py)
     if(fx<0||fx>1||fy<0||fy>1)return
     if(chart){
       const point=chart.toPlane(fx,fy)
@@ -435,35 +407,36 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
     return 'M'+points.map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join('L')
   }
   const diskTicks=chart?[-3,-1,1,3].map(n=>n*disk.scale):[]
-  const fills=useMemo(()=>subregions?regionPaths(subregions,size):null,[subregions])
+  const fills=useMemo(()=>subregions?regionPaths(subregions,chart?size:W,chart?size:H):null,[subregions,chart,size,W,H])
   const marker=(point,shape)=>{
     if(!point||!inside(point.a20,point.b02))return null
     const at=place(point.a20,point.b02)
     return at&&shown(at)&&<g transform={`translate(${at.join(' ')})`} pointerEvents="none">{shape}</g>
   }
   const magnified=chart&&lens.k>1
-  return <div className="coincidenceFormMapPanel" ref={panelRef}>
+  return <div className="coincidenceFormMapPanel">
     <>
       <div className="parametersSectionHeading"><h2>{coincidenceForms[kind].label} · parâmetros <MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel></h2></div>
       <p>Fora de <MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel>, <MathLabel>{String.raw`\Delta=0`}</MathLabel> é sempre {b10Choices[kind][0]} (<MathLabel>{String.raw`b_{10}=1`}</MathLabel>) ou, no umbílico (<MathLabel>{String.raw`b_{10}=0`}</MathLabel>), {b10Choices[kind][1]}: o mapa só escolhe os parâmetros. A metade <MathLabel>{String.raw`b_{02}<0`}</MathLabel> repete <MathLabel>{String.raw`b_{02}>0`}</MathLabel> pelo espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel>.</p>
       <MapSummary>{formSummary(current,representatives)}</MapSummary>
     </>
-    <div className={fit.side?'coincidenceFormMapBody isSide':'coincidenceFormMapBody'} ref={bodyRef}>
-    <svg className={magnified?'parameterDiagram coincidenceFormMap isMagnified':'parameterDiagram coincidenceFormMap'} ref={svgRef} style={{width:fit.size,height:fit.size}} viewBox="0 0 440 440" role="group" aria-label={`Mapa a₂₀ × b₀₂ da forma ${kindNames[kind]}`}
+    <div className={plot.side?'coincidenceFormMapBody isSide':'coincidenceFormMapBody'} ref={setBodyNode}>
+    <svg className={magnified?'parameterDiagram parameterPlot coincidenceFormMap isMagnified':'parameterDiagram parameterPlot coincidenceFormMap'} ref={svgRef} style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label={`Mapa a₂₀ × b₀₂ da forma ${kindNames[kind]}`}
       onClick={pick} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={leave}>
-      <defs><clipPath id={chart?'coincidenceFormDiskClip':'coincidenceFormClip'}>{chart?<circle cx={half} cy={half} r={half}/>:<rect width="369" height="369"/>}</clipPath>
-        <clipPath id="coincidenceFormViewClip"><rect width="369" height="369"/></clipPath></defs>
-      <g transform="translate(50 16)">
+      <defs><clipPath id={chart?'coincidenceFormDiskClip':'coincidenceFormClip'}>{chart?<circle cx={half} cy={half} r={half}/>:<rect width={W} height={H}/>}</clipPath>
+        <clipPath id="coincidenceFormViewClip"><rect width={W} height={H}/></clipPath></defs>
+      <g transform={`translate(${ML} ${MT})`}>
+        {!chart&&<PlotAxes width={W} height={H} x={[cx-X,cx+X]} y={[cy-Y,cy+Y]} xLabel="a_{20}" yLabel="b_{02}" frame={false}/>}
         <g clipPath={chart?'url(#coincidenceFormViewClip)':undefined}>
           <g pointerEvents="none" transform={chart?lensTransform:undefined} className={chart?'coincidenceFormLens':undefined}>
-            {chart?<circle cx={half} cy={half} r={half} className="coincidenceFormDomain"/>:<rect width={size} height={size} className="coincidenceFormDomain"/>}
+            {chart?<circle cx={half} cy={half} r={half} className="coincidenceFormDomain"/>:<rect width={W} height={H} className="coincidenceFormDomain"/>}
             {fills&&<g clipPath={chart?'url(#coincidenceFormDiskClip)':'url(#coincidenceFormClip)'}>{fills.map(([region,path])=><path key={region} d={path} fillRule="evenodd" fill={subregionColors[(region-1)%subregionColors.length]} fillOpacity=".55"/>)}</g>}
             {chart&&<g className="coincidenceFormDiskGrid">{diskTicks.map(value=><g key={value}><path d={diskLine(b=>[cx+value,b])}/><path d={diskLine(a=>[cx+a,value])}/></g>)}</g>}
             {chart?<><path d={`M0 ${half}A${half} ${half} 0 0 0 ${size} ${half}Z`} className="parametersMirror"/>
 </>
-              :mirrorTop<size&&<><rect y={mirrorTop} width={size} height={size-mirrorTop} className="parametersMirror"/>
-              <text x={size-8} y={size-10} textAnchor="end" className="parametersMirrorLabel">espelho de b₀₂ &gt; 0</text></>}
-            {inside(cx,0)&&<line x1="0" x2={size} y1={mirrorTop} y2={mirrorTop} className="coincidenceFormAxis"/>}
+              :mirrorTop<H&&<><rect y={mirrorTop} width={W} height={H-mirrorTop} className="parametersMirror"/>
+              <text x={W-8} y={H-10} textAnchor="end" className="parametersMirrorLabel">espelho de b₀₂ &gt; 0</text></>}
+            {inside(cx,0)&&<line x1="0" x2={chart?size:W} y1={mirrorTop} y2={mirrorTop} className="coincidenceFormAxis"/>}
             {chart&&<line x1={half} x2={half} y1="0" y2={size} className="coincidenceFormAxis coincidenceFormDiskAxis"/>}
             {fills&&<g clipPath={chart?'url(#coincidenceFormDiskClip)':'url(#coincidenceFormClip)'}>{fills.map(([region,path])=><path key={region} d={path} className="coincidenceFormSubregionEdge"/>)}</g>}
             {fills&&highlight&&<g clipPath={chart?'url(#coincidenceFormDiskClip)':'url(#coincidenceFormClip)'}>{fills.filter(([region])=>region===highlight).map(([region,path])=><path key={region} d={path} fillRule="evenodd" className="coincidenceFormSubregionHighlight"/>)}</g>}
@@ -472,14 +445,14 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
           </g>
           {chart&&(([x,y])=><text x={x} y={y} textAnchor="middle" className="parametersMirrorLabel" pointerEvents="none">espelho de b₀₂ &gt; 0</text>)(view(half-74,size-46))}
           {subregions?.regions.length>1&&subregions.labels.map(label=>{
-            const [x,y]=view(label.x*size,label.y*size)
+            const [x,y]=view(label.x*(chart?size:W),label.y*(chart?size:H))
             return shown([x,y])&&<g key={label.region} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} className="coincidenceFormSubregionLabel" pointerEvents="none">
               <circle r="9" fill={subregionColors[(label.region-1)%subregionColors.length]}/><text dy="3.6" textAnchor="middle">{label.region}</text></g>})}
           {chart&&(([x,y])=>shown([x,y])&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><text x={x+6} y={y} fill={'#77b9e9'}>a₂₀ = ½ · parabólica</text></g>)(place(.5,disk.scale*2))}
         </g>
-        {chart?(magnified&&<rect width={size} height={size} fill="none" stroke="#b5c9d5" pointerEvents="none"/>):<rect width={size} height={size} fill="none" stroke="#b5c9d5" pointerEvents="none"/>}
+        {chart?(magnified&&<rect width={size} height={size} fill="none" stroke="#b5c9d5" pointerEvents="none"/>):<rect width={W} height={H} className="parameterPlotFrame" pointerEvents="none"/>}
         {chart?null
-          :inside(.5,cy)&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><line x1={position(.5,0)[0]} x2={position(.5,0)[0]} y1="0" y2={size} stroke={'#77b9e9'} strokeWidth="3" strokeDasharray="6 4"/><text x={position(.5,0)[0]+6} y="14" fill={'#77b9e9'}>a₂₀ = ½ · parabólica</text></g>}
+          :inside(.5,cy)&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><line x1={position(.5,0)[0]} x2={position(.5,0)[0]} y1="0" y2={H} stroke={'#77b9e9'} strokeWidth="3" strokeDasharray="6 4"/><text x={position(.5,0)[0]+6} y="14" fill={'#77b9e9'}>a₂₀ = ½ · parabólica</text></g>}
         {representatives.map(rep=><g key={rep.index}>{marker(rep,representativeMarkerShape({index:rep.index,numbered:representatives.length>1}))}</g>)}
         {marker(current,currentMarkerShape)}
         {marker(preview,previewMarkerShape)}
@@ -487,11 +460,9 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
       {chart?<g fill="currentColor" fontSize="10" pointerEvents="none">
         {/* Values along the two diameters; the rim is infinity. */}
         {[...diskTicks.map(value=>[place(cx+value,0),tick(cx+value),'a']),...diskTicks.filter(value=>value>0).map(value=>[place(cx,value),tick(value),'b']),[view(half,half),tick(cx),'o']]
-          .filter(([at])=>at&&shown(at)).map(([[x,y],text,axis])=><text key={axis+text} x={50+x+(axis==='b'?4:axis==='o'?-4:0)} y={16+y+(axis==='b'?3:12)} textAnchor={axis==='a'?'middle':axis==='o'?'end':'start'} className="coincidenceFormDiskTick">{text}</text>)}
-        {!magnified&&<><text x="46" y={16+half+3} textAnchor="end">−∞</text><text x={50+size+4} y={16+half+3}>+∞</text><text x={50+half} y="12" textAnchor="middle">b₀₂ → +∞</text><text x={50+size} y={16+half+16} textAnchor="end">a₂₀ → +∞</text></>}
-      </g>:<g fill="currentColor" fontSize="10">{[0,.25,.5,.75,1].map(f=><g key={f}><text x={50+size*f} y="400" textAnchor="middle">{tick(cx-X+2*X*f)}</text><text x="42" y={20+size*f} textAnchor="end">{tick(cy+Y-2*Y*f)}</text></g>)}</g>}
-      {!chart&&<foreignObject x="200" y="408" width="60" height="28"><div className="parameterAxisLabel"><MathLabel>{'a_{20}'}</MathLabel></div></foreignObject>}
-      {!chart&&<foreignObject x="0" y="186" width="34" height="28"><div className="parameterAxisLabel"><MathLabel>{'b_{02}'}</MathLabel></div></foreignObject>}
+          .filter(([at])=>at&&shown(at)).map(([[x,y],text,axis])=><text key={axis+text} x={ML+x+(axis==='b'?4:axis==='o'?-4:0)} y={MT+y+(axis==='b'?3:12)} textAnchor={axis==='a'?'middle':axis==='o'?'end':'start'} className="coincidenceFormDiskTick">{text}</text>)}
+        {!magnified&&<><text x={ML-4} y={MT+half+3} textAnchor="end">−∞</text><text x={ML+size+4} y={MT+half+3}>+∞</text><text x={ML+half-6} y={MT+9} textAnchor="end">b₀₂ → +∞</text><text x={ML+size} y={MT+half+16} textAnchor="end">a₂₀ → +∞</text></>}
+      </g>:null}
     </svg>
     {showTable&&(subregions?<SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{10}=${b10}`}</MathLabel>} highlight={highlight} onHighlight={setRowHover}/>:<SubregionPending/>)}
     {hover&&<div className="coincidenceFormReadout" role="status" aria-live="off"
@@ -516,8 +487,12 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
  * parallel lines.
  */
 function ParabolicLine({subregions,showTable,choice,current,representatives,preview,center,span,onPick}){
+  // The common map frame, as wide as the stage; the band keeps a fixed height.
+  const [frame,setFrame]=useState(null)
+  const plot=useParameterPlot(frame,{maxAspect:100})
   const [X]=span,[cx]=center
-  const width=560,left=30,axisY=85
+  const width=plot.plotWidth,left=PLOT_MARGIN.left,top=PLOT_MARGIN.top+16,band=110,axisY=top+band/2
+  const svgHeight=top+band+PLOT_MARGIN.bottom
   const x=a20=>left+(a20-cx+X)/(2*X)*width
   const inside=a20=>Math.abs(a20-cx)<=X
   const clip=a20=>Math.max(left,Math.min(left+width,x(a20)))
@@ -526,7 +501,7 @@ function ParabolicLine({subregions,showTable,choice,current,representatives,prev
     if(!matrix)return
     const q=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse())
     const f=(q.x-left)/width
-    if(f<0||f>1||q.y<30||q.y>140)return
+    if(f<0||f>1||q.y<top||q.y>top+band)return
     onPick({a20:tick(cx+(2*f-1)*X)})
   }
   const marker=(point,shape,dy=0)=>point&&inside(point.a20)&&<g transform={`translate(${x(point.a20)} ${axisY+dy})`} pointerEvents="none">{shape}</g>
@@ -535,22 +510,24 @@ function ParabolicLine({subregions,showTable,choice,current,representatives,prev
     <p>Com <MathLabel>{String.raw`b_{02},a_{01}\in\{0,1\}`}</MathLabel>, só <MathLabel>{'a_{20}'}</MathLabel> varia. Os dois representantes de um fluxo trocam por <MathLabel>{String.raw`a_{20}\mapsto a_{20}/(2a_{20}-1)`}</MathLabel>, que fixa 0 e 1: o intervalo <MathLabel>{'(0,1)'}</MathLabel> repete o lado de fora.</p>
     <MapSummary>{formSummary(current,representatives)}</MapSummary>
     {showTable&&(subregions?<SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{02}=${choice.b02},\\ a_{01}=${choice.a01}`}</MathLabel>}/>:<SubregionPending/>)}
-    <svg className="parameterDiagram coincidenceFormLine" viewBox="0 0 620 165" role="group" aria-label="Reta a₂₀ da forma parabólica" onClick={pick}>
-      <rect x={left} y="30" width={width} height="110" className="coincidenceFormDomain" pointerEvents="none"/>
-      <g pointerEvents="none">{subregions?.intervals.map(interval=><rect key={interval.from} x={clip(interval.from)} y="30" width={Math.max(0,clip(interval.to)-clip(interval.from))} height="110"
+    <div className="parameterDiagramFrame" ref={setFrame}>
+    <svg className="parameterDiagram parameterPlot coincidenceFormLine" style={{width:left+width+PLOT_MARGIN.right,height:svgHeight}} viewBox={`0 0 ${left+width+PLOT_MARGIN.right} ${svgHeight}`} role="group" aria-label="Reta a₂₀ da forma parabólica" onClick={pick}>
+      <rect x={left} y={top} width={width} height={band} className="coincidenceFormDomain" pointerEvents="none"/>
+      <g pointerEvents="none">{subregions?.intervals.map(interval=><rect key={interval.from} x={clip(interval.from)} y={top} width={Math.max(0,clip(interval.to)-clip(interval.from))} height={band}
         fill={subregionColors[(interval.region-1)%subregionColors.length]} fillOpacity=".55"/>)}</g>
-      {clip(1)>clip(0)&&<g pointerEvents="none"><rect x={clip(0)} y="30" width={clip(1)-clip(0)} height="110" className="parametersMirror"/>
-        <text x={(clip(0)+clip(1))/2} y="134" textAnchor="middle" className="parametersMirrorLabel">imagem de fora de (0, 1)</text></g>}
+      {clip(1)>clip(0)&&<g pointerEvents="none"><rect x={clip(0)} y={top} width={clip(1)-clip(0)} height={band} className="parametersMirror"/>
+        <text x={(clip(0)+clip(1))/2} y={top+band-6} textAnchor="middle" className="parametersMirrorLabel">imagem de fora de (0, 1)</text></g>}
       <line x1={left} x2={left+width} y1={axisY} y2={axisY} className="coincidenceFormAxis" pointerEvents="none"/>
-      {inside(.5)&&<g pointerEvents="none"><line x1={x(.5)} x2={x(.5)} y1="30" y2="140" stroke="#77b9e9" strokeWidth="3" strokeDasharray="6 4"/>
-        <text x={x(.5)} y="22" textAnchor="middle" className="coincidenceFormLineLabel">a₂₀ = ½ · retas paralelas</text></g>}
+      {inside(.5)&&<g pointerEvents="none"><line x1={x(.5)} x2={x(.5)} y1={top} y2={top+band} stroke="#77b9e9" strokeWidth="3" strokeDasharray="6 4"/>
+        <text x={x(.5)} y={top-6} textAnchor="middle" className="coincidenceFormLineLabel">a₂₀ = ½ · retas paralelas</text></g>}
       {[0,1].filter(inside).map(value=><g key={value} pointerEvents="none"><circle cx={x(value)} cy={axisY} r="3.5" className="coincidenceFormFixed"/>
         <text x={x(value)} y={axisY+20} textAnchor="middle" className="parametersMirrorLabel">ponto fixo</text></g>)}
       {representatives.map(rep=><g key={rep.index}>{marker(rep,representativeMarkerShape({index:rep.index,numbered:representatives.length>1}),-22)}</g>)}
       {marker(current,currentMarkerShape)}
       {marker(preview,previewMarkerShape,22)}
-      <g fill="currentColor" fontSize="11">{[0,.25,.5,.75,1].map(f=><text key={f} x={left+width*f} y="158" textAnchor="middle">{tick(cx-X+2*X*f)}</text>)}</g>
+      <g transform={`translate(${left} ${top})`}><PlotAxes width={width} height={band} x={[cx-X,cx+X]} xLabel="a_{20}"/></g>
     </svg>
+    </div>
     <PointLegend current={Boolean(current)} representatives={representatives.length?{label:representativesLabel(representatives.length)}:null}/>
     <p className="parameterMapHint">Clique na reta para preencher <MathLabel>{'a_{20}'}</MathLabel> na gaveta. O fluxo muda ao aplicar.</p>
     <table className="parametersCaseTable">

@@ -1,4 +1,5 @@
-import {useMemo} from 'react'
+import {useMemo,useState} from 'react'
+import {PLOT_MARGIN,PlotAxes,useParameterPlot} from './ParameterPlot.jsx'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {polynomialRow} from './math/formatPolynomial.js'
 import {defaultCoefficients,oldWavePreset} from '../math/flux/quadraticFlux.js'
@@ -126,9 +127,11 @@ export function PalmeirasMapControls({p,view,onView}){
 
 function PalmeirasMap({current,representatives,draft,onPick,span}){
   const [xRadius,yRadius] = span
-  const fractions = [-1,-.5,0,.5,1]
-  const x = fraction => 46+(fraction+1)*260
-  const y = fraction => 18+(1-fraction)*109
+  const [frame,setFrame] = useState(null)
+  const plot = useParameterPlot(frame)
+  const pw = plot.plotWidth, ph = plot.plotHeight
+  const x = fraction => PLOT_MARGIN.left+(fraction+1)*pw/2
+  const y = fraction => PLOT_MARGIN.top+(1-fraction)*ph/2
   const tick = value => Number(value.toPrecision(4)).toString()
   const rows = Array.from({length:161}, (_,i)=>1-i/80)
   const slices = rows.map(level=>({y:y(level),...palmeirasSubcaseSlice(level*yRadius)}))
@@ -154,21 +157,15 @@ function PalmeirasMap({current,representatives,draft,onPick,span}){
       <span><i className="schaefferExcludedLegend"/><MathLabel>b_1=0</MathLabel>
         · Cônica degenerada</span>
     </div>
-    <svg className="schaefferShearerMap palmeirasMap" viewBox="0 0 620 286" role="group" aria-label="Mapa b₁ × b₂ da família de Palmeiras">
+    <div className="parameterDiagramFrame" ref={setFrame}>
+    <svg className="schaefferShearerMap palmeirasMap parameterPlot" style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label="Mapa b₁ × b₂ da família de Palmeiras">
         {Object.entries(subcaseColors).map(([region,color])=><polygon key={region} data-subcase={region}
           fill={color} fillOpacity=".58"
           points={sliceEdge(slices,slice=>slice.bands[region][0])+' '+sliceEdge(slices.toReversed(),slice=>slice.bands[region][1])}/>)}
         {slices[0].boundaries.map((_,i)=><polyline key={i} data-boundary={i}
           points={sliceEdge(slices,slice=>slice.boundaries[i])} fill="none" stroke="currentColor" opacity=".55"/>)}
-      <rect x={x(-1)} y={y(1)} width="520" height="218" fill="none" stroke="currentColor" opacity=".35"/>
-      {fractions.map(fraction => <g key={fraction}>
-        <path d={`M${x(fraction)} ${y(1)}V${y(-1)} M${x(-1)} ${y(fraction)}H${x(1)}`}
-          stroke="currentColor" opacity={fraction===0?.65:.2}/>
-        <text x={x(fraction)} y={y(-1)+18} textAnchor="middle">{tick(fraction*xRadius)}</text>
-        <text x={x(-1)-8} y={y(fraction)} textAnchor="end" dominantBaseline="middle">{tick(fraction*yRadius)}</text>
-      </g>)}
-      <foreignObject x="576" y="224" width="36" height="25"><MathLabel>b_1</MathLabel></foreignObject>
-      <foreignObject x="6" y="0" width="30" height="24"><MathLabel>b_2</MathLabel></foreignObject>
+      <g transform={`translate(${PLOT_MARGIN.left} ${PLOT_MARGIN.top})`}><PlotAxes width={pw} height={ph} x={[-xRadius,xRadius]} y={[-yRadius,yRadius]} xLabel="b_1" yLabel="b_2"/></g>
+      <path d={`M${x(0)} ${y(1)}V${y(-1)} M${x(-1)} ${y(0)}H${x(1)}`} stroke="currentColor" opacity=".65" pointerEvents="none"/>
       <line className="palmeirasZeroLine" x1={x(0)} x2={x(0)} y1={y(1)} y2={y(-1)} stroke="currentColor" strokeWidth="2" strokeDasharray="5 3"/>
       <g className="palmeirasSymmetricSlice" role="group" aria-label="Recorte simétrico b₂ = 0 · Casos I–IV" pointerEvents="none">
         {symmetricCases.map(([region,left,right])=>{
@@ -181,10 +178,10 @@ function PalmeirasMap({current,representatives,draft,onPick,span}){
         {[-1,0,1].map(b1=><circle key={b1} cx={boundedX(b1)} cy={y(0)} r="3"/>)}
       </g>
       <g pointerEvents="none">
-        <rect className="parametersMirror" x={x(-1)} y={y(1)} width="520" height={y(0)-y(1)}/>
+        <rect className="parametersMirror" x={x(-1)} y={y(1)} width={pw} height={y(0)-y(1)}/>
         <text className="parametersMirrorLabel" x={x(1)-8} y={y(1)+16} textAnchor="end">espelho de b₂ &lt; 0</text>
       </g>
-      <rect className="palmeirasMapTarget" x={x(-1)} y={y(1)} width="520" height="218" fill="transparent"
+      <rect className="palmeirasMapTarget" x={x(-1)} y={y(1)} width={pw} height={ph} fill="transparent"
         onClick={pick} aria-hidden="true"/>
       {schaefferShearerExamples.map(({id,label,B1,B2})=>{
         const region=palmeirasSubcase(B1,B2)
@@ -201,6 +198,7 @@ function PalmeirasMap({current,representatives,draft,onPick,span}){
       {current&&Math.abs(current.B1)<=xRadius&&Math.abs(current.B2)<=yRadius&&placeMarker(x(current.B1/xRadius),y(current.B2/yRadius),currentMarkerShape)}
       {preview&&Math.abs(preview[0])<=xRadius&&Math.abs(preview[1])<=yRadius&&placeMarker(x(preview[0]/xRadius),y(preview[1]/yRadius),previewMarkerShape)}
     </svg>
+    </div>
     <PointLegend current={Boolean(current)} representatives={representatives.length?{label:representativesLabel(representatives.length)}:null}>
       <span><i className="palmeirasPresetKey"/>Presets</span>
       <span>Faixa horizontal · <MathLabel>b_2=0</MathLabel></span>

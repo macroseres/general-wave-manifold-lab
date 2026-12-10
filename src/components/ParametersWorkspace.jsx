@@ -17,7 +17,9 @@ import {classifyConic,classifyQuadraticSigns} from '../math/flux/conicClassifica
 import ParameterClassification from './ParameterClassification.jsx'
 import FifteenChainDiagnostic from './FifteenChainDiagnostic.jsx'
 import {parameterClassification} from '../math/flux/parameterClassification.js'
-import {conicTargets,matchesConicTarget,parabolaCurve,sampleParameterDiagram,snapToParabola,suggestInformativeSlice} from '../math/flux/parameterDiagram.js'
+import {conicCategory,conicTargets,matchesConicTarget,parabolaCurve,sampleParameterDiagram,sampleParameterImage,snapToParabola,suggestInformativeSlice} from '../math/flux/parameterDiagram.js'
+import {classifyFluxConic} from '../math/flux/conicClassification.js'
+import {PLOT_MARGIN,PlotAxes,useParameterPlot} from './ParameterPlot.jsx'
 import {normalizeQuadraticLinearPart} from '../math/flux/linearNormalization.js'
 import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
 import SchaefferShearerAnalysis,{SchaefferShearerControls,SchaefferShearerMapControls,SchaefferShearerPreviewControls,SchaefferShearerStage,useSchaefferShearerSelection} from './SchaefferShearerParameters.jsx'
@@ -48,6 +50,13 @@ function DiagramAxisSelector({label,value,otherAxis,onSelect}){
    </button>)}
   </div>
  </details>
+}
+
+// Axis values: enough digits to tell the ticks apart, no trailing zeros.
+function axisTick(value,range){
+  const digits=Math.max(2,Math.min(8,Math.ceil(Math.log10(Math.abs(value)/Math.abs(range)+1))+2))
+  const v=Number(value.toPrecision(digits))
+  return Math.abs(v)<Math.abs(range)*1e-9?'0':String(v)
 }
 
 export default function ParametersWorkspace({p,setP,riemannStates,history,onHistory}){
@@ -117,9 +126,39 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
  const colors={compacto:'#56b68c',vazio:'#7d8796',hiperbólico:'#e8aa62',parabólico:'#77b9e9',retas:'#c79adf',degenerado:'#e17d88'}
  const categoryLabels={compacto:'Elipse / ponto',vazio:'Sem pontos reais',hiperbólico:'Hipérbole / retas concorrentes',parabólico:'Parábola',retas:'Retas paralelas / reta',degenerado:'Outras degenerações'}
  const center=diagramCenter??[currentX,currentY]
- const xMin=center[0]-span,xMax=center[0]+span,yMin=center[1]-span,yMax=center[1]+span
+ // The common map frame: the plot fills the free room; the window keeps its
+ // vertical radius and widens with the plot, so the scale stays equal.
+ const [fluxFrame,setFluxFrame]=useState(null)
+ const fluxPlot=useParameterPlot(fluxFrame)
+ const pw=fluxPlot.plotWidth,ph=fluxPlot.plotHeight,aspect=pw/ph
+ const xMin=center[0]-span*aspect,xMax=center[0]+span*aspect,yMin=center[1]-span,yMax=center[1]+span
  const resolution=41
  const diagram=useMemo(()=>mapFlux?sampleParameterDiagram(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax,resolution):[],[mapFlux,axes,xMin,xMax,yMin,yMax])
+ // The picture is sampled about six times finer than the inspection cells and
+ // drawn as an image, smoothed by the browser: the boundaries are no longer steps.
+ const columns=Math.min(480,Math.round(240*aspect))
+ const fine=useMemo(()=>mapFlux?sampleParameterImage(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax,columns,240):null,[mapFlux,axes,xMin,xMax,yMin,yMax,columns])
+ const mapImage=useMemo(()=>{
+  if(!fine||typeof document==='undefined')return null
+  const canvas=document.createElement('canvas'),n=fine.resolution,rows=fine.rows
+  canvas.width=n;canvas.height=rows
+  const context=canvas.getContext('2d')
+  if(!context)return null
+  const rgba=fine.types.map(type=>{
+    const hex=colors[conicCategory(type)]
+    return [1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)).concat(conicTarget==='all'||matchesConicTarget(type,conicTarget)?255:41)
+  })
+  const image=context.createImageData(n,rows)
+  for(let k=0;k<fine.pixels.length;k++)image.data.set(rgba[fine.pixels[k]],4*k)
+  context.putImageData(image,0,0)
+  return canvas.toDataURL()
+ // colors is a constant table.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[fine,conicTarget])
+ // Reading under the cursor: the exact point and its conic.
+ const [mapHover,setMapHover]=useState(null)
+ const hoverFrame=useRef(0)
+ useEffect(()=>()=>cancelAnimationFrame(hoverFrame.current),[])
  const suggestSlice=()=>{
   const best=suggestInformativeSlice(p,coefficientKeys,span,17,conicTarget)
   const targetLabel=conicTargets.find(option=>option.id===conicTarget)?.label.toLowerCase()
@@ -139,7 +178,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
   const matrix=svg.getScreenCTM()
   if(!matrix)return null
   const q=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse())
-  return {x:(q.x-50)/369,y:(q.y-16)/369}
+  return {x:(q.x-PLOT_MARGIN.left)/pw,y:(q.y-PLOT_MARGIN.top)/ph}
  }
  const inPlot=q=>q&&q.x>=0&&q.x<=1&&q.y>=0&&q.y<=1
  const inspectMapCell=(i,j,fraction)=>{
@@ -148,6 +187,10 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
   if(snap){
    const si=Math.min(40,Math.floor(snap.fraction[0]*41)),sj=Math.min(40,Math.floor(snap.fraction[1]*41))
    setDiagramCenter([...center]);setInspectedCell({x:snap.x,y:snap.y,i:si,j:sj,exact:snap.fraction});setAnalysisLevel('slice');return
+  }
+  if(fraction){
+   // A click inspects the exact point under it, not the centre of its cell.
+   setDiagramCenter([...center]);setInspectedCell({x:xMin+fraction[0]*(xMax-xMin),y:yMax-fraction[1]*(yMax-yMin),i,j,exact:fraction});setAnalysisLevel('slice');return
   }
   const cell=diagram[j*41+i]
   setDiagramCenter([...center]);setInspectedCell({x:cell.x,y:cell.y,i,j});setAnalysisLevel('slice')
@@ -168,12 +211,14 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
  }
  const dragMap=event=>{
   const g=mapGesture.current
-  if(!g||g.id!==event.pointerId)return
+  if(!g){hoverMap(event);return}
+  if(g.id!==event.pointerId)return
   const q=mapPoint(event.currentTarget,event)
   if(!q)return
+  setMapHover(null)
   if(!g.moved&&Math.hypot(event.clientX-g.client[0],event.clientY-g.client[1])<4)return
   g.moved=true;setMapDragging(true)
-  moveMap([g.center[0]-(q.x-g.q.x)*2*g.span,g.center[1]+(q.y-g.q.y)*2*g.span],g.span)
+  moveMap([g.center[0]-(q.x-g.q.x)*2*g.span*aspect,g.center[1]+(q.y-g.q.y)*2*g.span],g.span)
  }
  const endMapGesture=event=>{
   const g=mapGesture.current
@@ -194,21 +239,35 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
     if(!inPlot(q))return
     event.preventDefault()
     if(mapGesture.current)return
-    const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?369:1)
+    const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?ph:1)
     const nextSpan=Math.max(1e-6,Math.min(1e12,span*Math.exp(Math.max(-1.4,Math.min(1.4,delta*.0015)))))
-    const nextCenter=[xMin+2*span*q.x-nextSpan*(2*q.x-1),yMax-2*span*q.y-nextSpan*(1-2*q.y)]
+    const nextCenter=[xMin+(xMax-xMin)*q.x-nextSpan*aspect*(2*q.x-1),yMax-2*span*q.y-nextSpan*(1-2*q.y)]
     if(nextCenter.every(Number.isFinite)&&nextCenter.every(c=>c-nextSpan<c+nextSpan)){
       setViews(previous=>({...previous,[mapId]:{center:nextCenter,span:[nextSpan,nextSpan]}}));setInspectedCell(null)
     }
   }
   svg.addEventListener('wheel',wheel,{passive:false})
   return ()=>svg.removeEventListener('wheel',wheel)
- },[span,xMin,yMax,mapId,mapElement])
+ // mapPoint follows pw and ph, which are listed.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[span,xMin,xMax,yMax,aspect,pw,ph,mapId,mapElement])
+ const hoverMap=event=>{
+  const svg=event.currentTarget,{clientX,clientY}=event
+  cancelAnimationFrame(hoverFrame.current)
+  hoverFrame.current=requestAnimationFrame(()=>{
+    const q=mapPoint(svg,{clientX,clientY}),frame=svg.parentElement?.getBoundingClientRect()
+    if(!inPlot(q)||!frame||!mapFlux){setMapHover(null);return}
+    const x=xMin+q.x*(xMax-xMin),y=yMax-q.y*(yMax-yMin)
+    const type=classifyFluxConic({...mapFlux,[axes[0]]:x,[axes[1]]:y}).type
+    setMapHover({x,y,type,category:conicCategory(type),left:clientX-frame.left,top:clientY-frame.top,width:frame.width})
+  })
+ }
+ const leaveMap=()=>{cancelAnimationFrame(hoverFrame.current);setMapHover(null)}
  const centerMapAtPointer=event=>{
   const q=mapPoint(event.currentTarget,event)
   if(!inPlot(q))return
   event.preventDefault()
-  moveMap([xMin+2*span*q.x,yMax-2*span*q.y])
+  moveMap([xMin+(xMax-xMin)*q.x,yMax-2*span*q.y])
  }
  const mapKey=event=>{
   const shifts={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
@@ -265,7 +324,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
   const next=id
   setActivePanel(next);setSidebarOpen(true)
  }
- const positionOnMap=(x,y)=>[(x-xMin)/(xMax-xMin)*369,(yMax-y)/(yMax-yMin)*369]
+ const positionOnMap=(x,y)=>[(x-xMin)/(xMax-xMin)*pw,(yMax-y)/(yMax-yMin)*ph]
  const pointInMap=(x,y)=>x>=xMin&&x<=xMax&&y>=yMin&&y<=yMax
  return <div className="parametersWorkspace parametersWorkspace--unified workspaceLayout workspaceLayout--parameters">
   <div className="parametersUnifiedLayout">
@@ -315,7 +374,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
        </div>}
        {exampleMessage&&<p role="status">{exampleMessage}</p>}
       </div></details>
-      <MapRegionControls linked center={center} span={[span,span]} onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
+      <MapRegionControls linked center={center} span={[span,span]} shownSpan={[span*aspect,span]} note="O raio vale na vertical; na horizontal a janela acompanha a largura do mapa." onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
        axisControls={<>
         <DiagramAxisSelector label="Eixo horizontal" value={axes[0]} otherAxis={axes[1]} onSelect={key=>selectAxis(0,key)}/>
         <DiagramAxisSelector label="Eixo vertical" value={axes[1]} otherAxis={axes[0]} onSelect={key=>selectAxis(1,key)}/>
@@ -373,30 +432,34 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
           :<>A curva <MathLabel>{String.raw`\delta=0`}</MathLabel> não cruza esta janela. Use Sugerir corte ou amplie o raio.</>)
         :targetShare>0?`${Math.round(targetShare*100)}% das células são ${conicTarget==='elipse'?'elipse real':'hipérbole ou retas concorrentes'}; as demais estão apagadas.`
         :'Nenhuma célula desta janela tem esse tipo. Use Sugerir corte ou amplie o raio.'}</p>}
-      <div className="parameterDiagramLegend">{Object.entries(colors).map(([key,color])=><span key={key}><i style={{background:color}}/>{categoryLabels[key]}</span>)}</div>
-      <svg ref={setMapElement} className={`parameterDiagram ${mapDragging?'is-dragging':''}`} tabIndex={0} aria-describedby="parameter-map-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape" onPointerDown={startMapGesture} onPointerMove={dragMap} onPointerUp={endMapGesture} onPointerCancel={endMapGesture} onLostPointerCapture={endMapGesture} onKeyDown={mapKey} onDoubleClick={centerMapAtPointer} viewBox="0 0 440 440" role="img" aria-label={`Diagrama de classificação de Δ=0 nos parâmetros ${axes[0]} e ${axes[1]}`}>
-      <g transform="translate(50 16)">
-        <g shapeRendering="crispEdges">{diagram.map(cell=><rect key={`${cell.i}-${cell.j}`} x={cell.i*9} y={cell.j*9} width="9" height="9" fill={colors[cell.category]} fillOpacity={conicTarget==='all'||matchesConicTarget(cell.type,conicTarget)?1:.16} stroke="none"><title>{`${coefficientText(axes[0])}=${cell.x.toPrecision(4)}, ${coefficientText(axes[1])}=${cell.y.toPrecision(4)}: ${cell.type}. Clique para inspecionar.`}</title></rect>)}</g>
-        <g className="parameterMajorGrid" pointerEvents="none">{[.25,.5,.75].map(f=><g key={f}><path d={`M${369*f} 0V369`}/><path d={`M0 ${369*f}H369`}/></g>)}</g>
-        <rect width="369" height="369" fill="none" stroke="#b5c9d5" strokeWidth="1" pointerEvents="none"/>
+      <div className="parameterDiagramLegend">{Object.entries(colors).map(([key,color])=><span key={key} className={mapHover?.category===key?'isHighlighted':undefined}><i style={{background:color}}/>{categoryLabels[key]}</span>)}</div>
+      <div className="parameterDiagramFrame" ref={setFluxFrame}>
+      <svg ref={setMapElement} className={`parameterDiagram parameterPlot ${mapDragging?'is-dragging':''}`} style={{width:fluxPlot.width,height:fluxPlot.height}} tabIndex={0} aria-describedby="parameter-map-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape" onPointerDown={startMapGesture} onPointerMove={dragMap} onPointerUp={endMapGesture} onPointerCancel={endMapGesture} onLostPointerCapture={endMapGesture} onPointerLeave={leaveMap} onKeyDown={mapKey} onDoubleClick={centerMapAtPointer} viewBox={`0 0 ${fluxPlot.width} ${fluxPlot.height}`} role="img" aria-label={`Diagrama de classificação de Δ=0 nos parâmetros ${axes[0]} e ${axes[1]}`}>
+      <g transform={`translate(${PLOT_MARGIN.left} ${PLOT_MARGIN.top})`}>
+        {mapImage&&<image href={mapImage} width={pw} height={ph} preserveAspectRatio="none"/>}
+        <PlotAxes width={pw} height={ph} x={[xMin,xMax]} y={[yMin,yMax]} xLabel={coefficientLatex(axes[0])} yLabel={coefficientLatex(axes[1])}/>
         {curve?.segments.length>0&&<g className="parameterParabolaCurve" pointerEvents="none" fill="none" strokeLinecap="round">
-          <path d={curve.segments.map(([a,b])=>`M${(a[0]*369).toFixed(1)} ${(a[1]*369).toFixed(1)}L${(b[0]*369).toFixed(1)} ${(b[1]*369).toFixed(1)}`).join('')} stroke="#14252b" strokeWidth="5"/>
-          <path d={curve.segments.map(([a,b])=>`M${(a[0]*369).toFixed(1)} ${(a[1]*369).toFixed(1)}L${(b[0]*369).toFixed(1)} ${(b[1]*369).toFixed(1)}`).join('')} stroke={colors.parabólico} strokeWidth="2.5"/>
+          <path d={curve.segments.map(([a,b])=>`M${(a[0]*pw).toFixed(1)} ${(a[1]*ph).toFixed(1)}L${(b[0]*pw).toFixed(1)} ${(b[1]*ph).toFixed(1)}`).join('')} stroke="#14252b" strokeWidth="5"/>
+          <path d={curve.segments.map(([a,b])=>`M${(a[0]*pw).toFixed(1)} ${(a[1]*ph).toFixed(1)}L${(b[0]*pw).toFixed(1)} ${(b[1]*ph).toFixed(1)}`).join('')} stroke={colors.parabólico} strokeWidth="2.5"/>
         </g>}
-        {inspectedCell?.exact&&<g pointerEvents="none" transform={`translate(${inspectedCell.exact[0]*369} ${inspectedCell.exact[1]*369})`}><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#14252b" strokeWidth="5"/><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#fff" strokeWidth="2"/></g>}
-        {inspectedCell&&!inspectedCell.exact&&<g pointerEvents="none"><rect x={inspectedCell.i*9-1} y={inspectedCell.j*9-1} width="11" height="11" fill="none" stroke="#14252b" strokeWidth="5"/><rect x={inspectedCell.i*9-1} y={inspectedCell.j*9-1} width="11" height="11" fill="none" stroke="#fff" strokeWidth="2"/></g>}
+        {inspectedCell?.exact&&<g pointerEvents="none" transform={`translate(${inspectedCell.exact[0]*pw} ${inspectedCell.exact[1]*ph})`}><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#14252b" strokeWidth="5"/><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#fff" strokeWidth="2"/></g>}
+        {inspectedCell&&!inspectedCell.exact&&<g pointerEvents="none"><rect x={inspectedCell.i*pw/41-1} y={inspectedCell.j*ph/41-1} width={pw/41+2} height={ph/41+2} fill="none" stroke="#14252b" strokeWidth="5"/><rect x={inspectedCell.i*pw/41-1} y={inspectedCell.j*ph/41-1} width={pw/41+2} height={ph/41+2} fill="none" stroke="#fff" strokeWidth="2"/></g>}
         {pointInMap(currentX,currentY)&&<g transform={`translate(${positionOnMap(currentX,currentY).join(' ')})`} role="img" aria-label={`Fluxo atual: (${currentX}, ${currentY})`} pointerEvents="none">{currentMarkerShape}</g>}
       </g>
-      <g className="parameterAxisTicks" fill="currentColor" fontSize="10">{[0,.25,.5,.75,1].map(f=><g key={f}><path d={`M${50+369*f} 385v5M45 ${16+369*f}h5`} stroke="currentColor"/><text x={50+369*f} y="403" textAnchor="middle">{(xMin+(xMax-xMin)*f).toPrecision(3)}</text><text x="41" y={20+369*f} textAnchor="end">{(yMax-(yMax-yMin)*f).toPrecision(3)}</text></g>)}</g>
-      <foreignObject x="194" y="411" width="80" height="28"><div className="parameterAxisLabel"><MathLabel>{coefficientLatex(axes[0])}</MathLabel></div></foreignObject>
-      <g transform="translate(12 200) rotate(-90)"><foreignObject x="-40" y="-14" width="80" height="28"><div className="parameterAxisLabel"><MathLabel>{coefficientLatex(axes[1])}</MathLabel></div></foreignObject></g>
     </svg>
+      {mapHover&&<div className="coincidenceFormReadout" role="status" aria-live="off"
+        style={{top:mapHover.top+16,...(mapHover.left>mapHover.width-260?{right:mapHover.width-mapHover.left+14}:{left:mapHover.left+14})}}>
+        <b><MathLabel>{String.raw`${coefficientLatex(axes[0])}=${axisTick(mapHover.x,(xMax-xMin)/100)},\ ${coefficientLatex(axes[1])}=${axisTick(mapHover.y,(yMax-yMin)/100)}`}</MathLabel></b>
+        <span><i style={{background:colors[mapHover.category]}}/>{mapHover.type}</span>
+        <span>{categoryLabels[mapHover.category]}</span>
+      </div>}
+      </div>
       <div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="palmeirasAppliedKey"/>Fluxo atual</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div>
       <p className="parameterMapHint" id="parameter-map-help">Clique no mapa ou use as setas para inspecionar um ponto na aba Corte. O fluxo não muda.</p>
       <details className="workspaceSubsection parametersMapNotes"><summary>Como ler o mapa</summary><div className="workspaceSubsectionBody">
        {<p>Varie dois coeficientes mantendo os outros oito fixos. Clique em uma célula para inspecionar.</p>}
        <p>Teclado: setas inspecionam, Enter seleciona o centro, Shift + setas move o mapa, + e − ampliam e reduzem.</p>
-       <small>As cores classificam a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel>, não a hiperbolicidade de um estado. Mapa amostrado em <MathLabel>{String.raw`41\times41`}</MathLabel> células. Fronteiras e degenerações podem ser mais finas que a malha; cores indicam tipos de cônicas, não uma classificação completa de bifurcações do fluxo.</small>
+       <small>As cores classificam a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel>, não a hiperbolicidade de um estado. Imagem amostrada em <MathLabel>{String.raw`240\times240`}</MathLabel> pontos; o teclado inspeciona uma malha de <MathLabel>{String.raw`41\times41`}</MathLabel> células e o clique, o ponto exato. Fronteiras e degenerações podem ser mais finas que a malha; cores indicam tipos de cônicas, não uma classificação completa de bifurcações do fluxo.</small>
       </div></details>
      </div>}
     </section>
