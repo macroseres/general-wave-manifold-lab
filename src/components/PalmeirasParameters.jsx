@@ -299,6 +299,6 @@ function PalmeirasCases({p}){
         <span>{rep.subcase?`Caso ${rep.subcase}`:'Fronteira dos subcasos'}</span>
       </li>)}</ol>
     </>:<p>O fluxo atual não tem coincidência elíptica, ou suas direções invariantes são excepcionais.</p>}
-    <small>Um representante por direção invariante real da parte quadrática. Em 2000 fluxos aleatórios, o caso I–IV foi o mesmo para todos os representantes de um fluxo (I, II e III com três direções invariantes, IV com uma), e os três representantes dos casos I–III tiveram as três letras A, B e C. A letra depende da direção levada ao eixo <MathLabel>u</MathLabel>, não só do fluxo.</small>
+    <small>Um representante por direção invariante real da parte quadrática. Em 2000 fluxos aleatórios, o caso I–IV foi o mesmo para todos os representantes de um fluxo (I, II e III com três direções invariantes, IV com uma), e os três representantes dos casos I–III tiveram as três letras A, B e C. A letra depende da direção levada ao eixo <MathLabel>u</MathLabel>, não só do fluxo. O algarismo é o caso de Schaeffer–Shearer da parte quadrática do fluxo (o umbílico com <MathLabel>c=0</MathLabel>).</small>
   </section>
 }

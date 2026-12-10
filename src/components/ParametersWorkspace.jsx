@@ -340,7 +340,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
      <PalmeirasStage p={p} draft={palmeirasDraft} view={views.palmeiras} onView={view=>setView('palmeiras',view)} onPick={values=>{editPalmeiras(values);setSidebarOpen(true)}}/>
      <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><PalmeirasAnalysis p={p}/></div></aside>
     </>:schaefferShearer?<>
-     <SchaefferShearerStage diagnosis={umbilic} selection={ss} view={views.schaefferShearer} onView={view=>setView('schaefferShearer',view)}/>
+     <SchaefferShearerStage p={p} diagnosis={umbilic} selection={ss} view={views.schaefferShearer} onView={view=>setView('schaefferShearer',view)}/>
      <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><SchaefferShearerAnalysis selection={ss} diagnosis={umbilic}/></div></aside>
     </>:activePanel==='transform'?<>
      <TransformStage p={p} preview={preview}/>

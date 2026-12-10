@@ -1,6 +1,7 @@
 import {discriminantPolynomial, transformQuadraticFlux} from './affineClassification.js'
 import {normalizeQuadraticLinearPart} from './linearNormalization.js'
 import {cubicRealRoots} from '../numerics/polynomialRoots.js'
+import {reduceToCoincidenceForms} from './coincidenceNormalForms.js'
 
 const tolerance = 1e-10
 const quadraticKeys = ['a20', 'a11', 'a02', 'b20', 'b11', 'b02']
@@ -121,4 +122,26 @@ export function normalizeSchaefferShearer(p) {
   } catch {
     return {status:'conversion'}
   }
+}
+
+/**
+ * Points (a, |b|) of the quadratic part of p on the Schaeffer–Shearer map. With
+ * no linear part an elliptic quadratic flux has an isolated umbilic at the
+ * origin; each elliptic representative (one per real invariant direction) is
+ * normalized and duplicates are merged. Numerically case I gives three
+ * different points for one flux and cases II–IV one; the case of the quadratic
+ * part is the case I–IV of the Palmeiras map.
+ */
+export function schaefferShearerPoints(p,tolerance=1e-8) {
+  const quadratic = {...p, a10:0, a01:0, b10:0, b01:0}
+  const close = (x,y) => Math.abs(x-y) <= 1e-6*Math.max(1,Math.abs(x),Math.abs(y))
+  const points = []
+  for (const rep of reduceToCoincidenceForms(quadratic,tolerance)) {
+    if (!rep.available || rep.kind !== 'elliptic') continue
+    const chart = normalizeSchaefferShearer(rep.flux)
+    if (chart.status !== 'ready') continue
+    const point = {a:chart.a, b:Math.abs(chart.b), region:chart.region}
+    if (!points.some(q => close(q.a,point.a) && close(q.b,point.b))) points.push(point)
+  }
+  return points.map((point,i) => ({...point, index:i+1}))
 }

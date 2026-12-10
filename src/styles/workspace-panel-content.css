@@ -1109,3 +1109,4 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersCaseTable th,.parametersCaseTable td {padding:5px 8px;border-bottom:1px solid var(--gwml-border, #2b3942);text-align:left}
 .palmeirasMirror {fill:#0f171c;fill-opacity:.5}
 .palmeirasMapPanel .palmeirasMapHeader {height:auto;min-height:74px}
+.coincidenceRepresentativeKey.isDashed {border-style:dashed}

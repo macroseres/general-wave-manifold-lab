@@ -4,7 +4,7 @@ import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapCont
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {schaefferShearerExamples, symmetricSchaefferShearerExamples} from '../experiment/schaefferShearerExamples.js'
 import {
-  normalizeSchaefferShearer, schaefferShearerFlux, schaefferShearerRegion, schaefferShearerUpperBoundary,
+  normalizeSchaefferShearer, schaefferShearerFlux, schaefferShearerPoints, schaefferShearerRegion, schaefferShearerUpperBoundary,
 } from '../math/flux/schaefferShearerNormalization.js'
 
 const presets = [...schaefferShearerExamples, ...symmetricSchaefferShearerExamples]
@@ -38,7 +38,7 @@ export function schaefferShearerWindow(diagnosis,selected,view) {
   return {center:[(aMin+aMax)/2,0],span:[(aMax-aMin)/2,bMax]}
 }
 
-function SchaefferShearerMap({current, selected, onSelect, center, span}) {
+function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect, center, span}) {
   const aMin = center[0]-span[0], aMax = center[0]+span[0], bMax = span[1]
   const width = 556, height = 260
   const x = a => (a-aMin)/(aMax-aMin)*width
@@ -85,6 +85,8 @@ function SchaefferShearerMap({current, selected, onSelect, center, span}) {
         {Object.entries(colors).map(([region,color],i) => <polygon key={region}
           points={edge(i,levels)+' '+edge(i+1,levels.toReversed())} fill={color} fillOpacity=".40"/>)}
         <path d={`M0 ${y(0)}H${width} M${x(0)} 0V${height}`} stroke="currentColor" opacity=".4"/>
+        <rect className="palmeirasMirror" x="0" y={y(0)} width={width} height={height-y(0)}/>
+        <text className="coincidenceFormMirrorLabel" x={width-8} y={height-10} textAnchor="end">espelho de b &gt; 0</text>
         {[1,2,3].map(i => <polyline key={i} data-curve={curveNames[i-1]} points={edge(i,levels)} fill="none" stroke="currentColor"
           strokeWidth={i===2?1.7:1} strokeDasharray={i===2?'5 3':undefined}/>)}
       </svg>
@@ -109,6 +111,11 @@ function SchaefferShearerMap({current, selected, onSelect, center, span}) {
             }
           }}><title>{description}</title></circle>
       })}
+      {points.filter(point => point.a>=aMin && point.a<=aMax && point.b<=bMax).map(point => <g key={point.index} pointerEvents="none" transform={`translate(${x(point.a)} ${y(point.b)})`}>
+        <path d="M0 -8 L8 0 L0 8 L-8 0 Z" fill="none" stroke="#f2c14e" strokeWidth="2.5" strokeDasharray={quadraticOnly?'3 2':undefined}/>
+        {points.length>1&&<text x="10" y="-8" className="coincidenceRepresentativeIndex">{point.index}</text>}
+        <title>{`${quadraticOnly?'Parte quadrática':'Fluxo atual'} · ponto ${point.index}: (${fmt(point.a)}, ${fmt(point.b)})`}</title>
+      </g>)}
       {current&&<circle cx={x(current.a)} cy={y(current.b)} r="9" className="schaefferCurrentMarker"><title>Fluxo atual</title></circle>}
       {selected&&<circle cx={x(selected.a)} cy={y(selected.b)} r="8" className="schaefferSelectedMarker"><title>Ponto inspecionado</title></circle>}
     </g>
@@ -193,21 +200,35 @@ export function SchaefferShearerMapControls({diagnosis, selection, view, onView}
     note="O eixo b fica simétrico em torno de b = 0."/>
 }
 
-export function SchaefferShearerStage({diagnosis, selection: ss, view, onView}) {
+/** One line on the current flux: its case, how many (a,b) points it has, and whether only its quadratic part has one. */
+function pointsSummary(current, points) {
+  if (!points.length) return current
+    ? <>Fluxo atual · {regionLabel(current.region)} · <MathLabel>{`(a,b)=(${mathNumber(current.a)},${mathNumber(current.b)})`}</MathLabel></>
+    : 'Fluxo atual sem representação canônica no mapa: a parte quadrática não tem coincidência elíptica. Veja o teste de umbílico.'
+  const region = regionLabel(points[0].region)
+  const several = points.length>1 ? ` · ${points.length} pontos (a, b) para o mesmo fluxo` : ''
+  return current
+    ? <>Fluxo atual · {region}{several}</>
+    : <>Parte quadrática do fluxo atual · {region}{several}. O fluxo não tem umbílico isolado; o caso é o de Palmeiras.</>
+}
+
+export function SchaefferShearerStage({diagnosis, selection: ss, view, onView, p}) {
   const {selected,select} = ss
   const current = diagnosis.status === 'ready' ? diagnosis : null
+  const points = useMemo(() => p ? schaefferShearerPoints(p) : [], [p])
   const {center,span} = schaefferShearerWindow(diagnosis,selected,view)
   return <section className="parametersStage" aria-label="Mapa de Schaeffer–Shearer">
     <ParameterMapToolbar label="mapa de Schaeffer–Shearer" onZoom={factor => onView(zoomView({span},center,factor))} onCenter={() => onView(null)}
       title={<>Schaeffer–Shearer · <MathLabel>{String.raw`a\times b`}</MathLabel></>}/>
     <div className="parametersStageBody schaefferMapPanel">
-      <p className="schaefferCurrentSummary">{current ? <>Fluxo atual · {regionLabel(current.region)} · <MathLabel>{`(a,b)=(${mathNumber(current.a)},${mathNumber(current.b)})`}</MathLabel></> : 'Fluxo atual sem representação canônica no mapa. Veja o teste de umbílico.'}</p>
+      <p className="schaefferCurrentSummary">{pointsSummary(current,points)}</p>
       <div className="parameterDiagramLegend" aria-label="Regiões do mapa">
         {Object.entries(colors).map(([key,color]) => <span key={key}><i style={{background:color}}/>Caso {key}</span>)}
       </div>
-      <SchaefferShearerMap current={current} selected={selected} onSelect={select} center={center} span={span}/>
+      <SchaefferShearerMap current={current} points={points} quadraticOnly={!current} selected={selected} onSelect={select} center={center} span={span}/>
       <div className="parametersPointLegend" aria-label="Identificação dos pontos">
-        <span><i className="parametersPointLegendCurrent"/>Fluxo atual</span>
+        {current&&<span><i className="parametersPointLegendCurrent"/>Fluxo atual</span>}
+        {points.length>0&&<span><i className={`coincidenceRepresentativeKey${current?'':' isDashed'}`}/>{current?(points.length>1?'Pontos do fluxo atual':'Ponto do fluxo atual'):'Parte quadrática do fluxo atual'}</span>}
         <span><i className="parametersPointLegendInspected"/>Prévia</span>
         <span><i className="schaefferPresetKey"/>Referências quadráticas</span>
       </div>
@@ -261,6 +282,12 @@ export default function SchaefferShearerAnalysis({selection: ss, diagnosis}) {
         </div>
       </details>
     <EllipticFormLink point={point}/>
+    <details className="workspaceSubsection" open><summary>Casos e pontos do mesmo fluxo</summary>
+      <div className="workspaceSubsectionBody">
+        <p>O caso I–IV é o da parte quadrática do fluxo e coincide com o algarismo do mapa de Palmeiras: em 2986 formas elípticas comparadas, os dois casos foram iguais.</p>
+        <p>Nos casos II, III e IV o ponto <MathLabel>{String.raw`(a,|b|)`}</MathLabel> de um fluxo é único. No caso I há três direções invariantes não equivalentes, e o mesmo fluxo tem três pontos <MathLabel>{String.raw`(a,b)`}</MathLabel> diferentes, todos no caso I. O mapa marca todos.</p>
+      </div>
+    </details>
     <details className="workspaceSubsection"><summary>Equações das fronteiras U, V e W</summary>
       <div className="workspaceSubsectionBody"><dl className="schaefferBoundaryLegend">
         <div><dt><MathLabel>U</MathLabel> · I–II</dt><dd><MathLabel>{String.raw`a=\tfrac34b^2`}</MathLabel></dd></div>
