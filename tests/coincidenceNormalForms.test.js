@@ -48,7 +48,7 @@ test('every representative is the flux in the states U=AV+U0 seen from the frame
       const keep=coincidenceLinearKey(kind)
       for(const key of ['a10','a01','b10','b01'].filter(key=>key!==keep))assert.ok(Math.abs(back[key])<1e-8,`${kind} ${key} vanishes`)
       if(kind==='parabolic')assert.ok(Math.abs(rep.parameters.b02-1)<1e-8)
-      if(kind==='elliptic')assert.ok(rep.parameters.b02>=0&&rep.parameters.b10===1)
+      if(kind!=='parabolic')assert.ok(rep.parameters.b02>=0&&rep.parameters.b10===1)
     }
   }
 })
@@ -74,4 +74,13 @@ test('the elliptic form keeps b10 = 0 on the umbilic slice and folds b02 to b02 
   assert.ok(reps.length>=1)
   for(const rep of reps){assert.equal(rep.parameters.b10,0);assert.ok(rep.parameters.b02>=0);assert.equal(rep.scale,1)}
   assert.ok(reps.some(rep=>Math.abs(rep.parameters.a20-2)<1e-8&&Math.abs(rep.parameters.b02-.7)<1e-8))
+})
+
+test('the hyperbolic umbilic slice b10 = 0 has J(0) = 0 and stays b10 = 0', () => {
+  const form=coincidenceFormFlux('hyperbolic',{a20:-1,b02:.4,b10:0})
+  const p=transformQuadraticFlux(form,[[.9,.3],[-.2,1.1]],[-.3,.2]).coefficients
+  const reps=reduceToCoincidenceForms(p,1e-8).filter(rep=>rep.available)
+  assert.ok(reps.length>=1)
+  for(const rep of reps){assert.equal(rep.kind,'hyperbolic');assert.equal(rep.parameters.b10,0);assert.ok(rep.parameters.b02>=0)}
+  assert.equal(classifyFluxConic(form).type,'duas retas concorrentes')
 })

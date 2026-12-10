@@ -1100,3 +1100,4 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersChoice input {margin-top:3px}
 .coincidenceFormMap .coincidenceFormZeroLine.isOnDark text {stroke:#14252b}
 .workspaceLayout--parameters .parametersControlSidebar .parametersChoice input[type="radio"] {width:14px;height:14px;min-width:0;min-height:0;block-size:14px;padding:0;margin:3px 0 0;flex:none}
+.coincidenceRepresentativeIndex {fill:#f2c14e;font-size:12px;font-weight:700;paint-order:stroke;stroke:#14252b;stroke-width:3px}

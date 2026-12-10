@@ -160,22 +160,22 @@ export function reduceToCoincidenceForms(p,tolerance=1e-9) {
     const clean={...reduced,a11:0,b20:0,b11:1,a02:coincidenceForms[kind].a02,...Object.fromEntries(['a10','a01','b10','b01'].filter(key=>key!==keep).map(key=>[key,0]))}
     const shiftScale=Math.max(...t.map(Math.abs),1)
     const rep={direction:[c,s],available:true,kind,A:A.map(row=>row.map(value=>tidy(value,matrixScale))),translation:t.map(value=>tidy(value,shiftScale)),speed:tidy(linear.speed,Math.max(1,Math.abs(linear.speed))),scale:1,flux:clean,parameters:readCoincidenceForm(kind,clean)}
-    return kind==='elliptic'?foldEllipticForm(rep,tolerance):rep
+    return kind==='parabolic'?rep:foldCoincidenceForm(rep,tolerance)
   })
 }
 
 /**
- * The elliptic form keeps two continuous parameters. v -> -v sends (b02, b10)
- * to (-b02, -b10), so b02 >= 0; then U = lambda V with t' = t/lambda keeps the
- * quadratic part and divides the linear one by lambda, so b10 is 1, or 0 on
- * the umbilic (Schaeffer–Shearer) slice. The representative carries the time
+ * The elliptic and hyperbolic forms keep two continuous parameters. v -> -v
+ * sends (b02, b10) to (-b02, -b10), so b02 >= 0; then U = lambda V with
+ * t' = t/lambda keeps the quadratic part and divides the linear one by lambda,
+ * so b10 is 1, or 0 on the umbilic slice (J(0) = 0). The representative carries the time
  * scale k = 1/lambda: F' = k[A^{-1}F(AV+U0) - dV].
  */
-function foldEllipticForm(rep,tolerance){
+function foldCoincidenceForm(rep,tolerance){
   let {A,flux}=rep,scale=1
   if(flux.b02<0){A=A.map(row=>[row[0],-row[1]]);flux={...flux,b02:-flux.b02,b10:-flux.b10}}
   const lambda=Math.abs(flux.b10)<=tolerance*Math.max(1,Math.abs(flux.a20))?0:flux.b10
   if(lambda!==0){A=A.map(row=>row.map(value=>value*lambda));scale=1/lambda;flux={...flux,b10:1}}
   else flux={...flux,b10:0}
-  return {...rep,A:A.map(row=>row.map(value=>value===0?0:Number(value.toPrecision(13)))),scale,flux,parameters:readCoincidenceForm('elliptic',flux)}
+  return {...rep,A:A.map(row=>row.map(value=>value===0?0:Number(value.toPrecision(13)))),scale,flux,parameters:readCoincidenceForm(rep.kind,flux)}
 }
