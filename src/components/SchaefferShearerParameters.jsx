@@ -1,4 +1,5 @@
-import {useState} from 'react'
+import {useMemo,useState} from 'react'
+import {reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {schaefferShearerExamples, symmetricSchaefferShearerExamples} from '../experiment/schaefferShearerExamples.js'
@@ -215,8 +216,33 @@ export function SchaefferShearerStage({diagnosis, selection: ss, view, onView}) 
   </section>
 }
 
-export default function SchaefferShearerAnalysis({selection: ss}) {
+/**
+ * The family is the slice b10 = 0 of the elliptic coincidence form: with no
+ * linear part Delta is homogeneous and definite, and the ellipse Delta = 0
+ * shrinks to the umbilic point. The two families use different bases (an
+ * invariant direction against the gradient symmetry), so the link is numerical.
+ */
+function EllipticFormLink({point}) {
+  const representatives = useMemo(() => point
+    ? reduceToCoincidenceForms(schaefferShearerFlux(point.a,point.b),1e-8).filter(rep => rep.available)
+    : [], [point])
+  return <details className="workspaceSubsection" open><summary>Forma normal de coincidência elíptica</summary>
+    <div className="workspaceSubsectionBody">
+      <p>Esta família é a fatia <MathLabel>{String.raw`b_{10}=0`}</MathLabel> da forma elíptica da seção Δ = 0. Sem parte linear, <MathLabel>{String.raw`\Delta`}</MathLabel> é homogêneo e definido, e a elipse <MathLabel>{String.raw`\Delta=0`}</MathLabel> se reduz ao umbílico. Na fronteira <MathLabel>V</MathLabel>, <MathLabel>{String.raw`a=1+b^2`}</MathLabel>, a coincidência degenera em uma reta.</p>
+      <p>As duas famílias usam bases diferentes: a forma elíptica parte de uma direção invariante, Schaeffer–Shearer da simetria do gradiente. A correspondência é calculada pela redução.</p>
+      {point ? <>
+        <p>Representantes de <MathLabel>{`(a,b)=(${mathNumber(point.a)},${mathNumber(point.b)})`}</MathLabel>:</p>
+        {representatives.length ? <ul className="coincidenceRepresentatives">{representatives.map((rep,index) => <li key={index}>
+          <MathLabel>{String.raw`a_{20}=${mathNumber(rep.parameters.a20)},\quad b_{02}=${mathNumber(rep.parameters.b02)}`}</MathLabel>
+        </li>)}</ul> : <p>Sem representante: o ponto está numa direção excepcional ou na fronteira <MathLabel>V</MathLabel>.</p>}
+      </> : <p>Escolha um ponto no mapa para ver o representante na forma elíptica.</p>}
+    </div>
+  </details>
+}
+
+export default function SchaefferShearerAnalysis({selection: ss, diagnosis}) {
   const {selection} = ss
+  const point = ss.selected ?? (diagnosis?.status==='ready' ? {a:diagnosis.a,b:diagnosis.b} : null)
   return <section className="parametersPanel">
     <span className="parametersEyebrow">Forma normal</span>
     <h2>Schaeffer–Shearer</h2>
@@ -234,6 +260,7 @@ export default function SchaefferShearerAnalysis({selection: ss}) {
           <p>As igualdades valem nas coordenadas canônicas.</p>
         </div>
       </details>
+    <EllipticFormLink point={point}/>
     <details className="workspaceSubsection"><summary>Equações das fronteiras U, V e W</summary>
       <div className="workspaceSubsectionBody"><dl className="schaefferBoundaryLegend">
         <div><dt><MathLabel>U</MathLabel> · I–II</dt><dd><MathLabel>{String.raw`a=\tfrac34b^2`}</MathLabel></dd></div>

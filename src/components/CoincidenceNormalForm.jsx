@@ -3,6 +3,7 @@ import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {classifyFluxConic} from '../math/flux/conicClassification.js'
 import {conicCategory,matchesConicTarget} from '../math/flux/parameterDiagram.js'
+import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
 import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,coincidenceLinearKey,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
 
 // Normal forms by the type of the coincidence locus Δ=0 (elliptic, hyperbolic,
@@ -156,9 +157,18 @@ function CoincidenceFormMap({kind,current,values,preview,center,span,filter,onPi
   </div>
 }
 
-function CurrentFluxReduction({kind,p,setP,onSelectKind}){
+const umbilicLabels={umbilic:'fronteira II–III','I–II':'fronteira I–II','III–IV':'fronteira III–IV'}
+
+function CurrentFluxReduction({kind,p,setP,onSelectKind,onOpenUmbilic}){
   const type=useMemo(()=>quadraticTypeOf(p,1e-8),[p])
   const representatives=useMemo(()=>type===kind?reduceToCoincidenceForms(p,1e-8):[],[p,type,kind])
+  // b10 = 0 is the Schaeffer–Shearer slice: Delta = 0 shrinks to an isolated umbilic point.
+  const umbilic=useMemo(()=>{
+    const rep=kind==='elliptic'?representatives.find(item=>item.available):null
+    if(!rep||rep.parameters.b10!==0)return null
+    const chart=normalizeSchaefferShearer(rep.flux)
+    return chart.status==='ready'?chart:null
+  },[kind,representatives])
   return <section className="parametersPanel">
     <span className="parametersEyebrow">Fluxo atual</span>
     <h2>Redução à forma {kindNames[kind]}</h2>
@@ -167,6 +177,10 @@ function CurrentFluxReduction({kind,p,setP,onSelectKind}){
       <button type="button" onClick={()=>onSelectKind(type)}>Abrir a forma {kindNames[type]}</button>
     </>:<>
       <p>Um representante por direção invariante real da parte quadrática. A troca de estados <MathLabel>{String.raw`U=AV+U_0`}</MathLabel> no referencial <MathLabel>{String.raw`x'=x-dt`}</MathLabel> leva <MathLabel>F</MathLabel> a <MathLabel>{String.raw`A^{-1}F(AV+U_0)-dV`}</MathLabel>, a menos de constante.</p>
+      {umbilic&&<div className="parametersUmbilicNote" role="note">
+        <p>Com <MathLabel>{String.raw`b_{10}=0`}</MathLabel> a elipse <MathLabel>{String.raw`\Delta=0`}</MathLabel> se reduz a um ponto: o fluxo tem um umbílico isolado, {umbilicLabels[umbilic.region]??`caso ${umbilic.region}`} de Schaeffer–Shearer, <MathLabel>{String.raw`(a,b)=(${texNumber(umbilic.a)},\ ${texNumber(umbilic.b)})`}</MathLabel>.</p>
+        {onOpenUmbilic&&<button type="button" onClick={onOpenUmbilic}>Abrir Schaeffer–Shearer</button>}
+      </div>}
       <ol className="coincidenceRepresentatives">{representatives.map((rep,index)=><li key={index}>
         {rep.available?<>
           <MathLabel>{String.raw`a_{20}=${texNumber(rep.parameters.a20)},\quad b_{02}=${texNumber(rep.parameters.b02)}`}</MathLabel>
@@ -183,7 +197,7 @@ function CurrentFluxReduction({kind,p,setP,onSelectKind}){
 }
 
 /** Analysis column of a Δ=0 section: the normal form and the current flux reduced to it. */
-export default function CoincidenceFormAnalysis({kind,p,setP,onSelectKind}){
+export default function CoincidenceFormAnalysis({kind,p,setP,onSelectKind,onOpenUmbilic}){
   return <>
     <div className="parametersAnalysisStack">
       <section className="parametersPanel">
@@ -201,7 +215,7 @@ export default function CoincidenceFormAnalysis({kind,p,setP,onSelectKind}){
             :<p>Parte linear: a translação <MathLabel>{String.raw`U=U_0+V`}</MathLabel> e o referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> somam três parâmetros e anulam <MathLabel>{String.raw`a_{10},a_{01},b_{01}`}</MathLabel>; resta <MathLabel>{String.raw`b_{10}`}</MathLabel>, o <MathLabel>{String.raw`\rho`}</MathLabel> do referencial móvel. Como <MathLabel>{String.raw`\Delta`}</MathLabel> não depende de <MathLabel>d</MathLabel> e a translação só desloca a cônica, os três parâmetros <MathLabel>{String.raw`(a_{20},b_{02},b_{10})`}</MathLabel> descrevem a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel>. No caso elíptico é exatamente a família de Palmeiras normalizada: <MathLabel>{String.raw`b_1=2a_{20}-1`}</MathLabel>, <MathLabel>{String.raw`b_2=-2b_{02}`}</MathLabel>, <MathLabel>{String.raw`c=b_{10}`}</MathLabel>, e <MathLabel>{String.raw`\delta=-16b_1^2`}</MathLabel>.</p>}
         </div></details>
       </section>
-      <CurrentFluxReduction kind={kind} p={p} setP={setP} onSelectKind={onSelectKind}/>
+      <CurrentFluxReduction kind={kind} p={p} setP={setP} onSelectKind={onSelectKind} onOpenUmbilic={onOpenUmbilic}/>
     </div>
   </>
 }

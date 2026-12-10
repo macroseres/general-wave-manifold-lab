@@ -14,8 +14,8 @@ import ParameterClassification from './ParameterClassification.jsx'
 import FifteenChainDiagnostic from './FifteenChainDiagnostic.jsx'
 import {parameterClassification} from '../math/flux/parameterClassification.js'
 import {conicTargets,matchesConicTarget,parabolaCurve,sampleParameterDiagram,snapToParabola,suggestInformativeSlice} from '../math/flux/parameterDiagram.js'
-import {normalizeQuadraticLinearPart,normalizedQuadraticKeys} from '../math/flux/linearNormalization.js'
-import {normalizeSchaefferShearer,schaefferShearerFlux,schaefferShearerRegion} from '../math/flux/schaefferShearerNormalization.js'
+import {normalizeQuadraticLinearPart} from '../math/flux/linearNormalization.js'
+import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
 import SchaefferShearerAnalysis,{SchaefferShearerControls,SchaefferShearerMapControls,SchaefferShearerPreviewControls,SchaefferShearerStage,useSchaefferShearerSelection} from './SchaefferShearerParameters.jsx'
 import PalmeirasAnalysis,{PalmeirasEditor,PalmeirasMapControls,PalmeirasStage} from './PalmeirasParameters.jsx'
 import {parameterExamples,parameterFilterOptions,filterParameterExamples,diagnoseParameterExample} from '../math/flux/parameterExamples.js'
@@ -26,74 +26,6 @@ const coefficientLatex = (key) => key==='ρ' ? String.raw`\rho` : String(key).re
 const parameterPanels=new Set(['flux','transform','formElliptic','formHyperbolic','formParabolic','palmeiras','schaefferShearer'])
 const formPanels={formElliptic:'elliptic',formHyperbolic:'hyperbolic',formParabolic:'parabolic'}
 const formPanelOf=Object.fromEntries(Object.entries(formPanels).map(([panel,kind])=>[kind,panel]))
-
-const canonicalCoefficientLabels={
- a20:'a=2a_{20}',a11:'b=a_{11}',a02:String.raw`a_{02}=\tfrac12`,
- b20:'b=2b_{20}',b11:'b_{11}=1',b02:'b_{02}=0',
- a10:'a_{10}=0',a01:'a_{01}=0',b10:'b_{10}=0',b01:'b_{01}=0',
-}
-const linearCoefficientKeys=coefficientKeys.filter(key=>!normalizedQuadraticKeys.includes(key))
-const canonicalFixedCoefficients={a02:.5,b11:1,b02:0,a10:0,a01:0,b10:0,b01:0}
-const canonicalEditableFields={a20:'a',a11:'b'}
-
-function CoefficientInputs({coefficients,label,keys,labels,canonicalEdit,fixedKeys=[]}){
- return <div className="parametersCoefficients">
-  {keys.map(key=>{
-   const parameter=canonicalEditableFields[key]
-   const props=canonicalEdit
-    ? parameter
-     ? {value:canonicalEdit.values[parameter],onChange:event=>canonicalEdit.update(parameter,event.target.value)}
-     : {value:key==='b20'?canonicalEdit.values.b===''?'':Number(canonicalEdit.values.b)/2:coefficients[key],disabled:true}
-    : {defaultValue:coefficients[key],disabled:fixedKeys.includes(key)}
-   const fieldLabel=canonicalEdit&&parameter?`Parâmetro canônico ${parameter}`:`${label} ${key}`
-   return <label className="sceneNumericRow" key={key}>
-    <MathLabel>{labels?.[key]??coefficientLatex(key)}</MathLabel>
-    <input aria-label={fieldLabel} name={key} type="number" step="any" required {...props}/>
-   </label>
-  })}
- </div>
-}
-
-function readCoefficients(fields,keys){
- return Object.fromEntries(keys.map(key=>[key,Number(fields.get(key))]))
-}
-
-function SourceFluxEditor({coefficients,onApply}){
- const fixedEntries=Object.entries(canonicalFixedCoefficients)
- const fixedKeys=fixedEntries.filter(([key,value])=>coefficients[key]===value).map(([key])=>key)
- const canonical=coefficients.a11===2*coefficients.b20&&fixedKeys.length===fixedEntries.length
- const [values,setValues]=useState(()=>({a:String(2*coefficients.a20),b:String(coefficients.a11)}))
- const canonicalEdit=canonical?{values,update:(key,value)=>setValues(previous=>({...previous,[key]:value}))}:null
- const a=Number(values.a), b=Number(values.b)
- const valid=[values.a,values.b].every(value=>value!==''&&Number.isFinite(Number(value)))
- const excluded=canonical&&valid&&schaefferShearerRegion(a,b)==='umbilic'
- const apply=event=>{
-  event.preventDefault()
-  if(canonical&&(!valid||excluded))return
-  const next=canonical?schaefferShearerFlux(a,b):
-   readCoefficients(new FormData(event.currentTarget),coefficientKeys.filter(key=>!fixedKeys.includes(key)))
-  if(Object.values(next).every(Number.isFinite))onApply(previous=>({...previous,...next}))
- }
- return <details className="workspaceDisclosure" open>
-  <summary>Fluxo de origem</summary>
-  <div className="statePanelSectionBody">
-   <p>{canonical?'Na forma canônica, a e b são os parâmetros editáveis.':'Edite o fluxo de origem. As igualdades nos rótulos descrevem a forma canônica.'}</p>
-   <form onSubmit={apply}>
-    <fieldset className="workspaceControlGroup">
-     <legend>Coeficientes quadráticos</legend>
-     <CoefficientInputs coefficients={coefficients} label="Coeficiente de origem" keys={normalizedQuadraticKeys} labels={canonicalCoefficientLabels} canonicalEdit={canonicalEdit} fixedKeys={fixedKeys}/>
-    </fieldset>
-    <fieldset className="workspaceControlGroup">
-     <legend>Coeficientes lineares</legend>
-     <CoefficientInputs coefficients={coefficients} label="Coeficiente de origem" keys={linearCoefficientKeys} labels={canonicalCoefficientLabels} canonicalEdit={canonicalEdit} fixedKeys={fixedKeys}/>
-    </fieldset>
-    {excluded&&<p role="status">A curva V tem coincidência em uma reta. A aplicação exige um umbílico isolado.</p>}
-    <button type="submit" className="parametersPrimaryAction gwmlPrimaryAction" disabled={canonical&&(!valid||excluded)}>Aplicar coeficientes de origem</button>
-   </form>
-   <small>Ao aplicar, o teste de umbílico e o ponto do fluxo atual são recalculados.</small>
-  </div>
- </details>
-}
 
 function DiagramAxisSelector({label,value,otherAxis,onSelect}){
  const selector=useRef(null)
@@ -386,7 +318,6 @@ export default function ParametersWorkspace({p,setP,history,onHistory}){
      {schaefferShearer&&<>
       <SchaefferShearerControls diagnosis={umbilic}/>
       <SchaefferShearerPreviewControls diagnosis={umbilic} selection={ss} setP={setFrom('Schaeffer–Shearer · fluxo canônico')}/>
-      <SourceFluxEditor key={JSON.stringify(p)} coefficients={p} onApply={setFrom('Schaeffer–Shearer · fluxo de origem')}/>
       <SchaefferShearerMapControls diagnosis={umbilic} selection={ss} view={views.schaefferShearer} onView={view=>setView('schaefferShearer',view)}/>
      </>}
      {activePanel==='transform'&&<>
@@ -398,13 +329,13 @@ export default function ParametersWorkspace({p,setP,history,onHistory}){
     {/* Every section: its plot or comparison in the centre, its analyses beside it. */}
     {formKind?<>
      <CoincidenceFormStage kind={formKind} p={p} draft={formDraft} view={views[activePanel]} onView={view=>setView(activePanel,view)} filter={conicTarget} onFilter={setConicTarget} onPick={values=>{editForm(values);setSidebarOpen(true)}}/>
-     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><CoincidenceFormAnalysis kind={formKind} p={p} setP={setFrom(`Forma ${{elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}[formKind]} · representante`)} onSelectKind={kind=>setActivePanel(formPanelOf[kind])}/></div></aside>
+     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><CoincidenceFormAnalysis kind={formKind} p={p} setP={setFrom(`Forma ${{elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}[formKind]} · representante`)} onSelectKind={kind=>setActivePanel(formPanelOf[kind])} onOpenUmbilic={()=>setActivePanel('schaefferShearer')}/></div></aside>
     </>:activePanel==='palmeiras'?<>
      <PalmeirasStage p={p} draft={palmeirasDraft} view={views.palmeiras} onView={view=>setView('palmeiras',view)} onPick={values=>{editPalmeiras(values);setSidebarOpen(true)}}/>
      <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><PalmeirasAnalysis p={p}/></div></aside>
     </>:schaefferShearer?<>
      <SchaefferShearerStage diagnosis={umbilic} selection={ss} view={views.schaefferShearer} onView={view=>setView('schaefferShearer',view)}/>
-     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><SchaefferShearerAnalysis selection={ss}/></div></aside>
+     <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><SchaefferShearerAnalysis selection={ss} diagnosis={umbilic}/></div></aside>
     </>:activePanel==='transform'?<>
      <TransformStage p={p} preview={preview}/>
      <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><TransformAnalysis p={p} A={A} t={t} preview={preview}/></div></aside>

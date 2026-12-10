@@ -2286,5 +2286,8 @@
   "Normalizar parte linear": "Normalize linear part",
   "Parte linear normalizada": "Normalized linear part",
   "Velocidade do referencial": "Frame speed",
-  "Transformar · referencial móvel": "Transform · moving frame"
+  "Transformar · referencial móvel": "Transform · moving frame",
+  "Abrir Schaeffer–Shearer": "Open Schaeffer–Shearer",
+  "Forma normal de coincidência elíptica": "Elliptic coincidence normal form",
+  "Escolha um ponto no mapa para ver o representante na forma elíptica.": "Pick a point on the map to see its representative in the elliptic form."
 }

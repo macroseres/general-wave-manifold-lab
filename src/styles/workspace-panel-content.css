@@ -1079,3 +1079,5 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .workspaceLayout--parameters .parametersControlSidebar .fluxHistoryButtons button {margin:0}
 .workspaceLayout--parameters .parametersControlSidebar .fluxHistoryList button.fluxHistoryEntry {width:auto;flex:1 1 auto;margin:0;min-height:28px;border:0;background:none;text-align:left;justify-content:flex-start}
 .workspaceLayout--parameters .parametersControlSidebar .fluxHistoryList button.fluxHistoryCompare {width:30px;flex:0 0 30px;margin:0;min-height:28px;border:0;background:none;padding:0}
+.parametersUmbilicNote {margin:8px 0;padding:8px 10px;border-left:3px solid var(--gwml-chrome-selection);background:color-mix(in srgb,var(--gwml-chrome-selection) 12%,transparent);border-radius:4px}
+.parametersUmbilicNote p {margin:0 0 6px}
