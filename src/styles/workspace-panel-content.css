@@ -1054,6 +1054,17 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 /* Parâmetros · molde único: palco (mapa ou comparação) + coluna de análises. */
 .parametersAnalysisStack {display:flex;flex-direction:column;gap:10px;min-width:0}
 .parametersStageBody > .coincidenceFormMapPanel {flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+/* Map and subregion table: side by side when the column is wide enough,
+   the table below the map otherwise; the map takes the height that is left. */
+.coincidenceFormMapPanel {container-type:inline-size}
+.coincidenceFormMapBody {flex:1 1 auto;display:flex;flex-direction:column;gap:4px 12px;min-height:0}
+.parametersMain--map .coincidenceFormMapBody > .parameterDiagram {flex:1 1 auto;min-height:240px;margin:4px 0}
+.coincidenceFormMapBody > .parameterDiagramLegend {flex:0 0 auto;margin:0}
+@container (min-width:540px) {
+  .coincidenceFormMapBody {flex-direction:row;align-items:stretch}
+  .parametersMain--map .coincidenceFormMapBody > .parameterDiagram {flex:1 1 0;min-width:0;height:auto}
+  .coincidenceFormMapBody > .parameterDiagramLegend {align-self:center}
+}
 .parametersStageBody > :is(.palmeirasMapPanel,.schaefferMapPanel) {min-width:0}
 .parametersStageBody.schaefferMapPanel .schaefferShearerMap {margin:6px auto}
 .parametersComparisonTable {width:100%;max-width:640px;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:var(--gwml-fs-sm)}
@@ -1131,8 +1142,13 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersAnalysisBody .parametersPanel {padding:12px}
 .parametersStageBody.schaefferMapPanel .schaefferShearerMap {margin:4px auto}
 .parameterDiagramLegend .parametersSubregionScope {color:var(--gwml-text-secondary)}
-.parameterDiagramLegend--regions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;font-size:var(--gwml-fs-xs);line-height:1.35}
-.parameterDiagramLegend--regions > .parametersSubregionScope {grid-column:1/-1}
+.parameterDiagramLegend--regions {display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:var(--gwml-fs-xs);line-height:1.3}
+.subregionTable {border-collapse:collapse;font-variant-numeric:tabular-nums}
+.subregionTable th,.subregionTable td {padding:0 7px;text-align:center;font-weight:400;white-space:nowrap}
+.subregionTable thead th {color:var(--gwml-text-secondary)}
+.subregionTable thead tr:first-child th {border-bottom:1px solid var(--gwml-border-subtle)}
+.subregionTable thead tr:first-child th+th,.subregionTable td:nth-child(4),.subregionTable td:nth-child(6),.subregionTable thead tr:last-child th:nth-child(3),.subregionTable thead tr:last-child th:nth-child(5) {border-left:1px solid var(--gwml-border-subtle)}
+.subregionTable tbody th {display:flex;align-items:center;gap:5px;padding-left:0}
 .coincidenceFormSubregionEdge {fill:none;stroke:#e8f1f6;stroke-opacity:.75;stroke-width:1.2;stroke-linejoin:round}
 .coincidenceFormSubregionLabel circle {stroke:#e8f1f6;stroke-width:1.5}
 .coincidenceFormSubregionLabel text {fill:#fff;font-size:11px;font-weight:700}

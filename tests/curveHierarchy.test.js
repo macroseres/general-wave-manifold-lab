@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {curveSignature,describeBifurcation,describeBogdanovTakens,describeInflection,lineSubregions,planeSubregions,signatureKey} from '../src/geometry/state/curveHierarchy.js'
+import {curveSignature,describeBifurcation,describeBogdanovTakens,describeHysteresis,describeInflection,lineSubregions,planeSubregions,signatureKey} from '../src/geometry/state/curveHierarchy.js'
 import {secondaryBifurcationStateLines} from '../src/geometry/state/secondaryBifurcation.js'
 import {coincidenceFormFlux} from '../src/math/flux/coincidenceNormalForms.js'
 import {changeFlux} from '../src/math/flux/changeOfVariables.js'
@@ -37,35 +37,43 @@ test('the signature does not change under a change of variables',()=>{
       const A=[[r(),r()],[r(),r()]]
       if(Math.abs(A[0][0]*A[1][1]-A[0][1]*A[1][0])<.3)continue
       const q=changeFlux(p,{A,t:[r(),r()],speed:r(),scale:[1,-1,2][i%3]}).coefficients
-      assert.equal(signatureKey(curveSignature(q),3),signatureKey(curveSignature(p),3),`${name}, change ${i}`)
+      assert.equal(signatureKey(curveSignature(q),4),signatureKey(curveSignature(p),4),`${name}, change ${i}`)
     }
   }
 })
 
-const levels=regions=>regions.map(region=>region.key.replace(' | B—',''))
+// Region keys without level 2 (fixed by level 1 in the normal forms), up to a level.
+const levels=(regions,upTo=4)=>[...new Set(regions.map(region=>region.key.replace(' | B—','').split(' | ').slice(0,upTo).join(' | ')))]
 
-test('the elliptic map: three level-1 subregions, six with ext E (level 3)',()=>{
-  const {regions}=planeSubregions((a20,b02)=>elliptic(a20,b02),{a20:[-4,3],b02:[-3,3]},{cells:24})
-  assert.deepEqual(levels(regions).sort(),[
+test('the elliptic map: three level-1 subregions, six with ext E, nine with ext J',()=>{
+  const {regions}=planeSubregions((a20,b02)=>elliptic(a20,Math.abs(b02)),{a20:[-4,3],b02:[-3,3]},{cells:24,even:true})
+  assert.deepEqual(levels(regions,3).sort(),[
     'elipse | J1∞·c1·x0 | BT0∞·x2','elipse | J1∞·c3·x0 | BT0∞·x2','elipse | J1∞·c3·x0 | BT0∞·x4',
     'elipse | J3∞·c3·x0 | BT0∞·x0','elipse | J3∞·c3·x0 | BT0∞·x2','elipse | J3∞·c3·x0 | BT0∞·x4',
   ])
+  assert.equal(regions.length,9)
 })
 
 test('the hyperbolic map: four level-1 subregions, refined by the ends of ext E',()=>{
-  const {regions}=planeSubregions((a20,b02)=>coincidenceFormFlux('hyperbolic',{a20,b02,b10:1}),{a20:[-4,5],b02:[-4,4]},{cells:24})
+  const {regions}=planeSubregions((a20,b02)=>coincidenceFormFlux('hyperbolic',{a20,b02:Math.abs(b02),b10:1}),{a20:[-4,5],b02:[-4,4]},{cells:24,even:true})
   assert.deepEqual([...new Set(regions.map(region=>region.description))].sort(),[
     '𝒥: 1 ramo, toca ℰ em 1 ponto','𝒥: 1 ramo, toca ℰ em 3 pontos','𝒥: 3 ramos, toca ℰ em 1 ponto','𝒥: 3 ramos, toca ℰ em 3 pontos',
   ])
   assert.deepEqual([...new Set(regions.map(region=>region.signature.bogdanovTakens.asymptotes))].sort(),[0,2,4])
 })
 
-test('on the parabolic line the levels change only at a20 = 0, 1/2 and 1',()=>{
+test('on the parabolic line the deeper levels change at pairs swapped by a20 ↦ a20/(2a20 - 1)',()=>{
   const line=(b02,a01)=>lineSubregions(a20=>coincidenceFormFlux('parabolic',{a20,b02,a01}),[-3.5,4.5],{samples:200})
   const generic=line(1,1)
-  assert.deepEqual(levels(generic.regions),['parábola | J1∞·c2·x0 | BT1∞·x2','parábola | J1∞·c2·x0 | BT1∞·x4'])
-  assert.deepEqual(generic.boundaries.map(boundary=>boundary.a20),[0,.5,1])
-  assert.deepEqual(generic.intervals.map(interval=>interval.region),[1,2,1,1])
+  assert.equal(generic.regions.length,4)
+  const at=description=>generic.boundaries.filter(boundary=>boundary.description===description).map(boundary=>boundary.a20)
+  assert.deepEqual(at('𝒥 degenerado neste fluxo'),[0,.5])
+  const involution=a20=>a20/(2*a20-1)
+  for(const level of ['muda 𝓑𝓣±','muda 𝓗ys±']){
+    const [left,right]=at(level)
+    assert.ok(left<0&&right>0&&right<.5,level)
+    assert.ok(Math.abs(involution(left)-right)<1e-3,`${level}: ${left} ↦ ${involution(left)}, not ${right}`)
+  }
   assert.deepEqual(line(0,1).regions.map(region=>region.description),['𝒥: 1 ramo, toca ℰ em 1 ponto'])
   assert.deepEqual(line(1,0).regions.map(region=>region.description),['𝒥: 1 reta pelo umbílico'])
 })
@@ -95,4 +103,14 @@ test('level 3: ext E is the projection of BT± off E',()=>{
   const p=coincidenceFormFlux('parabolic',{a20:1.371,b02:0,a01:1})
   const q=changeFlux(p,{A:[[1.2,.3],[-.4,.9]],t:[.3,-.2],speed:.4}).coefficients
   assert.deepEqual(curveSignature(q).bogdanovTakens,curveSignature(p).bogdanovTakens)
+})
+
+test('level 4: ext J is the projection of Hys± off J',()=>{
+  const signature=curveSignature(elliptic(-1,1))
+  assert.deepEqual(signature.hysteresis,{asymptotes:1,coincidence:0,inflection:3})
+  assert.equal(describeHysteresis(signature),'𝓗ys±: ext 𝒥 1 direção ao infinito, não cruza ℰ e cruza 𝒥 em 3 pontos')
+  // Degenerate parabolic forms (b02 = 0) leave level 4 undefined, also after a change of variables.
+  const p=coincidenceFormFlux('parabolic',{a20:.7,b02:0,a01:1})
+  assert.equal(curveSignature(p).hysteresis,null)
+  assert.equal(curveSignature(changeFlux(p,{A:[[1.2,.3],[-.4,.9]],t:[.3,-.2],speed:.4}).coefficients).hysteresis,null)
 })

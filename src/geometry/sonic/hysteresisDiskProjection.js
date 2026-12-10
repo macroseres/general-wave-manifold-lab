@@ -18,6 +18,13 @@ function projectedPolynomials(p){
   return [[u,v,d],[add(mul(u,den),mul(jump,[0,1])),add(mul(v,den),jump),mul(d,den)]]
 }
 
+/** Hys+ in the state plane as rational curves [U(z), V(z), D(z)]: the fixed
+ * state U- (ext J, the extension of the inflection) and U+, which lies on J. */
+export function hysteresisRationalCurves(p){
+  const [fixed,moving]=projectedPolynomials(p)
+  return fixed[2].some(Boolean)?{extension:fixed,inflection:moving}:null
+}
+
 export function hysteresisDiskProjection(p){
   const polys=projectedPolynomials(p)
   if(!polys[0][2].some(Boolean))return {minus:[],plus:[]}

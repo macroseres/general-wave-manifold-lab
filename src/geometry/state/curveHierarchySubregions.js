@@ -9,7 +9,7 @@ import {lineSubregions,planeSubregions} from './curveHierarchy.js'
 export function computeSubregions(request){
   if(request.type==='plane'){
     const {kind,b10,window:{a20,b02}}=request
-    return planeSubregions((x,y)=>coincidenceFormFlux(kind,{a20:x,b02:Math.abs(y),b10}),{a20,b02})
+    return planeSubregions((x,y)=>coincidenceFormFlux(kind,{a20:x,b02:Math.abs(y),b10}),{a20,b02},{even:true})
   }
   const {kind,b02,a01,range}=request
   return lineSubregions(a20=>coincidenceFormFlux(kind,{a20,b02,a01}),range)

@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from 'react'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {fluxInvariants} from './ParametersComparison.jsx'
-import {curveSignature,describeBifurcation,describeBogdanovTakens,describeInflection} from '../geometry/state/curveHierarchy.js'
+import {curveSignature,describeBifurcation,describeBogdanovTakens,describeHysteresis,describeInflection} from '../geometry/state/curveHierarchy.js'
 import {computeSubregions} from '../geometry/state/curveHierarchySubregions.js'
 import {MapSummary,PointLegend,currentMarkerShape,previewMarkerShape,representativeMarkerShape,representativesLabel} from './ParameterMapMarkers.jsx'
 import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
@@ -180,13 +180,31 @@ const groupBoundaries=(boundaries=[])=>{
 const SubregionPending=()=><div className="parameterDiagramLegend"><span className="parametersSubregionScope">Calculando sub-regiões…</span></div>
 
 /** Legend of the subregions; on a line, also its boundary values. */
+// One row per region: the counts that tell the levels apart. A dash marks a
+// level that is undefined there (J made of lines, a degenerate Hys).
+const regionCounts=signature=>{
+  const J=signature.inflection,BT=signature.bogdanovTakens,H=signature.hysteresis
+  const value=x=>x===null||x===undefined?'—':x
+  return J?.lines!==undefined||!J?null:[Math.max(1,J.asymptotes),J.contacts,value(BT?.asymptotes),value(BT?.crossings),value(H?.asymptotes),value(H?.coincidence),value(H?.inflection)]
+}
+
 function SubregionLegend({subregions,choice}){
-  const many=subregions.regions.length>3
-  return <div className={'parameterDiagramLegend'+(many?' parameterDiagramLegend--regions':'')} aria-label="Sub-regiões da hierarquia de curvas">
-    {subregions.regions.map(region=><span key={region.key} title={[region.description,region.bifurcation,region.bogdanovTakens].join('\n')}><i style={{background:subregionColors[(region.index-1)%subregionColors.length]}}/>{subregions.regions.length>1?region.index+' · ':''}{describeInflection(region.signature,{short:true})} · {describeBogdanovTakens(region.signature,{short:true})}</span>)}
+  const rows=subregions.regions.map(region=>({region,counts:regionCounts(region.signature)}))
+  const swatch=region=><i style={{background:subregionColors[(region.index-1)%subregionColors.length]}}/>
+  const title=region=>[region.description,region.bifurcation,region.bogdanovTakens,region.hysteresis].join('\n')
+  return <div className="parameterDiagramLegend parameterDiagramLegend--regions" aria-label="Sub-regiões da hierarquia de curvas">
+    {rows.every(row=>row.counts)?<table className="subregionTable">
+      <thead>
+        <tr><th rowSpan="2"/><th colSpan="2">𝒥</th><th colSpan="2">ext ℰ · 𝓑𝓣±</th><th colSpan="3">ext 𝒥 · 𝓗ys±</th></tr>
+        <tr><th title="ramos de 𝒥">ramos</th><th title="contatos de 𝒥 com ℰ">contatos</th><th title="direções ao infinito">∞</th><th title="cruzamentos com 𝒥">× 𝒥</th><th title="direções ao infinito">∞</th><th title="cruzamentos com ℰ">× ℰ</th><th title="cruzamentos com 𝒥">× 𝒥</th></tr>
+      </thead>
+      <tbody>{rows.map(({region,counts})=><tr key={region.key} title={title(region)}>
+        <th scope="row">{swatch(region)}{region.index}</th>{counts.map((count,k)=><td key={k}>{count}</td>)}
+      </tr>)}</tbody>
+    </table>:rows.map(({region})=><span key={region.key} title={title(region)}>{swatch(region)}{rows.length>1?region.index+' · ':''}{region.description}</span>)}
     {groupBoundaries(subregions.boundaries).map(group=><span key={group.description} className="parametersSubregionScope">
       <MathLabel>{'a_{20}='+group.values.map(value=>value===.5?String.raw`\tfrac12`:String(value)).join(',\\ ')}</MathLabel>: {group.description.replace(/^𝒥: /,'')}</span>)}
-    <span className="parametersSubregionScope">Níveis ℰ → 𝒥 → 𝓑± → 𝓑𝓣± · {choice}</span>
+    <span className="parametersSubregionScope">Níveis ℰ → 𝒥 → 𝓑± → 𝓑𝓣± → 𝓗ys± · {choice}</span>
   </div>
 }
 
@@ -211,8 +229,8 @@ function CoincidenceFormMap({kind,subregions,b10,current,representatives,preview
       <div className="parametersSectionHeading"><h2>{coincidenceForms[kind].label} · parâmetros <MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel></h2></div>
       <p>Fora de <MathLabel>{String.raw`a_{20}=\tfrac12`}</MathLabel>, <MathLabel>{String.raw`\Delta=0`}</MathLabel> é sempre {b10Choices[kind][0]} (<MathLabel>{String.raw`b_{10}=1`}</MathLabel>) ou, no umbílico (<MathLabel>{String.raw`b_{10}=0`}</MathLabel>), {b10Choices[kind][1]}: o mapa só escolhe os parâmetros. A metade <MathLabel>{String.raw`b_{02}<0`}</MathLabel> repete <MathLabel>{String.raw`b_{02}>0`}</MathLabel> pelo espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel>.</p>
       <MapSummary>{formSummary(current,representatives)}</MapSummary>
-      {subregions?<SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{10}=${b10}`}</MathLabel>}/>:<SubregionPending/>}
     </>
+    <div className="coincidenceFormMapBody">
     <svg className="parameterDiagram coincidenceFormMap" viewBox="0 0 440 440" role="group" aria-label={`Mapa a₂₀ × b₀₂ da forma ${kindNames[kind]}`} onClick={pick}>
       <defs><clipPath id="coincidenceFormClip"><rect width="369" height="369"/></clipPath></defs>
       <g transform="translate(50 16)">
@@ -236,6 +254,8 @@ function CoincidenceFormMap({kind,subregions,b10,current,representatives,preview
       <foreignObject x="200" y="408" width="60" height="28"><div className="parameterAxisLabel"><MathLabel>{'a_{20}'}</MathLabel></div></foreignObject>
       <foreignObject x="0" y="186" width="34" height="28"><div className="parameterAxisLabel"><MathLabel>{'b_{02}'}</MathLabel></div></foreignObject>
     </svg>
+    {subregions?<SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{10}=${b10}`}</MathLabel>}/>:<SubregionPending/>}
+    </div>
     <PointLegend current={Boolean(current)} representatives={representatives.length?{label:representativesLabel(representatives.length)}:null}/>
     <p className="parameterMapHint">Clique no mapa para preencher <MathLabel>{'a_{20}'}</MathLabel> e <MathLabel>{'b_{02}'}</MathLabel> na gaveta. O fluxo muda ao aplicar.</p>
   </div>
@@ -408,12 +428,14 @@ function CurveHierarchyPanel({p}){
       <div><dt>Nível 1 · <MathLabel>{String.raw`\mathcal J`}</MathLabel></dt><dd>{describeInflection(signature).replace(/^𝒥: /,'')}</dd></div>
       <div><dt>Nível 2 · <MathLabel>{String.raw`\mathcal B^\pm`}</MathLabel></dt><dd>{describeBifurcation(signature).replace(/^𝓑±: /,'')}</dd></div>
       <div><dt>Nível 3 · <MathLabel>{String.raw`\mathcal{BT}^\pm`}</MathLabel></dt><dd>{describeBogdanovTakens(signature).replace(/^𝓑𝓣±: /,'')}</dd></div>
+      <div><dt>Nível 4 · <MathLabel>{String.raw`\mathcal H\mathrm{ys}^\pm`}</MathLabel></dt><dd>{describeHysteresis(signature).replace(/^𝓗ys±: /,'')}</dd></div>
     </dl>
     <details className="workspaceSubsection"><summary>Ordem e critério</summary><div className="workspaceSubsectionBody">
       <p>As curvas entram na ordem <MathLabel>{String.raw`\mathcal E\to\mathcal J\to\mathcal B^\pm\to\mathcal{BT}^\pm\to\mathcal H\mathrm{ys}^\pm\to\mathcal{DS}`}</MathLabel>, que vem da relação de Rankine–Hugoniot: em cada folheação, a singularidade, depois <MathLabel>ds=0</MathLabel>, depois a perda de transversalidade (Isaacson–Marchesin–Palmeira–Plohr, 1992). Cada nível refina as sub-regiões do anterior.</p>
       <p>No nível 1 contam os ramos de <MathLabel>{String.raw`\mathcal J`}</MathLabel> (um por par de direções ao infinito), os contatos com <MathLabel>{String.raw`\mathcal E`}</MathLabel> na superfície característica (um por direção invariante real; a projeção dobra sobre <MathLabel>{String.raw`\mathcal E`}</MathLabel>, então ali <MathLabel>{String.raw`\mathcal J`}</MathLabel> é tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel>) e os outros encontros, raízes de <MathLabel>{String.raw`\Delta(\mathcal J(z))=0`}</MathLabel>. A assinatura não muda com a troca de variáveis.</p>
       <p>No nível 2 entram as retas de bifurcação secundária <MathLabel>{String.raw`\mathcal B^\pm`}</MathLabel> no plano de estados, uma por direção invariante real: cada uma é tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel> no contato e conta-se quantas vezes cruza <MathLabel>{String.raw`\mathcal J`}</MathLabel> fora dele. Nas formas normais isso fica determinado pelo nível 1 (uma reta por contato, um cruzamento cada).</p>
-      <p>No nível 3 entra <MathLabel>{String.raw`\mathcal{BT}^\pm`}</MathLabel>. Na variedade de ondas ele fica sobre <MathLabel>{String.raw`\mathcal E`}</MathLabel>, então uma das projeções é a própria <MathLabel>{String.raw`\mathcal E`}</MathLabel>; a outra é a extensão <MathLabel>{String.raw`\operatorname{ext}\mathcal E`}</MathLabel>, tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel> nos contatos. Contam-se as direções de <MathLabel>{String.raw`\operatorname{ext}\mathcal E`}</MathLabel> ao infinito e quantas vezes ela cruza <MathLabel>{String.raw`\mathcal J`}</MathLabel>; é este nível que divide as regiões do mapa.</p>
+      <p>No nível 3 entra <MathLabel>{String.raw`\mathcal{BT}^\pm`}</MathLabel>. Na variedade de ondas ele fica sobre <MathLabel>{String.raw`\mathcal E`}</MathLabel>, então uma das projeções é a própria <MathLabel>{String.raw`\mathcal E`}</MathLabel>; a outra é a extensão <MathLabel>{String.raw`\operatorname{ext}\mathcal E`}</MathLabel>, tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel> nos contatos. Contam-se as direções de <MathLabel>{String.raw`\operatorname{ext}\mathcal E`}</MathLabel> ao infinito e quantas vezes ela cruza <MathLabel>{String.raw`\mathcal J`}</MathLabel>; este é o primeiro nível que divide as regiões do mapa.</p>
+      <p>No nível 4 entra <MathLabel>{String.raw`\mathcal H\mathrm{ys}^\pm`}</MathLabel>, do mesmo modo: uma projeção fica sobre <MathLabel>{String.raw`\mathcal J`}</MathLabel> e a outra é a extensão <MathLabel>{String.raw`\operatorname{ext}\mathcal J`}</MathLabel>. Contam-se suas direções ao infinito e quantas vezes ela cruza <MathLabel>{String.raw`\mathcal E`}</MathLabel> e <MathLabel>{String.raw`\mathcal J`}</MathLabel>. A tabela sob o mapa mostra essas contagens por região.</p>
     </div></details>
   </section>
 }
