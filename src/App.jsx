@@ -591,8 +591,9 @@ export default function App({initialLoad=null,onRestart=null}){
  }
  // Every experiment, from the menu or from a file, is opened here: the flux,
  // the states, the construction and the window of the plane it names, and
- // the study it shows. What it does not name is left as it is.
- const openExperiment=(experiment,source=null)=>{
+ // the study it shows. Its layers are applied only when asked (after the
+ // defaults are restored); otherwise the layers on now are left as they are.
+ const openExperiment=(experiment,source=null,{layers:applyLayers=false}={})=>{
    const flux={...experiment.flux}
    const states={left:experiment.states.left&&[...experiment.states.left],right:experiment.states.right&&[...experiment.states.right]}
    setChainFitRequest(null)
@@ -610,7 +611,7 @@ export default function App({initialLoad=null,onRestart=null}){
      setRestoredStatePointView({view})
    }
    setPointVisibility(previous=>({...previous,left:true,right:true,middle:true}))
-   if(experiment.layers){
+   if(applyLayers&&experiment.layers){
      characteristicVisibilitySnapshot.current=null
      for(const id of LAYER_IDS)experimentLayers[id][1](experiment.layers.includes(id))
    }
@@ -632,9 +633,9 @@ export default function App({initialLoad=null,onRestart=null}){
  const openStudy=entry=>openExperiment(storedExperiment(entry),presetSource(entry))
  const cancelLoad=useCallback(()=>setPendingLoad(null),[])
  const keepAndOpen=()=>{const load=pendingLoad;setPendingLoad(null);if(load)openExperiment(load.experiment,load.source)}
- const resetAndOpen=()=>{const load=pendingLoad;setPendingLoad(null);if(load)onRestart?onRestart(load):openExperiment(load.experiment,load.source)}
+ const resetAndOpen=()=>{const load=pendingLoad;setPendingLoad(null);if(load)onRestart?onRestart(load):openExperiment(load.experiment,load.source,{layers:true})}
  const openedInitialLoad=useRef(false)
- const openInitialLoad=useEffectEvent(load=>openExperiment(load.experiment,load.source))
+ const openInitialLoad=useEffectEvent(load=>openExperiment(load.experiment,load.source,{layers:true}))
  useEffect(()=>{
    if(!initialLoad||openedInitialLoad.current)return
    openedInitialLoad.current=true

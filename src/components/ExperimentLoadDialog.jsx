@@ -21,7 +21,7 @@ export default function ExperimentLoadDialog({experiment, onKeep, onReset, onCan
         <p>{experiment.title}</p>
       </div></header>
       <div className="helpBody">
-        <p id="experiment-load-description">O experimento traz o fluxo, os estados de Riemann e as camadas que mostra. Manter o resto da vista que está ativa agora (janela, painéis, campos)?</p>
+        <p id="experiment-load-description">O experimento traz o fluxo e os estados de Riemann. Manter o que está ativo não muda nenhuma camada; restaurar o padrão volta tudo ao início e liga só as camadas do experimento.</p>
         <div className="experimentLoadActions">
           <button ref={keepRef} type="button" onClick={onKeep}>Manter o que está ativo</button>
           <button type="button" onClick={onReset}>Restaurar o padrão</button>
