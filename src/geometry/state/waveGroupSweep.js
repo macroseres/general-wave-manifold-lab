@@ -112,8 +112,8 @@ function fanPrefix(step,s){
 /**
  * State of the drawing at time t of the sweep (same units as `duration`):
  * the marker, the fan pieces drawn so far, the constant states reached and the
- * shocks already crossed. A crossed shock is shown only by a symbolic arrow
- * between its two traces (Plohr, §3), never by the shock branch.
+ * shocks already crossed. A crossed shock is never drawn by its branch; only
+ * its two states are marked.
  */
 export function waveGroupSweepFrame(sweep,t){
   if(!sweep)return null

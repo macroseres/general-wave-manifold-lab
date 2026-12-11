@@ -332,30 +332,6 @@ export default function StateSpaceDialog({sharedXiState,onSharedXiChange,physica
 // Distinct from the family colors of wave curves (Plohr, visualization note).
 const WAVE_GROUP_COLOR='#fde047'
 
-/**
- * Symbolic arrow between the two traces of a shock in the wave group drawing.
- * Plohr (§3) allows marking which states a shock connects, provided the mark
- * cannot be mistaken for a continuous locus of states: so it is a thin bowed
- * arrow that stops short of both states, never the shock branch itself.
- */
-function ShockJumpArrow({from,to,label}){
-  const [x1,y1]=from,[x2,y2]=to
-  const length=Math.hypot(x2-x1,y2-y1)
-  if(!(length>16))return null
-  const ux=(x2-x1)/length,uy=(y2-y1)/length,nx=-uy,ny=ux
-  const gap=8,bow=Math.min(40,Math.max(14,.22*length))
-  const a=[x1+ux*gap,y1+uy*gap],b=[x2-ux*gap,y2-uy*gap]
-  const c=[(x1+x2)/2+nx*bow,(y1+y2)/2+ny*bow]
-  const tx=b[0]-c[0],ty=b[1]-c[1],tl=Math.hypot(tx,ty)||1
-  const dx=tx/tl,dy=ty/tl,head=7,half=3.6
-  const base=[b[0]-dx*head,b[1]-dy*head]
-  return <g aria-label={label}>
-    <path d={`M${a[0]},${a[1]} Q${c[0]},${c[1]} ${base[0]},${base[1]}`} fill="none" stroke="#111" strokeOpacity=".55" strokeWidth="3.2" strokeLinecap="round"/>
-    <path d={`M${a[0]},${a[1]} Q${c[0]},${c[1]} ${base[0]},${base[1]}`} fill="none" stroke={WAVE_GROUP_COLOR} strokeWidth="1.4" strokeLinecap="round"/>
-    <polygon points={`${b[0]},${b[1]} ${base[0]-dy*half},${base[1]+dx*half} ${base[0]+dy*half},${base[1]-dx*half}`}
-      fill={WAVE_GROUP_COLOR} stroke="#111" strokeOpacity=".55" strokeWidth=".8"/>
-  </g>
-}
 // Sweep units per second: a constant state rests one unit, a rarefaction takes three.
 const WAVE_GROUP_SWEEP_RATE=1.2
 const EMPTY_RIEMANN_STATES=Object.freeze({left:null,right:null})
@@ -1898,7 +1874,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
             color={WAVE_GROUP_COLOR} checked={showWaveGroup} disabled={!activeProfile} onChange={e=>setShowWaveGroup(e.target.checked)}/>
           <div className="chainPanelActions" data-wave-group-sweep="">
             <label className="chainPanelField">
-              <span>Desenhar grupo de ondas<InfoHint label="Sobre o desenho do grupo de ondas">O ponto amarelo percorre o grupo de ondas em ξ: fica parado nos estados constantes, segue as rarefações e salta nos choques. O choque não é traçado; uma seta curva fina só indica quais estados ele liga.</InfoHint></span>
+              <span>Desenhar grupo de ondas<InfoHint label="Sobre o desenho do grupo de ondas">O ponto amarelo percorre o grupo de ondas em ξ: fica parado nos estados constantes, segue as rarefações e salta nos choques. O choque não é traçado; só os seus dois estados ficam marcados.</InfoHint></span>
               <select aria-label="Grupo de ondas a desenhar" value={sweepFamily} onChange={e=>setSweepFamily(e.target.value)}>
                 <option value="slow">Lento · de U_L, ξ crescente</option>
                 <option value="fast">Rápido · de U_R, ξ decrescente</option>
@@ -2572,9 +2548,6 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       {activeProfile&&sweepFrame&&!(plotIsolated&&!waveGroupMode)&&<g data-plot-keep="" data-wave-group-sweep-layer="" pointerEvents="none" aria-label="Desenho incremental do grupo de ondas" clipPath="url(#riemannActiveClip)">
         {sweepFrame.fans.map(fan=>fan.points.length>1&&<path key={'sweep-fan-'+fan.index} d={pathData(fan.points.map(([u,v])=>({u,v})),view)} fill="none"
           stroke={WAVE_GROUP_COLOR} strokeWidth="3.2" strokeLinecap="round"/>)}
-        {sweepFrame.jumps.map(jump=><ShockJumpArrow key={'sweep-jump-'+jump.index} label="Choque: seta simbólica entre os dois estados"
-          from={[sx({u:jump.from[0],v:jump.from[1]},view),sy({u:jump.from[0],v:jump.from[1]},view)]}
-          to={[sx({u:jump.to[0],v:jump.to[1]},view),sy({u:jump.to[0],v:jump.to[1]},view)]}/>)}
         {sweepFrame.states.map(([u,v],i)=><circle key={'sweep-state-'+i} cx={sx({u,v},view)} cy={sy({u,v},view)} r="4.5"
           fill={WAVE_GROUP_COLOR} stroke="#111" strokeWidth="1"/>)}
         {!sweepFrame.complete&&<circle cx={sx({u:sweepFrame.marker[0],v:sweepFrame.marker[1]},view)} cy={sy({u:sweepFrame.marker[0],v:sweepFrame.marker[1]},view)}
@@ -2583,9 +2556,6 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       {xiMarker&&<g data-plot-keep="" data-xi-marker={xiMarker.jump?'jump':'state'} className="stateXiMarker" pointerEvents="none"
         aria-label="Estado em ξ do cursor físico" clipPath="url(#riemannActiveClip)">
         {xiMarker.jump?<>
-          <ShockJumpArrow label="Salto em ξ: seta simbólica entre os dois estados"
-            from={[sx({u:xiMarker.left[0],v:xiMarker.left[1]},view),sy({u:xiMarker.left[0],v:xiMarker.left[1]},view)]}
-            to={[sx({u:xiMarker.right[0],v:xiMarker.right[1]},view),sy({u:xiMarker.right[0],v:xiMarker.right[1]},view)]}/>
           {[xiMarker.left,xiMarker.right].map(([u,v],i)=><circle key={i} cx={sx({u,v},view)} cy={sy({u,v},view)} r="6.5"/>)}
         </>:<circle cx={sx({u:xiMarker.state[0],v:xiMarker.state[1]},view)} cy={sy({u:xiMarker.state[0],v:xiMarker.state[1]},view)} r="6.5"/>}
       </g>}
