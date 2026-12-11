@@ -74,7 +74,23 @@ export function pathData(points,g,precision=2){
   if(!g.radial)return points.map((q,i)=>command(i?'L':'M',pixel(q))).join(' ')
   if(!points.length)return ''
   const commands=[command('M',pixel(points[0]))]
+  // Two samples on either side of a pole are joined through infinity, not by
+  // a chord: near the rim with a midpoint much further in, or a point at
+  // infinity in another direction, or far out on opposite sides. The path
+  // is broken there.
+  const unit=q=>radialState(q,g.disk??DEFAULT_DISK_VIEW)
+  function crossesInfinity(a,b){
+    const da=unit(a),db=unit(b),ra=Math.hypot(...da),rb=Math.hypot(...db)
+    if(!(ra>.8&&rb>.8))return false
+    const cosine=(da[0]*db[0]+da[1]*db[1])/(ra*rb)
+    if(a.atInfinity||b.atInfinity)return cosine<Math.cos(Math.PI/6)
+    // Far out in opposite directions: the samples straddle the pole.
+    if(cosine<0)return true
+    const rm=Math.hypot(...unit({u:(a.u+b.u)/2,v:(a.v+b.v)/2}))
+    return rm<Math.min(ra,rb)-.15
+  }
   function append(a,b,pa,pb,depth){
+    if(depth===8&&crossesInfinity(a,b)){commands.push(command('M',pb));return}
     if(depth&& !a.atInfinity&&!b.atInfinity){
       const mid={u:(a.u+b.u)/2,v:(a.v+b.v)/2},pm=pixel(mid)
       const dx=pb[0]-pa[0],dy=pb[1]-pa[1],length=Math.hypot(dx,dy)
@@ -86,7 +102,33 @@ export function pathData(points,g,precision=2){
     }
     commands.push(command('L',pb))
   }
-  for(let i=1;i<points.length;i++)append(points[i-1],points[i],pixel(points[i-1]),pixel(points[i]),8)
+  // From a finite point to a point at infinity: the ray in that direction,
+  // which the disk bends into the arc of a half-ellipse, not a chord.
+  function ray(from,direction,toward){
+    const length=Math.hypot(direction.u,direction.v)
+    if(!(length>0))return [toward]
+    const reach=Math.hypot(from.u,from.v)+Math.hypot(disk.su,disk.sv)
+    const out=[]
+    for(let k=-6;k<=40;k++){
+      const t=reach*2**k,q={u:from.u+t*direction.u/length,v:from.v+t*direction.v/length}
+      out.push(q)
+      if(Math.hypot(...unit(q))>.9995)break
+    }
+    return [...out,toward]
+  }
+  const disk=g.disk??DEFAULT_DISK_VIEW
+  const link=(a,b)=>append(a,b,pixel(a),pixel(b),8)
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i]
+    if(a.atInfinity!==b.atInfinity&&!crossesInfinity(a,b)){
+      const finite=a.atInfinity?b:a,infinite=a.atInfinity?a:b
+      const steps=ray(finite,infinite,infinite)
+      const chain=a.atInfinity?[a,...steps.slice(0,-1).reverse(),b]:[a,...steps]
+      for(let k=1;k<chain.length;k++)link(chain[k-1],chain[k])
+      continue
+    }
+    link(a,b)
+  }
   return commands.join(' ')
 }
 // Graduação independente dos eixos: números legíveis mesmo após zoom/pan.

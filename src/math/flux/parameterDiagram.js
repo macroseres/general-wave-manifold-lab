@@ -47,6 +47,28 @@ export function sampleParameterImage(p, horizontal, vertical, xMin, xMax, yMin, 
 }
 
 /**
+ * The slice drawn in a disk: toPlane maps picture fractions (x from the left,
+ * y from the top) to the two coefficients, null outside the disk. Pixels
+ * outside get the index OUTSIDE.
+ */
+export const OUTSIDE=255
+export function sampleParameterDiskImage(p, horizontal, vertical, toPlane, resolution=240) {
+  if(horizontal === vertical) throw new Error('Selecione parâmetros distintos')
+  if(!Number.isInteger(resolution)||resolution<2||resolution>600) throw new Error('Resolução inválida')
+  const types=[],index=new Map(),pixels=new Uint8Array(resolution*resolution).fill(OUTSIDE),q={...p}
+  for(let j=0;j<resolution;j++)for(let i=0;i<resolution;i++){
+    const point=toPlane((i+.5)/resolution,(j+.5)/resolution)
+    if(!point)continue
+    q[horizontal]=point[0];q[vertical]=point[1]
+    const type=classifyFluxConic(q).type
+    let k=index.get(type)
+    if(k===undefined){k=types.length;types.push(type);index.set(type,k)}
+    pixels[j*resolution+i]=k
+  }
+  return {resolution,rows:resolution,types,pixels}
+}
+
+/**
  * Type discriminant of the conic Delta(u,v)=0: delta = B^2-4AC of its
  * quadratic part. delta<0 ellipse type, delta>0 hyperbola type, delta=0
  * parabola type. It depends only on the six quadratic flux coefficients.
@@ -92,6 +114,39 @@ export function parabolaCurve(p, horizontal, vertical, xMin, xMax, yMin, yMax, r
       if((a.v<0)!==(b.v<0))points.push(crossing(a.v,b.v,a.q,b.q))
     }
     // A saddle cell has four crossings; pair them along the edges in order.
+    for(let k=0;k+1<points.length;k+=2)segments.push([points[k],points[k+1]])
+  }
+  return {segments,identical:false}
+}
+
+/**
+ * The curve delta=0 in the disk picture, by marching squares on picture
+ * fractions; cells touching the outside of the disk are skipped.
+ */
+export function parabolaDiskCurve(p, horizontal, vertical, toPlane, resolution=161) {
+  const n=resolution,values=[]
+  let scale=0
+  for(let j=0;j<=n;j++){
+    const row=[]
+    for(let i=0;i<=n;i++){
+      const point=toPlane(i/n,j/n)
+      const value=point?conicTypeDiscriminant({...p,[horizontal]:point[0],[vertical]:point[1]}):null
+      if(value!==null)scale=Math.max(scale,Math.abs(value))
+      row.push(value)
+    }
+    values.push(row)
+  }
+  if(scale<1e-12)return {segments:[],identical:true}
+  const segments=[]
+  const crossing=(a,b,pa,pb)=>{const t=a/(a-b);return [pa[0]+t*(pb[0]-pa[0]),pa[1]+t*(pb[1]-pa[1])]}
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const corners=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>({v:values[b][a],q:[a/n,b/n]}))
+    if(corners.some(c=>c.v===null||!Number.isFinite(c.v)))continue
+    const points=[]
+    for(let k=0;k<4;k++){
+      const a=corners[k],b=corners[(k+1)%4]
+      if((a.v<0)!==(b.v<0))points.push(crossing(a.v,b.v,a.q,b.q))
+    }
     for(let k=0;k+1<points.length;k+=2)segments.push([points[k],points[k+1]])
   }
   return {segments,identical:false}

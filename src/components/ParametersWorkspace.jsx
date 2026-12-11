@@ -18,7 +18,9 @@ import {classifyConic,classifyQuadraticSigns} from '../math/flux/conicClassifica
 import ParameterClassification from './ParameterClassification.jsx'
 import FifteenChainDiagnostic from './FifteenChainDiagnostic.jsx'
 import {parameterClassification} from '../math/flux/parameterClassification.js'
-import {conicCategory,matchesConicTarget,parabolaCurve,sampleParameterDiagram,sampleParameterImage,snapToParabola,suggestInformativeSlice} from '../math/flux/parameterDiagram.js'
+import {OUTSIDE,conicCategory,matchesConicTarget,parabolaCurve,parabolaDiskCurve,sampleParameterDiagram,sampleParameterDiskImage,sampleParameterImage,snapToParabola,suggestInformativeSlice} from '../math/flux/parameterDiagram.js'
+import {diskChart} from '../geometry/state/curveHierarchySubregions.js'
+import TablerNavIcon from './TablerNavIcon.jsx'
 import {classifyFluxConic} from '../math/flux/conicClassification.js'
 import {PLOT_MARGIN,PlotAxes,useParameterPlot} from './ParameterPlot.jsx'
 import {normalizeQuadraticLinearPart} from '../math/flux/linearNormalization.js'
@@ -88,6 +90,30 @@ function axisTick(value,range){
   const digits=Math.max(2,Math.min(8,Math.ceil(Math.log10(Math.abs(value)/Math.abs(range)+1))+2))
   const v=Number(value.toPrecision(digits))
   return Math.abs(v)<Math.abs(range)*1e-9?'0':String(v)
+}
+
+// The frame of the compact disk: its rim is infinity; the lines through the
+// centre are diameters and those at ±1 and ±3 radii are half-ellipses.
+function FluxDiskAxes({chart,size,center,span,xLabel,yLabel}){
+  const half=size/2,at=(x,y)=>{const f=chart.toDisk(x,y);return f&&[f[0]*size,f[1]*size]}
+  const line=point=>{
+    const points=[]
+    for(let k=-60;k<=60;k++){const q=at(...point(span*Math.sinh(k/6)));if(q)points.push(q)}
+    return points.map(([x,y],i)=>`${i?'L':'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
+  }
+  const values=[-3,-1,1,3].map(n=>n*span)
+  return <g className="parametersFluxDisk" pointerEvents="none">
+    <g className="coincidenceFormDiskGrid">
+      {values.map(v=><g key={v}><path d={line(t=>[center[0]+v,center[1]+t])}/><path d={line(t=>[center[0]+t,center[1]+v])}/></g>)}
+      <path className="coincidenceFormDiskAxis" d={`M0 ${half}H${size}M${half} 0V${size}`}/>
+    </g>
+    <circle cx={half} cy={half} r={half} fill="none" stroke="#b5c9d5"/>
+    {values.map(v=>{const q=at(center[0]+v,center[1]);return q&&<text key={'x'+v} x={q[0]} y={q[1]+12} textAnchor="middle">{axisTick(center[0]+v,span)}</text>})}
+    {values.map(v=>{const q=at(center[0],center[1]+v);return q&&<text key={'y'+v} x={q[0]+4} y={q[1]+3}>{axisTick(center[1]+v,span)}</text>})}
+    <text x={half-4} y={half+12} textAnchor="end">{axisTick(center[0],span)}, {axisTick(center[1],span)}</text>
+    <text className="parametersFluxDiskLabel" x={half} y={size+30} textAnchor="middle">{xLabel}</text>
+    <text className="parametersFluxDiskLabel" x={-14} y={half+4} textAnchor="end">{yLabel}</text>
+  </g>
 }
 
 export default function ParametersWorkspace({p,setP,riemannStates,history,onHistory}){
@@ -163,15 +189,20 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
  // The common map frame: the plot fills the free room; the window keeps its
  // vertical radius and widens with the plot, so the scale stays equal.
  const [fluxFrame,setFluxFrame]=useState(null)
- const fluxPlot=useParameterPlot(fluxFrame)
+ // The slice can also be drawn whole, compactified in a disk (rim = infinity).
+ const [fluxDisk,setFluxDisk]=useWorkspacePreference('parameters.fluxDisk',false)
+ const fluxPlot=useParameterPlot(fluxFrame,{square:fluxDisk})
  const pw=fluxPlot.plotWidth,ph=fluxPlot.plotHeight,aspect=pw/ph
  const xMin=center[0]-span*aspect,xMax=center[0]+span*aspect,yMin=center[1]-span,yMax=center[1]+span
+ const [cx,cy]=center
+ const diskMap=useMemo(()=>fluxDisk?diskChart({center:cx,centerY:cy,scale:span}):null,[fluxDisk,cx,cy,span])
  const resolution=41
  const diagram=useMemo(()=>mapFlux?sampleParameterDiagram(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax,resolution):[],[mapFlux,axes,xMin,xMax,yMin,yMax])
  // The picture is sampled about six times finer than the inspection cells and
  // drawn as an image, smoothed by the browser: the boundaries are no longer steps.
  const columns=Math.min(480,Math.round(240*aspect))
- const fine=useMemo(()=>mapFlux?sampleParameterImage(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax,columns,240):null,[mapFlux,axes,xMin,xMax,yMin,yMax,columns])
+ const fine=useMemo(()=>!mapFlux?null:diskMap?sampleParameterDiskImage(mapFlux,axes[0],axes[1],diskMap.toPlane,280)
+  :sampleParameterImage(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax,columns,240),[mapFlux,axes,xMin,xMax,yMin,yMax,columns,diskMap])
  const mapImage=useMemo(()=>{
   if(!fine||typeof document==='undefined')return null
   const canvas=document.createElement('canvas'),n=fine.resolution,rows=fine.rows
@@ -183,7 +214,8 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
     return [1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)).concat(conicTarget==='all'||matchesConicTarget(type,conicTarget)?255:41)
   })
   const image=context.createImageData(n,rows)
-  for(let k=0;k<fine.pixels.length;k++)image.data.set(rgba[fine.pixels[k]],4*k)
+  // Outside the disk the picture stays transparent.
+  for(let k=0;k<fine.pixels.length;k++)if(fine.pixels[k]!==OUTSIDE)image.data.set(rgba[fine.pixels[k]],4*k)
   context.putImageData(image,0,0)
   return canvas.toDataURL()
  // colors is a constant table.
@@ -205,8 +237,12 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
     :`${name}: ${Math.round(best.share*100)}% da janela é ${targetLabel}.`)
  }
  const zoomMap=factor=>moveMap([...center],Math.max(1e-6,Math.min(1e12,span*factor)))
- const curve=useMemo(()=>mapFlux&&conicTarget==='parabólico'?parabolaCurve(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax):null,[mapFlux,axes,xMin,xMax,yMin,yMax,conicTarget])
- const targetShare=conicTarget==='all'||conicTarget==='parabólico'||!diagram.length?null:diagram.filter(cell=>matchesConicTarget(cell.type,conicTarget)).length/diagram.length
+ const curve=useMemo(()=>mapFlux&&conicTarget==='parabólico'&&!diskMap?parabolaCurve(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax):null,[mapFlux,axes,xMin,xMax,yMin,yMax,conicTarget,diskMap])
+ const diskCurve=useMemo(()=>mapFlux&&conicTarget==='parabólico'&&diskMap?parabolaDiskCurve(mapFlux,axes[0],axes[1],diskMap.toPlane):null,[mapFlux,axes,conicTarget,diskMap])
+ const shownCurve=diskCurve??curve
+ // Share of the highlighted type: of the window, or of the disk picture.
+ const diskShare=()=>{let inside=0,hit=0;const match=fine.types.map(type=>matchesConicTarget(type,conicTarget));for(const k of fine.pixels)if(k!==OUTSIDE){inside++;if(match[k])hit++}return inside?hit/inside:null}
+ const targetShare=conicTarget==='all'||conicTarget==='parabólico'||!diagram.length?null:diskMap&&fine?diskShare():diagram.filter(cell=>matchesConicTarget(cell.type,conicTarget)).length/diagram.length
  const selectAxis=(index,value)=>{setAxes(old=>old.map((v,i)=>i===index?value:v));setDiagramCenter(null);setInspectedCell(null)}
  const mapPoint=(svg,event)=>{
   const matrix=svg.getScreenCTM()
@@ -216,6 +252,12 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
  }
  const inPlot=q=>q&&q.x>=0&&q.x<=1&&q.y>=0&&q.y<=1
  const inspectMapCell=(i,j,fraction)=>{
+  // In the disk a cell is read at its centre (or the click) through the chart.
+  if(diskMap){
+   const at=fraction??[(i+.5)/41,(j+.5)/41],point=diskMap.toPlane(...at)
+   if(!point)return
+   setDiagramCenter([...center]);setInspectedCell({x:point[0],y:point[1],i,j,exact:at});setAnalysisLevel('slice');return
+  }
   // With the parabola filter a click lands on the exact curve δ=0 next to it.
   const snap=fraction&&curve?.segments.length?snapToParabola(mapFlux,axes[0],axes[1],[xMin,xMax,yMin,yMax],curve.segments,fraction):null
   if(snap){
@@ -240,7 +282,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
   if(!inPlot(q))return
   event.preventDefault()
   event.currentTarget.focus({preventScroll:true})
-  mapGesture.current={id:event.pointerId,q,client:[event.clientX,event.clientY],center:[...center],span,moved:false}
+  mapGesture.current={id:event.pointerId,q,client:[event.clientX,event.clientY],center:[...center],span,chart:diskMap,moved:false}
   event.currentTarget.setPointerCapture(event.pointerId)
  }
  const dragMap=event=>{
@@ -252,6 +294,8 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
   setMapHover(null)
   if(!g.moved&&Math.hypot(event.clientX-g.client[0],event.clientY-g.client[1])<4)return
   g.moved=true;setMapDragging(true)
+  // In the disk the grabbed point of the plane stays under the cursor.
+  if(g.chart){const a=g.chart.toPlane(g.q.x,g.q.y),b=g.chart.toPlane(q.x,q.y);if(a&&b)moveMap([g.center[0]-(b[0]-a[0]),g.center[1]-(b[1]-a[1])],g.span);return}
   moveMap([g.center[0]-(q.x-g.q.x)*2*g.span*aspect,g.center[1]+(q.y-g.q.y)*2*g.span],g.span)
  }
  const endMapGesture=event=>{
@@ -275,7 +319,8 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
     if(mapGesture.current)return
     const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?ph:1)
     const nextSpan=Math.max(1e-6,Math.min(1e12,span*Math.exp(Math.max(-1.4,Math.min(1.4,delta*.0015)))))
-    const nextCenter=[xMin+(xMax-xMin)*q.x-nextSpan*aspect*(2*q.x-1),yMax-2*span*q.y-nextSpan*(1-2*q.y)]
+    // The disk keeps its centre: the wheel changes its scale.
+    const nextCenter=diskMap?[...center]:[xMin+(xMax-xMin)*q.x-nextSpan*aspect*(2*q.x-1),yMax-2*span*q.y-nextSpan*(1-2*q.y)]
     if(nextCenter.every(Number.isFinite)&&nextCenter.every(c=>c-nextSpan<c+nextSpan)){
       setViews(previous=>({...previous,[mapId]:{center:nextCenter,span:[nextSpan,nextSpan]}}));setInspectedCell(null)
     }
@@ -284,14 +329,16 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
   return ()=>svg.removeEventListener('wheel',wheel)
  // mapPoint follows pw and ph, which are listed.
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[span,xMin,xMax,yMax,aspect,pw,ph,mapId,mapElement])
+ },[span,xMin,xMax,yMax,aspect,pw,ph,mapId,mapElement,diskMap])
  const hoverMap=event=>{
   const svg=event.currentTarget,{clientX,clientY}=event
   cancelAnimationFrame(hoverFrame.current)
   hoverFrame.current=requestAnimationFrame(()=>{
     const q=mapPoint(svg,{clientX,clientY}),frame=svg.parentElement?.getBoundingClientRect()
     if(!inPlot(q)||!frame||!mapFlux){setMapHover(null);return}
-    const x=xMin+q.x*(xMax-xMin),y=yMax-q.y*(yMax-yMin)
+    const point=diskMap?diskMap.toPlane(q.x,q.y):[xMin+q.x*(xMax-xMin),yMax-q.y*(yMax-yMin)]
+    if(!point){setMapHover(null);return}
+    const [x,y]=point
     const type=classifyFluxConic({...mapFlux,[axes[0]]:x,[axes[1]]:y}).type
     setMapHover({x,y,type,category:conicCategory(type),left:clientX-frame.left,top:clientY-frame.top,width:frame.width,height:frame.height})
   })
@@ -301,7 +348,8 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
   const q=mapPoint(event.currentTarget,event)
   if(!inPlot(q))return
   event.preventDefault()
-  moveMap([xMin+(xMax-xMin)*q.x,yMax-2*span*q.y])
+  const point=diskMap?diskMap.toPlane(q.x,q.y):[xMin+(xMax-xMin)*q.x,yMax-2*span*q.y]
+  if(point)moveMap(point)
  }
  const mapKey=event=>{
   const shifts={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
@@ -358,8 +406,11 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
   const next=id
   setActivePanel(next);setSidebarOpen(true)
  }
- const positionOnMap=(x,y)=>[(x-xMin)/(xMax-xMin)*pw,(yMax-y)/(yMax-yMin)*ph]
- const pointInMap=(x,y)=>x>=xMin&&x<=xMax&&y>=yMin&&y<=yMax
+ const positionOnMap=(x,y)=>{
+  if(!diskMap)return [(x-xMin)/(xMax-xMin)*pw,(yMax-y)/(yMax-yMin)*ph]
+  const f=diskMap.toDisk(x,y);return f?[f[0]*pw,f[1]*ph]:[0,0]
+ }
+ const pointInMap=(x,y)=>diskMap?Number.isFinite(x)&&Number.isFinite(y):x>=xMin&&x<=xMax&&y>=yMin&&y<=yMax
  return <div className="parametersWorkspace parametersWorkspace--unified workspaceLayout workspaceLayout--parameters">
   <div className="parametersUnifiedLayout">
    <WorkspaceRail
@@ -459,6 +510,10 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
     <section className="parametersStage" aria-label="Mapa de parâmetros">
      <ParameterMapToolbar label="mapa de parâmetros" disabled={!mapFlux} onZoom={zoomMap} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
       onSuggest={suggestSlice}
+      tools={<div className="workspaceToolbarGroup" role="group" aria-label="Forma do mapa">
+        <button type="button" disabled={!mapFlux} title={fluxDisk?'Voltar à janela retangular':'Compactificar o corte num disco: o bordo é o infinito'}
+          aria-label="Corte compactificado no disco" aria-pressed={fluxDisk} className={fluxDisk?'active':''}
+          onClick={()=>{setFluxDisk(value=>!value);setInspectedCell(null)}}><TablerNavIcon name="disk"/></button></div>}
       suggestTitle={conicTarget==='all'?'Escolher o par de coeficientes cujo corte mostra mais tipos de cônica nesta janela':`Escolher o par de coeficientes cujo corte mostra melhor: ${categoryLabels[conicTarget]}`}
       title={<>Fluxo · corte <MathLabel>{String.raw`${coefficientLatex(axes[0])} \times ${coefficientLatex(axes[1])}`}</MathLabel></>}/>
      {!mapFlux?<section className="parametersPanel" role="status"><h2>Mapa normalizado indisponível</h2><p>O centro desta carta não pode ser calculado para o fluxo atual.</p></section>:<div className="parametersStageBody">
@@ -466,8 +521,8 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       <MapSummary>Fluxo atual · <MathLabel>{String.raw`${coefficientLatex(axes[0])}=${Number(currentX.toPrecision(4))}, ${coefficientLatex(axes[1])}=${Number(currentY.toPrecision(4))}`}</MathLabel> · {conic.type}</MapSummary>
       {sliceMessage&&<p className="parametersSliceMessage" role="status">{sliceMessage}</p>}
       {conicTarget!=='all'&&mapFlux&&<p className="parametersTargetStatus" role="status">{conicTarget==='parabólico'
-        ?(curve?.identical?'δ = 0 em todo este corte: os seis coeficientes quadráticos não variam nele. Escolha um corte com coeficiente quadrático.'
-          :curve?.segments.length?<>Parábolas ficam só sobre a curva <MathLabel>{String.raw`\delta=0`}</MathLabel>, onde <MathLabel>{String.raw`\delta=B^2-4AC`}</MathLabel>. Clique perto dela para inspecionar um ponto exato.</>
+        ?(shownCurve?.identical?'δ = 0 em todo este corte: os seis coeficientes quadráticos não variam nele. Escolha um corte com coeficiente quadrático.'
+          :shownCurve?.segments.length?<>Parábolas ficam só sobre a curva <MathLabel>{String.raw`\delta=0`}</MathLabel>, onde <MathLabel>{String.raw`\delta=B^2-4AC`}</MathLabel>. Clique perto dela para inspecionar um ponto exato.</>
           :<>A curva <MathLabel>{String.raw`\delta=0`}</MathLabel> não cruza esta janela. Use Sugerir corte ou amplie o raio.</>)
         :targetShare>0?`${categoryLabels[conicTarget]}: ${Math.round(targetShare*100)}% da janela; o resto está apagado. Clique de novo na legenda para mostrar tudo.`
         :'Nenhuma célula desta janela tem esse tipo. Use Sugerir corte ou amplie o raio.'}</p>}
@@ -480,10 +535,11 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       <svg ref={setMapElement} className={`parameterDiagram parameterPlot ${mapDragging?'is-dragging':''}`} style={{width:fluxPlot.width,height:fluxPlot.height}} tabIndex={0} aria-describedby="parameter-map-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape" onPointerDown={startMapGesture} onPointerMove={dragMap} onPointerUp={endMapGesture} onPointerCancel={endMapGesture} onLostPointerCapture={endMapGesture} onPointerLeave={leaveMap} onKeyDown={mapKey} onDoubleClick={centerMapAtPointer} viewBox={`0 0 ${fluxPlot.width} ${fluxPlot.height}`} role="img" aria-label={`Diagrama de classificação de Δ=0 nos parâmetros ${axes[0]} e ${axes[1]}`}>
       <g transform={`translate(${PLOT_MARGIN.left} ${PLOT_MARGIN.top})`}>
         {mapImage&&<image href={mapImage} width={pw} height={ph} preserveAspectRatio="none"/>}
-        <PlotAxes width={pw} height={ph} x={[xMin,xMax]} y={[yMin,yMax]} xLabel={coefficientLatex(axes[0])} yLabel={coefficientLatex(axes[1])}/>
-        {curve?.segments.length>0&&<g className="parameterParabolaCurve" pointerEvents="none" fill="none" strokeLinecap="round">
-          <path d={curve.segments.map(([a,b])=>`M${(a[0]*pw).toFixed(1)} ${(a[1]*ph).toFixed(1)}L${(b[0]*pw).toFixed(1)} ${(b[1]*ph).toFixed(1)}`).join('')} stroke="#14252b" strokeWidth="5"/>
-          <path d={curve.segments.map(([a,b])=>`M${(a[0]*pw).toFixed(1)} ${(a[1]*ph).toFixed(1)}L${(b[0]*pw).toFixed(1)} ${(b[1]*ph).toFixed(1)}`).join('')} stroke={colors.parabólico} strokeWidth="2.5"/>
+        {diskMap?<FluxDiskAxes chart={diskMap} size={pw} center={center} span={span} xLabel={coefficientText(axes[0])} yLabel={coefficientText(axes[1])}/>
+          :<PlotAxes width={pw} height={ph} x={[xMin,xMax]} y={[yMin,yMax]} xLabel={coefficientLatex(axes[0])} yLabel={coefficientLatex(axes[1])}/>}
+        {shownCurve?.segments.length>0&&<g className="parameterParabolaCurve" pointerEvents="none" fill="none" strokeLinecap="round">
+          <path d={shownCurve.segments.map(([a,b])=>`M${(a[0]*pw).toFixed(1)} ${(a[1]*ph).toFixed(1)}L${(b[0]*pw).toFixed(1)} ${(b[1]*ph).toFixed(1)}`).join('')} stroke="#14252b" strokeWidth="5"/>
+          <path d={shownCurve.segments.map(([a,b])=>`M${(a[0]*pw).toFixed(1)} ${(a[1]*ph).toFixed(1)}L${(b[0]*pw).toFixed(1)} ${(b[1]*ph).toFixed(1)}`).join('')} stroke={colors.parabólico} strokeWidth="2.5"/>
         </g>}
         {inspectedCell?.exact&&<g pointerEvents="none" transform={`translate(${inspectedCell.exact[0]*pw} ${inspectedCell.exact[1]*ph})`}><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#14252b" strokeWidth="5"/><rect x="-5" y="-5" width="10" height="10" fill="none" stroke="#fff" strokeWidth="2"/></g>}
         {inspectedCell&&!inspectedCell.exact&&<g pointerEvents="none"><rect x={inspectedCell.i*pw/41-1} y={inspectedCell.j*ph/41-1} width={pw/41+2} height={ph/41+2} fill="none" stroke="#14252b" strokeWidth="5"/><rect x={inspectedCell.i*pw/41-1} y={inspectedCell.j*ph/41-1} width={pw/41+2} height={ph/41+2} fill="none" stroke="#fff" strokeWidth="2"/></g>}
@@ -491,10 +547,11 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       </g>
     </svg>
       <MapReadout hover={mapHover&&{...mapHover,
-        tex:String.raw`${coefficientLatex(axes[0])}=${axisTick(mapHover.x,(xMax-xMin)/100)},\ ${coefficientLatex(axes[1])}=${axisTick(mapHover.y,(yMax-yMin)/100)}`,
+        tex:String.raw`${coefficientLatex(axes[0])}=${axisTick(mapHover.x,diskMap?span/50:(xMax-xMin)/100)},\ ${coefficientLatex(axes[1])}=${axisTick(mapHover.y,diskMap?span/50:(yMax-yMin)/100)}`,
         label:mapHover.type,color:colors[mapHover.category],rows:[['Δ = 0',categoryLabels[mapHover.category]]]}}/>
       </div>
       <div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="palmeirasAppliedKey"/>Fluxo atual</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div>
+      {diskMap&&<p className="parameterMapHint">Disco centrado em ({axisTick(cx,span)}, {axisTick(cy,span)}), escala {axisTick(span,span)}: o bordo é o infinito e as retas viram meias-elipses. A rodinha muda a escala; arraste para mover o centro.</p>}
       <p className="parameterMapHint" id="parameter-map-help">Dois coeficientes variam, os outros oito ficam fixos. Clique ou use as setas para inspecionar um ponto (aba Corte); o fluxo não muda.</p>
       <details className="workspaceSubsection parametersMapNotes"><summary>Como ler o mapa</summary><div className="workspaceSubsectionBody">
        <p>O corte é nos coeficientes brutos: a maioria das direções é removível por troca de variáveis. As direções essenciais estão nos mapas das seções <MathLabel>{String.raw`\Delta=0`}</MathLabel> (Elíptica, Hiperbólica, Parabólica).</p>

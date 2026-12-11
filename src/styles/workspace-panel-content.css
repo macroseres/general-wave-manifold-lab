@@ -1168,6 +1168,10 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersMirrorLabel {fill:#9fb0bb;font-size:12px}
 .coincidenceFormAxis {stroke:#9fb0bb;stroke-width:1.5}
 /* Disk view: images of a few lines a20 = const and b02 = const, and their values. */
+.parametersFluxDisk text {font-size:9.5px;paint-order:stroke;stroke:#14252b;stroke-width:3px;fill:#d7e2e8}
+.parametersFluxDisk .parametersFluxDiskLabel {font-size:13px;font-style:italic;stroke:none;fill:var(--gwml-text-primary)}
+.parametersFluxDisk .coincidenceFormDiskGrid path {stroke:#14252b;stroke-opacity:.3}
+.parametersFluxDisk .coincidenceFormDiskGrid .coincidenceFormDiskAxis {stroke-opacity:.55}
 .coincidenceFormDiskGrid path {fill:none;stroke:#9fb0bb;stroke-opacity:.28;stroke-width:1}
 .coincidenceFormDiskAxis {stroke-opacity:.6}
 /* The magnified disk keeps hairline strokes; drag moves it. */
