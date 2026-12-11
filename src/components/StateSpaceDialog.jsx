@@ -251,6 +251,46 @@ function inflectionSamplingWindow({uMin,uMax,vMin,vMax}){
   return {uMin:uMin-du,uMax:uMax+du,vMin:vMin-dv,vMax:vMax+dv}
 }
 
+// A window that covers the view with room around it, renewed only once the
+// view has left it, or has become much finer than it, and has settled: curves
+// computed on it are not rebuilt at every step of a zoom or a pan.
+function useCoverageWindow(enabled,{uMin,uMax,vMin,vMax},finer=8){
+  const [coverage,setCoverage]=useState(()=>inflectionSamplingWindow({uMin,uMax,vMin,vMax}))
+  const needsRefresh=uMin<coverage.uMin||uMax>coverage.uMax||
+    vMin<coverage.vMin||vMax>coverage.vMax||
+    finer*(uMax-uMin)<coverage.uMax-coverage.uMin||
+    finer*(vMax-vMin)<coverage.vMax-coverage.vMin
+  useEffect(()=>{
+    if(!enabled||!needsRefresh)return
+    const timer=setTimeout(()=>setCoverage(inflectionSamplingWindow({uMin,uMax,vMin,vMax})),140)
+    return ()=>clearTimeout(timer)
+  },[enabled,needsRefresh,uMin,uMax,vMin,vMax])
+  return coverage
+}
+
+// The plane picture drawn for one window, carried to another: in the plane
+// the map from states to pixels is affine in each axis, so a layer drawn for
+// `from` sits where it belongs in `to` under this transform.
+function windowBridge(from,to){
+  if(from===to||from.uMin===to.uMin&&from.uMax===to.uMax&&from.vMin===to.vMin&&from.vMax===to.vMax)return undefined
+  const w=W-2*P,h=H-2*P,du=to.uMax-to.uMin,dv=to.vMax-to.vMin
+  const a=(from.uMax-from.uMin)/du,d=(from.vMax-from.vMin)/dv
+  const e=P*(1-a)+(from.uMin-to.uMin)/du*w
+  const f=(H-P)*(1-d)-(from.vMin-to.vMin)/dv*h
+  return [a,d,e,f].every(Number.isFinite)?`matrix(${a} 0 0 ${d} ${e} ${f})`:undefined
+}
+
+// The value once it has stopped changing for a moment.
+function useSettledValue(value,delay=200){
+  const [settled,setSettled]=useState(value)
+  useEffect(()=>{
+    if(settled===value)return
+    const timer=setTimeout(()=>setSettled(value),delay)
+    return ()=>clearTimeout(timer)
+  },[value,settled,delay])
+  return settled
+}
+
 function useInflectionProjection(p,visible,uMin,uMax,vMin,vMax,radial){
   const [coverage,setCoverage]=useState(()=>inflectionSamplingWindow({uMin,uMax,vMin,vMax}))
   const needsRefresh=uMin<coverage.uMin||uMax>coverage.uMax||
@@ -825,15 +865,29 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   const requestedProjectionPoint=projectedPair?.[stateProjection]??(projectionRequest?.side===stateProjection&&projectionRequest?.coords?.length===2&&projectionRequest.coords.every(Number.isFinite)?{u:projectionRequest.coords[0],v:projectionRequest.coords[1]}:null)
   const projectedPairCoincident=!!projectedPair&&Math.hypot(projectedPair.minus.u-projectedPair.plus.u,projectedPair.minus.v-projectedPair.plus.v)<=1e-10*Math.max(1,Math.hypot(projectedPair.minus.u,projectedPair.minus.v),Math.hypot(projectedPair.plus.u,projectedPair.plus.v))
   const requestedProjectionVisible=!!requestedProjectionPoint&&(radial||requestedProjectionPoint.u>=view.uMin&&requestedProjectionPoint.u<=view.uMax&&requestedProjectionPoint.v>=view.vMin&&requestedProjectionPoint.v<=view.vMax)
-  const discriminantRegions=useMemo(()=>showDiscriminant?sampleDiscriminantRegions(p,window):null,[showDiscriminant,p,window])
-  // The checks of Δ=0 are read in the panel, not in the picture: they follow
-  // the window once zooming and panning let go, not at every step.
-  const auditWindow=useDeferredValue(window)
-  const coincidenceAudit=useMemo(()=>showDiscriminant?auditCoincidenceProjection(sharedLoci,p,auditWindow):null,[showDiscriminant,sharedLoci,p,auditWindow])
-  const coincidenceDegeneracies=useMemo(()=>showDiscriminant?auditCoincidenceDegeneracies(p,auditWindow):null,[showDiscriminant,p,auditWindow])
-  const coincidenceLifts=useMemo(()=>showDiscriminant?auditCoincidenceLifts(p,auditWindow):null,[showDiscriminant,p,auditWindow])
-  const coincidenceIncidence=useMemo(()=>showDiscriminant?auditCoincidenceIncidence(p,auditWindow):null,[showDiscriminant,p,auditWindow])
-  const coincidenceCoverage=useMemo(()=>showDiscriminant?auditCoincidenceCoverage(sharedLoci,p,auditWindow):null,[showDiscriminant,sharedLoci,p,auditWindow])
+  // Heavy layers of the plane follow the view a step behind: React draws them
+  // for `layerView` when it has time, and `layerBridge` carries that picture
+  // to the current view meanwhile. In the disk the view is not affine: there
+  // they follow it at once.
+  const deferredView=useDeferredValue(view)
+  const layerView=radial?view:deferredView
+  const layerBridge=radial?undefined:windowBridge(layerView,view)
+  const layerWindow=useMemo(()=>({uMin:layerView.uMin,uMax:layerView.uMax,vMin:layerView.vMin,vMax:layerView.vMax}),
+    [layerView.uMin,layerView.uMax,layerView.vMin,layerView.vMax])
+  const discriminantRegions=useMemo(()=>showDiscriminant?sampleDiscriminantRegions(p,layerWindow):null,[showDiscriminant,p,layerWindow])
+  const discriminantPaths=useMemo(()=>discriminantRegions&&{
+    elliptic:discriminantRegions.ellipticPolygons.map(poly=>`${pathData(poly,layerView)} Z`).join(' '),
+    contour:discriminantRegions.segments.map(segment=>pathData(segment,layerView)).join(' '),
+  },[discriminantRegions,layerView])
+  // The checks of Δ=0 are read in the Campos panel, not in the picture: they
+  // are made only while it is open, for the window once a zoom or pan settles.
+  const auditWindow=useSettledValue(window)
+  const audits=showDiscriminant&&activity==='fields'&&activityPanelOpen
+  const coincidenceAudit=useMemo(()=>audits?auditCoincidenceProjection(sharedLoci,p,auditWindow):null,[audits,sharedLoci,p,auditWindow])
+  const coincidenceDegeneracies=useMemo(()=>audits?auditCoincidenceDegeneracies(p,auditWindow):null,[audits,p,auditWindow])
+  const coincidenceLifts=useMemo(()=>audits?auditCoincidenceLifts(p,auditWindow):null,[audits,p,auditWindow])
+  const coincidenceIncidence=useMemo(()=>audits?auditCoincidenceIncidence(p,auditWindow):null,[audits,p,auditWindow])
+  const coincidenceCoverage=useMemo(()=>audits?auditCoincidenceCoverage(sharedLoci,p,auditWindow):null,[audits,sharedLoci,p,auditWindow])
   const x0=view.uMin<=0&&view.uMax>=0?sx({u:0,v:view.vMin},view):null
   const y0=view.vMin<=0&&view.vMax>=0?sy({u:view.uMin,v:0},view):null
   const applyWindowDraft=event=>{
@@ -1151,7 +1205,10 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       ?data.filter(q=>radial||q.u>=bounds.uMin&&q.u<=bounds.uMax&&q.v>=bounds.vMin&&q.v<=bounds.vMax)
       :radial?data:data.flatMap(points=>clipStatePolyline(points,bounds))}
   }),[projectedRarefactionLayers,rarefactionVisibility,view,radial])
-  const visibleCurves=useMemo(()=>g.curves.flatMap(c=>(radial?[c.points]:clipStatePolyline(c.points,{uMin:view.uMin,uMax:view.uMax,vMin:view.vMin,vMax:view.vMax})).map((points,i)=>({...c,points,clipId:i}))),[g.curves,view.uMin,view.uMax,view.vMin,view.vMax,radial])
+  const visibleCurves=useMemo(()=>g.curves.flatMap(c=>(radial?[c.points]:clipStatePolyline(c.points,layerWindow)).map((points,i)=>({...c,points,clipId:i}))),[g.curves,layerWindow,radial])
+  const fieldCoincidences=useMemo(()=>Array.from(new Map(visibleCurves.flatMap(c=>c.points.filter(q=>q.event==='coincidence'))
+    .map(q=>[`${q.tau.toPrecision(10)}:${q.zc.toPrecision(10)}`,q])).values()),[visibleCurves])
+  const fieldPaths=useMemo(()=>visibleCurves.map(c=>({key:`${c.id}:${c.clipId}`,branch:c.branch,d:pathData(c.points,layerView)})),[visibleCurves,layerView])
   const locusLabelLayers=useMemo(()=>visibleLoci.map(locus=>{
     const paths=locus.id==='J'?projectedInflection:locus.projected[stateProjection]
     const data=radial?paths.map(path=>path.filter(q=>!q.atInfinity)):paths.flatMap(path=>clipStatePolyline(path,view))
@@ -1217,11 +1274,15 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   // a Hugoniot locus is an auxiliary locus and is drawn with fine dots.
   const hugoniotKind='hugoniotLocus'
   // Wave-curve mode (Plohr §3): W_s(U_L) and W_f^back(U_R) built in the plane only.
+  // The wave curves are traced over a window with room around the view and
+  // kept through a zoom or a pan; they are traced again once it settles, if
+  // the view has left that window or become much finer than it.
+  const slowWaveCurve=plotIsolated?waveCurvesMode:showSlowWaveCurve,fastWaveCurve=plotIsolated?waveCurvesMode:showFastWaveCurve
+  const waveCoverage=useCoverageWindow(!radial&&(slowWaveCurve||fastWaveCurve),view,3)
   const waveCurves=useMemo(()=>{
-    const slow=plotIsolated?waveCurvesMode:showSlowWaveCurve,fast=plotIsolated?waveCurvesMode:showFastWaveCurve
-    if(!slow&&!fast)return null
-    return stateWaveCurves({left:slow?riemannStates?.left:null,right:fast?riemannStates?.right:null},p,radial?{}:{bounds:{uMin:view.uMin,uMax:view.uMax,vMin:view.vMin,vMax:view.vMax}})
-  },[showSlowWaveCurve,showFastWaveCurve,plotIsolated,waveCurvesMode,riemannStates,p,radial,view])
+    if(!slowWaveCurve&&!fastWaveCurve)return null
+    return stateWaveCurves({left:slowWaveCurve?riemannStates?.left:null,right:fastWaveCurve?riemannStates?.right:null},p,radial?{}:{bounds:waveCoverage})
+  },[slowWaveCurve,fastWaveCurve,riemannStates,p,radial,waveCoverage])
   // Wave-curve method (Plohr §4): U_M = W_s(U_L) ∩ W_f^back(U_R), from the two curves alone.
   const waveCurveCrossings=useMemo(()=>waveCurves?.left&&waveCurves?.right?waveCurveIntersections(waveCurves.left,waveCurves.right):[],[waveCurves])
   const waveCurveBranches=useMemo(()=>{
@@ -2283,7 +2344,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       </div>{experimentSaveTool}</div></WorkspaceToolbar>
       {showCoordinates&&<output ref={cursorReadout} hidden className="state2dCoordinates" aria-label="Coordenadas do cursor"><MathLabel>u</MathLabel> = <span data-coordinate/> · <MathLabel>v</MathLabel> = <span data-coordinate/></output>}
       <style>{`@keyframes candidateFlowMarch { to { stroke-dashoffset: -36; } } .candidateFlowMarch { animation: candidateFlowMarch 1.2s linear infinite; } @media (prefers-reduced-motion: reduce) { .candidateFlowMarch { animation: none !important; } }`}</style>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" data-plot-mode={plotIsolated?plotMode:undefined} tabIndex="0" style={{cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip"><rect x={P} y={P} width={W-2*P} height={H-2*P}/></clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={P} y={P} width={W-2*P} height={H-2*P} fill="#0a84ff" opacity="0.035"/><path d={discriminantRegions.ellipticPolygons.map(poly=>`${pathData(poly,view)} Z`).join(' ')} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/><path d={discriminantRegions.segments.map(segment=>pathData(segment,view)).join(' ')} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/></g></g>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" data-plot-mode={plotIsolated?plotMode:undefined} tabIndex="0" style={{cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip"><rect x={P} y={P} width={W-2*P} height={H-2*P}/></clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={P} y={P} width={W-2*P} height={H-2*P} fill="#0a84ff" opacity="0.035"/><g transform={layerBridge}><path d={discriminantPaths.elliptic} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/><path d={discriminantPaths.contour} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" vectorEffect="non-scaling-stroke"/></g></g></g>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
       {axisTicks(view.uMin,view.uMax).map(u=><g key={`u-${u}`}><line x1={sx({u,v:view.vMin},view)} x2={sx({u,v:view.vMin},view)} y1={H-P} y2={H-P+6} className="stateAxisTick"/><text x={sx({u,v:view.vMin},view)} y={H-P+23} textAnchor="middle" className="stateAxisTickLabel">{axisLabel(u)}</text></g>)}
       {axisTicks(view.vMin,view.vMax,6).map(v=><g key={`v-${v}`}><line x1={P-6} x2={P} y1={sy({u:view.uMin,v},view)} y2={sy({u:view.uMin,v},view)} className="stateAxisTick"/><text x={P-10} y={sy({u:view.uMin,v},view)+4} textAnchor="end" className="stateAxisTickLabel">{axisLabel(v)}</text></g>)}
       </g>}{showAxes&&!radial&&x0!==null&&<line x1={x0} x2={x0} y1={P} y2={H-P} className="chartAxis"/>}{showAxes&&!radial&&y0!==null&&<line x1={P} x2={W-P} y1={y0} y2={y0} className="chartAxis"/>}
@@ -2294,12 +2355,12 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
         <line x1={diskCentre[0]} x2={diskCentre[0]} y1={diskCentre[1]-diskRadius} y2={diskCentre[1]+diskRadius} className="chartAxis"/></>}
       </g>}
       {showRarefactionField&&<g clipPath="url(#sharedLociClip)" aria-label="Campo de rarefação" pointerEvents="none">
-        <g opacity=".32">
-          {visibleCurves.map(c=><path key={`${c.id}:${c.clipId}`} d={pathData(c.points,view)} fill="none"
+        <g opacity=".32" transform={layerBridge}>
+          {fieldPaths.map(c=><path key={c.key} d={c.d} fill="none"
             stroke={rarefactionFieldSvgColor(c.branch)} style={{strokeWidth:1}} vectorEffect="non-scaling-stroke"/>)}
         </g>
         <g opacity=".55">
-          {Array.from(new Map(visibleCurves.flatMap(c=>c.points.filter(q=>q.event==='coincidence')).map(q=>[`${q.tau.toPrecision(10)}:${q.zc.toPrecision(10)}`,q])).values()).map((q,i)=>
+          {fieldCoincidences.map((q,i)=>
             <circle key={`E:${i}`} cx={sx(q,view)} cy={sy(q,view)} r="2.3" className="stateCoincidence"/>)}
         </g>
       </g>}
