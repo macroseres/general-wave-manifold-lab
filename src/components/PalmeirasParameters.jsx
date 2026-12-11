@@ -176,7 +176,7 @@ function PalmeirasMap({current,representatives,draft,onPick,center,span,onView})
   }
   return <div className="palmeirasMapPanel">
     <div className="parametersSectionHeading"><h2>Palmeiras · subcasos em <MathLabel>{String.raw`(b_1,b_2)`}</MathLabel></h2></div>
-    <p>Subcasos da dobra sônica, com <MathLabel>{String.raw`c\ne0`}</MathLabel>. A metade <MathLabel>{String.raw`b_2>0`}</MathLabel> repete <MathLabel>{String.raw`b_2<0`}</MathLabel> pelo espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel>.</p>
+    <p>Subcasos da dobra sônica, com <MathLabel>{String.raw`c\ne0`}</MathLabel>. A metade <MathLabel>{String.raw`b_2<0`}</MathLabel> repete <MathLabel>{String.raw`b_2>0`}</MathLabel> pelo espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel>.</p>
     <MapSummary>{current||representatives.length?<>Fluxo atual{current&&<> · <MathLabel>{String.raw`(b_1,b_2)=(${tick(current.B1)},\ ${tick(current.B2)}),\ c=${tick(current.c)}`}</MathLabel></>} · {representatives.length?caseText(representatives):'fronteira dos subcasos'}</>:'Fluxo atual sem coincidência elíptica: fica fora da família de Palmeiras.'}</MapSummary>
     <div className="parameterDiagramLegend" aria-label="Regiões do mapa">
       {Object.entries(subcaseColors).map(([region,color])=>
@@ -205,8 +205,9 @@ function PalmeirasMap({current,representatives,draft,onPick,center,span,onView})
         {[-1,0,1].filter(b1=>Math.abs(b1-cx)<=xRadius).map(b1=><circle key={b1} cx={boundedX(b1)} cy={y(0)} r="3"/>)}
       </g>
       <g pointerEvents="none">
-        <rect className="parametersMirror" x={x(-1)} y={y(1)} width={pw} height={y(0)-y(1)}/>
-        <text className="parametersMirrorLabel" x={x(1)-8} y={y(1)+16} textAnchor="end">espelho de b₂ &lt; 0</text>
+        {/* The half b2 > 0 is the one read; b2 < 0 is its mirror, dimmed. */}
+        <rect className="parametersMirror" x={x(-1)} y={y(0)} width={pw} height={y(-1)-y(0)}/>
+        <text className="parametersMirrorLabel" x={x(1)-8} y={y(-1)-10} textAnchor="end">espelho de b₂ &gt; 0</text>
       </g>
       <rect className="palmeirasMapTarget" x={x(-1)} y={y(1)} width={pw} height={ph} fill="transparent"
         onClick={pick} aria-hidden="true"/>
