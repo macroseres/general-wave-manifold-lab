@@ -1,4 +1,5 @@
 import {useFrame, useThree} from '@react-three/fiber'
+import {Billboard} from '@react-three/drei'
 import {useMemo, useRef} from 'react'
 import * as THREE from 'three'
 import {Line} from './shared.jsx'
@@ -101,18 +102,21 @@ export function Axes({tauMin,tauMax,YMin,YMax,axisScale,onAxisPositions,lightThe
   </group>
 }
 
-/** Point of W with σ=ξ for the shared ξ=x/t (Plohr, §6); hollow in a constant state. */
+/**
+ * Point of W with σ=ξ for the shared ξ=x/t (Plohr, §6); hollow in a constant
+ * state. One ring that always faces the camera, so it reads as a flat mark
+ * and not as a body with orbits.
+ */
 export function SimilarityXiMarker({wave,axisScale,lightTheme=false}){
   const q=wave?.point
   if(!q||![q.tau,q.Y,q.zc].every(Number.isFinite))return null
   const ink=lightTheme?'#111827':'#f5f7fb',halo=lightTheme?'#ffffff':'#0b0d12'
   const inv=[axisScale.tau,axisScale.Y,axisScale.zc].map(v=>1/Math.max(Math.abs(v||1),1e-8))
-  return <group position={[q.tau,q.Y,q.zc]} scale={inv} renderOrder={70}>
-    {wave.kind!=='constant'&&<mesh raycast={()=>null} renderOrder={71}><sphereGeometry args={[0.05,24,16]}/><meshBasicMaterial color={ink} depthTest={false} depthWrite={false} transparent/></mesh>}
-    <mesh raycast={()=>null} renderOrder={70}><sphereGeometry args={[0.082,24,16]}/><meshBasicMaterial color={halo} depthTest={false} depthWrite={false} transparent opacity={wave.kind==='constant'?.35:.6}/></mesh>
-    <mesh raycast={()=>null} renderOrder={72}><torusGeometry args={[0.095,0.012,8,40]}/><meshBasicMaterial color={ink} depthTest={false} depthWrite={false} transparent/></mesh>
-    <mesh raycast={()=>null} renderOrder={72} rotation={[Math.PI/2,0,0]}><torusGeometry args={[0.095,0.012,8,40]}/><meshBasicMaterial color={ink} depthTest={false} depthWrite={false} transparent/></mesh>
-  </group>
+  return <group position={[q.tau,q.Y,q.zc]} scale={inv} renderOrder={70}><Billboard>
+    {wave.kind!=='constant'&&<mesh raycast={()=>null} renderOrder={71}><circleGeometry args={[0.045,32]}/><meshBasicMaterial color={ink} depthTest={false} depthWrite={false} transparent/></mesh>}
+    <mesh raycast={()=>null} renderOrder={72}><ringGeometry args={[0.08,0.1,48]}/><meshBasicMaterial color={halo} depthTest={false} depthWrite={false} transparent opacity={.6}/></mesh>
+    <mesh raycast={()=>null} renderOrder={73}><ringGeometry args={[0.084,0.096,48]}/><meshBasicMaterial color={ink} depthTest={false} depthWrite={false} transparent/></mesh>
+  </Billboard></group>
 }
 
 export function LiftedSampleMarker({sample,axisScale}){

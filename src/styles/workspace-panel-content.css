@@ -96,7 +96,7 @@
 .workspaceLayout .workspacePanelBody {min-width:0;padding:10px;color:var(--drawer-control-text);font-size:var(--gwml-fs-sm)}
 /* The drawer is the sole scrolling region; section bodies own spacing. */
 .workspaceLayout .stateToolsDrawerContent {min-width:0;min-height:0;flex:1 1 auto;max-height:none;padding:0;overflow:visible}
-.workspaceLayout .workspacePanelDrawer input:not([type=checkbox]):not([type=range]),
+.workspaceLayout .workspacePanelDrawer input:not([type=checkbox]):not([type=radio]):not([type=range]),
 .workspaceLayout .workspacePanelDrawer select {
  box-sizing:border-box;min-width:0;max-width:100%;min-height:var(--gwml-control-height);
  border:1px solid var(--drawer-control-border);border-radius:var(--gwml-radius-md);
@@ -1258,3 +1258,9 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 /* Every map can be dragged: the cursor says so while it moves. */
 svg.parameterPlot.is-dragging,
 svg.parameterPlot.is-dragging * {cursor:grabbing}
+
+/* Native construction: one row per hit, the radio beside its text. */
+.workspaceLayout .nativeHitList {list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:8px}
+.workspaceLayout .nativeHitList label.nativeHit {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:8px;margin:0}
+.workspaceLayout .nativeHitList label.nativeHit input[type=radio] {width:14px;height:14px;margin:3px 0 0;padding:0}
+.workspaceLayout .nativeHitList .nativeHitDetail {display:block;margin-top:2px}

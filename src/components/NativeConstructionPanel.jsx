@@ -19,9 +19,12 @@ export function NativeConstructionSection({ready,construction,onBuild,showHits,o
         {data.hits.length>0&&<>
           <ol className="nativeHitList">{data.hits.map((hit,index)=><li key={index}>
             {/* The selected hit is the wave drawn in the scene; the state-space chains do not enter. */}
-            <label><input type="radio" name="native-hit" checked={index===(selectedHit<data.hits.length?selectedHit:0)}
-              disabled={!hit.pattern} onChange={()=>onSelectHit?.(index)}/> <b>{hit.pattern??'?'}</b></label> · <MathLabel>{'U_M'}</MathLabel> = {format(hit.middle)}
-            <span className="workspaceSectionStatus" style={{display:'block'}}>{slowKinds[hit.slowKind]??hit.slowKind} lenta · {slowKinds[hit.fastKind]??hit.fastKind} rápida · {hit.refined?'refinado nos arcos exatos':'amostrado'} · {hit.connected?'ligação na fibra backward':'sem ligação na fibra backward'}</span>
+            <label className="nativeHit"><input type="radio" name="native-hit" checked={index===(selectedHit<data.hits.length?selectedHit:0)}
+              disabled={!hit.pattern} onChange={()=>onSelectHit?.(index)}/>
+              <span><b>{index+1}. {hit.pattern??'?'}</b> · <MathLabel>{'U_M'}</MathLabel> = {format(hit.middle)}
+                <span className="workspaceSectionStatus nativeHitDetail">{slowKinds[hit.slowKind]??hit.slowKind} lenta · {slowKinds[hit.fastKind]??hit.fastKind} rápida · {hit.refined?'refinado nos arcos exatos':'amostrado'} · {hit.connected?'ligação na fibra backward':'sem ligação na fibra backward'}</span>
+              </span>
+            </label>
           </li>)}</ol>
           <label><input type="checkbox" checked={showHits} onChange={e=>onShowHits(e.target.checked)}/> Mostrar encontros na cena</label>
         </>}
