@@ -61,7 +61,7 @@ import {sonicData} from './math/sonic/sonic.js';
 import TablerNavIcon from './components/TablerNavIcon.jsx'
 import {doubleSonicBtIntersection} from './math/sonic/intersections.js'
 import {inflectionCoincidenceStatePoints,isBtRealPolesFlow} from './geometry/sonic/btDiskProjection.js'
-import {hugoniotSpectralDiagnostic} from './math/state/hugoniotSpectrum.js';import {createExperiment,parseExperiment,serializeExperiment} from './experiment/schema';import {btRealPolesEntry,chainEntry,compositeEntry,currentFluxChainExperiment,figure3Entry,figure7Entry,schaefferShearerEntry,sonicShockEntry} from './experiment/catalog.js';import {convertStoredExperiments,storedExperiment,storedExperimentKey} from './experiment/storedExperiments.js';import {DEFAULT_STATE_WINDOW} from './geometry/state/stateSpaceView.js';import ExperimentLoadDialog from './components/ExperimentLoadDialog.jsx';import './styles/tokens.css';import './style.css';import './styles/scientific-ui.css';import './styles/workspace-layout.css';import './styles/workspace-toolbar.css';import './styles/workspace-panel-content.css'
+import {hugoniotSpectralDiagnostic} from './math/state/hugoniotSpectrum.js';import {createExperiment,parseExperiment,serializeExperiment} from './experiment/schema';import {LAYER_IDS} from './experiment/layers.js';import {btRealPolesEntry,chainEntry,compositeEntry,currentFluxChainExperiment,figure3Entry,figure7Entry,schaefferShearerEntry,sonicShockEntry} from './experiment/catalog.js';import {convertStoredExperiments,storedExperiment,storedExperimentKey} from './experiment/storedExperiments.js';import {DEFAULT_STATE_WINDOW} from './geometry/state/stateSpaceView.js';import ExperimentLoadDialog from './components/ExperimentLoadDialog.jsx';import './styles/tokens.css';import './style.css';import './styles/scientific-ui.css';import './styles/workspace-layout.css';import './styles/workspace-toolbar.css';import './styles/workspace-panel-content.css'
 
 // Heavy or rarely used views load on demand, so the initial bundle excludes Three.js and the documentation.
 const emptyCompositeScene=buildCompositeSceneData(null,0,0,{showMinus:false,showPlus:false})
@@ -506,9 +506,21 @@ export default function App({initialLoad=null,onRestart=null}){
  const fitSamplingWindow3D=({tauMin,tauMax,YMin,YMax})=>{
    setChainFitRequest({min:[tauMin,YMin,-1],max:[tauMax,YMax,1]})
  }
- // A built-in study adds to its experiment what the article figure needs:
- // the panel that reads it and the layers it draws. It returns the
- // workspace where the study is shown.
+ // The layers an experiment can name, each with its value and its setter.
+ const experimentLayers={
+   E:[showCoincidence,setShowCoincidence],J:[showJ,setShowJ],
+   'B-':[showSecondaryLeft,setShowSecondaryLeft],'B+':[showSecondaryRight,setShowSecondaryRight],
+   'BT-':[showBTMinus,setShowBTMinus],'BT+':[showBTPlus,setShowBTPlus],
+   'Hys-':[showHysteresisMinus,setShowHysteresisMinus],'Hys+':[showHysteresisPlus,setShowHysteresisPlus],
+   DS:[showDS,setShowDS],
+   'C-slow':[showCharacteristicSlow,setShowCharacteristicSlow],'C-fast':[showCharacteristicFast,setShowCharacteristicFast],
+   'S-':[showSMinus,setShowSMinus],'S+':[showSPlus,setShowSPlus],
+   'K-':[showKMinus,setShowKMinus],'K+':[showKPlus,setShowKPlus],
+   'H-left':[showLeftRiemannHugoniot,setShowLeftRiemannHugoniot],'H-right':[showRightRiemannHugoniot,setShowRightRiemannHugoniot],
+ }
+ // A built-in study adds to its experiment what the article figure needs
+ // besides its layers: the panel that reads it, the domain and the view.
+ // It returns the workspace where the study is shown.
  const showStudy=(study,experiment)=>{
    const left=experiment.states.left
    if(study==='bt-real-poles'){
@@ -519,30 +531,21 @@ export default function App({initialLoad=null,onRestart=null}){
      setTauMax(12)
      setAxisScale({tau:.16,Y:.25,zc:1.8})
      setPoint({tau:0,Y:0,zc:0})
-     setShowJ(true)
-     setShowCoincidence(true)
-     setShowBTMinus(true)
-     setShowBTPlus(true)
      return 'states'
    }
    const figure3=study.match(/^isaacson-figure-(a|3bd|e|f|6a|6b)$/)?.[1]
    if(figure3){
      const waveFigure=figure3==='6a'?'a':figure3==='6b'?'b':null
-     setShowLeftRiemannHugoniot(!waveFigure)
      setStatePanelRequest({panel:'inspection',hugoniotStudy:figure3,waveFigure,selectWaveFigure:figure=>openStudy(figure3Entry(`6${figure}`))})
      return 'states'
    }
    const figure7=study.match(/^isaacson-figure-7(.+)$/)?.[1]
    if(figure7&&figure7Cases[figure7]){
-     setShowLeftRiemannHugoniot(false)
-     setShowRightRiemannHugoniot(false)
      setStatePanelRequest({panel:'chains',figure7,selectFigure7:id=>openStudy(figure7Entry(id))})
      return 'states'
    }
    const composite=isaacsonCompositeFigures[study.match(/^isaacson-composite-(slow|fast)$/)?.[1]]
    if(composite){
-     setShowLeftRiemannHugoniot(false)
-     setShowRightRiemannHugoniot(false)
      setStatePanelRequest({panel:'inspection',compositeStudy:composite})
      return 'states'
    }
@@ -570,10 +573,6 @@ export default function App({initialLoad=null,onRestart=null}){
      .find(example=>study===`schaeffer-shearer-${example.id}`)
    if(schaeffer){
      if(['iia','iib','iic'].includes(schaeffer.id)){
-       setShowHysteresisMinus(true)
-       setShowHysteresisPlus(true)
-       setShowSecondaryLeft(true)
-       setShowSecondaryRight(true)
        setIntersectionPointVisibility(previous=>Object.fromEntries(
          Object.entries(previous).filter(([id])=>!id.startsWith('hys-b-'))))
        fitSamplingWindow3D(schaeffer.domain)
@@ -584,10 +583,6 @@ export default function App({initialLoad=null,onRestart=null}){
      setYMax(schaeffer.domain.YMax)
      setAxisScale({...schaeffer.axisScale})
      setPoint({tau:0,Y:0,zc:0})
-     setShowCharacteristicSlow(true)
-     setShowCharacteristicFast(true)
-     setShowSMinus(true)
-     setShowSPlus(true)
      setActivity3dLeft('surfaces')
      setDesktop3dControls(true)
      return '3d'
@@ -615,6 +610,10 @@ export default function App({initialLoad=null,onRestart=null}){
      setRestoredStatePointView({view})
    }
    setPointVisibility(previous=>({...previous,left:true,right:true,middle:true}))
+   if(experiment.layers){
+     characteristicVisibilitySnapshot.current=null
+     for(const id of LAYER_IDS)experimentLayers[id][1](experiment.layers.includes(id))
+   }
    const workspace=experiment.study?showStudy(experiment.study,experiment):'states'
    setLoadedStudy(experiment.study&&workspace?{id:experiment.study,p:flux,riemannStates:states}:null)
    setEditingSource(source)
@@ -658,6 +657,7 @@ export default function App({initialLoad=null,onRestart=null}){
      construction:constructionRequested&&riemannStates.left&&riemannStates.right?{pattern:candidate?.pattern??candidate?.kind??null}:undefined,
      stateWindow:defaultWindow?undefined:{...window},
      study,
+     layers:LAYER_IDS.filter(id=>experimentLayers[id][0]),
    })
  }
  const saveOpenedExperiment=async()=>{
@@ -927,6 +927,10 @@ export default function App({initialLoad=null,onRestart=null}){
       {experimentReadOnly
         ?<p className="workspaceSectionStatus">{experimentReadOnlyMessage}</p>
         :editingSource&&<button type="button" onClick={saveOpenedExperiment}>{saveExperimentLabel}</button>}
+      <div className="experimentFileActions">
+        <button type="button" onClick={openExperimentFile}>Abrir arquivo…</button>
+        <button type="button" onClick={exportExperiment}>Salvar em arquivo…</button>
+      </div>
 
       <fieldset className="chainExampleMenu">
         <legend>16 cadeias certificadas · Espaço de Estados</legend>
@@ -1072,13 +1076,6 @@ export default function App({initialLoad=null,onRestart=null}){
               aria-label={`k=10 · ${example.pattern}`}
               onClick={()=>openEntry(chainEntry(example,'k10'))}>{example.pattern}</button>)}
           </fieldset>
-        </div>
-      </details>
-      <details className="experimentSection">
-        <summary>Importar e exportar</summary>
-        <div className="experimentSectionContent">
-          <button type="button" onClick={exportExperiment}>Exportar experimento</button>
-          <button type="button" onClick={openExperimentFile}>Importar experimento</button>
         </div>
       </details>
     </div></HeaderHoverMenu>

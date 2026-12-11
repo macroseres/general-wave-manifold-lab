@@ -8,12 +8,17 @@ const LEGACY_PREFIX='gwml-edited-preset:'
 
 export const storedExperimentKey=entry=>PREFIX+entry.id
 
+// A copy saved before experiments named their layers opens with the layers
+// of its entry.
+const withEntryLayers=(experiment,entry)=>
+  experiment.layers||!entry.experiment.layers?experiment:{...experiment,layers:entry.experiment.layers}
+
 /** The edited copy of an entry, or the entry itself; a broken copy is dropped. */
 export function storedExperiment(entry,storage=globalThis.localStorage){
   const key=storedExperimentKey(entry)
   const saved=storage?.getItem(key)
   if(!saved)return entry.experiment
-  try{return parseExperiment(saved)}
+  try{return withEntryLayers(parseExperiment(saved),entry)}
   catch{
     storage.removeItem(key)
     return entry.experiment
@@ -42,7 +47,7 @@ export function convertStoredExperiments(storage=globalThis.localStorage){
       const experiment=parseExperiment(storage.getItem(key))
       for(const entry of entries){
         const study=entry.experiment.study
-        storage.setItem(storedExperimentKey(entry),serializeExperiment({...experiment,title:entry.title,...(study?{study}:{})}))
+        storage.setItem(storedExperimentKey(entry),serializeExperiment(withEntryLayers({...experiment,title:entry.title,...(study?{study}:{})},entry)))
       }
       if(entries.length)kept++
     }catch{

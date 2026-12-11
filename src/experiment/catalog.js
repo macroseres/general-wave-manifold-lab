@@ -2,6 +2,7 @@
 // schema.js. Each entry has a stable id, under which an edited copy is kept
 // in the browser, and the key its edited copy had before the standard form.
 import {COEFFICIENT_KEYS,createExperiment} from './schema.js'
+import {MANIFOLD_LAYERS} from './layers.js'
 import {certifiedChainExamples,chainExamples,fixedQuadraticChainExamples,sonicShockExamples} from './chainExamples.js'
 import {caseIvChainExamples} from './caseIvChainExamples.js'
 import {caseIToIIIChainExamples} from './caseIToIIIChainExamples.js'
@@ -18,6 +19,14 @@ import {isaacsonCompositeFigures} from './isaacsonCompositeFigures.js'
 import {defaultCoefficients} from '../math/flux/quadraticFlux.js'
 import {btRealPolesCoefficients} from '../geometry/sonic/btDiskProjection.js'
 
+// The layers each family opens with. A chain is read on its wave curves, so
+// only the manifold of the flux is on; a study adds the loci its figure is
+// about and nothing else.
+const CHAIN_LAYERS=[...MANIFOLD_LAYERS]
+const BT_LAYERS=['E','J','BT-','BT+',...MANIFOLD_LAYERS]
+const SONIC_LAYERS=[...MANIFOLD_LAYERS,'S-','S+']
+const SCHAEFFER_HYSTERESIS=['iia','iib','iic']
+
 const statesKey=({left,right})=>`${left.join(',')};${right.join(',')}`
 // A short fingerprint of the flux: several examples share states and differ
 // only in their flux.
@@ -33,17 +42,17 @@ export function chainEntry(example,group,title=example.label??example.pattern){
     id:`chain:${group}:${example.pattern}:${statesKey(example.states)}:${fluxKey(example.coefficients)}`,
     legacyKey:JSON.stringify(['chain',example.pattern,example.states,example.coefficients]),
     title,
-    experiment:createExperiment({title,flux:example.coefficients,states:example.states,construction:{pattern:example.pattern}}),
+    experiment:createExperiment({title,flux:example.coefficients,states:example.states,construction:{pattern:example.pattern},layers:CHAIN_LAYERS}),
   }
 }
 
 /** A chain found for the current flux: kept with that flux, not in the browser. */
 export function currentFluxChainExperiment(example,flux){
-  return createExperiment({title:`Fluxo atual · ${example.pattern}`,flux,states:example.states,construction:{pattern:example.pattern}})
+  return createExperiment({title:`Fluxo atual · ${example.pattern}`,flux,states:example.states,construction:{pattern:example.pattern},layers:CHAIN_LAYERS})
 }
 
-function studyEntry(study,title,flux,states={},legacyKey=study){
-  return {id:study,legacyKey,title,experiment:createExperiment({title,flux,states,study})}
+function studyEntry(study,title,flux,states={},legacyKey=study,layers=MANIFOLD_LAYERS){
+  return {id:study,legacyKey,title,experiment:createExperiment({title,flux,states,study,layers})}
 }
 
 const figure3Titles={
@@ -57,7 +66,8 @@ const figure3Titles={
 export function figure3Entry(figure){
   const wave=figure==='6a'?'a':figure==='6b'?'b':null
   const left=wave?sectorState(figure6Positions[wave]):figure==='3bd'?sectorState(0):[...figure3AxisStates[figure]]
-  return studyEntry(`isaacson-figure-${figure}`,figure3Titles[figure],figure3a.coefficients,{left},'figure-'+figure)
+  return studyEntry(`isaacson-figure-${figure}`,figure3Titles[figure],figure3a.coefficients,{left},'figure-'+figure,
+    wave?MANIFOLD_LAYERS:[...MANIFOLD_LAYERS,'H-left'])
 }
 export function figure7Entry(id){
   const example=figure7Cases[id]
@@ -69,14 +79,15 @@ export function compositeEntry(family){
   return studyEntry(`isaacson-composite-${family}`,family==='slow'?'Figura 4(a) · Composta lenta':'Figura 4(b) · Composta rápida',
     figure3a.coefficients,{left:study.left,right:study.right},'isaacson-'+family)
 }
-export const btRealPolesEntry=studyEntry('bt-real-poles','Bogdanov–Takens com polos reais',btRealPolesCoefficients)
+export const btRealPolesEntry=studyEntry('bt-real-poles','Bogdanov–Takens com polos reais',btRealPolesCoefficients,{},'bt-real-poles',BT_LAYERS)
 export function sonicShockEntry({left,sonicIndex,description}){
   return studyEntry(`sonic-shock-${sonicIndex}`,`Choque sônico Q${sonicIndex} · ${description}`,defaultCoefficients,{left},
-    JSON.stringify(['sonic',sonicIndex,left]))
+    JSON.stringify(['sonic',sonicIndex,left]),SONIC_LAYERS)
 }
 export function schaefferShearerEntry(example){
   return studyEntry(`schaeffer-shearer-${example.id}`,`Schaeffer–Shearer ${example.label} · B₁=${example.B1} · B₂=${example.B2}`,
-    example.coefficients,{},'schaeffer-'+example.id)
+    example.coefficients,{},'schaeffer-'+example.id,
+    SCHAEFFER_HYSTERESIS.includes(example.id)?['B-','B+','Hys-','Hys+',...MANIFOLD_LAYERS]:MANIFOLD_LAYERS)
 }
 
 export const figure3Ids=['a','3bd','e','f','6a','6b']

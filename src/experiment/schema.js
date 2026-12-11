@@ -1,14 +1,17 @@
 // An experiment keeps the least that reproduces a Riemann problem: the flux,
 // the two states, and, only when they were chosen, the construction to build,
 // the window of the state plane and the built-in study it shows. Everything
-// computed from them (curves, chains, checks) and everything about the view
-// (layers, scales, panels) is left to the app.
+// computed from them (curves, chains, checks) and the rest of the view
+// (scales, panels, fields) is left to the app. It may also name the layers
+// it shows; then it opens with exactly those on.
+
+import {LAYER_IDS} from './layers.js'
 
 const EXPERIMENT_SCHEMA='general-wave-manifold-lab/experiment'
 const EXPERIMENT_SCHEMA_VERSION=5
 
 export const COEFFICIENT_KEYS=['a20','a11','a02','a10','a01','b20','b11','b02','b10','b01']
-const KEYS=['schema','schemaVersion','title','flux','states','construction','stateWindow','study']
+const KEYS=['schema','schemaVersion','title','flux','states','construction','stateWindow','study','layers']
 const WINDOW_KEYS=['uMin','uMax','vMin','vMax']
 
 function plainObject(value,name){
@@ -43,6 +46,11 @@ function stateWindow(value){
   if(window.uMin>=window.uMax||window.vMin>=window.vMax)throw new Error('stateWindow: o mínimo deve ser menor que o máximo')
   return window
 }
+function layers(value){
+  if(!Array.isArray(value))throw new Error('layers deve ser uma lista')
+  for(const id of value)if(!LAYER_IDS.includes(id))throw new Error(`layers: camada desconhecida ${JSON.stringify(id)}`)
+  return LAYER_IDS.filter(id=>value.includes(id))
+}
 function construction(value){
   plainObject(value,'construction')
   onlyKeys(value,['pattern'],'construction')
@@ -71,16 +79,18 @@ export function validateExperiment(input){
   }
   if(input.stateWindow!==undefined)experiment.stateWindow=stateWindow(input.stateWindow)
   if(input.study!==undefined)experiment.study=text(input.study,'study')
+  if(input.layers!==undefined)experiment.layers=layers(input.layers)
   return experiment
 }
 
-export function createExperiment({title,flux,states,construction,stateWindow,study}){
+export function createExperiment({title,flux,states,construction,stateWindow,study,layers}){
   return validateExperiment({
     schema:EXPERIMENT_SCHEMA,schemaVersion:EXPERIMENT_SCHEMA_VERSION,title,flux,
     states:{left:states?.left??null,right:states?.right??null},
     ...(construction?{construction}:{}),
     ...(stateWindow?{stateWindow}:{}),
     ...(study?{study}:{}),
+    ...(layers?{layers}:{}),
   })
 }
 

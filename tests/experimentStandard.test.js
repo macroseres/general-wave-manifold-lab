@@ -1,9 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createExperiment,parseExperiment,readExperiment,serializeExperiment,validateExperiment} from '../src/experiment/schema.js'
-import {catalogEntries,chainEntry,figure7Entry} from '../src/experiment/catalog.js'
+import {btRealPolesEntry,catalogEntries,chainEntry,figure7Entry,schaefferShearerEntry} from '../src/experiment/catalog.js'
 import {convertStoredExperiments,storedExperiment,storedExperimentKey} from '../src/experiment/storedExperiments.js'
 import {certifiedChainExamples} from '../src/experiment/chainExamples.js'
+import {schaefferShearerExamples} from '../src/experiment/schaefferShearerExamples.js'
+import {LAYER_IDS} from '../src/experiment/layers.js'
 
 const flux={a20:1,a11:0,a02:0,a10:0,a01:0,b20:0,b11:1,b02:0,b10:0,b01:0}
 
@@ -39,6 +41,28 @@ test('anything outside the standard form is refused',()=>{
   assert.throws(()=>validateExperiment({...base,states:{left:[0,1],right:null},construction:{pattern:'RR'}}),/dois estados/)
   assert.throws(()=>validateExperiment({...base,schemaVersion:99}),/não suportada/)
   assert.throws(()=>parseExperiment('{'),/JSON válido/)
+  assert.throws(()=>validateExperiment({...base,layers:['E','sonic']}),/camada desconhecida/)
+  assert.throws(()=>validateExperiment({...base,layers:'E'}),/lista/)
+})
+
+test('the layers of an experiment are kept in the order of the hierarchy',()=>{
+  const experiment=createExperiment({flux,states:{},layers:['DS','E','BT+','J','E']})
+  assert.deepEqual(experiment.layers,['E','J','BT+','DS'])
+  assert.deepEqual(createExperiment({flux,states:{},layers:[]}).layers,[])
+  assert.deepEqual(LAYER_IDS.slice(0,9),['E','J','B-','B+','BT-','BT+','Hys-','Hys+','DS'])
+})
+
+test('each family of the menu opens with the layers it is about',()=>{
+  const entries=catalogEntries()
+  assert.ok(entries.every(entry=>Array.isArray(entry.experiment.layers)))
+  const chains=entries.filter(entry=>entry.experiment.construction)
+  assert.ok(chains.every(entry=>!entry.experiment.layers.includes('E')))
+  for(const example of schaefferShearerExamples){
+    const layers=schaefferShearerEntry(example).experiment.layers
+    assert.ok(!layers.includes('S-')&&!layers.includes('S+'),example.id)
+    assert.ok(layers.includes('C-slow')&&layers.includes('C-fast'),example.id)
+  }
+  assert.deepEqual(btRealPolesEntry.experiment.layers,['E','J','BT-','BT+','C-slow','C-fast'])
 })
 
 test('files of versions 1 to 4 keep their flux, states, construction and window',()=>{
@@ -89,6 +113,7 @@ test('edited copies from before the standard form are converted or deleted',()=>
   assert.equal(stored.title,entry.title)
   assert.deepEqual(stored.construction,{pattern:'RC'})
   assert.deepEqual(stored.states,entry.experiment.states)
+  assert.deepEqual(stored.layers,entry.experiment.layers)
   assert.deepEqual(storedExperiment(figure,storage),figure.experiment)
 })
 

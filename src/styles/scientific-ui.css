@@ -700,6 +700,11 @@
   max-height: calc(100dvh - 5rem);
   overflow-y: auto;
 }
+.gwmlHoverMenuSurface .experimentFileActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
 .gwmlHoverMenuSurface .experimentSection {
   min-width: 0;
   border: 1px solid var(--gwml-border-subtle);
