@@ -714,7 +714,11 @@ export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=
     let root=roots.at(-1),mask=signs[s0]
     for(let n=0;n<roots.length-1;n++){
       mask^=1<<roots[n].k
-      const next=regionOfSigns.get(mask)??regionOf(...point((roots[n].t+roots[n+1].t)/2))
+      // The signature between the two zeros decides; the region of the same
+      // sign pattern elsewhere only if it is not a region of the map (a folded
+      // sliver), since a sliver can be folded either way along its length.
+      const between=regionOf(...point((roots[n].t+roots[n+1].t)/2))
+      const next=between||(regionOfSigns.get(mask)??0)
       if(next!==own){root=roots[n];break}
     }
     used.set(root.k,(used.get(root.k)??0)+1)
