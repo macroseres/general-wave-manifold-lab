@@ -1185,7 +1185,8 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .subregionTable th,.subregionTable td {padding:0 7px;text-align:center;font-weight:400;white-space:nowrap}
 .subregionTable thead th {color:var(--gwml-text-secondary)}
 .subregionTable thead tr:first-child th {border-bottom:1px solid var(--gwml-border-subtle)}
-.subregionTable thead tr:first-child th+th,.subregionTable td:nth-child(4),.subregionTable td:nth-child(6),.subregionTable thead tr:last-child th:nth-child(3),.subregionTable thead tr:last-child th:nth-child(5) {border-left:1px solid var(--gwml-border-subtle)}
+.subregionTable thead tr:first-child th+th,.subregionTable td:nth-child(4),.subregionTable td:nth-child(5),.subregionTable td:nth-child(7),.subregionTable thead tr:last-child th:nth-child(3),.subregionTable thead tr:last-child th:nth-child(4) {border-left:1px solid var(--gwml-border-subtle)}
+.subregionTable .subregionOrder {text-align:left;letter-spacing:.02em}
 .subregionTable tbody th {display:flex;align-items:center;gap:5px;padding-left:0}
 .coincidenceFormSubregionEdge {fill:none;stroke:#e8f1f6;stroke-opacity:.75;stroke-width:1.2;stroke-linejoin:round}
 /* Reading under the cursor: the region outlined in the map, its row in the table. */

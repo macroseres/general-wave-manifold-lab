@@ -5,7 +5,7 @@ import {PLOT_MARGIN,PlotAxes,useParameterPlot,usePlotPan,usePlotWheel} from './P
 import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {fluxInvariants} from './ParametersComparison.jsx'
-import {curveSignature,describeBifurcation,describeBogdanovTakens,describeDoubleSonic,describeHysteresis,describeInflection,signatureKey} from '../geometry/state/curveHierarchy.js'
+import {curveSignature,describeBifurcation,describeBogdanovTakens,describeDoubleSonic,describeHysteresis,describeInflection,describeOrder,orderTokens,signatureKey} from '../geometry/state/curveHierarchy.js'
 import {computeSubregions,diskChart} from '../geometry/state/curveHierarchySubregions.js'
 import {MapSummary,PointLegend,currentMarkerShape,previewMarkerShape,representativeMarkerShape,representativesLabel} from './ParameterMapMarkers.jsx'
 import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
@@ -250,22 +250,23 @@ const SubregionPending=()=><div className="parameterDiagramLegend"><span classNa
 const regionCounts=signature=>{
   const J=signature.inflection,BT=signature.bogdanovTakens,H=signature.hysteresis
   const value=x=>x===null||x===undefined?'—':x
-  return J?.lines!==undefined||!J?null:[Math.max(1,J.asymptotes),J.contacts,value(BT?.asymptotes),value(BT?.crossings),value(H?.asymptotes),value(H?.coincidence),value(H?.inflection)]
+  return J?.lines!==undefined||!J?null:[J.poles,J.contacts,value(BT?.poles),value(H?.poles),value(H?.onJ)]
 }
 
 function SubregionLegend({subregions,choice,highlight=null,onHighlight}){
   const rows=subregions.regions.map(region=>({region,counts:regionCounts(region.signature)}))
   const swatch=region=><i style={{background:subregionColors[(region.index-1)%subregionColors.length]}}/>
-  const title=region=>[region.description,region.bifurcation,region.bogdanovTakens,region.hysteresis].join('\n')
+  const title=region=>[region.description,region.bifurcation,region.bogdanovTakens,region.hysteresis,region.order].join('\n')
   return <div className="parameterDiagramLegend parameterDiagramLegend--regions" aria-label="Sub-regiões da hierarquia de curvas">
     {rows.every(row=>row.counts)?<table className="subregionTable">
       <thead>
-        <tr><th rowSpan="2"/><th colSpan="2">𝒥</th><th colSpan="2">ext ℰ · 𝓑𝓣±</th><th colSpan="3">ext 𝒥 · 𝓗ys±</th></tr>
-        <tr><th title="ramos de 𝒥">ramos</th><th title="contatos de 𝒥 com ℰ">contatos</th><th title="direções ao infinito">∞</th><th title="cruzamentos com 𝒥">× 𝒥</th><th title="direções ao infinito">∞</th><th title="cruzamentos com ℰ">× ℰ</th><th title="cruzamentos com 𝒥">× 𝒥</th></tr>
+        <tr><th rowSpan="2"/><th colSpan="2">𝒥</th><th>𝓑𝓣±</th><th colSpan="2">𝓗ys±</th><th rowSpan="2" title="ordem cíclica das direções especiais ao longo de z, a menos de rotação e reflexão">ordem em z</th></tr>
+        <tr><th title="direções em que 𝒥 vai ao infinito">∞</th><th title="contatos: pontos de 𝒲 onde 𝒥 encontra ℰ">∩ ℰ</th><th title="direções em que 𝓑𝓣± vai ao infinito">∞</th><th title="direções em que 𝓗ys± vai ao infinito">∞</th><th title="pontos de 𝒲 onde 𝓗ys± encontra 𝒥">∩ 𝒥</th></tr>
       </thead>
       <tbody>{rows.map(({region,counts})=><tr key={region.key} title={title(region)} className={region.index===highlight?'isHighlighted':undefined}
         onMouseEnter={()=>onHighlight?.(region.index)} onMouseLeave={()=>onHighlight?.(null)}>
         <th scope="row">{swatch(region)}{region.index}</th>{counts.map((count,k)=><td key={k}>{count}</td>)}
+        <td className="subregionOrder">{orderTokens(region.signature.order?.[4]??'').join(' ')}</td>
       </tr>)}</tbody>
     </table>:rows.map(({region})=><span key={region.key} title={title(region)} className={region.index===highlight?'isHighlighted':undefined}
       onMouseEnter={()=>onHighlight?.(region.index)} onMouseLeave={()=>onHighlight?.(null)}>{swatch(region)}{rows.length>1?region.index+' · ':''}{region.description}</span>)}
@@ -277,6 +278,7 @@ function SubregionLegend({subregions,choice,highlight=null,onHighlight}){
     </ul>}
     {groupBoundaries(subregions.boundaries).map(group=><span key={group.description} className="parametersSubregionScope">
       <MathLabel>{'a_{20}='+group.values.map(value=>value===.5?String.raw`\tfrac12`:String(value)).join(',\\ ')}</MathLabel>: {group.description.replace(/^𝒥: /,'')}</span>)}
+    {rows.every(row=>row.counts)&&<span className="parametersSubregionScope">Lidas na variedade de ondas 𝒲. Ordem em z: c contato ℰ ∩ 𝒥; j, b, h direções em que 𝒥, 𝓑𝓣±, 𝓗ys± vão ao infinito; x encontro de 𝓗ys± com 𝒥.</span>}
     <span className="parametersSubregionScope">Níveis ℰ → 𝒥 → 𝓑± → 𝓑𝓣± → 𝓗ys± · {choice}{subregions.preliminary&&' · mapa aproximado, refinando…'}</span>
   </div>
 }
@@ -478,6 +480,7 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
       <span>{describeInflection(hover.signature)}</span>
       <span>{describeBogdanovTakens(hover.signature)}</span>
       <span>{describeHysteresis(hover.signature)}</span>
+      {hover.signature.order&&<span>{describeOrder(hover.signature)}</span>}
     </div>}
     </div>
     <PointLegend current={Boolean(current)} representatives={representatives.length?{label:representativesLabel(representatives.length)}:null}/>
@@ -680,10 +683,11 @@ function CurveHierarchyPanel({p}){
     </dl>
     <details className="workspaceSubsection"><summary>Ordem e critério</summary><div className="workspaceSubsectionBody">
       <p>As curvas entram na ordem <MathLabel>{String.raw`\mathcal E\to\mathcal J\to\mathcal B^\pm\to\mathcal{BT}^\pm\to\mathcal H\mathrm{ys}^\pm\to\mathcal{DS}`}</MathLabel>, que vem da relação de Rankine–Hugoniot: em cada folheação, a singularidade, depois <MathLabel>ds=0</MathLabel>, depois a perda de transversalidade (Isaacson–Marchesin–Palmeira–Plohr, 1992). Cada nível refina as sub-regiões do anterior.</p>
-      <p>No nível 1 contam os ramos de <MathLabel>{String.raw`\mathcal J`}</MathLabel> (um por par de direções ao infinito), os contatos com <MathLabel>{String.raw`\mathcal E`}</MathLabel> na superfície característica (um por direção invariante real; a projeção dobra sobre <MathLabel>{String.raw`\mathcal E`}</MathLabel>, então ali <MathLabel>{String.raw`\mathcal J`}</MathLabel> é tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel>) e os outros encontros, raízes de <MathLabel>{String.raw`\Delta(\mathcal J(z))=0`}</MathLabel>. A assinatura não muda com a troca de variáveis.</p>
+      <p>As sub-regiões são lidas na variedade de ondas <MathLabel>{String.raw`\mathcal W`}</MathLabel>. Cada curva da hierarquia é uma seção de <MathLabel>{String.raw`\mathcal W`}</MathLabel> sobre a reta projetiva das direções <MathLabel>{'r=(z,1)'}</MathLabel>: um ponto <MathLabel>{String.raw`(\tau,Y,z)`}</MathLabel> por direção. Dois pontos com o mesmo estado e direções diferentes são pontos diferentes de <MathLabel>{String.raw`\mathcal W`}</MathLabel>, então um cruzamento das projeções no plano de estados não é, em geral, um encontro das curvas.</p>
+      <p>No nível 1 contam as direções em que <MathLabel>{String.raw`\mathcal J`}</MathLabel> vai ao infinito e os pontos de <MathLabel>{String.raw`\mathcal W`}</MathLabel> onde <MathLabel>{String.raw`\mathcal J`}</MathLabel> encontra <MathLabel>{String.raw`\mathcal E`}</MathLabel>, os contatos, um por direção invariante real. Sobre cada estado de <MathLabel>{String.raw`\mathcal E`}</MathLabel> há um só ponto da superfície característica <MathLabel>{String.raw`\mathcal C`}</MathLabel>, então ali a projeção não cria encontros. A assinatura não muda com a troca de variáveis.</p>
       <p>No nível 2 entram as retas de bifurcação secundária <MathLabel>{String.raw`\mathcal B^\pm`}</MathLabel> no plano de estados, uma por direção invariante real: cada uma é tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel> no contato e conta-se quantas vezes cruza <MathLabel>{String.raw`\mathcal J`}</MathLabel> fora dele. Nas formas normais isso fica determinado pelo nível 1 (uma reta por contato, um cruzamento cada).</p>
-      <p>No nível 3 entra <MathLabel>{String.raw`\mathcal{BT}^\pm`}</MathLabel>. Na variedade de ondas ele fica sobre <MathLabel>{String.raw`\mathcal E`}</MathLabel>, então uma das projeções é a própria <MathLabel>{String.raw`\mathcal E`}</MathLabel>; a outra é a extensão <MathLabel>{String.raw`\operatorname{ext}\mathcal E`}</MathLabel>, tangente a <MathLabel>{String.raw`\mathcal E`}</MathLabel> nos contatos. Contam-se as direções de <MathLabel>{String.raw`\operatorname{ext}\mathcal E`}</MathLabel> ao infinito e quantas vezes ela cruza <MathLabel>{String.raw`\mathcal J`}</MathLabel>; este é o primeiro nível que divide as regiões do mapa.</p>
-      <p>No nível 4 entra <MathLabel>{String.raw`\mathcal H\mathrm{ys}^\pm`}</MathLabel>, do mesmo modo: uma projeção fica sobre <MathLabel>{String.raw`\mathcal J`}</MathLabel> e a outra é a extensão <MathLabel>{String.raw`\operatorname{ext}\mathcal J`}</MathLabel>. Contam-se suas direções ao infinito e quantas vezes ela cruza <MathLabel>{String.raw`\mathcal E`}</MathLabel> e <MathLabel>{String.raw`\mathcal J`}</MathLabel>. A tabela sob o mapa mostra essas contagens por região.</p>
+      <p>No nível 3 entra <MathLabel>{String.raw`\mathcal{BT}^\pm`}</MathLabel>. Em <MathLabel>{String.raw`\mathcal W`}</MathLabel> ele sai de <MathLabel>{String.raw`\mathcal C`}</MathLabel> e só volta a ela nos contatos, onde passa por <MathLabel>{String.raw`\mathcal E`}</MathLabel> e <MathLabel>{String.raw`\mathcal J`}</MathLabel>. Contam-se as direções em que vai ao infinito; os cruzamentos de sua projeção <MathLabel>{String.raw`\operatorname{ext}\mathcal E`}</MathLabel> com <MathLabel>{String.raw`\mathcal J`}</MathLabel> no plano de estados não são encontros em <MathLabel>{String.raw`\mathcal W`}</MathLabel> e não contam.</p>
+      <p>No nível 4 entra <MathLabel>{String.raw`\mathcal H\mathrm{ys}^\pm`}</MathLabel>. Em <MathLabel>{String.raw`\mathcal W`}</MathLabel> ele nunca encontra <MathLabel>{String.raw`\mathcal E`}</MathLabel> e encontra <MathLabel>{String.raw`\mathcal J`}</MathLabel> onde toca <MathLabel>{String.raw`\mathcal C`}</MathLabel>. Contam-se as direções em que vai ao infinito e esses encontros. Por fim, a ordem cíclica de todas essas direções ao longo de <MathLabel>z</MathLabel>, a menos de rotação e reflexão, separa regiões com as mesmas contagens. A tabela sob o mapa mostra contagens e ordem por região.</p>
       <p>No nível 5 entra a dupla sônica <MathLabel>{String.raw`\mathcal{DS}`}</MathLabel>, onde <MathLabel>{String.raw`\det M=K=0`}</MathLabel>. Cada fibra sai de um estado de <MathLabel>{String.raw`\mathcal J`}</MathLabel> e se projeta, dos dois lados, numa reta na direção <MathLabel>{'r=(z,1)'}</MathLabel>. Como em <MathLabel>{String.raw`\mathcal B^\pm`}</MathLabel>, conta-se a tangência a <MathLabel>{String.raw`\mathcal E`}</MathLabel> e quantas vezes cada reta cruza <MathLabel>{String.raw`\mathcal J`}</MathLabel>. Nas formas normais isso também fica determinado pelo nível 1: duas retas quando <MathLabel>{String.raw`\mathcal J`}</MathLabel> tem um ramo (uma na forma parabólica), nenhuma quando tem três. Por isso o nível 5 não divide o mapa.</p>
     </div></details>
   </section>

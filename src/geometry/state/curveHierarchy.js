@@ -9,12 +9,13 @@ import {sonicData} from '../../math/sonic/sonic.js'
 import {waveState} from '../../math/manifold/waveState.js'
 import {equationValue} from './hierarchyEquations.js'
 
-// Hierarchy of state-space curves used to subdivide parameter space, in the
-// order derived from the Rankine–Hugoniot map (Isaacson–Marchesin–Palmeira–
-// Plohr 1992; TORS, Wave Manifold for Quadratic-Flux Conservation Laws):
+// Hierarchy of curves used to subdivide parameter space, in the order
+// derived from the Rankine–Hugoniot map (Isaacson–Marchesin–Palmeira–Plohr
+// 1992; TORS, Wave Manifold for Quadratic-Flux Conservation Laws):
 // E (coincidence) -> J (inflection) -> B± -> BT± -> Hys± -> DS.
-// Level 0 is the type of E; level 1 is how J sits relative to E.
-// Both curves are rational in the eigen-direction r=(z,1): (U(z), V(z))/D(z).
+// Level 0 is the type of E; levels 1, 3 and 4 are read on the wave manifold
+// (see curveSignature). E and J are rational in the eigen-direction r=(z,1):
+// (U(z), V(z))/D(z).
 export const curveHierarchy=Object.freeze([
   {id:'E',label:'ℰ',name:'Coincidência'},
   {id:'J',label:'𝒥',name:'Inflexão'},
@@ -155,244 +156,209 @@ function contacts(p,J){
   return result
 }
 
-/**
- * States where the projected J crosses the conic E. Along J(θ) the sign of
- * Δ(J(θ))·D(θ)² is that of a homogeneous polynomial of even degree, so it is
- * well defined on the projective line. A contact is a tangency (C folds over
- * E there): an even root, no sign change. A crossing changes the sign. Counting
- * sign changes avoids splitting multiple roots, which rounding makes fragile.
- */
-export function meetings(p,J,touching=[]){
-  const q=discriminantPolynomial(p)
-  const [U,V,D]=J.polys
-  const terms=[[q.u2,mul(U,U)],[q.uv,mul(U,V)],[q.v2,mul(V,V)],[q.u,mul(U,D)],[q.v,mul(V,D)],[q.c,mul(D,D)]]
-  const composed=terms.reduce((sum,[k,poly])=>add(sum,scale(poly,k)),[0]),degree=2*J.degree
-  const value=theta=>homogeneous(composed,degree,theta)
-  const samples=SIGN_SAMPLES,result=[]
-  let previous=homogeneousAt(composed,degree,SAMPLE_COS[0],SAMPLE_SIN[0])
-  for(let k=1;k<=samples;k++){
-    const current=homogeneousAt(composed,degree,SAMPLE_COS[k],SAMPLE_SIN[k])
-    if(previous*current<0){
-      let hi=sampleAngle(k),lo=sampleAngle(k-1),low=previous
-      for(let n=0;n<50;n++){const mid=(lo+hi)/2,v=value(mid);if(low*v<=0)hi=mid;else{lo=mid;low=v}}
-      const theta=(lo+hi)/2
-      const nearContact=touching.some(contact=>{const d=Math.abs(contact.theta-theta)%Math.PI;return Math.min(d,Math.PI-d)<2e-3})
-      const point=nearContact?null:J.point(theta)
-      if(point)result.push(point)
-    }
-    previous=current
+// ---- The hierarchy on the wave manifold
+//
+// Every curve of the hierarchy is a section of W over the projective line of
+// directions z (r = (z, 1)): one point (τ, Y, z) per direction. E and J lie on
+// the characteristic surface C (Y = 0); BT± and Hys± leave it, and each is
+// known through its two projections U∓ = Ubar ∓ Y r/2. Two points of W with
+// the same state but different directions are different points, so where the
+// projections of two curves cross in the state plane the curves themselves
+// need not meet: the signature reads only what happens on W.
+
+const halfTurn=theta=>((theta%Math.PI)+Math.PI)%Math.PI
+const angleGap=(x,y)=>{const d=Math.abs(halfTurn(x)-halfTurn(y));return Math.min(d,Math.PI-d)}
+const distinctAngles=list=>list.map(halfTurn).filter((theta,i,all)=>all.findIndex(other=>angleGap(other,theta)<1e-6)===i)
+
+/** Directions where a section of W goes to infinity: a pole of either projection (both stay finite only at a base point). */
+function sectionPoles(...projections){
+  return distinctAngles(projections.flatMap(polys=>{
+    const X=rationalFromPolynomials(polys)
+    return X?.kind==='rational'?X.poles:[]
+  }))
+}
+
+// A turned chart of the z-line: (x, y) = R(φ)(w, 1), so w = ∞ is the
+// direction φ. Normal forms put roots at z = ∞ and z = 0; the turn puts the
+// chart's infinity in the middle of the widest gap between the invariant
+// directions, where the base points sit, so they all have moderate w.
+const invariantCubic=p=>[-p.a02,p.b02-p.a11,p.b11-p.a20,p.b20]
+function chartTurn(p){
+  const angles=projectiveRoots(invariantCubic(p),3).map(halfTurn).sort((x,y)=>x-y)
+  let widest=0,turn=.4137
+  angles.forEach((theta,k)=>{
+    const gap=(k+1<angles.length?angles[k+1]:angles[0]+Math.PI)-theta
+    if(gap>widest){widest=gap;turn=theta+gap/2}
+  })
+  return turn
+}
+
+/** Coefficients in w of Σ a_i x^i y^(d-i) with x = c w - s, y = s w + c, c = cos φ, s = sin φ. */
+function turnedChart(poly,degree,turn){
+  const cos=Math.cos(turn),sin=Math.sin(turn)
+  const out=new Array(degree+1).fill(0)
+  const xPowers=[[1]],yPowers=[[1]]
+  for(let k=1;k<=degree;k++){xPowers.push(mulLinear(xPowers[k-1],-sin,cos));yPowers.push(mulLinear(yPowers[k-1],cos,sin))}
+  for(let k=0;k<=degree;k++){
+    const a=poly[k]??0
+    if(!a)continue
+    const x=xPowers[k],y=yPowers[degree-k]
+    x.forEach((xi,m)=>y.forEach((yj,n)=>{out[m+n]+=a*xi*yj}))
   }
-  return result
+  return out
+}
+function mulLinear(poly,c0,c1){
+  const out=new Array(poly.length+1).fill(0)
+  poly.forEach((c,i)=>{out[i]+=c*c0;out[i+1]+=c*c1})
+  return out
+}
+const chartAngle=(w,turn)=>halfTurn(Math.atan2(1,w)+turn)
+
+/** All real roots in w of a polynomial with finite roots. */
+function allRealRoots(poly){
+  const degree=degreeOf(poly)
+  if(degree<1)return []
+  const trimmed=poly.slice(0,degree+1)
+  return [
+    ...boundedPolynomialRoots(trimmed),
+    ...boundedPolynomialRoots([...trimmed].reverse()).filter(w=>Math.abs(w)>1e-13&&Math.abs(w)<1-1e-10).map(w=>1/w),
+  ]
+}
+
+const chartValue=(chart,w)=>chart.reduceRight((sum,c)=>sum*w+c,0)
+
+/** How often (w - w0) divides a chart polynomial, up to rounding. */
+function multiplicity(chart,w0){
+  let order=0
+  // The scale of the terms near w0, and not below that of the coefficients:
+  // at w0 = 0 the value is just the constant term.
+  const reach=Math.max(1,Math.abs(w0))
+  while(chart.length>1){
+    let value=0,size=0
+    chart.forEach((c,k)=>{value+=c*w0**k;size+=Math.abs(c)*reach**k})
+    if(!(Math.abs(value)<=1e-7*size))break
+    const quotient=new Array(chart.length-1)
+    let carry=0
+    for(let k=chart.length-1;k>=1;k--){carry=chart[k]+carry*w0;quotient[k-1]=carry}
+    chart=quotient
+    order++
+  }
+  return order
+}
+// Rounding splits a root of multiplicity m by about eps^(1/m): the radius,
+// relative to 1 + |w0|, within which roots are taken for the base point.
+const SPLIT_RADIUS=[1e-8,1e-8,1e-5,1e-4,1e-3]
+
+/**
+ * Real directions where a ratio of homogeneous polynomials vanishes: poly
+ * over the size of the others, size(values) at a chart point. Off the invariant directions (roots of the
+ * cubic z·G_u + G_v) these are the roots of poly. At an invariant direction,
+ * a base point of Hys±, numerator and denominator may both vanish: rounding
+ * splits such multiple roots, so the roots within the splitting radius are
+ * dropped and the ratio itself decides, by whether it shrinks on the way in.
+ */
+function sectionZeros(p,[poly,degree],others,size){
+  if(degree<1||degreeOf(poly)<0)return []
+  const turn=chartTurn(p)
+  const chart=turnedChart(poly,degree,turn)
+  const charts=others.map(([other,d])=>turnedChart(other,d,turn))
+  const ratio=w=>Math.abs(chartValue(chart,w))/size(charts.map(other=>chartValue(other,w)))
+  let roots=allRealRoots(chart)
+  const found=[]
+  for(const w0 of allRealRoots(turnedChart(invariantCubic(p),3,turn))){
+    const radius=SPLIT_RADIUS[Math.min(multiplicity(chart,w0),SPLIT_RADIUS.length-1)]*(1+Math.abs(w0))
+    roots=roots.filter(w=>Math.abs(w-w0)>=radius)
+    const shrink=[1,-1].map(side=>ratio(w0+side*2*radius)/ratio(w0+side*20*radius))
+    if(shrink.every(value=>value<.3))found.push(chartAngle(w0,turn))
+  }
+  return distinctAngles([...found,...roots.map(w=>chartAngle(w,turn))])
+}
+
+/** Directions where Hys± goes to infinity: its projection ext J = (U, V)/D has a pole. */
+function hysteresisPoles(p,[U,V,D]){
+  const degree=Math.max(...[U,V,D].map(degreeOf))
+  return sectionZeros(p,[D,degree],[[U,degree],[V,degree]],([u,v])=>Math.hypot(u,v))
 }
 
 /**
- * Signature of a flux in the curve hierarchy, levels 0 and 1.
- * Level 0: the conic type of E. Level 1: J's branches (one per pair of
- * directions to infinity), its contacts with E on the characteristic surface
- * and the other states where the projected J meets E (roots of Δ(J(z)) = 0).
+ * Directions where Hys± meets C, at a state of J: its two projections
+ * coincide. With U- = (u, v)/d (ext J), U+ - U- = jump·r/(d·(P z + Q)),
+ * jump = -2(P u + Q v + R d), as built in hysteresisDiskProjection.js, of
+ * degree two more than ext J.
+ */
+function hysteresisOnC(p,[u,v,d]){
+  const P=[-p.a11,p.b11-2*p.a20,2*p.b20],Q=[-2*p.a02,2*p.b02-p.a11,p.b11],R=[-p.a01,p.b01-p.a10,p.b10]
+  const degree=Math.max(...[u,v,d].map(degreeOf))
+  const jump=add(add(mul(P,u),mul(Q,v)),mul(R,d))
+  return sectionZeros(p,[jump,degree+2],[[d,degree],[add(mul(P,[0,1]),Q),3]],([dd,den])=>Math.abs(dd*den))
+}
+
+/**
+ * Cyclic order of marked directions along the z-line, as the least word over
+ * its rotations and reversals. Marks at one direction (in the parabolic form J
+ * and BT± go to infinity together, say) make one place, written (bj).
+ */
+function cyclicWord(marks,letters){
+  const sorted=marks.filter(mark=>letters.includes(mark.letter)).sort((x,y)=>x.theta-y.theta)
+  const places=[]
+  for(const mark of sorted){
+    const last=places.at(-1)
+    if(last&&mark.theta-last.theta<1e-3)last.letters.push(mark.letter)
+    else places.push({theta:mark.theta,letters:[mark.letter]})
+  }
+  if(places.length>1&&places[0].theta+Math.PI-places.at(-1).theta<1e-3)places[0].letters.push(...places.pop().letters)
+  const tokens=places.map(({letters})=>letters.length>1?'('+letters.sort().join('')+')':letters[0])
+  const turns=list=>list.map((_,k)=>[...list.slice(k),...list.slice(0,k)].join(''))
+  return [...turns(tokens),...turns([...tokens].reverse())].sort()[0]??''
+}
+
+/**
+ * Signature of a flux in the curve hierarchy, read on the wave manifold.
+ * Level 0: the conic type of E. Level 1: the directions where J goes to
+ * infinity (j) and where it meets E on C (the contacts, c). Level 3: the
+ * directions where BT± goes to infinity (b); BT± meets C at the contacts.
+ * Level 4: the directions where Hys± goes to infinity (h) and where it meets
+ * C, on J (x). Each level also adds its marks to the cyclic order of the
+ * directions along z, up to orientation (a change of variables acts on z by
+ * a Möbius map, which can reverse it). Levels 2 and 5 (B±, DS) are described
+ * in the state plane and do not enter the keys of the maps.
  */
 export function curveSignature(p,{level=5,bifurcation:withBifurcation=true}={}){
   const conic=classifyFluxConic(p).type
   const E=rationalCurve(p,'trace'),J=rationalCurve(p,'K')
   const rationalJ=J?.kind==='rational'?J:null
   const bifurcation=level>=2&&withBifurcation?bifurcationLines(p,rationalJ):null
-  const equation=level>=3&&rationalJ?inflectionEquation(rationalJ):null
-  const bogdanovTakens=level>=3?extendedCoincidence(p,equation):null
-  const hysteresis=level>=4&&rationalJ?extendedInflection(p,equation):null
   // Like B±, DS follows from level 1 in the normal forms: maps leave it out of their keys.
   const doubleSonic=level>=5&&withBifurcation?doubleSonicLines(p,rationalJ):null
-  if(!J)return {conic,inflection:null,bifurcation,bogdanovTakens,hysteresis,doubleSonic}
-  if(J.kind==='lines')return {conic,inflection:{lines:J.lines},bifurcation,bogdanovTakens,hysteresis,doubleSonic}
+  if(!rationalJ)return {conic,inflection:J?{lines:J.lines}:null,bifurcation,bogdanovTakens:null,hysteresis:null,order:null,doubleSonic}
   const touching=E?.kind==='rational'?contacts(p,J):[]
-  const crossing=meetings(p,J,touching)
+  const marks=[...touching.map(({theta})=>({theta,letter:'c'})),...J.poles.map(theta=>({theta,letter:'j'}))]
+  let bogdanovTakens=null,hysteresis=null
+  const bt=level>=3?btRationalCurves(p):null
+  if(bt){
+    const poles=sectionPoles(bt.minus,bt.plus)
+    marks.push(...poles.map(theta=>({theta,letter:'b'})))
+    bogdanovTakens={poles:poles.length}
+  }
+  const hys=level>=4?hysteresisRationalCurves(p):null
+  // Degenerate forms (parabolic with b02 = 0) have no Hys±; after a change of
+  // variables its denominator is left as rounding noise.
+  const size=poly=>Math.max(...poly.map(Math.abs))
+  if(hys&&size(hys.extension[2])>1e-9*Math.max(size(hys.extension[0]),size(hys.extension[1]))){
+    const poles=hysteresisPoles(p,hys.extension),onC=hysteresisOnC(p,hys.extension)
+    marks.push(...poles.map(theta=>({theta,letter:'h'})),...onC.map(theta=>({theta,letter:'x'})))
+    hysteresis={poles:poles.length,onJ:onC.length}
+  }
+  for(const mark of marks)mark.theta=halfTurn(mark.theta)
   return {
     conic,
-    inflection:{branches:Math.max(1,J.poles.length),asymptotes:J.poles.length,contacts:touching.length,crossings:crossing.length,contactPoints:touching.map(({point})=>point),crossingPoints:crossing},
+    inflection:{poles:J.poles.length,contacts:touching.length,contactPoints:touching.map(({point})=>point)},
     bifurcation,
     bogdanovTakens,
     hysteresis,
+    order:{1:cyclicWord(marks,'cj'),3:cyclicWord(marks,'cjb'),4:cyclicWord(marks,'cjbhx')},
     doubleSonic,
   }
-}
-
-// Resultant of two polynomials of degree d (ascending coefficients), up to
-// a sign fixed by d, as the determinant of their d×d Bézout matrix:
-// (f(x)g(y) - f(y)g(x))/(x - y) = Σ B_ij x^i y^j. Half the size of the
-// Sylvester matrix; elimination with partial pivoting in a reused buffer.
-let bezout=new Float64Array(0)
-function resultant(f,g,d){
-  if(bezout.length<d*d)bezout=new Float64Array(d*d)
-  const M=bezout
-  for(let r=0;r<d;r++)for(let c=0;c<d;c++){
-    let sum=0
-    for(let k=0;k<=Math.min(r,d-1-c);k++)sum+=f[c+k+1]*g[r-k]-f[r-k]*g[c+k+1]
-    M[r*d+c]=sum
-  }
-  let result=1
-  for(let c=0;c<d;c++){
-    let pivot=c
-    for(let r=c+1;r<d;r++)if(Math.abs(M[r*d+c])>Math.abs(M[pivot*d+c]))pivot=r
-    const top=M[pivot*d+c]
-    if(!top)return 0
-    if(pivot!==c){for(let k=c;k<d;k++){const t=M[c*d+k];M[c*d+k]=M[pivot*d+k];M[pivot*d+k]=t}result=-result}
-    result*=top
-    for(let r=c+1;r<d;r++){
-      const factor=M[r*d+c]/top
-      if(factor)for(let k=c;k<d;k++)M[r*d+k]-=factor*M[c*d+k]
-    }
-  }
-  return result
-}
-
-// Divide a homogeneous polynomial of the direction (cos θ, sin θ) by the
-// linear form vanishing at θ0, solving from the better-conditioned end.
-function divideDirection(poly,degree,theta){
-  const s=Math.sin(theta),c=Math.cos(theta),q=new Array(degree).fill(0)
-  if(Math.abs(c)>=Math.abs(s))for(let i=0;i<degree;i++)q[i]=((i?s*q[i-1]:0)-(poly[i]??0))/c
-  else for(let i=degree;i>=1;i--)q[i-1]=((poly[i]??0)+(i<degree?c*q[i]:0))/s
-  return q
-}
-
-// Drop the base points of a rational curve (directions where U, V and D all
-// vanish): they make every resultant against the curve vanish identically.
-export function withoutBasePoints(polys,degree){
-  // Leading terms at rounding level (all three) are a base point at z = ∞.
-  const tiny=64*Number.EPSILON*Math.max(...polys.flat().map(Math.abs))
-  let d=0
-  for(const poly of polys)for(let i=Math.min(degree,poly.length-1);i>d;i--)if(Math.abs(poly[i])>tiny){d=i;break}
-  let current=polys.map(poly=>Array.from({length:d+1},(_,i)=>poly[i]??0))
-  // Base points are common roots, so every one is among the roots of the
-  // original three; find those once and test them against what is left.
-  const candidates=current.flatMap(poly=>projectiveRoots(poly,d))
-  for(;d>1;d--){
-    // A base point can be a multiple root of D (badly located, error ~ eps^(1/m)):
-    // look for it among the roots of all three, and keep the best candidate.
-    // Residuals are relative to the size of the terms at that direction, but
-    // not below 1e-6 of the whole: where every term is at rounding level (a
-    // root at z = 0 or ∞ found by division) the local size is noise too.
-    const global=Math.max(...current.flat().map(Math.abs))
-    const local=theta=>Math.max(1e-6*global,current.reduce((sum,poly)=>sum+poly.reduce((total,c,i)=>total+Math.abs(c)*Math.abs(Math.cos(theta))**i*Math.abs(Math.sin(theta))**(d-i),0),0))
-    const residual=theta=>Math.max(...current.map(poly=>Math.abs(homogeneous(poly,d,theta))))/local(theta)
-    let base,best=1e-7
-    for(const theta of candidates){const r=residual(theta);if(r<=best){best=r;base=theta}}
-    if(base===undefined)break
-    current=current.map(poly=>divideDirection(poly,d,base))
-  }
-  return {polys:current,degree:d}
-}
-
-
-// Sign changes of value(θ) over a half turn of directions. Two crossings
-// closer than a sample step cancel out, so where |value| dips between
-// samples of the same sign the bracket is resampled finely. A pair found
-// there counts only if the value between its roots is not negligible against
-// the bracket ends: a true pair a fraction of a step apart peaks at a few
-// percent of them, a tangency (double root) split by rounding at ~1e-8.
-const REFINE=32
-function countCrossings(value,{refine=true,stride=1,sample}={}){
-  const n=SIGN_SAMPLES/stride,step=Math.PI/n,values=new Float64Array(n+1)
-  for(let k=0;k<=n;k++)values[k]=sample?sample(k*stride):value(SAMPLE_COS[k*stride],SAMPLE_SIN[k*stride])
-  let count=0
-  for(let k=1;k<=n;k++){
-    if(values[k-1]*values[k]<0){count++;continue}
-    if(refine&&k<n&&Math.abs(values[k])<Math.abs(values[k-1])&&Math.abs(values[k])<Math.abs(values[k+1])&&values[k-1]*values[k+1]>0){
-      let previous=values[k-1],inside=null,peak=0
-      const noise=1e-6*Math.min(Math.abs(values[k-1]),Math.abs(values[k+1]))
-      for(let r=1;r<=REFINE;r++){
-        const theta=sampleAngle((k-1)*stride)+2*step*r/REFINE
-        const current=r===REFINE?values[k+1]:value(Math.cos(theta),Math.sin(theta))
-        if(previous*current<0){
-          if(inside===null){inside=true;peak=0}
-          else{if(peak>noise)count+=2;inside=null}
-        }else if(inside)peak=Math.max(peak,Math.abs(current))
-        previous=current
-      }
-      k++
-    }
-  }
-  return count
-}
-
-// Value of the implicit equation of J at the homogeneous state (a, b, c),
-// as the resultant Res_z(c U_J - a D_J, c V_J - b D_J); the factor
-// c keeps its sign through the poles of the curve it is evaluated along.
-function inflectionEquation(J){
-  const reduced=withoutBasePoints(J.polys,J.degree)
-  const [UJ,VJ,DJ]=reduced.polys,d=reduced.degree
-  const sizeJ=Math.max(...reduced.polys.flat().map(Math.abs))
-  const A=new Float64Array(d+1),B=new Float64Array(d+1)
-  return (a,b,c)=>{
-    for(let i=0;i<=d;i++){A[i]=(c*UJ[i]-a*DJ[i])/sizeJ;B[i]=(c*VJ[i]-b*DJ[i])/sizeJ}
-    return resultant(A,B,d)*c
-  }
-}
-
-/**
- * Level 4: Hys± in the state plane. On the wave manifold Hys± projects onto
- * J on one side; the other side is the extension ext J. Its new information
- * is how many directions it has to infinity and how many times it crosses E
- * and J. ext J comes with base points (common factors of U, V and D) that
- * would flip the sign factor of the resultant; they are divided out first.
- */
-function extendedInflection(p,equation){
-  const curves=hysteresisRationalCurves(p)
-  // A denominator at rounding level is one that vanishes identically.
-  const size=polys=>Math.max(...polys.flat().map(Math.abs))
-  if(!curves||size([curves.extension[2]])<=1e-9*size(curves.extension))return null
-  const nominal=Math.max(...curves.extension.map(poly=>poly.length-1))
-  const {polys,degree}=withoutBasePoints(curves.extension,nominal)
-  const X=rationalFromPolynomials(polys)
-  if(X?.kind!=='rational')return null
-  const scale=size(polys)
-  const [U,V,D]=polys
-  // The points of ext J at the sample directions serve both counts.
-  const points=new Float64Array(3*(SIGN_SAMPLES+1))
-  for(let k=0;k<=SIGN_SAMPLES;k++){
-    const x=SAMPLE_COS[k],y=SAMPLE_SIN[k]
-    points[3*k]=homogeneousAt(U,degree,x,y)/scale;points[3*k+1]=homogeneousAt(V,degree,x,y)/scale;points[3*k+2]=homogeneousAt(D,degree,x,y)/scale
-  }
-  const along=f=>countCrossings((x,y)=>f(homogeneousAt(U,degree,x,y)/scale,homogeneousAt(V,degree,x,y)/scale,homogeneousAt(D,degree,x,y)/scale),
-    {sample:k=>f(points[3*k],points[3*k+1],points[3*k+2])})
-  const q=discriminantPolynomial(p)
-  const coincidence=along((u,v,d)=>q.u2*u*u+q.uv*u*v+q.v2*v*v+(q.u*u+q.v*v)*d+q.c*d*d)
-  const inflection=equation?along(equation):null
-  return {asymptotes:X.poles.length,coincidence,inflection}
-}
-
-/**
- * Level 3: BT± in the state plane. On the wave manifold BT lies over E, so one
- * projection is E itself; the other is the extension ext E, which touches E
- * only at the invariant directions. Its new information is how many
- * directions it has to infinity and how many times it crosses J. The
- * crossings are the sign changes, along ext E, of the implicit equation of J,
- * Res_z(U_J - u D_J, V_J - v D_J), evaluated directly (no fitted polynomial:
- * the three curves meet tangentially at the contacts, where fitting noise
- * splits roots).
- */
-function extendedCoincidence(p,equation){
-  const curves=btRationalCurves(p)
-  if(!curves)return null
-  const q=discriminantPolynomial(p)
-  const onE=([U,V,D])=>{
-    const degree=Math.max(...[U,V,D].map(poly=>poly.length-1))
-    const size=Math.max(...[U,V,D].flat().map(Math.abs),1e-300)
-    return [.3,1.1,2.4].every(theta=>{
-      const [u,v,d]=[U,V,D].map(poly=>homogeneous(poly,degree,theta)/size)
-      return Math.abs(q.u2*u*u+q.uv*u*v+q.v2*v*v+(q.u*u+q.v*v)*d+q.c*d*d)<=1e-9*(Math.abs(q.u2)+Math.abs(q.uv)+Math.abs(q.v2)+Math.abs(q.u)+Math.abs(q.v)+Math.abs(q.c))
-    })
-  }
-  const polys=onE(curves.plus)&&!onE(curves.minus)?curves.minus:curves.plus
-  const X=rationalFromPolynomials(polys)
-  if(X?.kind!=='rational')return null
-  let crossings=null
-  if(equation){
-    const degree=X.degree,size=Math.max(...polys.flat().map(Math.abs))
-    // ext E, E and J meet with high-order tangency at the contacts, where
-    // rounding splits roots apart: plain sampling, without pair refinement.
-    const [U,V,D]=polys
-    crossings=countCrossings((x,y)=>equation(homogeneousAt(U,degree,x,y)/size,homogeneousAt(V,degree,x,y)/size,homogeneousAt(D,degree,x,y)/size),{refine:false})
-  }
-  return {asymptotes:X.poles.length,crossings}
 }
 
 /**
@@ -482,31 +448,29 @@ function describeStateLines(p,J,candidates){
 /** Compact key of the signature up to a level, to group parameters into subregions. */
 export function signatureKey(signature,level=1){
   const parts=[signature.conic]
-  const J=signature.inflection
-  if(level>=1)parts.push(!J?'J—':J.lines!==undefined?`J${J.lines} retas`:`J${J.asymptotes}∞·c${J.contacts}·x${J.crossings}`)
+  const J=signature.inflection,order=signature.order
+  if(level>=1)parts.push(!J?'J—':J.lines!==undefined?`J${J.lines} retas`:`J${J.poles}∞·c${J.contacts}·${order[1]}`)
   const B=signature.bifurcation
   if(level>=2)parts.push(!B?'B—':`B${B.lines}${B.tangent<B.lines?'~'+B.tangent:''}·${B.crossings.join('')}`)
   const BT=signature.bogdanovTakens
-  if(level>=3)parts.push(!BT?'BT—':`BT${BT.asymptotes}∞·x${BT.crossings??'—'}`)
+  if(level>=3)parts.push(!BT?'BT—':`BT${BT.poles}∞·${order[3]}`)
   const H=signature.hysteresis
-  if(level>=4)parts.push(!H?'H—':`H${H.asymptotes}∞·xE${H.coincidence}·xJ${H.inflection??'—'}`)
+  if(level>=4)parts.push(!H?'H—':`H${H.poles}∞·x${H.onJ}·${order[4]}`)
   const DS=signature.doubleSonic
   if(level>=5)parts.push(!DS?'DS—':DS.degenerate?'DS*':`DS${DS.lines}${DS.tangent<DS.lines?'~'+DS.tangent:''}·${DS.crossings.join('')}`)
   return parts.join(' | ')
 }
 
 const plural=(n,one,many)=>`${n} ${n===1?one:many}`
+const toInfinity=n=>n?`vai ao infinito em ${plural(n,'direção','direções')}`:'fica limitada'
 
-/** Plain-language description of level 1: how J sits relative to E. */
+/** Plain-language description of level 1 on W: where J goes to infinity and where it meets E. */
 export function describeInflection(signature,{short=false}={}){
   const J=signature.inflection
   if(!J)return '𝒥 degenerado neste fluxo'
   if(J.lines!==undefined)return J.lines?`𝒥: ${plural(J.lines,'reta','retas')} pelo umbílico`:'𝒥: nenhuma reta real pelo umbílico'
-  if(short)return `𝒥 ${plural(Math.max(1,J.asymptotes),'ramo','ramos')}, ${plural(J.contacts,'contato','contatos')}${J.crossings?`, ${J.crossings} × ℰ`:''}`
-  const parts=[`𝒥: ${plural(Math.max(1,J.asymptotes),'ramo','ramos')}`]
-  parts.push(J.contacts?`toca ℰ em ${plural(J.contacts,'ponto','pontos')}`:'não toca ℰ')
-  if(J.crossings)parts.push(`cruza ℰ em ${plural(J.crossings,'outro ponto','outros pontos')}`)
-  return parts.join(', ')
+  if(short)return `𝒥 ${J.poles} ∞, ${plural(J.contacts,'contato','contatos')}`
+  return `𝒥: ${toInfinity(J.poles)}, ${J.contacts?`encontra ℰ em ${plural(J.contacts,'ponto','pontos')}`:'não encontra ℰ'}`
 }
 
 /** Plain-language description of level 5: the double-sonic lines DS. */
@@ -534,25 +498,28 @@ function describeLines(B,name,{short=false}={},where=' fora do contato'){
   return `${name}: ${lines} ${tangent}; ${crossing}`
 }
 
-/** Plain-language description of level 3: ext E, the projection of BT± off E. */
+/** Plain-language description of level 3 on W: where BT± goes to infinity. */
 export function describeBogdanovTakens(signature,{short=false}={}){
   const BT=signature.bogdanovTakens
   if(!BT)return '𝓑𝓣±: —'
-  const shape=BT.asymptotes?`${plural(BT.asymptotes,'direção','direções')} ao infinito`:'limitada'
-  if(BT.crossings===null)return `𝓑𝓣±: ext ℰ ${shape}`
-  const crossing=BT.crossings?`cruza 𝒥 em ${plural(BT.crossings,'ponto','pontos')}`:'não cruza 𝒥'
-  return short?`ext ℰ ${BT.asymptotes?BT.asymptotes+' ∞':'limitada'}, ${BT.crossings} × 𝒥`:`𝓑𝓣±: ext ℰ ${shape}, ${crossing}`
+  return short?`𝓑𝓣± ${BT.poles} ∞`:`𝓑𝓣±: ${toInfinity(BT.poles)}`
 }
 
-/** Plain-language description of level 4: ext J, the projection of Hys± off J. */
+/** Plain-language description of level 4 on W: where Hys± goes to infinity and where it meets J. */
 export function describeHysteresis(signature,{short=false}={}){
   const H=signature.hysteresis
   if(!H)return '𝓗ys±: —'
-  const shape=H.asymptotes?plural(H.asymptotes,'direção','direções')+' ao infinito':'limitada'
-  if(short)return `ext 𝒥 ${H.asymptotes?H.asymptotes+' ∞':'limitada'}, ${H.coincidence} × ℰ${H.inflection===null?'':', '+H.inflection+' × 𝒥'}`
-  const crossings=[H.coincidence?`cruza ℰ em ${plural(H.coincidence,'ponto','pontos')}`:'não cruza ℰ']
-  if(H.inflection!==null)crossings.push(H.inflection?`cruza 𝒥 em ${plural(H.inflection,'ponto','pontos')}`:'não cruza 𝒥')
-  return `𝓗ys±: ext 𝒥 ${shape}, ${crossings.join(' e ')}`
+  if(short)return `𝓗ys± ${H.poles} ∞, ${H.onJ} × 𝒥`
+  return `𝓗ys±: ${toInfinity(H.poles)}, ${H.onJ?`encontra 𝒥 em ${plural(H.onJ,'ponto','pontos')}`:'não encontra 𝒥'}`
+}
+
+/** The places of an order word: single letters, or (…) for marks at one direction. */
+export const orderTokens=word=>word.match(/\([a-z]+\)|[a-z]/g)??[]
+
+/** The cyclic order of the marked directions along z up to a level: c contact, j J, b BT±, h Hys± to infinity, x Hys± on J. */
+export function describeOrder(signature,level=4){
+  const word=signature.order?.[level]
+  return word?'ordem em z: '+orderTokens(word).join(' '):'ordem em z: —'
 }
 
 /**
@@ -680,12 +647,17 @@ export function planeSubregions(fluxAt,{a20:[aMin,aMax],b02:[bMin,bMax]},{cells=
   const total=[...counts.values()].reduce((sum,count)=>sum+count,0)
   const regions=[...counts].sort((a,b)=>b[1]-a[1]).map(([value,count],index)=>{
     const key=keys[value]
-    // Describe the region from a sample well inside it, not from a boundary cell.
-    const at=fine.findIndex((v,k)=>v===value&&k%size>0&&k%size<size-1&&
-      fine[k-1]===value&&fine[k+1]===value&&fine[k-size]===value&&fine[k+size]===value)
-    const k=at<0?fine.indexOf(value):at
-    const signature=curveSignature(fluxAt(...toPlane(((k%size)+.437)/size,(Math.floor(k/size)+rowOffset)/size)))
-    return {key,index:index+1,share:count/total,signature,description:describeInflection(signature),bifurcation:describeBifurcation(signature),bogdanovTakens:describeBogdanovTakens(signature),hysteresis:describeHysteresis(signature)}
+    // Describe the region from a sample well inside it, not from a boundary
+    // cell, and whose own signature is the region's: a sample can fall within
+    // rounding of a boundary curve.
+    const inside=k=>k%size>0&&k%size<size-1&&fine[k-1]===value&&fine[k+1]===value&&fine[k-size]===value&&fine[k+size]===value
+    const cells=[]
+    fine.forEach((v,k)=>{if(v===value&&inside(k))cells.push(k)})
+    if(!cells.length)cells.push(fine.indexOf(value))
+    const sampleAt=k=>curveSignature(fluxAt(...toPlane(((k%size)+.437)/size,(Math.floor(k/size)+rowOffset)/size)))
+    const tries=cells.filter((_,n)=>n%Math.max(1,Math.floor(cells.length/12))===0).slice(0,12)
+    const signature=tries.map(sampleAt).find(candidate=>signatureKey({...candidate,bifurcation:null},4)===key)??sampleAt(cells[0])
+    return {key,index:index+1,share:count/total,signature,description:describeInflection(signature),bifurcation:describeBifurcation(signature),bogdanovTakens:describeBogdanovTakens(signature),hysteresis:describeHysteresis(signature),order:describeOrder(signature)}
   })
   const indexOf=new Map([...counts.keys()].map(value=>[value,regions.find(region=>region.key===keys[value]).index]))
   const grid=Uint8Array.from(fine,value=>indexOf.get(value)??0)
@@ -1010,7 +982,7 @@ export function lineSubregions(fluxAt,[aMin,aMax],{samples=400}={}){
   for(const interval of intervals)lengths.set(interval.key,(lengths.get(interval.key)??0)+interval.to-interval.from)
   const regions=[...lengths].sort((a,b)=>b[1]-a[1]).map(([key,length],index)=>{
     const signature=signatureAt(intervals.find(interval=>interval.key===key).middle)
-    return {key,index:index+1,share:length/(aMax-aMin),signature,description:describeInflection(signature),bifurcation:describeBifurcation(signature),bogdanovTakens:describeBogdanovTakens(signature),hysteresis:describeHysteresis(signature)}
+    return {key,index:index+1,share:length/(aMax-aMin),signature,description:describeInflection(signature),bifurcation:describeBifurcation(signature),bogdanovTakens:describeBogdanovTakens(signature),hysteresis:describeHysteresis(signature),order:describeOrder(signature)}
   })
   const indexOf=new Map(regions.map(region=>[region.key,region.index]))
   return {intervals:intervals.map(interval=>({...interval,region:indexOf.get(interval.key)})),boundaries,regions}

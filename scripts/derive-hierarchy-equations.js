@@ -3,23 +3,25 @@
 // elliptic and hyperbolic coincidence forms and writes
 // src/geometry/state/hierarchyEquations.js. Run: node scripts/derive-hierarchy-equations.js
 //
-// The curves of the hierarchy (J, ext E of BT±, ext J of Hys±) are rational in
-// the direction z, with coefficients polynomial in (a20, b02). They are read
-// from the app's own constructions at sample parameters and fitted exactly
-// (integer polynomials, checked to be exact). Every count of the hierarchy is
-// a count of real roots of a polynomial h(z) with coefficients in Z[a20, b02]:
-// the denominators (directions to infinity), the invariant cubic (contacts),
-// and each curve composed with the implicit equation of E or J, with the roots
-// forced at the contacts (and the extraneous factors of the composition)
-// divided out exactly. The count changes only where disc_z(h) = 0, where h
-// meets a forced root (a resultant) or where its leading coefficient vanishes.
-// Those polynomials are computed with exact integer arithmetic (Bareiss) and
-// split into known small factors and the rest.
+// The hierarchy is read on the wave manifold W: every curve (E, J, BT±, Hys±)
+// is a section of W over the projective line of directions z, and the
+// signature is the cyclic order, along z, of the special directions: the
+// contacts E ∩ J (c), and where J, BT± and Hys± go to infinity (j, b, h) and
+// where Hys± meets J (x). Each is the set of real roots of a polynomial in z
+// with coefficients in Z[a20, b02]: the invariant quadratic I (with the fixed
+// contact at z = ∞), the denominators of J and BT±, the denominator of ext J
+// without its base points I, and the jump of Hys± without its factor I². The
+// curves are read from the app's own constructions at sample parameters and
+// fitted exactly (integer polynomials, checked to be exact). The cyclic order
+// can only change where two roots of one family collide (the discriminant),
+// where roots of two families meet (the resultant) or where a root meets the
+// contact at z = infinity (the leading coefficient). Those polynomials are
+// computed with exact integer arithmetic (Bareiss) and split into known small
+// factors and the rest.
 import fs from 'node:fs'
 import {characteristicRationalCurve,btRationalCurves} from '../src/geometry/sonic/btDiskProjection.js'
 import {hysteresisRationalCurves} from '../src/geometry/sonic/hysteresisDiskProjection.js'
 import {coincidenceFormFlux} from '../src/math/flux/coincidenceNormalForms.js'
-import {discriminantPolynomial} from '../src/math/flux/affineClassification.js'
 
 // ---- exact polynomials in (a, b) and in z over them
 // Exact polynomials in a,b with BigInt coefficients: Map 'i,j' -> BigInt ; z-polys are arrays of those.
@@ -68,19 +70,6 @@ function bareiss(M){M=M.map(r=>r.map(x=>new Map(x)));const N=M.length;let prev=P
   for(let i=k+1;i<N;i++){for(let j=k+1;j<N;j++){const num=P.sub(P.mul(M[i][j],M[k][k]),P.mul(M[i][k],M[k][j]));const d=P.div(num,prev);if(!d)throw new Error('bareiss');M[i][j]=d}M[i][k]=P.zero()}
   prev=M[k][k]}
  return P.scale(M[N-1][N-1],sign)}
-// polynomials in w with coefficients in Z[a,b][z] : Bareiss over the ring Z[a,b][z]
-const R={zero:()=>[P.zero()],one:()=>[P.c(1)],isZero:f=>Z.trim(f).every(P.isZero),
-  sub:(f,g)=>Z.trim(Z.add(f,g.map(P.neg))),mul:(f,g)=>Z.trim(Z.mul(f,g)),div:(f,g)=>{if(R.isZero(f))return R.zero();const q=Z.divExact(f,g);if(!q)throw new Error('ring div');return q}}
-function sylvesterZ(f,g){ // f,g arrays over w of Z-polys
-  const tr=h=>{let d=h.length-1;while(d>0&&R.isZero(h[d]))d--;return h.slice(0,d+1)}
-  f=tr(f);g=tr(g);const n=f.length-1,m=g.length-1,N=n+m,M=[]
-  for(let r=0;r<m;r++){const row=Array.from({length:N},R.zero);for(let i=0;i<=n;i++)row[r+i]=f[n-i];M.push(row)}
-  for(let r=0;r<n;r++){const row=Array.from({length:N},R.zero);for(let i=0;i<=m;i++)row[r+i]=g[m-i];M.push(row)}
-  let prev=R.one(),sign=1
-  for(let k=0;k<N-1;k++){if(R.isZero(M[k][k])){let s=k+1;while(s<N&&R.isZero(M[s][k]))s++;if(s===N)return R.zero();[M[k],M[s]]=[M[s],M[k]];sign=-sign}
-    for(let i=k+1;i<N;i++){for(let j=k+1;j<N;j++)M[i][j]=R.div(R.sub(R.mul(M[i][j],M[k][k]),R.mul(M[i][k],M[k][j])),prev);M[i][k]=R.zero()}
-    prev=M[k][k]}
-  const det=M[N-1][N-1];return sign<0?det.map(P.neg):det}
 // strip z-poly factors
 function stripZ(h,factors){const found=[];for(const [name,f] of factors){let m=0;for(;;){const q=Z.divExact(h,f);if(!q)break;h=q;m++}if(m)found.push(name+'^'+m)}
   // content over all coefficients
@@ -132,32 +121,28 @@ const curves={
 
 
 
-// compose: g(z) = F_J(X(z)) via Res_w(D_X(z) U_J(w) - U_X(z) D_J(w), D_X V_J - V_X D_J)
-function onJ(J,X){
-  const [UJ,VJ,DJ]=J.map(Z.trim),[UX,VX,DX]=X.map(Z.trim)
-  const n=Math.max(UJ.length,VJ.length,DJ.length)
-  // coefficients over w: each coefficient a Z-poly in z
-  const lift=c=>[c]
-  const f=Array.from({length:n},(_,i)=>Z.trim(Z.add(Z.mul(DX,lift(UJ[i]??P.zero())),Z.mul(UX,lift(DJ[i]??P.zero())).map(P.neg))))
-  const g=Array.from({length:n},(_,i)=>Z.trim(Z.add(Z.mul(DX,lift(VJ[i]??P.zero())),Z.mul(VX,lift(DJ[i]??P.zero())).map(P.neg))))
-  return sylvesterZ(f,g)
-}
-
-
 // ---- the events of one form
 function formEvents(kind,b10){
   const s=kind==='elliptic'?1n:-1n
   // The invariant quadratic times 2: 2(1 - a) z^2 + 2b z - s (z = infinity is the third direction).
   const I=[P.c(-s),new Map([['0,1',2n]]),new Map([['0,0',2n],['1,0',-2n]])]
-  const [qc]=exactCurve((a,b)=>{const q=discriminantPolynomial(flux(kind,b10)(a,b));return [[q.u2,q.uv,q.v2,q.u,q.v,q.c]]})
-  const onConic=([U,V,D])=>{
-    const m=(x,y)=>Z.mul(x,y),t=[[0,m(U,U)],[1,m(U,V)],[2,m(V,V)],[3,m(U,D)],[4,m(V,D)],[5,m(D,D)]]
-    let out=[P.zero()]
-    for(const [k,poly] of t)out=Z.add(out,Z.scale(poly,qc[k]))
-    return Z.trim(out)
-  }
-  const isZeroZ=f=>Z.trim(f).every(P.isZero)
   const J=curves.J(kind,b10)
+  const families={c:I}
+  if(J[2].some(x=>!P.isZero(x)))families.j=zContent(Z.trim(J[2])).h
+  if(b10){
+    families.b=zContent(Z.trim(curves.BTp(kind,b10)[2])).h
+    // Hys±: U- = ext J = (u, v)/d; its base points are the invariant directions, d = I·Q.
+    const [u,v,d]=curves.HX(kind,b10)
+    const Q=stripZ(d,[['I',I]])
+    if(Q.found.join()!=='I^1')throw new Error('ext J: '+Q.found)
+    families.h=zContent(Q.h).h
+    // U+ - U- = jump·r/(d·I), jump = -2(P u + Q v + R d) (hysteresisDiskProjection.js), = I²·H.
+    const [Pz,Qz,Rz]=exactCurve((a,b)=>{const p=flux(kind,b10)(a,b);return [[-p.a11,p.b11-2*p.a20,2*p.b20],[-2*p.a02,2*p.b02-p.a11,p.b11],[-p.a01,p.b01-p.a10,p.b10]]})
+    const jump=Z.add(Z.add(Z.mul(Pz,u),Z.mul(Qz,v)),Z.mul(Rz,d))
+    const H=stripZ(jump,[['I',I]])
+    if(H.found.join()!=='I^2')throw new Error('jump: '+H.found)
+    families.x=zContent(H.h).h
+  }
   const events=new Map()
   const add=(poly,source)=>{
     if(P.deg(poly)<1)return
@@ -171,36 +156,14 @@ function formEvents(kind,b10){
     for(const name of r.found)add(FACT.find(([n])=>n===name.replace(/\^\d+$/,''))[1],source)
     add(r.rest,source)
   }
-  const family=(name,h)=>{
-    h=Z.trim(h)
-    if(isZeroZ(h))return
-    h=zContent(h).h
-    if(h.length<2)return
-    addFactored(sylvester(h,Z.deriv(h)),name+':disc')
-    addFactored(sylvester(h,I),name+':contact')
-    addFactored(h.at(-1),name+':infinity')
+  const letters=Object.keys(families)
+  for(const letter of letters){
+    const h=Z.trim(families[letter])
+    if(h.length>2)addFactored(sylvester(h,Z.deriv(h)),letter+':disc')
+    addFactored(h.at(-1),letter+':∞')
   }
-  family('contacts',I)
-  if(J[2].some(x=>!P.isZero(x)))family('Jpoles',J[2])
-  let JE=onConic(J)
-  for(;;){const q=Z.divExact(JE,I);if(!q)break;JE=q}
-  family('JxE',JE)
-  if(b10){
-    // ext E: the projection of BT± that is not E itself.
-    const BTp=curves.BTp(kind,b10),BTm=curves.BTm(kind,b10)
-    const BT=isZeroZ(onConic(BTp))&&!isZeroZ(onConic(BTm))?BTm:BTp
-    family('BTpoles',BT[2])
-    family('BTxJ',stripZ(onJ(J,BT),[['I',I],['D',BT[2]]]).h)
-    // ext J: its base points are the invariant directions.
-    const HX=curves.HX(kind,b10).map(F=>Z.divExact(F,I))
-    family('Hpoles',HX[2])
-    family('HxE',stripZ(onConic(HX),[['I',I],['D',HX[2]]]).h)
-    // ext J touches J where K = 2a z^2 + 4ab z -+ 1 vanishes (a double root).
-    const K1=[P.c(-1),new Map([['1,1',4n]]),new Map([['1,0',2n]])],K2=[P.c(1),new Map([['1,1',4n]]),new Map([['1,0',2n]])]
-    const HJ=stripZ(onJ(J,HX),[['I',I],['D',HX[2]],['K-',K1],['K+',K2]])
-    family('HxJ',HJ.h)
-    addFactored(sylvester(zContent(HJ.h).h,HJ.found.some(x=>x.startsWith('K-'))?K1:K2),'HxJ:K')
-  }
+  for(let i=0;i<letters.length;i++)for(let k=i+1;k<letters.length;k++)
+    addFactored(sylvester(families[letters[i]],families[letters[k]]),letters[i]+'×'+letters[k])
   return [...events.values()]
 }
 
