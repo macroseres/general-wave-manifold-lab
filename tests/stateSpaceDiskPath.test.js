@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {DEFAULT_DISK_VIEW,pathData} from '../src/geometry/state/stateSpaceView.js'
+import {DEFAULT_DISK_VIEW,diskGrid,pathData} from '../src/geometry/state/stateSpaceView.js'
 
 const g={radial:true,disk:DEFAULT_DISK_VIEW}
 const moves=d=>d.split(' ').filter(token=>token==='M').length
@@ -27,4 +27,11 @@ test('no disco, o trecho até um ponto no infinito segue o raio curvado, não um
   const d=pathData([{u:.3,v:.2},{u:-1,v:1,atInfinity:true}],g)
   assert.equal(moves(d),1)
   assert.ok(d.split(' L ').length>8)
+})
+test('a grade do disco usa valores redondos e fica mais fina quando o disco é ampliado',()=>{
+  const plain=diskGrid(DEFAULT_DISK_VIEW),magnified=diskGrid({...DEFAULT_DISK_VIEW,k:8})
+  assert.equal(plain.step,1)
+  assert.ok(plain.values.includes(1)&&plain.values.includes(-2)&&!plain.values.includes(0))
+  assert.ok(magnified.step<plain.step)
+  assert.ok(magnified.values.every(v=>Math.abs(v/magnified.step-Math.round(v/magnified.step))<1e-9))
 })

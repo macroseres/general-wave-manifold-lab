@@ -68,6 +68,31 @@ export function fittedDiskScale(points){
   const extent=reach[Math.min(reach.length-1,Math.floor(.95*(reach.length-1)))]
   return extent>0?extent/(.75/Math.sqrt(1-.75**2)):1
 }
+/**
+ * Grid of the disk: round values u = k·step and v = k·step, as point lists
+ * ready for pathData. The step follows the magnified scale (scale / k); lines
+ * are kept while their images on the axes stay at least 3 % of the visible
+ * radius apart, so they thin out towards the rim. Zero is left to the axes.
+ */
+export function diskGrid(disk=DEFAULT_DISK_VIEW){
+  const scale=Math.max(disk.su,disk.sv),k=disk.k||1,span=scale/k
+  const base=10**Math.floor(Math.log10(span))
+  const step=[1,2,2.5,5,10].map(n=>n*base).find(n=>n>=span*.75)??10*base
+  const reach=Math.min(.999,Math.hypot(disk.cx,disk.cy)+1.5/k)
+  const limit=scale*reach/Math.sqrt(1-reach*reach)
+  const radius=value=>Math.abs(value)/Math.hypot(scale,value)
+  const values=[]
+  for(const sign of [1,-1]){
+    let last=-1
+    for(let j=1;j<=400&&j*step<=limit;j++){
+      const value=Number((sign*j*step).toPrecision(12)),r=radius(value)
+      if(r-last>=.03/k){values.push(value);last=r}
+    }
+  }
+  const along=t=>Array.from({length:161},(_,i)=>scale*Math.sinh((i-80)/8)).map(t)
+  return {step,values,
+    lines:[...values.map(u=>({axis:'u',value:u,points:along(v=>({u,v}))})),...values.map(v=>({axis:'v',value:v,points:along(u=>({u,v}))}))]}
+}
 export function pathData(points,g,precision=2){
   const pixel=q=>[sx(q,g),sy(q,g)]
   const command=(name,[x,y])=>`${name} ${x.toFixed(precision)} ${y.toFixed(precision)}`

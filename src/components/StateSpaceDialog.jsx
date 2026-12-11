@@ -86,7 +86,7 @@ import {stateSpaceProjection} from '../math/state/projections.js'
 import {rarefactionPortrait,rarefactionStateLayers} from '../geometry/state/rarefactionPortrait.js'
 import {clipStatePolyline, stateSpaceGeometry} from '../geometry/state/stateSpace.js'
 import {riemannHugoniotCurve,riemannHugoniotDisk} from '../geometry/state/riemannHugoniot.js'
-import {shockStopLabel, W, H, P, DISK_RADIUS, DEFAULT_DISK_VIEW, clampDiskView, diskToPixel, pixelToDisk, zoomDiskView, fittedDiskScale, stateFromDisk, sx, sy, pathData, axisTicks, axisLabel, finiteNumber, validWindow, fittedWindow} from '../geometry/state/stateSpaceView.js'
+import {shockStopLabel, W, H, P, DISK_RADIUS, DEFAULT_DISK_VIEW, clampDiskView, diskGrid, diskToPixel, pixelToDisk, zoomDiskView, fittedDiskScale, stateFromDisk, sx, sy, pathData, axisTicks, axisLabel, finiteNumber, validWindow, fittedWindow} from '../geometry/state/stateSpaceView.js'
 import {StateMathAnnotation} from './StateMathAnnotation.jsx'
 import PhysicalColumn from './PhysicalColumn.jsx'
 
@@ -2243,6 +2243,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       {axisTicks(view.vMin,view.vMax,6).map(v=><g key={`v-${v}`}><line x1={P-6} x2={P} y1={sy({u:view.uMin,v},view)} y2={sy({u:view.uMin,v},view)} className="stateAxisTick"/><text x={P-10} y={sy({u:view.uMin,v},view)+4} textAnchor="end" className="stateAxisTickLabel">{axisLabel(v)}</text></g>)}
       </g>}{showAxes&&!radial&&x0!==null&&<line x1={x0} x2={x0} y1={P} y2={H-P} className="chartAxis"/>}{showAxes&&!radial&&y0!==null&&<line x1={P} x2={W-P} y1={y0} y2={y0} className="chartAxis"/>}
       {radial&&<g pointerEvents="none" aria-label="Borda do disco · direções no infinito">
+        {showAxes&&<StateDiskGrid view={view} centre={diskCentre} radius={diskRadius}/>}
         <circle cx={diskCentre[0]} cy={diskCentre[1]} r={diskRadius} fill="none" className="chartAxis"/>
         {showAxes&&<><line x1={diskCentre[0]-diskRadius} x2={diskCentre[0]+diskRadius} y1={diskCentre[1]} y2={diskCentre[1]} className="chartAxis"/>
         <line x1={diskCentre[0]} x2={diskCentre[0]} y1={diskCentre[1]-diskRadius} y2={diskCentre[1]+diskRadius} className="chartAxis"/></>}
@@ -2541,4 +2542,29 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       onOpenChains={openChainsPanel} xi={sharedXi} onXiChange={setSharedXi}/>}
 </WorkspaceLayout>
   </div>
+}
+
+/**
+ * Grid of the compactified disk: the lines u = k·step and v = k·step, which
+ * the disk bends into half-ellipses, with their values along the axes, kept
+ * apart and inside the visible part of the disk.
+ */
+function StateDiskGrid({view,centre,radius}){
+  const grid=useMemo(()=>diskGrid(view.disk),[view.disk])
+  const visible=([x,y])=>x>=P&&x<=W-P&&y>=P/2&&y<=H-P/2&&Math.hypot(x-centre[0],y-centre[1])<radius-14
+  const labels=axis=>{
+    const kept=[]
+    for(const value of [...grid.values].sort((a,b)=>Math.abs(a)-Math.abs(b))){
+      const q=axis==='u'?{u:value,v:0}:{u:0,v:value},at=[sx(q,view),sy(q,view)]
+      if(!visible(at)||Math.hypot(at[0]-centre[0],at[1]-centre[1])<22||kept.some(k=>Math.hypot(k.at[0]-at[0],k.at[1]-at[1])<34))continue
+      kept.push({value,at})
+    }
+    return kept
+  }
+  return <g className="stateDiskGrid" data-plot-keep="">
+    <defs><clipPath id="stateDiskGridClip"><circle cx={centre[0]} cy={centre[1]} r={radius}/></clipPath></defs>
+    <g clipPath="url(#stateDiskGridClip)">{grid.lines.map(line=><path key={line.axis+line.value} d={pathData(line.points,view,1)}/>)}</g>
+    {labels('u').map(({value,at})=><text key={'u'+value} x={at[0]} y={at[1]+16} textAnchor="middle" className="stateAxisTickLabel">{axisLabel(value)}</text>)}
+    {labels('v').map(({value,at})=><text key={'v'+value} x={at[0]+6} y={at[1]+4} className="stateAxisTickLabel">{axisLabel(value)}</text>)}
+  </g>
 }

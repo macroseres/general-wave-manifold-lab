@@ -397,6 +397,8 @@
 }
 
 .stateAxisTick{stroke:var(--gwml-chart-axis);stroke-width:1;opacity:.65}
+.stateDiskGrid path{fill:none;stroke:#9fb0bb;stroke-opacity:.16;stroke-width:1;vector-effect:non-scaling-stroke}
+.stateDiskGrid .stateAxisTickLabel{paint-order:stroke;stroke:var(--gwml-bg-canvas,#101215);stroke-width:3px}
 .stateAxisTickLabel{fill:var(--gwml-text-secondary);font-size:var(--gwml-fs-sm);font-variant-numeric:tabular-nums}
 .app>.gwmlTopbar{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;min-height:50px!important;height:50px!important;padding:5px 16px!important;gap:14px!important;background:var(--gwml-bg-panel);border-bottom:1px solid var(--gwml-chrome-divider)}
 .gwmlTopbarBrand{grid-column:1;display:flex;align-items:center;gap:9px;min-width:0;white-space:nowrap}
