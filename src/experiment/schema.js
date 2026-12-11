@@ -1,164 +1,122 @@
-import { numericalPolicySnapshot } from '../math/numerics/policy.js'
+// An experiment keeps the least that reproduces a Riemann problem: the flux,
+// the two states, and, only when they were chosen, the construction to build,
+// the window of the state plane and the built-in study it shows. Everything
+// computed from them (curves, chains, checks) and everything about the view
+// (layers, scales, panels) is left to the app.
 
-const EXPERIMENT_SCHEMA = 'general-wave-manifold-lab/experiment'
-const EXPERIMENT_SCHEMA_VERSION = 4
+const EXPERIMENT_SCHEMA='general-wave-manifold-lab/experiment'
+const EXPERIMENT_SCHEMA_VERSION=5
 
-const COEFFICIENT_KEYS=['a20','a11','a02','a10','a01','b20','b11','b02','b10','b01']
-const ADDED_VISIBILITY_KEYS=['showDS','showJ','showKMinus','showKPlus']
-const VISIBILITY_KEYS=[...ADDED_VISIBILITY_KEYS,'showSMinus','showSPlus','showRarefaction','showRareCurves','showFiniteStable','showFiniteUnstable','showInfinityStable','showInfinityUnstable']
-const WAVE_VISIBILITY_KEYS=[
-  'showCharacteristicSlow','showCharacteristicFast','showCoincidence','showLeftRiemannHugoniot','showRightRiemannHugoniot',
-  'showMinusStateFibre','showPlusStateFibre','showForwardCharacteristicPoint','showBackwardCharacteristicPoint',
-  'showForwardFastCharacteristicPoint','showBackwardSlowCharacteristicPoint','showNonlocalShock','showSlowNonlocalEnd',
-  'showForwardShockArc','showIntermediateSurface','showMiddleFibre','showCompositeForwardArc','showCurveArrows',
-  'showRarefactionJoin','showMiddlePoint','showSlowMiddlePoint','showReflectedFastWave','showSeededKs',
-  'showFullPsRarefaction','showLeftSeededRarefaction','showSlowRarefactionCoincidence','showRightSeededRarefaction',
-  'showFastInflectionJunction','showReflectedInflectionJunction','showBackwardMinusJunction','showInflectionJunction','showKsDs','showFastMinus',
-  'showFastPlus','showReflectedMinus','showReflectedPlus','showBTMinus','showBTPlus','showHysteresisMinus',
-  'showHysteresisPlus','showSecondaryLeft','showSecondaryRight','showHopfMinus','showHopfPlus',
-]
-const CONSTRUCTION_MAPS=['sonicConstructionVisibility','forwardPlusPointVisibility','forwardSonicPointVisibility',
-  'hiddenReflectedArcs','visibleFastArcs','pointVisibility']
+export const COEFFICIENT_KEYS=['a20','a11','a02','a10','a01','b20','b11','b02','b10','b01']
+const KEYS=['schema','schemaVersion','title','flux','states','construction','stateWindow','study']
+const WINDOW_KEYS=['uMin','uMax','vMin','vMax']
 
-function validateConstruction(value){
-  if(value===undefined)return undefined
-  exactKeys(value,['requested','selectedIndex','selectedPattern','sonicSeedId'],'construction')
-  booleanValue(value.requested,'construction.requested')
-  if(!Number.isInteger(value.selectedIndex)||value.selectedIndex < -1)throw new Error('construction.selectedIndex inválido')
-  for(const key of ['selectedPattern','sonicSeedId'])
-    if(value[key]!==null&&typeof value[key]!=='string')throw new Error(`construction.${key} inválido`)
-  for(const key of CONSTRUCTION_MAPS){
-    if(value[key]===undefined)continue
-    if(!value[key]||typeof value[key]!=='object'||Array.isArray(value[key]))throw new Error(`construction.${key} inválido`)
-    for(const v of Object.values(value[key]))booleanValue(v,`construction.${key}`)
-  }
-  if(value.fixedState!==undefined)validateRiemannState(value.fixedState,'construction.fixedState')
-  if(value.selectedMiddle!==undefined)validateRiemannState(value.selectedMiddle,'construction.selectedMiddle')
-  return copy(value)
+function plainObject(value,name){
+  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error(`${name} inválido`)
+  return value
 }
-
+function onlyKeys(object,keys,name){
+  for(const key of Object.keys(object))if(!keys.includes(key))throw new Error(`${name}.${key} não faz parte do experimento`)
+}
 function finiteNumber(value,name){
   if(typeof value!=='number'||!Number.isFinite(value))throw new Error(`${name} deve ser um número finito`)
   return value
 }
-function booleanValue(value,name){
-  if(typeof value!=='boolean')throw new Error(`${name} deve ser booleano`)
+function text(value,name){
+  if(typeof value!=='string'||!value.trim())throw new Error(`${name} deve ser um texto`)
   return value
 }
-function exactKeys(object,keys,name){
-  if(!object||typeof object!=='object'||Array.isArray(object))throw new Error(`${name} inválido`)
-  for(const key of keys)if(!(key in object))throw new Error(`${name}.${key} ausente`)
-}
-function copy(value){return JSON.parse(JSON.stringify(value))}
-function validateRiemannState(value,name){
-  if(value===null)return null
+function state(value,name){
+  if(value===null||value===undefined)return null
   if(!Array.isArray(value)||value.length!==2)throw new Error(`${name} deve conter duas coordenadas ou null`)
   return value.map((number,index)=>finiteNumber(number,`${name}[${index}]`))
 }
-
-export function createExperiment({appVersion,coefficients,samplingDomain,point,visibility,axisScale,intersectionPointVisibility,stateProjection,stateViewMode,statePointView,riemannStates={left:null,right:null},construction}){
-  return {
-    schema:EXPERIMENT_SCHEMA,
-    schemaVersion:EXPERIMENT_SCHEMA_VERSION,
-    producer:{app:'general-wave-manifold-lab',version:appVersion},
-    scientific:{
-      flux:Object.fromEntries(COEFFICIENT_KEYS.map(key=>[key,coefficients[key]])),
-      samplingDomain:{tauMin:samplingDomain.tauMin,tauMax:samplingDomain.tauMax,YMin:samplingDomain.YMin,YMax:samplingDomain.YMax},
-      point:{tau:point.tau,Y:point.Y,zc:point.zc},
-      riemannStates:{left:validateRiemannState(riemannStates.left,'riemannStates.left'),right:validateRiemannState(riemannStates.right,'riemannStates.right')},
-      ...(construction?{construction:validateConstruction(construction)}:{}),
-      chartConvention:{finite:'z',reciprocal:'Z=1/z',visual:'zc=(2/pi) arctan(z)'},
-      numericalPolicy:numericalPolicySnapshot(),
-    },
-    presentation:{
-      visibility:Object.fromEntries([...VISIBILITY_KEYS,...WAVE_VISIBILITY_KEYS.filter(key=>key in visibility)]
-        .map(key=>[key,key in visibility?visibility[key]:(ADDED_VISIBILITY_KEYS.includes(key)?false:undefined)])),
-      ...(intersectionPointVisibility?{intersectionPointVisibility:copy(intersectionPointVisibility)}:{}),
-      ...(stateProjection!==undefined?{stateProjection}:{}),
-      ...(stateViewMode!==undefined?{stateViewMode}:{}),
-      ...(statePointView!==undefined?{statePointView}:{}),
-      axisScale:{tau:axisScale.tau,Y:axisScale.Y,zc:axisScale.zc},
-    },
-  }
+function flux(value){
+  plainObject(value,'flux')
+  onlyKeys(value,COEFFICIENT_KEYS,'flux')
+  return Object.fromEntries(COEFFICIENT_KEYS.map(key=>[key,finiteNumber(value[key],`flux.${key}`)]))
+}
+function stateWindow(value){
+  plainObject(value,'stateWindow')
+  onlyKeys(value,WINDOW_KEYS,'stateWindow')
+  const window=Object.fromEntries(WINDOW_KEYS.map(key=>[key,finiteNumber(value[key],`stateWindow.${key}`)]))
+  if(window.uMin>=window.uMax||window.vMin>=window.vMax)throw new Error('stateWindow: o mínimo deve ser menor que o máximo')
+  return window
+}
+function construction(value){
+  plainObject(value,'construction')
+  onlyKeys(value,['pattern'],'construction')
+  if(value.pattern!==undefined&&value.pattern!==null)text(value.pattern,'construction.pattern')
+  return {pattern:value.pattern??null}
 }
 
-function migrateExperiment(input){
-  if(input?.schema!==EXPERIMENT_SCHEMA||![1,2,3].includes(input.schemaVersion))return input
-  const migrated=copy(input)
-  if(migrated.schemaVersion===1&&migrated.scientific?.domain){
-    migrated.scientific.samplingDomain=migrated.scientific.domain
-    delete migrated.scientific.domain
-    migrated.schemaVersion=2
-  }
-  if(migrated.schemaVersion===2){
-    if(!migrated.scientific||typeof migrated.scientific!=='object')return migrated
-    migrated.scientific.riemannStates={left:null,right:null}
-    migrated.schemaVersion=3
-  }
-  if(migrated.schemaVersion===3){
-    const visibility=migrated.presentation?.visibility
-    if(visibility&&typeof visibility==='object'&&!Array.isArray(visibility)){
-      for(const key of ADDED_VISIBILITY_KEYS)if(!(key in visibility))visibility[key]=false
-    }
-    migrated.schemaVersion=4
-  }
-  return migrated
-}
-
-export function validateExperiment(rawInput){
-  const input=migrateExperiment(rawInput)
-  if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Experimento deve ser um objeto JSON')
+/** The experiment in its standard form, or an error naming what is wrong. */
+export function validateExperiment(input){
+  plainObject(input,'Experimento')
   if(input.schema!==EXPERIMENT_SCHEMA)throw new Error('Schema de experimento desconhecido')
   if(input.schemaVersion!==EXPERIMENT_SCHEMA_VERSION)throw new Error(`Versão de schema não suportada: ${input.schemaVersion}`)
-  exactKeys(input.producer,['app','version'],'producer')
-  if(input.producer.app!=='general-wave-manifold-lab')throw new Error('Experimento pertence a outro aplicativo')
-  exactKeys(input.scientific,['flux','samplingDomain','point','chartConvention','numericalPolicy','riemannStates'],'scientific')
-  exactKeys(input.scientific.flux,COEFFICIENT_KEYS,'scientific.flux')
-  for(const key of COEFFICIENT_KEYS)finiteNumber(input.scientific.flux[key],`scientific.flux.${key}`)
-  exactKeys(input.scientific.samplingDomain,['tauMin','tauMax','YMin','YMax'],'scientific.samplingDomain')
-  for(const key of ['tauMin','tauMax','YMin','YMax'])finiteNumber(input.scientific.samplingDomain[key],`scientific.samplingDomain.${key}`)
-  if(input.scientific.samplingDomain.tauMin>=input.scientific.samplingDomain.tauMax)throw new Error('Intervalo de amostragem inválido: tauMin deve ser menor que tauMax')
-  if(input.scientific.samplingDomain.YMin>=input.scientific.samplingDomain.YMax)throw new Error('Intervalo de amostragem inválido: YMin deve ser menor que YMax')
-  exactKeys(input.scientific.point,['tau','Y','zc'],'scientific.point')
-  for(const key of ['tau','Y','zc'])finiteNumber(input.scientific.point[key],`scientific.point.${key}`)
-  if(Math.abs(input.scientific.point.zc)>=1)throw new Error('Ponto inválido: |zc| deve ser menor que 1')
-  exactKeys(input.scientific.riemannStates,['left','right'],'scientific.riemannStates')
-  for(const side of ['left','right'])validateRiemannState(input.scientific.riemannStates[side],`scientific.riemannStates.${side}`)
-  validateConstruction(input.scientific.construction)
-  exactKeys(input.presentation,['visibility','axisScale'],'presentation')
-  exactKeys(input.presentation.visibility,VISIBILITY_KEYS,'presentation.visibility')
-  for(const key of VISIBILITY_KEYS)booleanValue(input.presentation.visibility[key],`presentation.visibility.${key}`)
-  for(const key of WAVE_VISIBILITY_KEYS)
-    if(key in input.presentation.visibility)booleanValue(input.presentation.visibility[key],`presentation.visibility.${key}`)
-  if(input.presentation.stateProjection!==undefined&&!['minus','plus'].includes(input.presentation.stateProjection))
-    throw new Error('presentation.stateProjection inválida')
-  if(input.presentation.stateViewMode!==undefined&&!['plane','disk'].includes(input.presentation.stateViewMode))
-    throw new Error('presentation.stateViewMode inválido')
-  const statePointView=input.presentation.statePointView
-  if(statePointView!==undefined){
-    const w=statePointView?.window,t=statePointView?.tangencyVisibility
-    if(!w||![w.uMin,w.uMax,w.vMin,w.vMax].every(Number.isFinite)||w.uMin>=w.uMax||w.vMin>=w.vMax||
-      !t||typeof t!=='object'||Array.isArray(t)||Object.values(t).some(value=>typeof value!=='boolean'))
-      throw new Error('presentation.statePointView inválido')
+  onlyKeys(input,KEYS,'experimento')
+  plainObject(input.states,'states')
+  onlyKeys(input.states,['left','right'],'states')
+  const experiment={
+    schema:EXPERIMENT_SCHEMA,
+    schemaVersion:EXPERIMENT_SCHEMA_VERSION,
+    title:input.title===undefined?'Experimento':text(input.title,'title'),
+    flux:flux(input.flux),
+    states:{left:state(input.states.left,'states.left'),right:state(input.states.right,'states.right')},
   }
-  const intersectionVisibility=input.presentation.intersectionPointVisibility
-  if(intersectionVisibility!==undefined){
-    exactKeys(intersectionVisibility,[],'presentation.intersectionPointVisibility')
-    for(const [id,value] of Object.entries(intersectionVisibility))
-      booleanValue(value,`presentation.intersectionPointVisibility.${id}`)
+  if(input.construction!==undefined){
+    if(!experiment.states.left||!experiment.states.right)throw new Error('construction exige os dois estados')
+    experiment.construction=construction(input.construction)
   }
-  exactKeys(input.presentation.axisScale,['tau','Y','zc'],'presentation.axisScale')
-  for(const key of ['tau','Y','zc'])if(finiteNumber(input.presentation.axisScale[key],`presentation.axisScale.${key}`)<=0)throw new Error(`presentation.axisScale.${key} deve ser positiva`)
-  if(!input.scientific.numericalPolicy||typeof input.scientific.numericalPolicy!=='object')throw new Error('Política numérica ausente')
-  return copy(input)
+  if(input.stateWindow!==undefined)experiment.stateWindow=stateWindow(input.stateWindow)
+  if(input.study!==undefined)experiment.study=text(input.study,'study')
+  return experiment
+}
+
+export function createExperiment({title,flux,states,construction,stateWindow,study}){
+  return validateExperiment({
+    schema:EXPERIMENT_SCHEMA,schemaVersion:EXPERIMENT_SCHEMA_VERSION,title,flux,
+    states:{left:states?.left??null,right:states?.right??null},
+    ...(construction?{construction}:{}),
+    ...(stateWindow?{stateWindow}:{}),
+    ...(study?{study}:{}),
+  })
+}
+
+// Files of versions 1 to 4 kept the whole session. Only the flux, the
+// states, the chosen construction and the window of the plane are carried
+// over; a file without a usable flux cannot be converted.
+function convertLegacy(input){
+  const scientific=plainObject(input.scientific,'scientific')
+  const old=scientific.construction
+  const pattern=old?.requested?old.selectedPattern??null:undefined
+  const window=input.presentation?.statePointView?.window
+  const states={left:state(scientific.riemannStates?.left,'riemannStates.left'),right:state(scientific.riemannStates?.right,'riemannStates.right')}
+  return createExperiment({
+    title:typeof input.title==='string'&&input.title.trim()?input.title:undefined,
+    flux:scientific.flux,
+    states,
+    construction:pattern!==undefined&&states.left&&states.right?{pattern}:undefined,
+    stateWindow:window,
+  })
+}
+
+/** Any experiment this app has written, in the standard form. */
+export function readExperiment(input){
+  if(input?.schema===EXPERIMENT_SCHEMA&&[1,2,3,4].includes(input.schemaVersion)){
+    try{return convertLegacy(input)}
+    catch(error){throw new Error(`Experimento antigo (v${input.schemaVersion}) não pôde ser convertido: ${error.message}`)}
+  }
+  return validateExperiment(input)
 }
 
 export function parseExperiment(text){
   let input
   try{input=JSON.parse(text)}catch{throw new Error('Arquivo não contém JSON válido')}
-  return validateExperiment(input)
+  return readExperiment(input)
 }
 
-export function numericalPolicyMatchesCurrent(experiment){
-  return JSON.stringify(experiment.scientific.numericalPolicy)===JSON.stringify(numericalPolicySnapshot())
+export function serializeExperiment(experiment){
+  return JSON.stringify(validateExperiment(experiment),null,2)
 }

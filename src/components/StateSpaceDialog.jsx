@@ -86,7 +86,7 @@ import {stateSpaceProjection} from '../math/state/projections.js'
 import {rarefactionPortrait,rarefactionStateLayers} from '../geometry/state/rarefactionPortrait.js'
 import {clipStatePolyline, stateSpaceGeometry} from '../geometry/state/stateSpace.js'
 import {riemannHugoniotCurve,riemannHugoniotDisk} from '../geometry/state/riemannHugoniot.js'
-import {shockStopLabel, W, H, P, DISK_RADIUS, DEFAULT_DISK_VIEW, clampDiskView, diskGrid, diskToPixel, pixelToDisk, zoomDiskView, fittedDiskScale, stateFromDisk, sx, sy, pathData, axisTicks, axisLabel, finiteNumber, validWindow, fittedWindow} from '../geometry/state/stateSpaceView.js'
+import {shockStopLabel, W, H, P, DISK_RADIUS, DEFAULT_DISK_VIEW, DEFAULT_STATE_WINDOW, clampDiskView, diskGrid, diskToPixel, pixelToDisk, zoomDiskView, fittedDiskScale, stateFromDisk, sx, sy, pathData, axisTicks, axisLabel, finiteNumber, validWindow, fittedWindow} from '../geometry/state/stateSpaceView.js'
 import {StateMathAnnotation} from './StateMathAnnotation.jsx'
 import PhysicalColumn from './PhysicalColumn.jsx'
 
@@ -311,7 +311,7 @@ function useInflectionProjection(p,visible,uMin,uMax,vMin,vMax,radial){
 
 const PhysicalSpaceDialog=lazy(()=>import('./PhysicalSpaceDialog.jsx'))
 
-export default function StateSpaceDialog({sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,onRestoreStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,chainExample=null,statePanelRequest=null,importedChainFit=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},locusWindow,btCurveMode,sonicMeshMode,open,onClose,inline=false,state,p,tauMin,tauMax,riemannStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,selectedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
+export default function StateSpaceDialog({sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,onRestoreStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},locusWindow,btCurveMode,sonicMeshMode,open,onClose,inline=false,state,p,tauMin,tauMax,riemannStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,selectedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   useEffect(()=>{if(!open||inline)return undefined;const key=e=>{if(e.key==='Escape'&&!e.defaultPrevented)onClose()};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[open,onClose,inline])
   const [showRarefactionField,setShowRarefactionField]=useWorkspacePreference('states.showRarefactionField', false)
   const data=useMemo(()=>{
@@ -326,7 +326,7 @@ export default function StateSpaceDialog({sharedXiState,onSharedXiChange,physica
   const rightHugoniot=useMemo(()=>riemannHugoniotCurve(rightState,p,'backward'),[rightState,p])
   const riemannHugoniot=useMemo(()=>({left:leftHugoniot,right:rightHugoniot}),[leftHugoniot,rightHugoniot])
   if(!open)return null
-  return <div className={inline?"inlineWorkspaceBackdrop":"localChartBackdrop"} onPointerDown={inline?undefined:onClose}><section className={inline?"localChartDialog inlineWorkspaceDialog":"localChartDialog"} onPointerDown={e=>e.stopPropagation()} aria-modal={inline?undefined:"true"} role="dialog" aria-label="Espaço de estados (u, v)">{!inline&&<header><h2 id="state-space-title">Espaço de estados (u, v)</h2><button onClick={onClose}>Fechar</button></header>}{!data?<div className="localChartBody"><p>O ponto atual não possui uma fibra regular para definir a janela do espaço de estados.</p></div>:<StatePlot sharedXiState={sharedXiState} onSharedXiChange={onSharedXiChange} physical={physical} statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={onRestoreStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGenerators} ksConnection={ksConnection} tauMin={tauMin} tauMax={tauMax} showRarefactionField={showRarefactionField} setShowRarefactionField={setShowRarefactionField} chainExample={chainExample} statePanelRequest={statePanelRequest} importedChainFit={importedChainFit} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={onBuildCandidates} showJ={showJ} sharedLoci={sharedLoci} locusVisibility={locusVisibility} locusWindow={locusWindow} btCurveMode={btCurveMode} sonicMeshMode={sonicMeshMode} geometry={data} riemannHugoniot={riemannHugoniot} riemannStates={riemannStates} onChangeRiemannState={onChangeRiemannState} onProfileCandidates={onProfileCandidates} onSolutionSelection={onSolutionSelection} selectedCandidateIndex={selectedCandidateIndex} onSelectCandidate={onSelectCandidate} projectionRequest={projectionRequest} onInspectWavePoint3D={onInspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={onTogglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p}/>}</section></div>
+  return <div className={inline?"inlineWorkspaceBackdrop":"localChartBackdrop"} onPointerDown={inline?undefined:onClose}><section className={inline?"localChartDialog inlineWorkspaceDialog":"localChartDialog"} onPointerDown={e=>e.stopPropagation()} aria-modal={inline?undefined:"true"} role="dialog" aria-label="Espaço de estados (u, v)">{!inline&&<header><h2 id="state-space-title">Espaço de estados (u, v)</h2><button onClick={onClose}>Fechar</button></header>}{!data?<div className="localChartBody"><p>O ponto atual não possui uma fibra regular para definir a janela do espaço de estados.</p></div>:<StatePlot sharedXiState={sharedXiState} onSharedXiChange={onSharedXiChange} physical={physical} statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={onRestoreStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGenerators} ksConnection={ksConnection} tauMin={tauMin} tauMax={tauMax} showRarefactionField={showRarefactionField} setShowRarefactionField={setShowRarefactionField} chainExample={chainExample} statePanelRequest={statePanelRequest} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={onBuildCandidates} showJ={showJ} sharedLoci={sharedLoci} locusVisibility={locusVisibility} locusWindow={locusWindow} btCurveMode={btCurveMode} sonicMeshMode={sonicMeshMode} geometry={data} riemannHugoniot={riemannHugoniot} riemannStates={riemannStates} onChangeRiemannState={onChangeRiemannState} onProfileCandidates={onProfileCandidates} onSolutionSelection={onSolutionSelection} selectedCandidateIndex={selectedCandidateIndex} onSelectCandidate={onSelectCandidate} projectionRequest={projectionRequest} onInspectWavePoint3D={onInspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={onTogglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p}/>}</section></div>
 }
 
 // Distinct from the family colors of wave curves (Plohr, visualization note).
@@ -378,7 +378,7 @@ function selectionMessage(selection,profiles,model){
   return prefix+'todas as cadeias encontradas violam o critério.'
 }
 
-function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,tauMin,tauMax,showRarefactionField,setShowRarefactionField,chainExample=null,statePanelRequest=null,importedChainFit=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},locusWindow,btCurveMode,sonicMeshMode,geometry:g,riemannHugoniot,riemannStates:initialStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,p,selectedCandidateIndex:requestedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
+function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,tauMin,tauMax,showRarefactionField,setShowRarefactionField,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},locusWindow,btCurveMode,sonicMeshMode,geometry:g,riemannHugoniot,riemannStates:initialStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,p,selectedCandidateIndex:requestedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   const riemannStates=initialStates??EMPTY_RIEMANN_STATES
   const [admissibilityModelPreference,setAdmissibilityModelId]=useWorkspacePreference('states.admissibilityModel',defaultAdmissibilityModel)
   const admissibilityModelId=admissibilityModel(admissibilityModelPreference).id
@@ -712,7 +712,6 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     setActivity('curves')
     setActivityPanelOpen(true)
   },[projectionRequest,setStateProjection,setActivity,setActivityPanelOpen])
-  const DEFAULT_STATE_WINDOW={uMin:-1,uMax:1,vMin:-2,vMax:2}
   const STORAGE_WINDOW_KEY='gwml.stateSpace.savedViewport.v1'
   const [savedWindow,setSavedWindow]=useState(()=>{
     try {
@@ -923,7 +922,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     setActivityPanelOpen(true)
     revealSolutionFromEffect()
     onSelectCandidate?.(index)
-    if(index>=0){
+    if(index>=0&&chainExample.fit!==false){
       const candidate=allProfiles[index]
       const {left,right}=chainExample.riemannStates
       const middle=candidate.middle??candidate.states?.[1]??left
@@ -947,19 +946,6 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     const next=fittedWindow(g,null,[...activeStates,...chainGeometry.points,...chainGeometry.junctions,...constructionPoints])
     applyWindow(next,{record:true})
   }
-  const appliedImportedChainFit=useRef(null)
-  const fitImportedChain=useEffectEvent(()=>{
-    setShowChain(true)
-    const anchorPoints=activeStates.filter(Array.isArray).map(([u,v])=>({u,v}))
-    applyWindow(fittedWindow({...g,curves:[],projection:null,anchorPoints},null,
-      [...chainGeometry.points,...chainGeometry.junctions]),{record:true})
-  })
-  useEffect(()=>{
-    if(!importedChainFit||!activeProfile||selectedCandidateIndex!==importedChainFit.index||
-      appliedImportedChainFit.current===importedChainFit)return
-    appliedImportedChainFit.current=importedChainFit
-    fitImportedChain()
-  },[importedChainFit,activeProfile,selectedCandidateIndex])
   // In the disk ＋ and − magnify the picture about its centre (the wheel, about the cursor).
   const zoomAt=(factor,anchor=null)=>radial?applyDisk(zoomDiskView(disk,1/factor),{record:true}):applyWindow(zoomWindow(window,factor,anchor??[(view.uMin+view.uMax)/2,(view.vMin+view.vMax)/2]),{record:true})
   // Ampliação anisotrópica do domínio visível, preservando o centro do eixo.

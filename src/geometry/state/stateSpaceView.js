@@ -26,6 +26,8 @@ export const DISK_RADIUS=(H-2*P)/2
  * (the rim stays infinity). The picture is then magnified k times about the
  * disk point (cx, cy).
  */
+// The window of the state plane before any zoom or pan.
+export const DEFAULT_STATE_WINDOW=Object.freeze({uMin:-1,uMax:1,vMin:-2,vMax:2})
 export const DEFAULT_DISK_VIEW=Object.freeze({k:1,cx:0,cy:0,su:1,sv:1})
 const MAX_DISK_ZOOM=256
 /** A disk view kept valid: k in [1, 256], the magnified window inside the disk. */

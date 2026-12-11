@@ -17,7 +17,7 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <main>
 <h1 id="estados-iniciais-do-problema-de-riemann">Initial states of the Riemann problem</h1>
 <p>The state panel allows to position independently <code>U_L</code> e <code>U_R</code> by L/R, click and hover.<code>null</code>).</p>
-<p>From the schema v3, <code>scientific.riemannStates</code> registra <code>{left:[u,v]|null,right:[u,v]|null}</code>. The import validates that coordinates are finite numbers. Experiments v1 and v2 are migrated, with both states absent, without inventing initial data.</p>
+<p>In schema v5, <code>states</code> records <code>{left:[u,v]|null,right:[u,v]|null}</code>. Opening checks that the coordinates are finite numbers. Files of versions 3 and 4 bring the states of <code>scientific.riemannStates</code>; files of versions 1 and 2 open with both states absent, without inventing initial data. See <a href="REPRODUCIBILITY.html">Reproducible experiments</a>.</p>
 <p>This change only persists initial data; it does not build or certify a Riemann solution. The synchronization of solutions between state space, wave variety and physical space requires an admissible solver.</p>
 
 </main>

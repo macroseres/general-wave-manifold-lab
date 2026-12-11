@@ -16,27 +16,22 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <body>
 <main>
 <h1 id="reproducible-experiments">Reproducible experiments</h1>
-<p><code>v0.7.0-dev.16</code> introduces schema <code>general-wave-manifold-lab/experiment</code>, version 1.</p>
-<p>The JSON document deliberately separates two kinds of state.</p>
-<h2 id="scientific-state">Scientific state</h2>
+<p>An experiment is a JSON document of schema <code>general-wave-manifold-lab/experiment</code>, version 5. It keeps the least that reproduces a Riemann problem; everything computed from it and everything about the view is left to the app.</p>
+<h2 id="kept">What is kept</h2>
 <ul>
-<li>the ten coefficients of the general quadratic flux;</li>
-<li>the <code>(tau,Y)</code> sampling window (not the mathematical domain of <code>W</code>);</li>
-<li>the selected <code>(tau,Y,zc)</code> point, with the chart convention recorded explicitly;</li>
-<li>a snapshot of the canonical numerical policy;</li>
-<li>producer application and version metadata.</li>
+<li><code>title</code>;</li>
+<li><code>flux</code>: the ten coefficients of the general quadratic flux;</li>
+<li><code>states</code>: <code>{left:[u,v]|null,right:[u,v]|null}</code>;</li>
+<li><code>construction</code>, only when a construction was asked for: <code>{pattern}</code>, the chain pattern to build and select;</li>
+<li><code>stateWindow</code>, only when it is not the default window: <code>{uMin,uMax,vMin,vMax}</code> of the state plane;</li>
+<li><code>study</code>, only for a built-in article study: its id. The app knows which panel reads the study and which layers it draws.</li>
 </ul>
-<p>These fields determine the mathematical/numerical experiment. A saved numerical-policy snapshot is compared with the current application policy on import. A mismatch is reported explicitly; it is never silently presented as exact numerical reproduction.</p>
-<h2 id="presentation-state">Presentation state</h2>
-<ul>
-<li>visibility of sonic and rarefaction objects;</li>
-<li>visual axis scales.</li>
-</ul>
-<p>Presentation state is saved because it is needed to reconstruct a scientific figure, but it is not part of the mathematical definition.</p>
-<p>Camera pose is not yet persisted: the current Three.js camera remains renderer-owned. Persisting it later must not move camera state into the mathematical layer.</p>
+<p>Any other field is refused. Curves, chains, intersections and checks are always recomputed, and layers, scales, panels, the sampling window and the 3D point are not saved.</p>
+<h2 id="opening">Opening</h2>
+<p>Every experiment, from the Experiment menu or from a file, goes through one path. Before it is opened the app asks whether the layers and the view now active are kept. <strong>Keep</strong> applies only what the experiment names. <strong>Restore defaults</strong> starts the session afresh, with every layer, panel and view at its initial value, and then applies the experiment. Theme, density and language are not affected.</p>
+<p>The menu entries are standard experiments with stable ids (<code>src/experiment/catalog.js</code>). An edited entry is kept in the browser under <code>gwml-experiment:&lt;id&gt;</code>.</p>
 <h2 id="compatibility">Compatibility</h2>
-<p>Schema versions are independent from application versions. Unknown schema versions are rejected rather than guessed. Future changes must add an explicit migration before older files are accepted under a new structure.</p>
-<p>Schema v2 names this field <code>scientific.samplingDomain</code>. Schema v1 files with <code>scientific.domain</code> are migrated on import so the terminology correction does not discard dev.16 experiments.</p>
+<p>Files of versions 1 to 4 are converted on opening: their flux, Riemann states, requested construction and plane window are kept, and the rest is dropped. A file that cannot be converted is refused with the reason. Edited menu entries saved before version 5 are converted once; those that cannot be converted, or whose entry no longer exists, are deleted. Unknown versions are rejected rather than guessed.</p>
 
 </main>
 </body>

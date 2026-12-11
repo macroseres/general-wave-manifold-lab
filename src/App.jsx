@@ -1,9 +1,7 @@
 import {hysteresisPaths} from './geometry/sonic/hysteresis.js'
 import {figure7Cases} from './experiment/isaacsonFigure7.js'
-import {figure6Positions} from './experiment/isaacsonFigure6.js'
 import {isaacsonCompositeFigures} from './experiment/isaacsonCompositeFigures.js'
-import {figure3a,figure3AxisStates,isIsaacsonFigure3Flux} from './experiment/isaacsonFigure3a.js'
-import {sectorState} from './experiment/isaacsonFigure3Sectors.js'
+import {isIsaacsonFigure3Flux} from './experiment/isaacsonFigure3a.js'
 import WaveChainOverview3D from './components/WaveChainOverview3D.jsx'
 import SimilarityXiControl3D from './components/SimilarityXiControl3D.jsx'
 import {similarityWavePointAtXi} from './geometry/physical/similarityWavePoint.js'
@@ -52,7 +50,7 @@ import PointInspection3D from './components/PointInspection3D.jsx'
 import { MathLabel } from './components/math/MathLabel.jsx'
 import {buildCompositeSceneData,compositeSceneDiagnostics,finiteMinusCompositeEquilibria,infinityMinusCompositeEquilibria,minusCompositeSeparatrixGeometry} from './geometry/composite/compositeSceneData.js';import metadata from '../package.json'
 import ContinuationAuditPanel from './components/ContinuationAuditPanel.jsx'
-import {Activity,lazy,startTransition,Suspense,useCallback,useEffect,useLayoutEffect,useMemo,useReducer,useRef,useState} from 'react';import {createFluxState,fluxReducer} from './state/fluxHistory.js';import StateSpaceDialog from './components/StateSpaceDialog';import {chartCoordinates,fiber,zFromZc} from './math/charts/zChart.js';
+import {Activity,lazy,startTransition,Suspense,useCallback,useEffect,useEffectEvent,useLayoutEffect,useMemo,useReducer,useRef,useState} from 'react';import {createFluxState,fluxReducer} from './state/fluxHistory.js';import StateSpaceDialog from './components/StateSpaceDialog';import {chartCoordinates,fiber,zFromZc} from './math/charts/zChart.js';
 import {defaultCoefficients} from './math/flux/quadraticFlux.js';
 import {backwardSonicIntersections,forwardSonicIntersections,reflectedBackwardSonicIntersections,reflectedForwardSonicIntersections,reflectedSonicJunctionTex,sonicIntersectionTex} from './geometry/state/forwardSonicIntersections.js'
 import {discriminant} from './math/characteristic/spectrum.js';
@@ -62,8 +60,8 @@ import {rarefactionSingularities,infinityRarefactionSingularities} from './math/
 import {sonicData} from './math/sonic/sonic.js';
 import TablerNavIcon from './components/TablerNavIcon.jsx'
 import {doubleSonicBtIntersection} from './math/sonic/intersections.js'
-import {btRealPolesCoefficients,inflectionCoincidenceStatePoints,isBtRealPolesFlow} from './geometry/sonic/btDiskProjection.js'
-import {hugoniotSpectralDiagnostic} from './math/state/hugoniotSpectrum.js';import {createExperiment,numericalPolicyMatchesCurrent,parseExperiment} from './experiment/schema';import './styles/tokens.css';import './style.css';import './styles/scientific-ui.css';import './styles/workspace-layout.css';import './styles/workspace-toolbar.css';import './styles/workspace-panel-content.css'
+import {inflectionCoincidenceStatePoints,isBtRealPolesFlow} from './geometry/sonic/btDiskProjection.js'
+import {hugoniotSpectralDiagnostic} from './math/state/hugoniotSpectrum.js';import {createExperiment,parseExperiment,serializeExperiment} from './experiment/schema';import {btRealPolesEntry,chainEntry,compositeEntry,currentFluxChainExperiment,figure3Entry,figure7Entry,schaefferShearerEntry,sonicShockEntry} from './experiment/catalog.js';import {convertStoredExperiments,storedExperiment,storedExperimentKey} from './experiment/storedExperiments.js';import {DEFAULT_STATE_WINDOW} from './geometry/state/stateSpaceView.js';import ExperimentLoadDialog from './components/ExperimentLoadDialog.jsx';import './styles/tokens.css';import './style.css';import './styles/scientific-ui.css';import './styles/workspace-layout.css';import './styles/workspace-toolbar.css';import './styles/workspace-panel-content.css'
 
 // Heavy or rarely used views load on demand, so the initial bundle excludes Three.js and the documentation.
 const emptyCompositeScene=buildCompositeSceneData(null,0,0,{showMinus:false,showPlus:false})
@@ -97,7 +95,7 @@ const threeDTools=[
  {id:'view',label:'Vista',group:'Vista'},
 ]
 
-export default function App(){
+export default function App({initialLoad=null,onRestart=null}){
  const importRef=useRef(null); const [experimentStatus,setExperimentStatus]=useState('');
  const [editingSource,setEditingSource]=useState(null)
  const locale=useLanguage()
@@ -130,19 +128,14 @@ export default function App(){
  // A change of variables passes states={before, after} and moves the Riemann states with the flux.
  const p=fluxState.p
  const setP=useCallback((next,origin,coalesce,states)=>{dispatchFlux({type:'set',next,origin,coalesce,states});if(states)setRiemannStates(states.after)},[])
- const pendingExperiment=useRef(null)
  const statePointViewRef=useRef(undefined)
  const [restoredStatePointView,setRestoredStatePointView]=useState(null)
- // Hidden Activities suspend effects. Keep the state search active only while
- // an imported candidate is being rebuilt, even when the 3D view is open.
- const [restoringExperiment,setRestoringExperiment]=useState(false)
  const profileInputs=useMemo(()=>({p,riemannStates}),[p,riemannStates]);
  const [constructionInputs,setConstructionInputs]=useState(null);
  const [constructionRevision,setConstructionRevision]=useState(0);
  const [statePanelRequest,setStatePanelRequest]=useState(null);
  const [stateProjection,setStateProjection]=useState('plus')
  const [radial,setRadial]=useState(false)
- const [importedChainFit,setImportedChainFit]=useState(null)
  const manualChainSearch=useRef(null)
  const figure7Id=statePanelRequest?.figure7
  const figure7Active=Boolean(figure7Id&&isIsaacsonFigure3Flux(p)&&riemannStates.right&&
@@ -158,14 +151,6 @@ export default function App(){
  useEffect(()=>{
    setSelectedRiemannCandidate(-1)
    if(manualChainSearch.current!==profileInputs)manualChainSearch.current=null
-   const pending=pendingExperiment.current
-   if(pending?.p===profileInputs.p&&pending.states===profileInputs.riemannStates){
-     setConstructionInputs(pending.construction.requested?profileInputs:null)
-     setConstructionRevision(n=>n+1)
-   }else{
-     pendingExperiment.current=null
-     setRestoringExperiment(false)
-   }
  },[profileInputs]);
  const [loadedChainExample,setLoadedChainExample]=useState(null)
  const [chainPresetId,setChainPresetId]=useState('ia')
@@ -175,186 +160,6 @@ export default function App(){
  const chainExample=loadedChainExample?.p===p&&loadedChainExample?.riemannStates===riemannStates
    ?loadedChainExample:null
  const currentFluxExamples=useCurrentFluxChainExamples(p,openHeaderMenu==='experiment')
- const loadChainExample=(example,keepCurrentFlux=false)=>{
-   if(openPreset(JSON.stringify(['chain',example.pattern,example.states,keepCurrentFlux?p:example.coefficients]),example.label??example.pattern,'states'))return
-   const coefficients=keepCurrentFlux?p:{...example.coefficients}
-   const states={left:[...example.states.left],right:[...example.states.right]}
-   if(!keepCurrentFlux)setP(coefficients,'Exemplo de cadeia')
-   setRiemannStates(states)
-   setLoadedChainExample({pattern:example.pattern,p:coefficients,riemannStates:states})
-   setExperimentStatus('')
-   setPointVisibility(previous=>({...previous,left:true,middle:true,right:true}))
-   setActiveWorkspace('states')
-   setOpenHeaderMenu(null)
- }
- const loadBtPolesExperiment=()=>{
-   const label='Bogdanov–Takens com polos reais'
-   setStatePanelRequest({panel:'curves'})
-   setRadial(true)
-   setStateProjection('plus')
-   if(openPreset('bt-real-poles',label,'states'))return
-   pendingExperiment.current=null
-   setRestoringExperiment(false)
-   setLoadedChainExample(null)
-   setConstructionInputs(null)
-   setProfileSnapshot(null)
-   setSelectedRiemannCandidate(-1)
-   setRiemannStates({left:null,right:null})
-   setSonicConstructionSeedId(null)
-   setP({...btRealPolesCoefficients},'Exemplo BT · polos reais')
-   setTauMin(-1)
-   setTauMax(12)
-   setAxisScale({tau:.16,Y:.25,zc:1.8})
-   setPoint({tau:0,Y:0,zc:0})
-   setShowJ(true)
-   setShowCoincidence(true)
-   setShowBTMinus(true)
-   setShowBTPlus(true)
-   setActiveWorkspace('states')
-   setOpenHeaderMenu(null)
-   setExperimentStatus(label+' · b₂₀=4')
- }
- const loadFigure3=(study)=>{
-   if(openPreset('figure-'+study,'Figura '+study,'states'))return
-   pendingExperiment.current=null
-   setRestoringExperiment(false)
-   setLoadedChainExample(null)
-   setConstructionInputs(null)
-   setProfileSnapshot(null)
-   setSelectedRiemannCandidate(-1)
-   const waveFigure=study==='6a'?'a':study==='6b'?'b':null
-   setP({...figure3a.coefficients},'Exemplo · figura 3a')
-   setRiemannStates({left:waveFigure?sectorState(figure6Positions[waveFigure]):study==='3bd'?sectorState(0):[...figure3AxisStates[study]],right:null})
-   setShowLeftRiemannHugoniot(!waveFigure)
-   setPointVisibility(previous=>({...previous,left:true}))
-   setStatePanelRequest({panel:'inspection',hugoniotStudy:study,waveFigure,selectWaveFigure:figure=>loadFigure3(`6${figure}`)})
-   setActiveWorkspace('states')
-   setOpenHeaderMenu(null)
-   setExperimentStatus({
-     a:'Figura 3(a) · Região IV simétrica',
-     '3bd':'Figuras 3(b–d) · Região IV simétrica',
-     e:'Figura 3(e) · Eixo negativo',
-     f:'Figura 3(f) · Origem',
-     '6a':'Figura 6(a) · Setor 1',
-     '6b':'Figura 6(b) · Setor 2',
-   }[study])
- }
- const loadFigure7=id=>{
-   if(openPreset('figure-7-'+id,'Figura 7('+id+')','states'))return
-   const example=figure7Cases[id]
-   pendingExperiment.current=null
-   setRestoringExperiment(false)
-   setLoadedChainExample(null)
-   setConstructionInputs(null)
-   setProfileSnapshot(null)
-   setSelectedRiemannCandidate(-1)
-   setP({...figure3a.coefficients},'Exemplo · figura 3a')
-   setRiemannStates({left:[...example.left],right:[...example.targets[0]]})
-   setPointVisibility(previous=>({...previous,left:true,right:true,middle:true}))
-   setShowLeftRiemannHugoniot(false)
-   setShowRightRiemannHugoniot(false)
-   setStatePanelRequest({panel:'chains',figure7:id,selectFigure7:loadFigure7})
-   setActiveWorkspace('states')
-   setOpenHeaderMenu(null)
-   setExperimentStatus(`Figura 7(${id}) · ${example.label}`)
- }
- const loadIsaacsonComposite=family=>{
-   if(openPreset('isaacson-'+family,family==='slow'?'Figura 4(a)':'Figura 4(b)','states',()=>setStatePanelRequest({panel:'physical'})))return
-   const study=isaacsonCompositeFigures[family]
-   if(!study)return
-   pendingExperiment.current=null
-   setRestoringExperiment(false)
-   setLoadedChainExample(null)
-   setConstructionInputs(null)
-   setProfileSnapshot(null)
-   setSelectedRiemannCandidate(-1)
-   setP({...figure3a.coefficients},'Exemplo · figura 3a')
-   setRiemannStates({left:[...study.left],right:[...study.right]})
-   setPointVisibility(previous=>({...previous,left:true,right:true}))
-   setShowLeftRiemannHugoniot(false)
-   setShowRightRiemannHugoniot(false)
-   setStatePanelRequest({panel:'inspection',compositeStudy:study})
-   setActiveWorkspace('states')
-   setOpenHeaderMenu(null)
-   setExperimentStatus(family==='slow'?'Figura 4(a) · Composta lenta':'Figura 4(b) · Composta rápida')
- }
- const requestedComposite=statePanelRequest?.compositeStudy
- const articleComposite=requestedComposite&&isIsaacsonFigure3Flux(p)&&['left','right'].every(side=>
-   riemannStates[side]?.every((value,index)=>value===requestedComposite[side][index]))?requestedComposite:null
- const loadSonicShockExample=({left,sonicIndex})=>{
-   if(openPreset(JSON.stringify(['sonic',sonicIndex,left]),'Choque sônico Q'+sonicIndex,'3d'))return
-   const coefficients={...defaultCoefficients}
-   const seed=forwardSonicIntersections(left,coefficients,'plus').points.find(point=>point.index===sonicIndex)
-   if(!seed)return
-   setP(coefficients,'Exemplo de choque sônico')
-   setRiemannStates(previous=>({...previous,left:[...left]}))
-   setSonicConstructionSeedId(seed.id)
-   setForwardPlusPointVisibility({[seed.id]:true})
-   setSonicConstructionVisibility({
-     backwardArc:true,characteristicPoint:true,rarefaction:true,inflectionPoint:true,
-     composite:true,compositeIntersection:true,forwardArc:true,backwardFromComposite:true,
-     backwardFromCompositeEnd:true,terminalNonlocalShock:true,terminalNonlocalShockEnd:true,
-   })
-   setShowForwardCharacteristicPoint(true)
-   setStoredForwardShockArc(true)
-
-   setExploration3d(false)
-   setDesktop3dInspection(true)
-   setDesktop3dControls(true)
-   
-   setActivity3dLeft('waves')
-   setActiveWorkspace('3d')
-   setOpenHeaderMenu(null)
- }
- const fitSamplingWindow3D=({tauMin,tauMax,YMin,YMax})=>{
-   setChainFitRequest({min:[tauMin,YMin,-1],max:[tauMax,YMax,1]})
- }
- const loadSchaefferShearerExample=example=>{
-   const showHysteresisCrossings=['iia','iib','iic'].includes(example.id)
-   if(openPreset('schaeffer-'+example.id,`Schaeffer–Shearer ${example.label} · B₁=${example.B1} · B₂=${example.B2}`,'3d',
-     showHysteresisCrossings?experiment=>{
-       const {visibility}=experiment.presentation
-       setShowSecondaryLeft(visibility.showSecondaryLeft??true)
-       setShowSecondaryRight(visibility.showSecondaryRight??true)
-       fitSamplingWindow3D(experiment.scientific.samplingDomain)
-     }:undefined))return
-   pendingExperiment.current=null
-   setRestoringExperiment(false)
-   setLoadedChainExample(null)
-   setConstructionInputs(null)
-   setProfileSnapshot(null)
-   setSelectedRiemannCandidate(-1)
-   setRiemannStates({left:null,right:null})
-   setSonicConstructionSeedId(null)
-   if(showHysteresisCrossings){
-     setShowHysteresisMinus(true)
-     setShowHysteresisPlus(true)
-     setShowSecondaryLeft(true)
-     setShowSecondaryRight(true)
-     setIntersectionPointVisibility(previous=>Object.fromEntries(
-       Object.entries(previous).filter(([id])=>!id.startsWith('hys-b-'))))
-     fitSamplingWindow3D(example.domain)
-   }
-   setP({...example.coefficients},'Exemplo de estados')
-   setTauMin(example.domain.tauMin)
-   setTauMax(example.domain.tauMax)
-   setYMin(example.domain.YMin)
-   setYMax(example.domain.YMax)
-   setAxisScale({...example.axisScale})
-   setPoint({tau:0,Y:0,zc:0})
-   setShowCharacteristicSlow(true)
-   setShowCharacteristicFast(true)
-   setShowSMinus(true)
-   setShowSPlus(true)
-   setSelectedSingularity(null)
-   setSelectedCurve3d(null)
-
-   setActivity3dLeft('surfaces')
-   setDesktop3dControls(true)
-   setActiveWorkspace('3d')
-   setOpenHeaderMenu(null)
-   setExperimentStatus(`Schaeffer–Shearer ${example.label} · B₁=${example.B1} · B₂=${example.B2}`)
- }
  useEffect(()=>{
    if(chainExample)setConstructionInputs(profileInputs)
  },[chainExample,profileInputs])
@@ -413,23 +218,6 @@ export default function App(){
 
  const updateProfileCandidates=useMemo(()=>candidates=>{
    setProfileSnapshot({inputs:profileInputs,candidates})
-   const pending=pendingExperiment.current
-   if(pending?.p===profileInputs.p&&pending.states===profileInputs.riemannStates){
-     const {selectedIndex,selectedPattern,selectedMiddle}=pending.construction
-     const selected=candidates[selectedIndex]
-     const matches=q=>{
-       if((q.pattern??q.kind)!==selectedPattern)return false
-       if(!selectedMiddle)return true
-       const middle=q.middle??q.states?.[1]
-       return middle&&Math.hypot(...middle.map((v,i)=>v-selectedMiddle[i]))<1e-7*(1+Math.hypot(...selectedMiddle))
-     }
-     const index=candidates.length===1?0:selected&&matches(selected)?selectedIndex:candidates.findIndex(matches)
-     setSelectedRiemannCandidate(index)
-     setImportedChainFit(index>=0?{inputs:profileInputs,index}:null)
-     pendingExperiment.current=null
-     setRestoringExperiment(false)
-     return false
-   }
    if(manualChainSearch.current!==profileInputs)return false
    manualChainSearch.current=null
    if(candidates.length!==1)return false
@@ -715,27 +503,166 @@ export default function App(){
  }
  const [intersectionPointVisibility,setIntersectionPointVisibility]=useState({})
  const inspectWavePoint3D=q=>{if(!q||![q.tau,q.Y,q.zc].every(Number.isFinite))return;setPoint(q);setLiftedInspection(previous=>({point:q,serial:(previous?.serial??0)+1}));setActiveWorkspace('3d')}
- const captureExperiment=()=>createExperiment({appVersion:metadata.version,coefficients:p,samplingDomain:{tauMin,tauMax,YMin,YMax},point,visibility:{showSMinus,showSPlus,showDS,showJ,showKMinus,showKPlus,showRarefaction,showRareCurves,showFiniteStable,showFiniteUnstable,showInfinityStable,showInfinityUnstable,showCharacteristicSlow,showCharacteristicFast,showCoincidence,showLeftRiemannHugoniot,showRightRiemannHugoniot,showForwardCharacteristicPoint,showBackwardCharacteristicPoint,showForwardFastCharacteristicPoint,showBackwardSlowCharacteristicPoint,showNonlocalShock,showSlowNonlocalEnd,showForwardShockArc,showIntermediateSurface,showMiddleFibre,showCompositeForwardArc,showCurveArrows,showRarefactionJoin,showMiddlePoint,showSlowMiddlePoint,showReflectedFastWave,showSeededKs,showFullPsRarefaction,showLeftSeededRarefaction,showSlowRarefactionCoincidence,showRightSeededRarefaction,showFastInflectionJunction,showReflectedInflectionJunction,showBackwardMinusJunction,showInflectionJunction,showKsDs,showFastMinus,showFastPlus,showReflectedMinus,showReflectedPlus,showBTMinus,showBTPlus,showHysteresisMinus,showHysteresisPlus,showSecondaryLeft,showSecondaryRight,showHopfMinus,showHopfPlus},axisScale,intersectionPointVisibility,stateProjection,stateViewMode:radial?'disk':'plane',statePointView:statePointViewRef.current,riemannStates,construction:{requested:constructionRequested,selectedIndex:selectedRiemannCandidate,selectedPattern:profileCandidates[selectedRiemannCandidate]?.pattern??profileCandidates[selectedRiemannCandidate]?.kind??null,sonicSeedId:sonicConstructionSeed?.id??null,selectedMiddle:profileCandidates[selectedRiemannCandidate]?.middle??profileCandidates[selectedRiemannCandidate]?.states?.[1]??null,sonicConstructionVisibility,forwardPlusPointVisibility,forwardSonicPointVisibility,hiddenReflectedArcs,visibleFastArcs,pointVisibility}})
- const openPreset=(id,name,workspace,onRestore)=>{
+ const fitSamplingWindow3D=({tauMin,tauMax,YMin,YMax})=>{
+   setChainFitRequest({min:[tauMin,YMin,-1],max:[tauMax,YMax,1]})
+ }
+ // A built-in study adds to its experiment what the article figure needs:
+ // the panel that reads it and the layers it draws. It returns the
+ // workspace where the study is shown.
+ const showStudy=(study,experiment)=>{
+   const left=experiment.states.left
+   if(study==='bt-real-poles'){
+     setStatePanelRequest({panel:'curves'})
+     setRadial(true)
+     setStateProjection('plus')
+     setTauMin(-1)
+     setTauMax(12)
+     setAxisScale({tau:.16,Y:.25,zc:1.8})
+     setPoint({tau:0,Y:0,zc:0})
+     setShowJ(true)
+     setShowCoincidence(true)
+     setShowBTMinus(true)
+     setShowBTPlus(true)
+     return 'states'
+   }
+   const figure3=study.match(/^isaacson-figure-(a|3bd|e|f|6a|6b)$/)?.[1]
+   if(figure3){
+     const waveFigure=figure3==='6a'?'a':figure3==='6b'?'b':null
+     setShowLeftRiemannHugoniot(!waveFigure)
+     setStatePanelRequest({panel:'inspection',hugoniotStudy:figure3,waveFigure,selectWaveFigure:figure=>openStudy(figure3Entry(`6${figure}`))})
+     return 'states'
+   }
+   const figure7=study.match(/^isaacson-figure-7(.+)$/)?.[1]
+   if(figure7&&figure7Cases[figure7]){
+     setShowLeftRiemannHugoniot(false)
+     setShowRightRiemannHugoniot(false)
+     setStatePanelRequest({panel:'chains',figure7,selectFigure7:id=>openStudy(figure7Entry(id))})
+     return 'states'
+   }
+   const composite=isaacsonCompositeFigures[study.match(/^isaacson-composite-(slow|fast)$/)?.[1]]
+   if(composite){
+     setShowLeftRiemannHugoniot(false)
+     setShowRightRiemannHugoniot(false)
+     setStatePanelRequest({panel:'inspection',compositeStudy:composite})
+     return 'states'
+   }
+   const sonicIndex=Number(study.match(/^sonic-shock-(\d+)$/)?.[1])
+   if(sonicIndex&&left){
+     const seed=forwardSonicIntersections(left,experiment.flux,'plus').points.find(point=>point.index===sonicIndex)
+     if(seed){
+       setSonicConstructionSeedId(seed.id)
+       setForwardPlusPointVisibility({[seed.id]:true})
+       setSonicConstructionVisibility({
+         backwardArc:true,characteristicPoint:true,rarefaction:true,inflectionPoint:true,
+         composite:true,compositeIntersection:true,forwardArc:true,backwardFromComposite:true,
+         backwardFromCompositeEnd:true,terminalNonlocalShock:true,terminalNonlocalShockEnd:true,
+       })
+       setShowForwardCharacteristicPoint(true)
+       setStoredForwardShockArc(true)
+     }
+     setExploration3d(false)
+     setDesktop3dInspection(true)
+     setDesktop3dControls(true)
+     setActivity3dLeft('waves')
+     return '3d'
+   }
+   const schaeffer=[...schaefferShearerExamples,...symmetricSchaefferShearerExamples]
+     .find(example=>study===`schaeffer-shearer-${example.id}`)
+   if(schaeffer){
+     if(['iia','iib','iic'].includes(schaeffer.id)){
+       setShowHysteresisMinus(true)
+       setShowHysteresisPlus(true)
+       setShowSecondaryLeft(true)
+       setShowSecondaryRight(true)
+       setIntersectionPointVisibility(previous=>Object.fromEntries(
+         Object.entries(previous).filter(([id])=>!id.startsWith('hys-b-'))))
+       fitSamplingWindow3D(schaeffer.domain)
+     }
+     setTauMin(schaeffer.domain.tauMin)
+     setTauMax(schaeffer.domain.tauMax)
+     setYMin(schaeffer.domain.YMin)
+     setYMax(schaeffer.domain.YMax)
+     setAxisScale({...schaeffer.axisScale})
+     setPoint({tau:0,Y:0,zc:0})
+     setShowCharacteristicSlow(true)
+     setShowCharacteristicFast(true)
+     setShowSMinus(true)
+     setShowSPlus(true)
+     setActivity3dLeft('surfaces')
+     setDesktop3dControls(true)
+     return '3d'
+   }
+   return null
+ }
+ // Every experiment, from the menu or from a file, is opened here: the flux,
+ // the states, the construction and the window of the plane it names, and
+ // the study it shows. What it does not name is left as it is.
+ const openExperiment=(experiment,source=null)=>{
+   const flux={...experiment.flux}
+   const states={left:experiment.states.left&&[...experiment.states.left],right:experiment.states.right&&[...experiment.states.right]}
    setChainFitRequest(null)
-   const key='gwml-edited-preset:'+id
-   setEditingSource({kind:'preset',key,name})
-   try{
-     const saved=localStorage.getItem(key)
-     if(!saved)return false
-     const experiment=parseExperiment(saved)
-     restoreExperiment(experiment)
-     onRestore?.(experiment)
-     setExperimentStatus('Experimento aberto · '+name)
-     setActiveWorkspace(workspace)
-     setOpenHeaderMenu(null)
-     return true
-   }catch(error){setExperimentStatus('Falha ao abrir o experimento: '+error.message);return true}
+   setConstructionInputs(null)
+   setProfileSnapshot(null)
+   setSelectedRiemannCandidate(-1)
+   setSonicConstructionSeedId(null)
+   setP(flux,'Experimento · '+experiment.title)
+   setRiemannStates(states)
+   setLoadedChainExample(experiment.construction
+     ?{pattern:experiment.construction.pattern,p:flux,riemannStates:states,fit:!experiment.stateWindow}:null)
+   if(experiment.stateWindow){
+     const view={window:{...experiment.stateWindow},tangencyVisibility:statePointViewRef.current?.tangencyVisibility??{}}
+     statePointViewRef.current=view
+     setRestoredStatePointView({view})
+   }
+   setPointVisibility(previous=>({...previous,left:true,right:true,middle:true}))
+   const workspace=experiment.study?showStudy(experiment.study,experiment):'states'
+   setLoadedStudy(experiment.study&&workspace?{id:experiment.study,p:flux,riemannStates:states}:null)
+   setEditingSource(source)
+   setExperimentStatus((experiment.study&&!workspace?'Estudo desconhecido; abertos o fluxo e os estados · ':'Experimento aberto · ')+experiment.title)
+   setActiveWorkspace(workspace??'states')
+   setOpenHeaderMenu(null)
+ }
+ const [loadedStudy,setLoadedStudy]=useState(null)
+ const [pendingLoad,setPendingLoad]=useState(null)
+ // Opening asks whether the layers and the view now active stay as they are
+ // or go back to their defaults first.
+ const requestExperiment=(experiment,source=null)=>{setOpenHeaderMenu(null);setPendingLoad({experiment,source})}
+ const presetSource=entry=>({kind:'preset',key:storedExperimentKey(entry),name:entry.title,title:entry.title})
+ const openEntry=entry=>requestExperiment(storedExperiment(entry),presetSource(entry))
+ // Moving between the figures of one study keeps everything else.
+ const openStudy=entry=>openExperiment(storedExperiment(entry),presetSource(entry))
+ const cancelLoad=useCallback(()=>setPendingLoad(null),[])
+ const keepAndOpen=()=>{const load=pendingLoad;setPendingLoad(null);if(load)openExperiment(load.experiment,load.source)}
+ const resetAndOpen=()=>{const load=pendingLoad;setPendingLoad(null);if(load)onRestart?onRestart(load):openExperiment(load.experiment,load.source)}
+ const openedInitialLoad=useRef(false)
+ const openInitialLoad=useEffectEvent(load=>openExperiment(load.experiment,load.source))
+ useEffect(()=>{
+   if(!initialLoad||openedInitialLoad.current)return
+   openedInitialLoad.current=true
+   openInitialLoad(initialLoad)
+ },[initialLoad])
+ useEffect(()=>{convertStoredExperiments(globalThis.localStorage)},[])
+ const requestedComposite=statePanelRequest?.compositeStudy
+ const articleComposite=requestedComposite&&isIsaacsonFigure3Flux(p)&&['left','right'].every(side=>
+   riemannStates[side]?.every((value,index)=>value===requestedComposite[side][index]))?requestedComposite:null
+ // The experiment of what is open now: the flux and the states, the
+ // construction if one was asked for, the window of the plane if it is not
+ // the default one, and the study if it still matches them.
+ const captureExperiment=()=>{
+   const candidate=profileCandidates[selectedRiemannCandidate]
+   const window=statePointViewRef.current?.window
+   const defaultWindow=!window||Object.keys(DEFAULT_STATE_WINDOW).every(key=>window[key]===DEFAULT_STATE_WINDOW[key])
+   const study=loadedStudy?.p===p&&loadedStudy.riemannStates===riemannStates?loadedStudy.id:undefined
+   return createExperiment({
+     title:editingSource?.title??'Experimento',flux:p,states:riemannStates,
+     construction:constructionRequested&&riemannStates.left&&riemannStates.right?{pattern:candidate?.pattern??candidate?.kind??null}:undefined,
+     stateWindow:defaultWindow?undefined:{...window},
+     study,
+   })
  }
  const saveOpenedExperiment=async()=>{
    try{
-     const json=JSON.stringify(captureExperiment(),null,2)
-     parseExperiment(json)
+     const json=serializeExperiment(captureExperiment())
      if(editingSource.kind==='preset')localStorage.setItem(editingSource.key,json)
      else{
        const file=await editingSource.handle.getFile()
@@ -770,12 +697,7 @@ export default function App(){
      </button>
    </div>
  )
- const refreshImportedExperiment=(experiment,name,handle=null,lastModified=null)=>{
-   restoreExperiment(experiment)
-   setEditingSource({kind:handle?'file':'read-only-file',name,handle,lastModified})
-   setExperimentStatus(numericalPolicyMatchesCurrent(experiment)?'Experimento aberto · '+name:
-     'Experimento importado; atenção: a política numérica salva difere da versão atual.')
- }
+ const fileSource=(experiment,name,handle=null,lastModified=null)=>({kind:handle?'file':'read-only-file',name,title:experiment.title,handle,lastModified})
  const openExperimentFile=async()=>{
    if(typeof window.showOpenFilePicker!=='function'){
      importRef.current?.click()
@@ -784,45 +706,34 @@ export default function App(){
    try{
      const [handle]=await window.showOpenFilePicker({types:[{description:'JSON',accept:{'application/json':['.json']}}]})
      const file=await handle.getFile()
-     refreshImportedExperiment(parseExperiment(await file.text()),file.name,handle,file.lastModified)
+     const experiment=parseExperiment(await file.text())
+     requestExperiment(experiment,fileSource(experiment,file.name,handle,file.lastModified))
    }catch(error){if(error.name!=='AbortError')setExperimentStatus('Falha ao abrir o experimento: '+error.message)}
  }
- const exportExperiment=()=>{const experiment=captureExperiment();const blob=new Blob([JSON.stringify(experiment,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`wave-experiment-v${metadata.version}.json`;a.click();URL.revokeObjectURL(url);setExperimentStatus('Experimento exportado.')}
- const restoreExperiment=({scientific,presentation})=>{pendingExperiment.current={p:scientific.flux,states:scientific.riemannStates,
- construction:scientific.construction??{requested:false,selectedIndex:-1,selectedPattern:null}};
- setLoadedChainExample(null);
- setRestoringExperiment(Boolean(scientific.construction?.requested));
- setProfileSnapshot(null);
- setConstructionInputs(null);
- setSelectedRiemannCandidate(-1);
- setP(scientific.flux,'Experimento aberto');setTauMin(scientific.samplingDomain.tauMin);setTauMax(scientific.samplingDomain.tauMax);setYMin(scientific.samplingDomain.YMin);setYMax(scientific.samplingDomain.YMax);setPoint(scientific.point);setRiemannStates(scientific.riemannStates);setAxisScale(presentation.axisScale);for(const [key,setter] of [['showSMinus',setShowSMinus],['showSPlus',setShowSPlus],['showDS',setShowDS],['showJ',setShowJ],['showKMinus',setShowKMinus],['showKPlus',setShowKPlus],['showRarefaction',setShowRarefaction],['showRareCurves',setShowRareCurves],['showFiniteStable',setShowFiniteStable],['showFiniteUnstable',setShowFiniteUnstable],['showInfinityStable',setShowInfinityStable],['showInfinityUnstable',setShowInfinityUnstable]])setter(presentation.visibility[key]);const waveSetters={showCharacteristicSlow:setShowCharacteristicSlow,showCharacteristicFast:setShowCharacteristicFast,showCoincidence:setShowCoincidence,showLeftRiemannHugoniot:setShowLeftRiemannHugoniot,showRightRiemannHugoniot:setShowRightRiemannHugoniot,showForwardCharacteristicPoint:setShowForwardCharacteristicPoint,showBackwardCharacteristicPoint:setShowBackwardCharacteristicPoint,showForwardFastCharacteristicPoint:setShowForwardFastCharacteristicPoint,showBackwardSlowCharacteristicPoint:setShowBackwardSlowCharacteristicPoint,showNonlocalShock:setStoredShowNonlocalShock,showSlowNonlocalEnd:setShowSlowNonlocalEnd,showForwardShockArc:setStoredForwardShockArc,showIntermediateSurface:setShowIntermediateSurface,showMiddleFibre:setStoredShowMiddleFibre,showCompositeForwardArc:setShowCompositeForwardArc,showCurveArrows:setShowCurveArrows,showRarefactionJoin:setShowRarefactionJoin,showMiddlePoint:setStoredShowMiddlePoint,showSlowMiddlePoint:setStoredShowSlowMiddlePoint,showReflectedFastWave:setStoredShowReflectedFastWave,showSeededKs:setShowSeededKs,showFullPsRarefaction:setShowFullPsRarefaction,showLeftSeededRarefaction:setShowLeftSeededRarefaction,showSlowRarefactionCoincidence:setShowSlowRarefactionCoincidence,showRightSeededRarefaction:setShowRightSeededRarefaction,showFastInflectionJunction:setShowFastInflectionJunction,showReflectedInflectionJunction:setShowReflectedInflectionJunction,showBackwardMinusJunction:setShowBackwardMinusJunction,showInflectionJunction:setShowInflectionJunction,showKsDs:setShowKsDs,showFastMinus:setShowFastMinus,showFastPlus:setShowFastPlus,showReflectedMinus:setShowReflectedMinus,showReflectedPlus:setShowReflectedPlus,showBTMinus:setShowBTMinus,showBTPlus:setShowBTPlus,showHysteresisMinus:setShowHysteresisMinus,showHysteresisPlus:setShowHysteresisPlus,showSecondaryLeft:setShowSecondaryLeft,showSecondaryRight:setShowSecondaryRight,showHopfMinus:setShowHopfMinus,showHopfPlus:setShowHopfPlus};
-for(const [key,setter] of Object.entries(waveSetters)){if(key in presentation.visibility)setter(presentation.visibility[key])}
-setIntersectionPointVisibility(presentation.intersectionPointVisibility??{})
-if(presentation.stateProjection!==undefined)setStateProjection(presentation.stateProjection)
-if(presentation.stateViewMode!==undefined)setRadial(presentation.stateViewMode==='disk')
-statePointViewRef.current=presentation.statePointView
-setRestoredStatePointView({view:presentation.statePointView})
-const construction=scientific.construction;
-setSonicConstructionSeedId(construction?.sonicSeedId??null);
-setSonicConstructionVisibility(construction?.sonicConstructionVisibility??{});
-setForwardPlusPointVisibility(construction?.forwardPlusPointVisibility??{});
-setForwardSonicPointVisibility(construction?.forwardSonicPointVisibility??{});
-setStoredHiddenReflectedArcs(construction?.hiddenReflectedArcs??{});
-setVisibleFastArcs(construction?.visibleFastArcs??{});
-setPointVisibility(construction?.pointVisibility??{left:true,right:true,middle:true});
-setSelectedSingularity(null)
- setSelectedCurve3d(null)
+ const exportExperiment=()=>{
+   try{
+     const blob=new Blob([serializeExperiment(captureExperiment())],{type:'application/json'})
+     const url=URL.createObjectURL(blob)
+     const a=document.createElement('a')
+     a.href=url
+     a.download=`wave-experiment-v${metadata.version}.json`
+     a.click()
+     URL.revokeObjectURL(url)
+     setExperimentStatus('Experimento exportado.')
+   }catch(error){setExperimentStatus('Falha ao exportar: '+error.message)}
  }
  const importExperiment=async event=>{
    const file=event.target.files?.[0]
    event.target.value=''
    if(!file)return
-   try{refreshImportedExperiment(parseExperiment(await file.text()),file.name)}
-   catch(error){setExperimentStatus('Falha ao importar: '+error.message)}
+   try{
+     const experiment=parseExperiment(await file.text())
+     requestExperiment(experiment,fileSource(experiment,file.name))
+   }catch(error){setExperimentStatus('Falha ao importar: '+error.message)}
  }
 
  const z=useMemo(()=>zFromZc(point.zc),[point.zc]),state=useMemo(()=>waveState(point.tau,point.Y,z,p),[point,z,p]),hugoniotSpectrum=useMemo(()=>hugoniotSpectralDiagnostic(state,p),[state,p]),charts=chartCoordinates(z),delta=state.kind==='regular'?discriminant(state.Ubar,p):NaN,sonic=useMemo(()=>sonicData(point.tau,z,p),[point.tau,z,p]),rare=useMemo(()=>rarefactionField(point.tau,z,p),[point.tau,z,p])
- const stateSpaceActive=activeWorkspace==='states'||restoringExperiment
+ const stateSpaceActive=activeWorkspace==='states'
  const rareSingularities=useMemo(()=>rarefactionSingularities(p,tauMin,tauMax),[p,tauMin,tauMax])
  const infinityRare=useMemo(()=>infinityRarefactionSingularities(p),[p])
  const nearestRare=useMemo(()=>rareSingularities.length?rareSingularities.reduce((a,b)=>Math.hypot(b.tau-point.tau,b.zc-point.zc)<Math.hypot(a.tau-point.tau,a.zc-point.zc)?b:a):null,[rareSingularities,point.tau,point.zc])
@@ -989,7 +900,7 @@ setSelectedSingularity(null)
    solution:solutionSnapshot?.candidates===profileCandidates?solutionSnapshot:null,riemannStates,candidatesStale,
    candidateIndex:displayedCandidateIndex,onSelectCandidate:selectRiemannCandidate}
  const stateSpacePanel=stateSpaceActive?(
-   <StateSpaceDialog sharedXiState={sharedXi} onSharedXiChange={setSharedXi} physical={physicalPanel} statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={setRestoredStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGeneratorProjection?.candidate===stateCandidate&&nativeGeneratorProjection?.p===p?nativeGeneratorProjection.source:null} ksConnection={ksStateConnection} showJ={showJ} sharedLoci={visibleSharedLoci} locusVisibility={stateLocusVisibility} locusWindow={activeWorkspace==='states'?stateLocusWindow:null} sonicMeshMode={sonicMeshMode} chainExample={chainExample} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={buildCandidates} inline open onClose={()=>setActiveWorkspace('3d')} statePanelRequest={statePanelRequest} importedChainFit={importedChainFit?.inputs===profileInputs?importedChainFit:null} state={state} projectionRequest={projectionRequest} onInspectWavePoint3D={inspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={togglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p} tauMin={tauMin} tauMax={tauMax} showRarefaction={showRareCurves} riemannStates={riemannStates} onChangeRiemannState={figure7Active?(side,coords)=>{if(side==='right')changeRiemannState(side,coords)}:changeRiemannState} onProfileCandidates={updateProfileCandidates} onSolutionSelection={setSolutionSnapshot} selectedCandidateIndex={displayedCandidateIndex} onSelectCandidate={selectRiemannCandidate}/>
+   <StateSpaceDialog sharedXiState={sharedXi} onSharedXiChange={setSharedXi} physical={physicalPanel} statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={setRestoredStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGeneratorProjection?.candidate===stateCandidate&&nativeGeneratorProjection?.p===p?nativeGeneratorProjection.source:null} ksConnection={ksStateConnection} showJ={showJ} sharedLoci={visibleSharedLoci} locusVisibility={stateLocusVisibility} locusWindow={activeWorkspace==='states'?stateLocusWindow:null} sonicMeshMode={sonicMeshMode} chainExample={chainExample} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={buildCandidates} inline open onClose={()=>setActiveWorkspace('3d')} statePanelRequest={statePanelRequest} state={state} projectionRequest={projectionRequest} onInspectWavePoint3D={inspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={togglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p} tauMin={tauMin} tauMax={tauMax} showRarefaction={showRareCurves} riemannStates={riemannStates} onChangeRiemannState={figure7Active?(side,coords)=>{if(side==='right')changeRiemannState(side,coords)}:changeRiemannState} onProfileCandidates={updateProfileCandidates} onSolutionSelection={setSolutionSnapshot} selectedCandidateIndex={displayedCandidateIndex} onSelectCandidate={selectRiemannCandidate}/>
  ):lastStateSpacePanel.current
  // The panel element is new on every render, so this runs after every render while active.
  useLayoutEffect(()=>{
@@ -1021,13 +932,13 @@ setSelectedSingularity(null)
         <legend>16 cadeias certificadas · Espaço de Estados</legend>
         {certifiedChainExamples.map(example=><button key={example.pattern} type="button"
           aria-label={`Cadeia certificada ${example.pattern}`} title={example.label??example.pattern}
-          onClick={()=>loadChainExample(example)}>{example.pattern}</button>)}
+          onClick={()=>openEntry(chainEntry(example,'certified'))}>{example.pattern}</button>)}
       </fieldset>
-      <button type="button" onClick={loadBtPolesExperiment}>Bogdanov–Takens com polos reais</button>
+      <button type="button" onClick={()=>openEntry(btRealPolesEntry)}>Bogdanov–Takens com polos reais</button>
       {currentFluxExamples&&<details className="experimentSection">
         <summary>Fluxo atual</summary>
         <div className="experimentSectionContent">
-          <CurrentFluxChainExamplesMenu result={currentFluxExamples} onLoadExample={example=>loadChainExample(example,true)}/>
+          <CurrentFluxChainExamplesMenu result={currentFluxExamples} onLoadExample={example=>requestExperiment(currentFluxChainExperiment(example,p))}/>
         </div>
       </details>}
       <details className="experimentSection">
@@ -1038,7 +949,7 @@ setSelectedSingularity(null)
             {chainExamples.map(example=>{
               const label=example.label??example.pattern
               return <button key={label} type="button"
-                aria-label={`Exemplo ${label}`} onClick={()=>loadChainExample(example)}>
+                aria-label={`Exemplo ${label}`} onClick={()=>openEntry(chainEntry(example,'examples'))}>
                 {label}
               </button>
             })}
@@ -1053,35 +964,35 @@ setSelectedSingularity(null)
             <p className="chainExampleNote">F(u,v) = (u + uv/2, 3v + uv/2)</p>
             {fixedQuadraticChainExamples.map(example=><button key={example.pattern} type="button"
               aria-label={`Fluxo quadrático fixo · ${example.pattern}`}
-              onClick={()=>loadChainExample(example)}>{example.pattern}</button>)}
+              onClick={()=>openEntry(chainEntry(example,'fixed-quadratic'))}>{example.pattern}</button>)}
           </fieldset>
           <FifteenChainExamplesMenu label="fluxo fixo do Caso II" presets={persistentChainExamples.horizontal}
-            B2={horizontalExampleB2} onChangeB2={setHorizontalExampleB2} onLoadExample={loadChainExample}/>
+            B2={horizontalExampleB2} onChangeB2={setHorizontalExampleB2} onLoadExample={example=>openEntry(chainEntry(example,'persistent-horizontal'))}/>
           <FifteenChainExamplesMenu label="fluxo fixo da fronteira I–II" presets={persistentChainExamples.boundary}
-            B2={boundaryExampleB2} onChangeB2={setBoundaryExampleB2} onLoadExample={loadChainExample}/>
+            B2={boundaryExampleB2} onChangeB2={setBoundaryExampleB2} onLoadExample={example=>openEntry(chainEntry(example,'persistent-boundary'))}/>
           <fieldset className="chainExampleMenu">
             <legend>15 cadeias · fluxo duplicado</legend>
             <p className="chainExampleNote">F(u,v) = (v², 2u(v+1))</p>
             {fifteenDoubledFluxChainExamples.map(example=><button key={example.pattern} type="button"
               aria-label={`Fluxo duplicado · ${example.pattern}`}
-              onClick={()=>loadChainExample(example)}>{example.pattern}</button>)}
+              onClick={()=>openEntry(chainEntry(example,'doubled'))}>{example.pattern}</button>)}
           </fieldset>
         </div>
       </details>
       <details className="experimentSection">
         <summary>Artigos clássicos</summary>
         <div className="experimentSectionContent">
-          <button type="button" onClick={()=>loadFigure3('a')}>Figura 3(a) · Hugoniot na Região IV</button>
-          <button type="button" onClick={()=>loadFigure3('3bd')}>Figuras 3(b–d) · Transição entre setores</button>
-          <button type="button" onClick={()=>loadFigure3('e')}>Figura 3(e) · Eixo negativo</button>
-          <button type="button" onClick={()=>loadFigure3('f')}>Figura 3(f) · Origem</button>
-          <button type="button" onClick={()=>loadIsaacsonComposite('slow')}>Figuras 4(a) e 5 · Composta lenta</button>
-          <button type="button" onClick={()=>loadIsaacsonComposite('fast')}>Figuras 4(b) e 5 · Composta rápida</button>
-          <button type="button" onClick={()=>loadFigure3('6a')}>Figura 6(a) · Curvas de onda no setor 1</button>
-          <button type="button" onClick={()=>loadFigure3('6b')}>Figura 6(b) · Curvas de onda no setor 2</button>
+          <button type="button" onClick={()=>openEntry(figure3Entry('a'))}>Figura 3(a) · Hugoniot na Região IV</button>
+          <button type="button" onClick={()=>openEntry(figure3Entry('3bd'))}>Figuras 3(b–d) · Transição entre setores</button>
+          <button type="button" onClick={()=>openEntry(figure3Entry('e'))}>Figura 3(e) · Eixo negativo</button>
+          <button type="button" onClick={()=>openEntry(figure3Entry('f'))}>Figura 3(f) · Origem</button>
+          <button type="button" onClick={()=>openEntry(compositeEntry('slow'))}>Figuras 4(a) e 5 · Composta lenta</button>
+          <button type="button" onClick={()=>openEntry(compositeEntry('fast'))}>Figuras 4(b) e 5 · Composta rápida</button>
+          <button type="button" onClick={()=>openEntry(figure3Entry('6a'))}>Figura 6(a) · Curvas de onda no setor 1</button>
+          <button type="button" onClick={()=>openEntry(figure3Entry('6b'))}>Figura 6(b) · Curvas de onda no setor 2</button>
           <details>
             <summary>Figura 7 · Problemas de Riemann</summary>
-            {Object.entries(figure7Cases).map(([id,example])=><button type="button" key={id} onClick={()=>loadFigure7(id)}>
+            {Object.entries(figure7Cases).map(([id,example])=><button type="button" key={id} onClick={()=>openEntry(figure7Entry(id))}>
               {`Figura 7(${id}) · ${example.label}`}
             </button>)}
           </details>
@@ -1098,7 +1009,7 @@ setSelectedSingularity(null)
             {examples.map(example=><button key={example.id} type="button"
               aria-label={`Schaeffer–Shearer ${example.label}${example.B2===0?' · B₂=0':''}`}
               title={`B₁=${example.B1} · B₂=${example.B2}`}
-              onClick={()=>loadSchaefferShearerExample(example)}>{example.label}</button>)}
+              onClick={()=>openEntry(schaefferShearerEntry(example))}>{example.label}</button>)}
           </fieldset>)}
           <fieldset className="chainExampleMenu">
             <legend>Casos I–III · cadeias encontradas</legend>
@@ -1111,7 +1022,7 @@ setSelectedSingularity(null)
             {chainPreset.examples.map(example=><button key={example.pattern} type="button"
               aria-label={`Caso ${chainPreset.label} · ${example.pattern}`}
               title={`B₁=${chainPreset.B1} · B₂=${chainPreset.B2} · candidato numérico`}
-              onClick={()=>loadChainExample(example)}>{example.pattern}</button>)}
+              onClick={()=>openEntry(chainEntry(example,`case-${chainPreset.id}`))}>{example.pattern}</button>)}
             {chainPreset.id.startsWith('iii')&&<p className="chainExampleNote">
               <strong>KK excluída em todo o Caso III</strong><br />
               0 &lt; B₁ &lt; 1 + B₂²/4.<br />
@@ -1122,7 +1033,7 @@ setSelectedSingularity(null)
           <fieldset className="chainExampleMenu negativeKkMenu">
             <legend>KK para B₁ &lt; 0</legend>
             {negativeB1KkExamples.map(example=><button key={`${example.B1},${example.B2}`} type="button"
-              onClick={()=>loadChainExample(example)}>
+              onClick={()=>openEntry(chainEntry(example,'negative-b1-kk'))}>
               {example.region}<br />
               B₁={example.B1.toLocaleString('pt-BR')} · B₂={example.B2.toLocaleString('pt-BR')}
             </button>)}
@@ -1132,13 +1043,13 @@ setSelectedSingularity(null)
             <p className="chainExampleNote">B₁={B1} · B₂={B2}</p>
             {examples.map(example=><button key={example.pattern} type="button"
               aria-label={`Contato local · ${label} · ${example.pattern}`}
-              onClick={()=>loadChainExample(example)}>{example.pattern}</button>)}
+              onClick={()=>openEntry(chainEntry(example,`local-contact-${label}`))}>{example.pattern}</button>)}
           </fieldset>)}
           <fieldset className="chainExampleMenu">
             <legend>Caso IV · cadeias encontradas</legend>
             {caseIvChainExamples.map(example=><button key={example.pattern} type="button"
               aria-label={`Caso IV · ${example.pattern}`} title="B₁=8 · B₂=0,2 · candidato numérico"
-              onClick={()=>loadChainExample(example)}>{example.pattern}</button>)}
+              onClick={()=>openEntry(chainEntry(example,'case-iv'))}>{example.pattern}</button>)}
             <p className="chainExampleNote"><strong>KK excluída em todo o Caso IV</strong><br />
               B₂² &lt; 4(B₁−1). O choque sônico rápido tem velocidade menor que a do lento.
             </p>
@@ -1150,7 +1061,7 @@ setSelectedSingularity(null)
         <div className="experimentSectionContent">
           <div className="experimentSonicExamples">
             {sonicShockExamples.map(example=><button key={example.sonicIndex} type="button"
-              onClick={()=>loadSonicShockExample(example)}>
+              onClick={()=>openEntry(sonicShockEntry(example))}>
               <MathLabel>{String.raw`Q_{${example.sonicIndex}}^{\mathrm{forw},+}`}</MathLabel> · {example.description}
             </button>)}
           </div>
@@ -1159,7 +1070,7 @@ setSelectedSingularity(null)
             <p className="chainExampleNote">B₁=−1 · B₂=10</p>
             {k10ChainExamples.map(example=><button key={example.pattern} type="button"
               aria-label={`k=10 · ${example.pattern}`}
-              onClick={()=>loadChainExample(example)}>{example.pattern}</button>)}
+              onClick={()=>openEntry(chainEntry(example,'k10'))}>{example.pattern}</button>)}
           </fieldset>
         </div>
       </details>
@@ -1193,6 +1104,7 @@ setSelectedSingularity(null)
     </div></HeaderHoverMenu>
   </div>
   <input ref={importRef} className="experimentFileInput" type="file" accept="application/json,.json" onChange={importExperiment}/>
+  <ExperimentLoadDialog experiment={pendingLoad?.experiment} onKeep={keepAndOpen} onReset={resetAndOpen} onCancel={cancelLoad}/>
 </nav></header><WorkspaceLayout as="main" kind={activeWorkspace} expanded={desktop3dControls} id="scientific-workspace" tabIndex={-1} data-physical={physical3dVisible?'true':undefined} style={physical3dVisible?{'--state-physical-width':physical3dWidth+'px'}:undefined} className={activeWorkspace==='3d'?`threeDMain ${exploration3d?'exploration3d':''} ${!desktop3dControls?'controlsCollapsed':''} ${!desktop3dInspection?'inspectionCollapsed':''} ${['point','waves','singular','charts'].includes(activity3dLeft)?'leftInspectActive':'leftControlsActive'}`:'workspaceMain'}>{activeWorkspace==='3d'&&<aside id="three-d-controls" className="scientificSidebar unifiedSidebar" data-activity={activity3dLeft} aria-label="Controles da variedade tridimensional"><WorkspaceRail className="gwmlActivityRail" ariaLabel="Categorias dos controles 3D"
  items={threeDTools}
  active={activity3dLeft} expanded={desktop3dControls}

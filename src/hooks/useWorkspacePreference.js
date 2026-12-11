@@ -9,6 +9,11 @@ export function setWorkspacePreference(key, value) {
   preferences.set(key, value)
 }
 
+// Forgets every preference, so that workspaces mounted next start from their defaults.
+export function clearWorkspacePreferences() {
+  preferences.clear()
+}
+
 export function useWorkspacePreference(key, initialValue) {
   const [value, setValue] = useState(() => {
     if (preferences.has(key)) return preferences.get(key)

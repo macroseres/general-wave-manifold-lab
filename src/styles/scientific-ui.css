@@ -787,3 +787,7 @@
 :root[data-density="compact"] .workspaceLayout--parameters .parametersControlSidebar button:not(.workspacePanelClose) {min-height:var(--gwml-control-height);padding-block:4px}
 :root[data-density="compact"] .workspaceLayout--parameters .parametersControlSidebar :is(input,select),
 :root[data-density="compact"] .workspaceLayout .workspacePanelDrawer input:not([type="checkbox"]):not([type="range"]) {min-height:var(--gwml-control-height);padding-block:3px}
+
+/* Asked before an experiment is opened. */
+.helpDialog.experimentLoadDialog{ width: min(460px, calc(100vw - 24px)); height: auto; }
+.experimentLoadActions{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
