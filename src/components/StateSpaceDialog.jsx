@@ -634,7 +634,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     setActivity('curves')
     setActivityPanelOpen(true)
   },[projectionRequest,setStateProjection,setActivity,setActivityPanelOpen])
-  const DEFAULT_STATE_WINDOW={uMin:-5,uMax:5,vMin:-5,vMax:5}
+  const DEFAULT_STATE_WINDOW={uMin:-1,uMax:1,vMin:-2,vMax:2}
   const STORAGE_WINDOW_KEY='gwml.stateSpace.savedViewport.v1'
   const [savedWindow,setSavedWindow]=useState(()=>{
     try {
@@ -1392,17 +1392,6 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
         </div>
       </div>
     </details>
-    <details className="statePanelSection workspaceDisclosure" data-activity-section="states" open>
-      <summary>Curvas de onda</summary>
-      <div className="statePanelSectionBody">
-        <SceneVisibilityRow label="Curva de onda lenta progressiva" tex={String.raw`\mathcal W_s(U_L)`}
-          description="Todos os estados que um grupo de ondas lento alcança a partir de U_L. Rarefação contínua, choque tracejado, composta traço e ponto."
-          checked={showSlowWaveCurve} disabled={!riemannStates?.left} onChange={e=>setShowSlowWaveCurve(e.target.checked)}/>
-        <SceneVisibilityRow label="Curva de onda rápida retrógrada" tex={String.raw`\mathcal W_f^{\mathrm{back}}(U_R)`}
-          description="Todos os estados de onde um grupo de ondas rápido alcança U_R. Rarefação contínua, choque tracejado, composta traço e ponto."
-          checked={showFastWaveCurve} disabled={!riemannStates?.right} onChange={e=>setShowFastWaveCurve(e.target.checked)}/>
-      </div>
-    </details>
     <details className="statePanelSection workspaceDisclosure" data-activity-section="curves" open>
       <summary>Estado projetado</summary>
       <div className="statePanelSectionBody">
@@ -1859,6 +1848,17 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
             <StateChainInspection candidate={comparisonProfile} geometry={comparisonGeometry} p={p} label="Ondas da cadeia para comparação" admissibilityModel={admissibilityModelId} entropyPair={entropyPair}/>}
         </div>
       </details>}
+      <details className="statePanelSection workspaceDisclosure" data-activity-section="chains" open>
+        <summary>Curvas de onda</summary>
+        <div className="statePanelSectionBody">
+          <SceneVisibilityRow label="Curva de onda lenta progressiva" tex={String.raw`\mathcal W_s(U_L)`}
+            description="Todos os estados que um grupo de ondas lento alcança a partir de U_L. Rarefação contínua, choque tracejado, composta traço e ponto."
+            checked={showSlowWaveCurve} disabled={!riemannStates?.left} onChange={e=>setShowSlowWaveCurve(e.target.checked)}/>
+          <SceneVisibilityRow label="Curva de onda rápida retrógrada" tex={String.raw`\mathcal W_f^{\mathrm{back}}(U_R)`}
+            description="Todos os estados de onde um grupo de ondas rápido alcança U_R. Rarefação contínua, choque tracejado, composta traço e ponto."
+            checked={showFastWaveCurve} disabled={!riemannStates?.right} onChange={e=>setShowFastWaveCurve(e.target.checked)}/>
+        </div>
+      </details>
       <details className="statePanelSection workspaceDisclosure" data-activity-section="chains">
         <summary className="advancedSummary">Avançado · buscas e limites</summary>
         <div className="statePanelSectionBody">
