@@ -298,15 +298,19 @@ function hysteresisOnC(p,[u,v,d]){
  * its rotations and reversals. Marks at one direction (in the parabolic form J
  * and BT± go to infinity together, say) make one place, written (bj).
  */
+// Marks closer than this are one place. The directions of different families
+// are simple roots, found to about 1e-8: a coarser tie (it was 1e-3) merged
+// distinct directions in thin cells near points where boundaries meet.
+const TIE=1e-6
 function cyclicWord(marks,letters){
   const sorted=marks.filter(mark=>letters.includes(mark.letter)).sort((x,y)=>x.theta-y.theta)
   const places=[]
   for(const mark of sorted){
     const last=places.at(-1)
-    if(last&&mark.theta-last.theta<1e-3)last.letters.push(mark.letter)
+    if(last&&mark.theta-last.theta<TIE)last.letters.push(mark.letter)
     else places.push({theta:mark.theta,letters:[mark.letter]})
   }
-  if(places.length>1&&places[0].theta+Math.PI-places.at(-1).theta<1e-3)places[0].letters.push(...places.pop().letters)
+  if(places.length>1&&places[0].theta+Math.PI-places.at(-1).theta<TIE)places[0].letters.push(...places.pop().letters)
   const tokens=places.map(({letters})=>letters.length>1?'('+letters.sort().join('')+')':letters[0])
   const turns=list=>list.map((_,k)=>[...list.slice(k),...list.slice(0,k)].join(''))
   return [...turns(tokens),...turns([...tokens].reverse())].sort()[0]??''

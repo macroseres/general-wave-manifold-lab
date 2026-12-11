@@ -116,7 +116,31 @@ export function rasterSubregions({kind,b10,width,height,toPlane,step=1}){
     }
     return entry
   }
-  const read=deepest.map(k=>readAt(A[k],B[k]))
+  // A piece without a core is a sliver along a boundary, where readings are
+  // off: it takes the reading of a cored piece of its pattern when there is one.
+  const cored=new Map()
+  deepest.forEach((k,id)=>{if(core(k)&&!cored.has(masks[k]))cored.set(masks[k],id)})
+  const read=[]
+  deepest.forEach((k,id)=>{read[id]=core(k)||!cored.has(masks[k])?readAt(A[k],B[k]):null})
+  deepest.forEach((k,id)=>{if(!read[id])read[id]=read[cored.get(masks[k])]})
+  // Inside a cell no two directions coincide: a tie, written (…), is two
+  // directions closer than the reading resolves, which happens in thin cells
+  // near points where several boundaries meet. Such a piece is read again at
+  // other samples, deepest first, and the first reading without a tie is kept.
+  const tied=new Set(read.flatMap((entry,id)=>entry.key.includes('(')?[id]:[]))
+  if(tied.size){
+    const samples=new Map([...tied].map(id=>[id,[]]))
+    for(let k=0;k<n;k++){const list=samples.get(piece[k]);if(list)list.push(k)}
+    for(const [id,list] of samples){
+      list.sort((p,q)=>depth[q]-depth[p])
+      const tries=Math.min(8,list.length)
+      for(let t=1;t<tries;t++){
+        const k=list[Math.floor(t*(list.length-1)/(2*(tries-1)))]
+        const entry=readAt(A[k],B[k])
+        if(!entry.key.includes('(')){read[id]=entry;break}
+      }
+    }
+  }
   // A pattern with one piece in the picture can be read by its mask alone.
   const byMask=new Map()
   deepest.forEach((k,id)=>{if(piecesOf.get(masks[k])===1)byMask.set(masks[k],read[id])})
@@ -138,7 +162,8 @@ export function rasterSubregions({kind,b10,width,height,toPlane,step=1}){
   const grid=new Uint16Array(n)
   for(let k=0;k<n;k++)if(masks[k]>=0)grid[k]=indexOf.get(read[piece[k]].key)
   // Labels at the deepest sample of each region (deepest within its sign
-  // patterns), in the b02 >= 0 half when it shows.
+  // patterns), in the b02 >= 0 half when it shows; none where the region is
+  // too thin for one (under 8 px from its edge): it is read under the cursor.
   const labelAt=new Map()
   for(let k=0;k<n;k++){
     const region=grid[k]
@@ -147,7 +172,7 @@ export function rasterSubregions({kind,b10,width,height,toPlane,step=1}){
     const best=labelAt.get(region)
     if(!best||score>best.score)labelAt.set(region,{score,k})
   }
-  const labels=[...labelAt].map(([region,{k}])=>({region,x:(k%cols)*step+ox,y:Math.floor(k/cols)*step+oy}))
+  const labels=[...labelAt].filter(([,{k}])=>depth[k]*step>=8).map(([region,{k}])=>({region,x:(k%cols)*step+ox,y:Math.floor(k/cols)*step+oy}))
   // The region on the far side of each zero along a lattice edge: walking the
   // zeros in order, the pattern changes one bit at a time; a pattern not in
   // the picture, or with several pieces, is read at the middle of its stretch.
