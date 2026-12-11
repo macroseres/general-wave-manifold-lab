@@ -38,7 +38,7 @@ const number=value=>Number(Number(value).toPrecision(4))
  * Drawer block for a map: axes (fixed or chosen), window radii and the
  * resulting intervals. linked=true keeps one radius for both axes.
  */
-export function MapRegionControls({title='Mapa',axes,axisControls,center,span,shownSpan=span,linked=false,onSpan,onCenter,note}) {
+export function MapRegionControls({title='Mapa',axes,axisControls,center,span,shownSpan=span,linked=false,disk=false,onSpan,onCenter,note}) {
   // shownSpan: the radii actually drawn, when the map widens one of them.
   const [sx,sy]=span,[wx,wy]=shownSpan
   const setRadius=(index,value)=>{
@@ -52,12 +52,13 @@ export function MapRegionControls({title='Mapa',axes,axisControls,center,span,sh
       {axisControls??<p className="parametersSidebarHint">Eixos <MathLabel>{`${axes[0]}\\times ${axes[1]}`}</MathLabel></p>}
       <div className="parametersCoefficients">
         {(linked?[0]:[0,1]).map(index=><label className="sceneNumericRow" key={index}>
-          <span>{linked?'Raio':index?'Raio vertical':'Raio horizontal'}</span>
+          <span>{disk?'Escala':linked?'Raio':index?'Raio vertical':'Raio horizontal'}</span>
           <input type="number" min="0.000001" step="any" aria-label={linked?'Raio da janela em cada eixo':`Raio ${index?'vertical':'horizontal'} da janela`}
             value={number(span[index])} onChange={event=>setRadius(index,event.target.value)}/>
         </label>)}
       </div>
-      <p className="parametersSidebarHint">Janela <MathLabel>{`[${number(center[0]-wx)},\\ ${number(center[0]+wx)}]\\times[${number(center[1]-wy)},\\ ${number(center[1]+wy)}]`}</MathLabel></p>
+      {disk?<p className="parametersSidebarHint">Disco centrado em <MathLabel>{`(${number(center[0])},\\ ${number(center[1])})`}</MathLabel></p>
+      :<p className="parametersSidebarHint">Janela <MathLabel>{`[${number(center[0]-wx)},\\ ${number(center[0]+wx)}]\\times[${number(center[1]-wy)},\\ ${number(center[1]+wy)}]`}</MathLabel></p>}
       {note&&<p className="parametersSidebarHint">{note}</p>}
       <button type="button" onClick={onCenter}>Centralizar no fluxo atual</button>
     </div>

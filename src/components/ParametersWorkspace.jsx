@@ -92,8 +92,12 @@ function axisTick(value,range){
   return Math.abs(v)<Math.abs(range)*1e-9?'0':String(v)
 }
 
-// The frame of the compact disk: its rim is infinity; the lines through the
-// centre are diameters and those at ±1 and ±3 radii are half-ellipses.
+// Grid step of the disk: a round number near its scale.
+const diskStep=span=>{const base=10**Math.floor(Math.log10(span));return [1,2,2.5,5,10].map(n=>n*base).find(n=>n>=span*.75)??10*base}
+
+// The frame of the compact disk: its rim is infinity, the diameters are the
+// lines through the centre, and the round values a20 = k·step (and so on)
+// are half-ellipses. Labels are kept apart so they never overlap.
 function FluxDiskAxes({chart,size,center,span,xLabel,yLabel}){
   const half=size/2,at=(x,y)=>{const f=chart.toDisk(x,y);return f&&[f[0]*size,f[1]*size]}
   const line=point=>{
@@ -101,18 +105,34 @@ function FluxDiskAxes({chart,size,center,span,xLabel,yLabel}){
     for(let k=-60;k<=60;k++){const q=at(...point(span*Math.sinh(k/6)));if(q)points.push(q)}
     return points.map(([x,y],i)=>`${i?'L':'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
   }
-  const values=[-3,-1,1,3].map(n=>n*span)
+  const step=diskStep(span)
+  const values=c=>{const k0=Math.round(c/step),out=[];for(let k=k0-8;k<=k0+8;k++){const v=Number((k*step).toPrecision(12));if(Math.abs(v-c)>1e-9*step&&Math.abs(v-c)<=3.5*span)out.push(v)}return out}
+  const xs=values(center[0]),ys=values(center[1])
+  // Labels along each diameter, at least 24 px apart and clear of the centre and the rim.
+  const spaced=(list,place)=>{
+    const kept=[]
+    for(const v of [...list].sort((a,b)=>Math.abs(a-(place===0?center[0]:center[1]))-Math.abs(b-(place===0?center[0]:center[1])))){
+      const q=place===0?at(v,center[1]):at(center[0],v)
+      if(!q)continue
+      const offset=Math.hypot(q[0]-half,q[1]-half)
+      if(offset<16||offset>half-12||kept.some(k=>Math.hypot(k.q[0]-q[0],k.q[1]-q[1])<24))continue
+      kept.push({v,q})
+    }
+    return kept
+  }
+  const isZero=v=>Math.abs(v)<1e-9*step
   return <g className="parametersFluxDisk" pointerEvents="none">
     <g className="coincidenceFormDiskGrid">
-      {values.map(v=><g key={v}><path d={line(t=>[center[0]+v,center[1]+t])}/><path d={line(t=>[center[0]+t,center[1]+v])}/></g>)}
+      {xs.map(v=><path key={'x'+v} className={isZero(v)?'isZero':undefined} d={line(t=>[v,center[1]+t])}/>)}
+      {ys.map(v=><path key={'y'+v} className={isZero(v)?'isZero':undefined} d={line(t=>[center[0]+t,v])}/>)}
       <path className="coincidenceFormDiskAxis" d={`M0 ${half}H${size}M${half} 0V${size}`}/>
     </g>
-    <circle cx={half} cy={half} r={half} fill="none" stroke="#b5c9d5"/>
-    {values.map(v=>{const q=at(center[0]+v,center[1]);return q&&<text key={'x'+v} x={q[0]} y={q[1]+12} textAnchor="middle">{axisTick(center[0]+v,span)}</text>})}
-    {values.map(v=>{const q=at(center[0],center[1]+v);return q&&<text key={'y'+v} x={q[0]+4} y={q[1]+3}>{axisTick(center[1]+v,span)}</text>})}
-    <text x={half-4} y={half+12} textAnchor="end">{axisTick(center[0],span)}, {axisTick(center[1],span)}</text>
+    <circle cx={half} cy={half} r={half} fill="none" className="parametersFluxDiskRim"/>
+    {spaced(xs,0).map(({v,q})=><text key={'x'+v} x={q[0]} y={q[1]+12} textAnchor="middle">{axisTick(v,step)}</text>)}
+    {spaced(ys,1).map(({v,q})=><text key={'y'+v} x={q[0]+4} y={q[1]+3}>{axisTick(v,step)}</text>)}
+    <text className="parametersFluxDiskInfinity" x={size+3} y={half+4}>∞</text>
     <text className="parametersFluxDiskLabel" x={half} y={size+30} textAnchor="middle">{xLabel}</text>
-    <text className="parametersFluxDiskLabel" x={-14} y={half+4} textAnchor="end">{yLabel}</text>
+    <text className="parametersFluxDiskLabel" x={-16} y={half+4} textAnchor="end">{yLabel}</text>
   </g>
 }
 
@@ -201,8 +221,10 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
  // The picture is sampled about six times finer than the inspection cells and
  // drawn as an image, smoothed by the browser: the boundaries are no longer steps.
  const columns=Math.min(480,Math.round(240*aspect))
- const fine=useMemo(()=>!mapFlux?null:diskMap?sampleParameterDiskImage(mapFlux,axes[0],axes[1],diskMap.toPlane,280)
-  :sampleParameterImage(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax,columns,240),[mapFlux,axes,xMin,xMax,yMin,yMax,columns,diskMap])
+ // The disk picture is sampled at about the device resolution of the disk.
+ const diskPixels=Math.min(420,Math.max(240,Math.round(pw*(typeof window==='undefined'?1:window.devicePixelRatio||1)/20)*20))
+ const fine=useMemo(()=>!mapFlux?null:diskMap?sampleParameterDiskImage(mapFlux,axes[0],axes[1],diskMap.toPlane,diskPixels)
+  :sampleParameterImage(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax,columns,240),[mapFlux,axes,xMin,xMax,yMin,yMax,columns,diskMap,diskPixels])
  const mapImage=useMemo(()=>{
   if(!fine||typeof document==='undefined')return null
   const canvas=document.createElement('canvas'),n=fine.resolution,rows=fine.rows
@@ -443,7 +465,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
        </table>
        <p className="parametersSidebarHint">Coluna <MathLabel>{'f'}</MathLabel>: <MathLabel>{'a_{ij}'}</MathLabel>; coluna <MathLabel>{'g'}</MathLabel>: <MathLabel>{'b_{ij}'}</MathLabel>. Compartilhados entre os ambientes.</p>
       </div></details>
-      <MapRegionControls title="Corte do mapa" linked center={center} span={[span,span]} shownSpan={[span*aspect,span]} note="O raio vale na vertical; na horizontal a janela acompanha a largura do mapa." onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
+      <MapRegionControls title="Corte do mapa" linked disk={fluxDisk} center={center} span={[span,span]} shownSpan={[span*aspect,span]} note={fluxDisk?'A escala é a distância ao centro que aparece a 71% do raio do disco (1/√2); o bordo é o infinito.':'O raio vale na vertical; na horizontal a janela acompanha a largura do mapa.'} onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
        axisControls={<DiagramAxisSelectors axes={axes} onSelect={selectAxis}/>}/>
       <FluxHistoryControls history={history} onGo={onHistory} compareId={compareId} onCompare={id=>{setCompareId(id);setAnalysisLevel('compare')}}/>
       <details className="workspaceDisclosure"><summary>Exemplos classificados</summary><div className="statePanelSectionBody">
@@ -534,7 +556,8 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       <div className="parameterDiagramFrame" ref={setFluxFrame}>
       <svg ref={setMapElement} className={`parameterDiagram parameterPlot ${mapDragging?'is-dragging':''}`} style={{width:fluxPlot.width,height:fluxPlot.height}} tabIndex={0} aria-describedby="parameter-map-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape" onPointerDown={startMapGesture} onPointerMove={dragMap} onPointerUp={endMapGesture} onPointerCancel={endMapGesture} onLostPointerCapture={endMapGesture} onPointerLeave={leaveMap} onKeyDown={mapKey} onDoubleClick={centerMapAtPointer} viewBox={`0 0 ${fluxPlot.width} ${fluxPlot.height}`} role="img" aria-label={`Diagrama de classificação de Δ=0 nos parâmetros ${axes[0]} e ${axes[1]}`}>
       <g transform={`translate(${PLOT_MARGIN.left} ${PLOT_MARGIN.top})`}>
-        {mapImage&&<image href={mapImage} width={pw} height={ph} preserveAspectRatio="none"/>}
+        {diskMap&&<clipPath id="parametersFluxDiskClip"><circle cx={pw/2} cy={ph/2} r={pw/2}/></clipPath>}
+        {mapImage&&<image href={mapImage} width={pw} height={ph} preserveAspectRatio="none" clipPath={diskMap?'url(#parametersFluxDiskClip)':undefined}/>}
         {diskMap?<FluxDiskAxes chart={diskMap} size={pw} center={center} span={span} xLabel={coefficientText(axes[0])} yLabel={coefficientText(axes[1])}/>
           :<PlotAxes width={pw} height={ph} x={[xMin,xMax]} y={[yMin,yMax]} xLabel={coefficientLatex(axes[0])} yLabel={coefficientLatex(axes[1])}/>}
         {shownCurve?.segments.length>0&&<g className="parameterParabolaCurve" pointerEvents="none" fill="none" strokeLinecap="round">
@@ -551,8 +574,9 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
         label:mapHover.type,color:colors[mapHover.category],rows:[['Δ = 0',categoryLabels[mapHover.category]]]}}/>
       </div>
       <div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="palmeirasAppliedKey"/>Fluxo atual</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div>
-      {diskMap&&<p className="parameterMapHint">Disco centrado em ({axisTick(cx,span)}, {axisTick(cy,span)}), escala {axisTick(span,span)}: o bordo é o infinito e as retas viram meias-elipses. A rodinha muda a escala; arraste para mover o centro.</p>}
-      <p className="parameterMapHint" id="parameter-map-help">Dois coeficientes variam, os outros oito ficam fixos. Clique ou use as setas para inspecionar um ponto (aba Corte); o fluxo não muda.</p>
+      <p className="parameterMapHint" id="parameter-map-help">{diskMap
+        ?'O corte inteiro, com o infinito no bordo. Clique para inspecionar um ponto (aba Corte); arraste para mover o centro e use a rodinha para mudar a escala.'
+        :'Dois coeficientes variam, os outros oito ficam fixos. Clique ou use as setas para inspecionar um ponto (aba Corte); o fluxo não muda.'}</p>
       <details className="workspaceSubsection parametersMapNotes"><summary>Como ler o mapa</summary><div className="workspaceSubsectionBody">
        <p>O corte é nos coeficientes brutos: a maioria das direções é removível por troca de variáveis. As direções essenciais estão nos mapas das seções <MathLabel>{String.raw`\Delta=0`}</MathLabel> (Elíptica, Hiperbólica, Parabólica).</p>
        <p>Teclado: setas inspecionam, Enter seleciona o centro, Shift + setas move o mapa, + e − ampliam e reduzem.</p>
