@@ -221,7 +221,8 @@ function PalmeirasMap({current,representatives,draft,onPick,center,span,onView})
             if(event.key==='Enter'||event.key===' '){event.preventDefault();choose()}
           }}><title>{description}</title></circle>
       })}
-      {representatives.filter(rep=>Math.abs(rep.B1-cx)<=xRadius&&Math.abs(rep.B2)<=yRadius).map(rep=>placeMarker(xv(rep.B1),y(rep.B2/yRadius),
+      {/* The normal form gives b2 <= 0; representatives are shown in the half read, b2 >= 0, by the mirror v -> -v (the subcase is the same). */}
+      {representatives.filter(rep=>Math.abs(rep.B1-cx)<=xRadius&&Math.abs(rep.B2)<=yRadius).map(rep=>placeMarker(xv(rep.B1),y(Math.abs(rep.B2)/yRadius),
         representativeMarkerShape({index:rep.index,numbered:representatives.length>1,title:`Representante ${rep.index}: ${rep.subcase?`caso ${rep.subcase}`:'fronteira'}`}),rep.index))}
       {current&&Math.abs(current.B1-cx)<=xRadius&&Math.abs(current.B2)<=yRadius&&placeMarker(xv(current.B1),y(current.B2/yRadius),currentMarkerShape)}
       {preview&&Math.abs(preview[0]-cx)<=xRadius&&Math.abs(preview[1])<=yRadius&&placeMarker(xv(preview[0]),y(preview[1]/yRadius),previewMarkerShape)}
@@ -306,9 +307,10 @@ function PalmeirasCases({p}){
     {representatives.length?<>
       <p>{caseText(representatives)}.</p>
       <ol className="coincidenceRepresentatives">{representatives.map(rep=><li key={rep.index}>
-        <MathLabel>{String.raw`(b_1,b_2)=(${mathNumber(rep.B1,5)},\ ${mathNumber(rep.B2,5)})`}</MathLabel>
+        <MathLabel>{String.raw`(b_1,b_2)=(${mathNumber(rep.B1,5)},\ ${mathNumber(Math.abs(rep.B2),5)})`}</MathLabel>
         <span>{rep.subcase?`Caso ${rep.subcase}`:'Fronteira dos subcasos'}</span>
       </li>)}</ol>
+      <p className="parametersSidebarHint">Mostrados na metade <MathLabel>{String.raw`b_2\ge0`}</MathLabel> do mapa, pelo espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel>, que não muda o subcaso.</p>
     </>:<p>O fluxo atual não tem coincidência elíptica, ou suas direções invariantes são excepcionais.</p>}
     <small>Um representante por direção invariante real da parte quadrática. Em 2000 fluxos aleatórios, o caso I–IV foi o mesmo para todos os representantes de um fluxo (I, II e III com três direções invariantes, IV com uma), e os três representantes dos casos I–III tiveram as três letras A, B e C. A letra depende da direção levada ao eixo <MathLabel>u</MathLabel>, não só do fluxo. O algarismo é o caso de Schaeffer–Shearer da parte quadrática do fluxo (o umbílico com <MathLabel>c=0</MathLabel>).</small>
   </section>
