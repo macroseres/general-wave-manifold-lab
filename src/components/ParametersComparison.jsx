@@ -112,6 +112,8 @@ export function TransformStage({p,preview}){
   </section>
 }
 
+// t' = t/k written plainly: t, −t, or a fraction with the sign in front.
+const timeTex=k=>k===1?'t':k===-1?'-t':String.raw`${k<0?'-':''}\tfrac{t}{${texNumber(Math.abs(k))}}`
 const stateTex=U=>Array.isArray(U)&&U.every(Number.isFinite)?`(${texNumber(U[0])},\\ ${texNumber(U[1])})`:null
 
 export function TransformAnalysis({p,A,t,preview,states}){
@@ -120,12 +122,15 @@ export function TransformAnalysis({p,A,t,preview,states}){
   return <section className="parametersPanel">
     <span className="parametersEyebrow">Prévia</span>
     <h2>Troca de variáveis</h2>
-    <MathBlock>{String.raw`U=AV+U_0`}</MathBlock>
-    <MathBlock>{String.raw`x'=x${speed<0?'+':'-'}${texNumber(Math.abs(speed))}\,t,\quad t'=t/${texNumber(scale)}`}</MathBlock>
-    <MathBlock>{String.raw`A=\begin{pmatrix}${texNumber(A[0][0])}&${texNumber(A[0][1])}\\${texNumber(A[1][0])}&${texNumber(A[1][1])}\end{pmatrix},\quad U_0=\begin{pmatrix}${texNumber(t[0])}\\${texNumber(t[1])}\end{pmatrix}`}</MathBlock>
+    {/* One column of short lines, so the preview fits the narrow analysis column. */}
+    <div className="parametersTransformFormulas">
+      <MathBlock>{String.raw`\begin{aligned}U&=AV+U_0\\x'&=x${speed===0?'':(speed<0?'+':'-')+texNumber(Math.abs(speed))+String.raw`\,t`}\\t'&=${timeTex(scale)}\end{aligned}`}</MathBlock>
+      <MathBlock>{String.raw`A=\begin{pmatrix}${texNumber(A[0][0])}&${texNumber(A[0][1])}\\${texNumber(A[1][0])}&${texNumber(A[1][1])}\end{pmatrix}`}</MathBlock>
+      <MathBlock>{String.raw`U_0=\begin{pmatrix}${texNumber(t[0])}\\${texNumber(t[1])}\end{pmatrix}`}</MathBlock>
+    </div>
     {preview?<>
-      <p><MathLabel>{String.raw`\det A=${texNumber(preview.determinant)}`}</MathLabel></p>
-      <TypeRows before={p} after={preview.coefficients} beforeLabel="fluxo atual" afterLabel="transformado" preserved/>
+      <p className="parametersTransformDeterminant"><MathLabel>{String.raw`\det A=${texNumber(preview.determinant)}`}</MathLabel></p>
+      <TypeRows before={p} after={preview.coefficients} beforeLabel="atual" afterLabel="após a troca" preserved/>
       {moved&&<ul className="parametersStateMoves" aria-label="Estados de Riemann">
         {[['left','U_L','V_L'],['right','U_R','V_R']].filter(([side])=>stateTex(states[side])).map(([side,from,to])=>
           <li key={side}><MathLabel>{`${from}=${stateTex(states[side])}`}</MathLabel><span aria-hidden="true">→</span><MathLabel>{`${to}=${stateTex(moved[side])}`}</MathLabel></li>)}

@@ -393,6 +393,11 @@
 .parametersClassificationPanel{min-width:0;overflow-wrap:anywhere}
 .parametersEquation{overflow-x:auto;max-width:100%;padding:10px 8px;border:1px solid var(--workspace-stroke);border-radius:var(--gwml-radius-sm)}
 .parametersEquation .mathBlock{margin:0;min-width:max-content;text-align:center}
+/* Change of variables preview: short centred lines, no scroll bar unless a number is too long. */
+.parametersTransformFormulas {display:grid;gap:2px;margin:6px 0 4px}
+.parametersTransformFormulas .mathBlock {margin:0;padding:2px 0;font-size:var(--gwml-fs-md)}
+.parametersTransformFormulas .mathBlock .katex-display {scrollbar-width:thin}
+.parametersTransformDeterminant {margin:4px 0 10px;text-align:center}
 @media(max-width:1250px){.parametersMain{grid-template-columns:minmax(0,1fr)}.parametersMain .parameterDiagram{max-width:min(100%,620px)}}
 @media(max-width:650px){.parametersControlSidebar.workspacePanelDrawer{position:absolute;z-index:12;left:calc(var(--workspace-pad) + var(--workspace-rail) + var(--workspace-gap));top:var(--workspace-pad);bottom:var(--workspace-pad);width:min(var(--workspace-drawer),calc(100% - var(--workspace-rail) - var(--workspace-gap) - 2 * var(--workspace-pad)));box-shadow:var(--gwml-shadow-drawer)}.parametersUnifiedLayout{position:relative}.parametersMain{padding:8px}.parametersMain .parameterDiagram{max-width:100%}.parametersEquation{font-size:var(--gwml-fs-sm)}}
 .parametersAnalysisColumn{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -1116,6 +1121,11 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersComparisonTable :is(th,td) {padding:6px 10px;text-align:right;border-bottom:1px solid var(--gwml-border-subtle)}
 .parametersComparisonTable :is(thead th,tbody th) {text-align:left}
 .parametersComparisonTable thead th {color:var(--gwml-text-secondary);font-size:var(--gwml-fs-xs);font-weight:600}
+/* The invariants in the narrow analysis column: fixed columns, smaller type, no clipping. */
+.parametersInvariantTable {table-layout:fixed;font-size:var(--gwml-fs-xs)}
+.parametersInvariantTable :is(th,td) {padding:5px 4px;overflow-wrap:break-word}
+.parametersInvariantTable :is(thead th:first-child,tbody th) {width:36%;font-weight:600}
+.parametersInvariantTable :is(thead th:not(:first-child),td) {text-align:right}
 .parametersComparisonTable tr.is-changed td {color:var(--gwml-text-primary);font-weight:650;background:color-mix(in srgb,var(--gwml-chrome-selection) 22%,transparent)}
 .parametersAnalysisBody h3 {margin:10px 0 4px;font-size:var(--gwml-fs-sm)}
 .parametersAnalysis .katex-display > .katex {font-size:1.02em}
@@ -1139,8 +1149,15 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersUmbilicNote p {margin:0 0 6px}
 .parametersMatrixShortcuts {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:8px}
 .parametersMatrixShortcuts select {width:100%}
-.parametersCheckRow {display:flex;gap:8px;align-items:flex-start;margin:10px 0 4px;font-size:var(--gwml-fs-sm)}
-.parametersCheckRow input {margin-top:3px}
+/* A checkbox row as every other drawer toggle: the text, then the box on the right. */
+.workspaceLayout--parameters .parametersControlSidebar label.parametersCheckRow,.parametersCheckRow {
+  display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:10px;
+  min-height:34px;margin:8px 0 2px;padding:4px 6px;border-radius:var(--gwml-radius-sm);
+  font-size:var(--gwml-fs-xs);line-height:1.4;cursor:pointer;
+}
+.workspaceLayout--parameters .parametersControlSidebar label.parametersCheckRow:has(> input:enabled):hover {background:color-mix(in srgb,var(--drawer-control-text) 6%,transparent)}
+.workspaceLayout--parameters .parametersControlSidebar .parametersCheckRow input[type=checkbox],.parametersCheckRow input[type=checkbox] {flex:0 0 auto;width:16px;height:16px;min-height:0;margin:0;padding:0;cursor:pointer}
+.parametersCheckRow input[type=checkbox]:disabled {cursor:default}
 .parametersButtonRow {display:flex;flex-wrap:wrap;gap:6px}
 .parametersChangeSummary {display:flex;flex-wrap:wrap;gap:4px 14px}
 .parametersStateMoves {list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:4px}
