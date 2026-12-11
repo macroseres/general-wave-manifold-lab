@@ -7,6 +7,7 @@ import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapCont
 import {fluxInvariants} from './ParametersComparison.jsx'
 import {curveSignature,describeBifurcation,describeBogdanovTakens,describeDoubleSonic,describeHysteresis,describeInflection,describeOrder,orderTokens,signatureKey} from '../geometry/state/curveHierarchy.js'
 import {computeSubregions,diskChart} from '../geometry/state/curveHierarchySubregions.js'
+import {rasterSubregions} from '../geometry/state/curveHierarchyRaster.js'
 import {MapSummary,PointLegend,currentMarkerShape,previewMarkerShape,representativeMarkerShape,representativesLabel} from './ParameterMapMarkers.jsx'
 import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
 import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,coincidenceLinearKey,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
@@ -160,10 +161,32 @@ function useSubregions(request){
   return subregionCache.get(request)??(result?.request===request?result.data:null)
 }
 
-/** One path per region from its smooth outline loops, in map pixels. */
-function regionPaths(subregions,width,height=width){
-  return subregions.contours.map(({region,loops})=>[region,loops.map(loop=>
-    'M'+loop.map(([x,y])=>(x*width).toFixed(2)+' '+(y*height).toFixed(2)).join('L')+'Z').join('')])
+/**
+ * Picture of the regions of a raster map: one sample per pixel of an image
+ * of cols × rows, in the region colours (or only `only`, in white, for the
+ * highlight). Null without a DOM.
+ */
+function regionImage({cols,rows,grid},colour,only=null){
+  if(typeof document==='undefined')return null
+  const canvas=document.createElement('canvas')
+  canvas.width=cols;canvas.height=rows
+  const context=canvas.getContext('2d')
+  if(!context)return null
+  const image=context.createImageData(cols,rows),data=image.data
+  const rgb=new Map()
+  for(let k=0;k<grid.length;k++){
+    const region=grid[k]
+    if(!region||(only&&region!==only))continue
+    let value=rgb.get(region)
+    if(!value){
+      const hex=only?'#ffffff':colour(region)
+      value=[1,3,5].map(at=>parseInt(hex.slice(at,at+2),16))
+      rgb.set(region,value)
+    }
+    data[4*k]=value[0];data[4*k+1]=value[1];data[4*k+2]=value[2];data[4*k+3]=only?40:140
+  }
+  context.putImageData(image,0,0)
+  return canvas.toDataURL()
 }
 
 export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
@@ -182,8 +205,9 @@ export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
     ?setLenses(old=>{const from=old[kind]??noLens;return {...old,[kind]:clampLens({...from,k:from.k/factor})}})
     :onView(zoomView({span},center,factor))
   const recentre=()=>{setLens(noLens);onView(null)}
-  // The wheel on the window: zoom about the cursor, sent once the wheel rests
-  // (each window is a new computation).
+  // The wheel on the window: zoom about the cursor. The folded maps follow it
+  // at once; the line waits until the wheel rests (each window is a new
+  // computation in a worker).
   const wheelWindow=useRef({factor:1,timer:0})
   const latest=useRef(null)
   latest.current={center,span,onView}
@@ -192,20 +216,21 @@ export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
     const pending=wheelWindow.current
     pending.factor*=factor;pending.fx=fx;pending.fy=fy
     clearTimeout(pending.timer)
-    pending.timer=setTimeout(()=>{
+    const apply=()=>{
       const {center:[cx,cy],span:[X,Y],onView:apply}=latest.current,f=pending.factor
       pending.factor=1
       const bound=value=>Math.max(1e-6,Math.min(1e12,value))
       const a=cx+(2*pending.fx-1)*X,b=cy+(1-2*pending.fy)*Y,X2=bound(X/f),Y2=bound(Y/f)
       apply({center:[a-(2*pending.fx-1)*X2,b-(1-2*pending.fy)*Y2],span:[X2,Y2]})
-    },220)
+    }
+    if(elliptic)apply()
+    else pending.timer=setTimeout(apply,220)
   }
   // Numbers in the request (its cache key) to 9 digits: ＋ then − may come back
   // with a rounding difference, and should find the same cached map.
   const key=request=>JSON.stringify(request,(_,value)=>typeof value==='number'?Number(value.toPrecision(9)):value)
-  const subregions=useSubregions(disk?key({type:'disk',kind,b10,disk})
-    :elliptic?key({type:'plane',kind,b10,window:{a20:[center[0]-span[0],center[0]+span[0]],b02:[center[1]-span[1],center[1]+span[1]]}})
-    :key({type:'line',kind,b02,a01,range:[center[0]-span[0],center[0]+span[0]]}))
+  // The folded maps compute their regions on screen (CoincidenceFormMap); the line in a worker.
+  const subregions=useSubregions(elliptic?null:key({type:'line',kind,b02,a01,range:[center[0]-span[0],center[0]+span[0]]}))
   // Every real invariant direction gives a representative, numbered as in the analysis column.
   const representatives=useMemo(()=>reduceToCoincidenceForms(p,1e-8).map((rep,index)=>rep.available&&rep.kind===kind?{...rep.parameters,index:index+1}:null).filter(Boolean),[p,kind])
   // The subregion table can be hidden, like the physical column in Estados.
@@ -223,7 +248,7 @@ export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
       title={<>Forma {kindNames[kind]} · <MathLabel>{elliptic?'a_{20}\\times b_{02}':'a_{20}'}</MathLabel></>}/>
     <div className="parametersStageBody">
       {elliptic
-        ?<CoincidenceFormMap kind={kind} subregions={subregions} showTable={showTable} disk={disk} lens={disk?lens:noLens} onLens={setLens} onWindowZoom={windowZoom} onWindow={onView} b10={b10} current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>
+        ?<CoincidenceFormMap kind={kind} showTable={showTable} disk={disk} lens={disk?lens:noLens} onLens={setLens} onWindowZoom={windowZoom} onWindow={onView} b10={b10} current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>
         :<ParabolicLine subregions={subregions} showTable={showTable} choice={{b02,a01}} current={current} representatives={representatives} preview={preview} center={center} span={span} onWindow={onView} onWindowZoom={windowZoom} onPick={onPick}/>}
     </div>
   </section>
@@ -291,12 +316,12 @@ const clampLens=({k,x,y})=>{
   return {k:K,x:Math.min(1-margin,Math.max(margin,x)),y:Math.min(1-margin,Math.max(margin,y))}
 }
 
-function CoincidenceFormMap({kind,subregions,showTable,b10,current,representatives,preview,center,span,disk,lens=noLens,onLens,onWindowZoom,onWindow,onPick}){
+function CoincidenceFormMap({kind,showTable,b10,current,representatives,preview,center,span,disk,lens=noLens,onLens,onWindowZoom,onWindow,onPick}){
   // The common map frame: the window fills the rectangle (each axis its own
   // radius); the disk stays round.
   const bodyRef=useRef(null),[body,setBody]=useState(null)
   const setBodyNode=useCallback(node=>{bodyRef.current=node;setBody(node)},[])
-  const plot=useParameterPlot(body,{table:Boolean(showTable&&subregions),square:Boolean(disk)})
+  const plot=useParameterPlot(body,{table:Boolean(showTable),square:Boolean(disk)})
   const {left:ML,top:MT}=PLOT_MARGIN
   const [X,Y]=span,[cx,cy]=center
   const W=plot.plotWidth,H=plot.plotHeight,size=Math.min(W,H),half=size/2
@@ -329,13 +354,22 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
     return true
   }
   usePlotWheel(svg,(factor,px,py)=>wheel.current(factor,px,py))
-  // Dragging the window moves the picture under the cursor and, on release,
-  // asks for the new window (one computation, not one per frame).
-  const [offset,setOffset]=useState(null)
-  const pan=usePlotPan({enabled:!chart,begin:()=>({center,span}),move:(_,dx,dy)=>setOffset([dx,dy]),
-    end:(from,dx,dy)=>{setOffset(null);onWindow?.({center:[from.center[0]-dx*2*from.span[0]/W,from.center[1]+dy*2*from.span[1]/H],span:from.span})}})
-  const shift=offset?`translate(${offset[0].toFixed(1)} ${offset[1].toFixed(1)})`:undefined
-  const shiftX=offset?offset[0]*2*X/W:0,shiftY=offset?offset[1]*2*Y/H:0
+  // Dragging moves the window with the cursor: the map is recomputed as it goes.
+  const panTo=(from,dx,dy)=>onWindow?.({center:[from.center[0]-dx*2*from.span[0]/W,from.center[1]+dy*2*from.span[1]/H],span:from.span})
+  const pan=usePlotPan({enabled:!chart,begin:()=>({center,span}),move:panTo,end:panTo})
+  const offset=null,shift=undefined,shiftX=0,shiftY=0
+  // The regions, on screen: one sample every `step` pixels (about 60 000 in
+  // all), the outlines on the zeros of the exact boundary equations. In the
+  // disk they follow the lens, so magnifying sharpens them.
+  const pictureWidth=chart?size:W,pictureHeight=chart?size:H
+  const subregions=useMemo(()=>{
+    if(!(pictureWidth>2&&pictureHeight>2))return null
+    const step=Math.max(1.5,Math.sqrt(pictureWidth*pictureHeight/6e4))
+    const toPlane=chart
+      ?(px,py)=>chart.toPlane(((px-half)/lens.k+lens.x*size)/size,((py-half)/lens.k+lens.y*size)/size)
+      :(px,py)=>[cx+(2*px/W-1)*X,cy+(1-2*py/H)*Y]
+    return rasterSubregions({kind,b10,width:pictureWidth,height:pictureHeight,toPlane,step})
+  },[kind,b10,chart,lens,size,half,cx,cy,X,Y,W,H,pictureWidth,pictureHeight])
   // Reading under the cursor: the exact signature of the point (about half a
   // millisecond), its region in the map, and the row of the table.
   const [hover,setHover]=useState(null)
@@ -413,7 +447,13 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
     return 'M'+points.map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join('L')
   }
   const diskTicks=chart?[-3,-1,1,3].map(n=>n*disk.scale):[]
-  const fills=useMemo(()=>subregions?regionPaths(subregions,chart?size:W,chart?size:H):null,[subregions,chart,size,W,H])
+  const colour=region=>subregionColors[(region-1)%subregionColors.length]
+  const fill=useMemo(()=>subregions&&regionImage(subregions,colour),[subregions])
+  const highlightFill=useMemo(()=>subregions&&highlight?regionImage(subregions,colour,highlight):null,[subregions,highlight])
+  const picture=href=>{
+    const {step,offset:[ox,oy],cols,rows}=subregions
+    return <image href={href} x={ox-step/2} y={oy-step/2} width={cols*step} height={rows*step} preserveAspectRatio="none"/>
+  }
   const marker=(point,shape)=>{
     if(!point||!inside(point.a20,point.b02))return null
     const at=place(point.a20,point.b02)
@@ -436,7 +476,10 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
         <g clipPath={chart||offset?'url(#coincidenceFormViewClip)':undefined}><g transform={shift}>
           <g pointerEvents="none" transform={chart?lensTransform:undefined} className={chart?'coincidenceFormLens':undefined}>
             {chart?<circle cx={half} cy={half} r={half} className="coincidenceFormDomain"/>:<rect width={W} height={H} className="coincidenceFormDomain"/>}
-            {fills&&<g clipPath={chart?'url(#coincidenceFormDiskClip)':'url(#coincidenceFormClip)'}>{fills.map(([region,path])=><path key={region} d={path} fillRule="evenodd" fill={subregionColors[(region-1)%subregionColors.length]} fillOpacity=".55"/>)}</g>}
+          </g>
+          {/* The regions are computed on screen (through the lens in the disk). */}
+          {fill&&<g clipPath="url(#coincidenceFormViewClip)" pointerEvents="none">{picture(fill)}</g>}
+          <g pointerEvents="none" transform={chart?lensTransform:undefined} className={chart?'coincidenceFormLens':undefined}>
             {chart&&<g className="coincidenceFormDiskGrid">{diskTicks.map(value=><g key={value}><path d={diskLine(b=>[cx+value,b])}/><path d={diskLine(a=>[cx+a,value])}/></g>)}</g>}
             {chart?<><path d={`M0 ${half}A${half} ${half} 0 0 0 ${size} ${half}Z`} className="parametersMirror"/>
 </>
@@ -444,14 +487,17 @@ function CoincidenceFormMap({kind,subregions,showTable,b10,current,representativ
               <text x={W-8} y={H-10} textAnchor="end" className="parametersMirrorLabel">espelho de b₀₂ &gt; 0</text></>}
             {inside(cx,0)&&<line x1="0" x2={chart?size:W} y1={mirrorTop} y2={mirrorTop} className="coincidenceFormAxis"/>}
             {chart&&<line x1={half} x2={half} y1="0" y2={size} className="coincidenceFormAxis coincidenceFormDiskAxis"/>}
-            {fills&&<g clipPath={chart?'url(#coincidenceFormDiskClip)':'url(#coincidenceFormClip)'}>{fills.map(([region,path])=><path key={region} d={path} className="coincidenceFormSubregionEdge"/>)}</g>}
-            {fills&&highlight&&<g clipPath={chart?'url(#coincidenceFormDiskClip)':'url(#coincidenceFormClip)'}>{fills.filter(([region])=>region===highlight).map(([region,path])=><path key={region} d={path} fillRule="evenodd" className="coincidenceFormSubregionHighlight"/>)}</g>}
             {chart&&<circle cx={half} cy={half} r={half} fill="none" stroke="#b5c9d5"/>}
             {chart&&<path d={diskLine(b=>[.5,b])} fill="none" stroke={'#77b9e9'} strokeWidth="3" strokeDasharray="6 4" className="coincidenceFormZeroPath"/>}
           </g>
+          {/* Outlines: the zero sets of the exact equations, where the region changes. */}
+          {subregions&&<g clipPath="url(#coincidenceFormViewClip)" pointerEvents="none">
+            {subregions.curves.map(curve=><path key={curve.index} d={curve.path} className="coincidenceFormSubregionEdge"/>)}
+            {highlightFill&&picture(highlightFill)}
+          </g>}
           {chart&&(([x,y])=><text x={x} y={y} textAnchor="middle" className="parametersMirrorLabel" pointerEvents="none">espelho de b₀₂ &gt; 0</text>)(view(half-74,size-46))}
           {subregions?.regions.length>1&&subregions.labels.map(label=>{
-            const [x,y]=view(label.x*(chart?size:W),label.y*(chart?size:H))
+            const {x,y}=label
             return shown([x,y])&&<g key={label.region} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} className="coincidenceFormSubregionLabel" pointerEvents="none">
               <circle r="9" fill={subregionColors[(label.region-1)%subregionColors.length]}/><text dy="3.6" textAnchor="middle">{label.region}</text></g>})}
           {chart&&(([x,y])=>shown([x,y])&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><text x={x+6} y={y} fill={'#77b9e9'}>a₂₀ = ½ · parabólica</text></g>)(place(.5,disk.scale*2))}
