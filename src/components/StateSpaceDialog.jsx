@@ -86,7 +86,7 @@ import {stateSpaceProjection} from '../math/state/projections.js'
 import {rarefactionPortrait,rarefactionStateLayers} from '../geometry/state/rarefactionPortrait.js'
 import {clipStatePolyline, stateSpaceGeometry} from '../geometry/state/stateSpace.js'
 import {riemannHugoniotCurve,riemannHugoniotDisk} from '../geometry/state/riemannHugoniot.js'
-import {shockStopLabel, W, H, P, DISK_RADIUS, stateFromDisk, sx, sy, pathData, axisTicks, axisLabel, finiteNumber, validWindow, fittedWindow} from '../geometry/state/stateSpaceView.js'
+import {shockStopLabel, W, H, P, DISK_RADIUS, DEFAULT_DISK_VIEW, clampDiskView, diskToPixel, pixelToDisk, zoomDiskView, fittedDiskScale, stateFromDisk, sx, sy, pathData, axisTicks, axisLabel, finiteNumber, validWindow, fittedWindow} from '../geometry/state/stateSpaceView.js'
 import {StateMathAnnotation} from './StateMathAnnotation.jsx'
 import PhysicalColumn from './PhysicalColumn.jsx'
 
@@ -185,7 +185,7 @@ function placeGraphLabels(layers, integralCurves, view, reserved=[]) {
       const anchors=layer.point?[item]:[.5,.35,.65,.2,.8].map(t=>item[Math.round(t*(item.length-1))])
       const positions=anchors.flatMap(q=>offsets.map(([dx,dy])=>[sx(q,view)+dx,sy(q,view)+dy]))
       const available=positions.filter(([x,y])=>x>=P&&x+width<=W-P&&y>=P&&y+height<=H-P&&
-        (!view.radial||Math.hypot(Math.abs(x+width/2-W/2)+width/2,Math.abs(y+height/2-H/2)+height/2)<=DISK_RADIUS)&&!overlaps(x,y))
+        (!view.radial||(([ox,oy],r)=>Math.hypot(Math.abs(x+width/2-ox)+width/2,Math.abs(y+height/2-oy)+height/2)<=r)(diskToPixel([0,0],view.disk??DEFAULT_DISK_VIEW),DISK_RADIUS*(view.disk?.k??1)))&&!overlaps(x,y))
       const clean=available.find(([x,y])=>!crossesCurve(x,y))
       const position=clean??available[0]
       if(!position)continue
@@ -653,12 +653,32 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     setWindowText(Object.fromEntries(Object.entries(next).map(([k,v])=>[k,String(v)])))
     setWindowError('')
   }
+  // The disk has its own view: a lens (k times about a disk point) and the
+  // scales of the compactification on each axis. The window tools act on it
+  // while the disk is shown, with their own history.
+  const [diskPreference,setDiskPreference]=useWorkspacePreference('states.disk',DEFAULT_DISK_VIEW)
+  const disk=useMemo(()=>clampDiskView(diskPreference),[diskPreference])
+  const [diskHistory,setDiskHistory]=useState([])
+  const applyDisk=(next,{record=false}={})=>{
+    const value=clampDiskView(next)
+    if(record&&Object.keys(value).some(key=>value[key]!==disk[key]))setDiskHistory(history=>[...history.slice(-19),disk])
+    setDiskPreference(value)
+  }
   const restorePreviousWindow=()=>{
+    if(radial){
+      const previous=diskHistory.at(-1)
+      if(!previous)return
+      applyDisk(previous)
+      setDiskHistory(history=>history.slice(0,-1))
+      return
+    }
     const previous=windowHistory.at(-1)
     if(!previous)return
     applyWindow(previous)
     setWindowHistory(history=>history.slice(0,-1))
   }
+  const restoreInitialWindow=()=>radial?applyDisk(DEFAULT_DISK_VIEW,{record:true}):applyWindow(DEFAULT_STATE_WINDOW,{record:true})
+  const canRestorePrevious=radial?diskHistory.length>0:windowHistory.length>0
   const centerStatePoint=([u,v])=>{
     const du=u-(window.uMin+window.uMax)/2
     const dv=v-(window.vMin+window.vMax)/2
@@ -710,7 +730,8 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   useEffect(()=>{
     if(radial)setBoxZoomMode(false)
   },[radial])
-  const view=useMemo(()=>({...g,...window,radial}),[g,window,radial])
+  const view=useMemo(()=>({...g,...window,radial,disk}),[g,window,radial,disk])
+  const diskCentre=diskToPixel([0,0],disk),diskRadius=DISK_RADIUS*disk.k
   const showBt=Boolean(locusVisibility['BT-']?.[0]||locusVisibility['BT+']?.[0])
   const [btResult,setBtResult]=useState(null)
   const analyticBtLoci=useMemo(()=>showBt?projectedBtDiskLoci(p,{radial}):null,[showBt,radial,p])
@@ -817,6 +838,15 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     }
   },[chainExample,constructionRequested,allProfiles,onSelectCandidate,setActivity,setActivityPanelOpen])
   const fitGeometry=()=>{
+    if(radial){
+      // In the disk everything shows: fit the compactification instead, so
+      // the geometry fills about three quarters of the radius, unmagnified.
+      const constructionPoints=showGeneratorProjection?generatorProjections.flatMap(({fan,generator})=>[...fan,...generator].map(({u,v})=>[u,v])):[]
+      const box=fittedWindow(g,null,[...activeStates,...chainGeometry.points,...chainGeometry.junctions,...constructionPoints])
+      const scale=fittedDiskScale([[Math.max(Math.abs(box.uMin),Math.abs(box.uMax)),Math.max(Math.abs(box.vMin),Math.abs(box.vMax))]])
+      applyDisk({k:1,cx:0,cy:0,su:scale,sv:scale},{record:true})
+      return
+    }
     if(studyActive||sectorStudyActive||articleComposite||waveStudyActive||figure7Active){applyWindow(figure7Active?figure7Window:waveStudyActive?figure6Window:articleComposite?figure5Window:axisFigure?figure3AxisWindow(axisFigure):figure3a.window,{record:true});return}
     const constructionPoints=showGeneratorProjection?generatorProjections.flatMap(({fan,generator})=>[...fan,...generator].map(({u,v})=>[u,v])):[]
     const next=fittedWindow(g,null,[...activeStates,...chainGeometry.points,...chainGeometry.junctions,...constructionPoints])
@@ -835,9 +865,12 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     appliedImportedChainFit.current=importedChainFit
     fitImportedChain()
   },[importedChainFit,activeProfile,selectedCandidateIndex])
-  const zoomAt=(factor,anchor=null)=>applyWindow(zoomWindow(window,factor,anchor??[(view.uMin+view.uMax)/2,(view.vMin+view.vMax)/2]),{record:true})
+  // In the disk ＋ and − magnify the picture about its centre (the wheel, about the cursor).
+  const zoomAt=(factor,anchor=null)=>radial?applyDisk(zoomDiskView(disk,1/factor),{record:true}):applyWindow(zoomWindow(window,factor,anchor??[(view.uMin+view.uMax)/2,(view.vMin+view.vMax)/2]),{record:true})
   // Ampliação anisotrópica do domínio visível, preservando o centro do eixo.
   const scaleAxis=(axis,factor)=>{
+    // The disk has no separate axis scales: its picture is magnified as a whole.
+    if(radial)return
     const minKey=axis==='u'?'uMin':'vMin',maxKey=axis==='u'?'uMax':'vMax'
     const center=(window[minKey]+window[maxKey])/2
     const half=(window[maxKey]-window[minKey])*factor/2
@@ -846,16 +879,23 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   const onPlotWheel=e=>{
     if(!e.currentTarget.contains(e.target))return
     e.preventDefault()
-    if(radial)return
+    if(radial){
+      const point=plotLocal(e)
+      if(point)applyDisk(zoomDiskView(disk,e.deltaY<0?1/0.88:0.88,[point.x,point.y]))
+      return
+    }
     const anchor=coordinatesFromPointer(e)
     zoomAt(e.deltaY<0?0.88:1/0.88,anchor)
   }
-  const coordinatesFromPointer=e=>{
+  const plotLocal=e=>{
     const svg=svgRef.current;if(!svg)return null
     const matrix=svg.getScreenCTM();if(!matrix)return null
     const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY
-    const local=pt.matrixTransform(matrix.inverse())
-    if(radial)return stateFromDisk(local.x,local.y)
+    return pt.matrixTransform(matrix.inverse())
+  }
+  const coordinatesFromPointer=e=>{
+    const local=plotLocal(e);if(!local)return null
+    if(radial)return stateFromDisk(local.x,local.y,disk)
     if(local.x<P||local.x>W-P||local.y<P||local.y>H-P)return null
     return [view.uMin+(local.x-P)/(W-2*P)*(view.uMax-view.uMin),view.vMax-(local.y-P)/(H-2*P)*(view.vMax-view.vMin)]
   }
@@ -916,6 +956,12 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     boxZoomStart.current=null
     setBoxZoomRect(null)
     if(!rect||rect.width<8||rect.height<8)return
+    if(radial){
+      // The rectangle fills the disk's square: magnify about its centre.
+      const [a,b]=pixelToDisk(rect.x+rect.width/2,rect.y+rect.height/2,disk)
+      applyDisk({...disk,k:disk.k*Math.min(2*DISK_RADIUS/rect.width,2*DISK_RADIUS/rect.height),cx:a,cy:b},{record:true})
+      return
+    }
     const x1=rect.x,x2=rect.x+rect.width,y1=rect.y,y2=rect.y+rect.height
     const next={
       uMin:view.uMin+(x1-P)/(W-2*P)*(view.uMax-view.uMin),
@@ -937,9 +983,10 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     applyWindow(next,{record:true})
   }
   const startPan=e=>{
-    if(radial)return
+    // The whole disk is in view until it is magnified: only then it moves.
+    if(radial&&disk.k===1)return
     const {width,height}=e.currentTarget.getBoundingClientRect()
-    panning.current={x:e.clientX,y:e.clientY,window,width,height,moved:false}
+    panning.current={x:e.clientX,y:e.clientY,window,disk:radial?disk:null,width,height,moved:false}
     e.currentTarget.setPointerCapture?.(e.pointerId)
     e.preventDefault()
   }
@@ -970,7 +1017,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       return
     }
     const coords=coordinatesFromPointer(e)
-    if(!coords)return
+    if(!coords){if(radial&&!placement)startPan(e);return}
     if(placement){onChangeRiemannState?.(placement,coords);setPlacement(null);setCursorPoint(null);return}
     const side=hitState(coords)
     // preventDefault keeps the drag from starting a text selection over labels and inputs.
@@ -1003,7 +1050,14 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       if(!start.moved){
         if(Math.hypot(e.clientX-start.x,e.clientY-start.y)<4)return
         start.moved=true
-        setWindowHistory(history=>[...history.slice(-19),start.window])
+        if(start.disk)setDiskHistory(history=>[...history.slice(-19),start.disk])
+        else setWindowHistory(history=>[...history.slice(-19),start.window])
+      }
+      if(start.disk){
+        // The plot keeps its aspect in the disk (meet): one scale for both axes.
+        const unit=Math.min(start.width/W,start.height/H)*DISK_RADIUS*start.disk.k
+        applyDisk({...start.disk,cx:start.disk.cx-(e.clientX-start.x)/unit,cy:start.disk.cy+(e.clientY-start.y)/unit})
+        return
       }
       const du=-(e.clientX-start.x)/Math.max(start.width,1)*(W/(W-2*P))*(start.window.uMax-start.window.uMin)
       const dv=(e.clientY-start.y)/Math.max(start.height,1)*(H/(H-2*P))*(start.window.vMax-start.window.vMin)
@@ -1658,8 +1712,8 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       <div className="statePanelSectionBody">
         <div className="stateViewportActions">
           <button type="button" className="stateViewportFit" onClick={fitGeometry}>Ajustar à geometria</button>
-          <button type="button" disabled={radial||!windowHistory.length} onClick={restorePreviousWindow}>Voltar à janela anterior</button>
-          <button type="button" onClick={()=>applyWindow(DEFAULT_STATE_WINDOW,{record:true})}>Restaurar janela inicial</button>
+          <button type="button" disabled={!canRestorePrevious} onClick={restorePreviousWindow}>Voltar à janela anterior</button>
+          <button type="button" onClick={restoreInitialWindow}>Restaurar janela inicial</button>
         </div>
       </div>
     </details>
@@ -2127,8 +2181,8 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     <div className="stateGraphStage" style={{position:"relative"}}>
       <WorkspaceToolbar className="workspaceToolbar--docked"><div className="workspaceToolbarActions" role="toolbar" aria-label="Ferramentas de navegação do gráfico 2D"><div className="workspaceToolbarGroup" role="group" aria-label="Seleção e zoom">
         <button type="button" title="Selecionar estados no plano" aria-label="Selecionar estados" aria-pressed={!inspectCurves&&!boxZoomMode} className={!inspectCurves&&!boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(false);setInspectCurves(false);setOverlapHits([])}}>↖</button>
-        <button type="button" disabled={radial} title="Ampliar" aria-label="Ampliar gráfico" onClick={()=>zoomAt(0.8)}>＋</button>
-        <button type="button" disabled={radial} title="Reduzir" aria-label="Reduzir gráfico" onClick={()=>zoomAt(1.25)}>－</button>
+        <button type="button" title={radial?'Ampliar o disco':'Ampliar'} aria-label="Ampliar gráfico" onClick={()=>zoomAt(0.8)}>＋</button>
+        <button type="button" disabled={radial&&disk.k===1} title={radial?'Reduzir o disco':'Reduzir'} aria-label="Reduzir gráfico" onClick={()=>zoomAt(1.25)}>－</button>
         </div><div className="workspaceToolbarGroup" role="group" aria-label="Escala dos eixos">
         <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Ampliar somente na direção u" aria-label="Ampliar eixo u" onClick={()=>scaleAxis('u',0.8)}>u＋</button></span>
         <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Reduzir somente na direção u" aria-label="Reduzir eixo u" onClick={()=>scaleAxis('u',1.25)}>u－</button></span>
@@ -2142,17 +2196,17 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
 <button type="button" disabled={radial} title="Reduzir somente na direção u" aria-label="Reduzir eixo u" onClick={()=>scaleAxis('u',1.25)}>Reduzir eixo u</button>
 <button type="button" disabled={radial} title="Ampliar somente na direção v" aria-label="Ampliar eixo v" onClick={()=>scaleAxis('v',0.8)}>Ampliar eixo v</button>
 <button type="button" disabled={radial} title="Reduzir somente na direção v" aria-label="Reduzir eixo v" onClick={()=>scaleAxis('v',1.25)}>Reduzir eixo v</button>
-<button type="button" disabled={radial} title="Zoom por retângulo: arraste uma área do gráfico" aria-label="Zoom por retângulo" aria-pressed={boxZoomMode} className={boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(v=>!v);setInspectCurves(false);setPlacement(null);setBoxZoomRect(null);boxZoomStart.current=null}}>Zoom por retângulo</button>
-<button type="button" title="Voltar à janela anterior" aria-label="Voltar à janela anterior" disabled={radial||!windowHistory.length} onClick={restorePreviousWindow}>Voltar à janela anterior</button>
-<button type="button" disabled={radial} title="Janela inicial" aria-label="Restaurar janela inicial" onClick={()=>applyWindow(DEFAULT_STATE_WINDOW,{record:true})}>Restaurar janela inicial</button>
-            <button type="button" disabled={radial} onClick={fitGeometry}>Ajustar à geometria</button>
+<button type="button" title="Zoom por retângulo: arraste uma área do gráfico" aria-label="Zoom por retângulo" aria-pressed={boxZoomMode} className={boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(v=>!v);setInspectCurves(false);setPlacement(null);setBoxZoomRect(null);boxZoomStart.current=null}}>Zoom por retângulo</button>
+<button type="button" title="Voltar à janela anterior" aria-label="Voltar à janela anterior" disabled={!canRestorePrevious} onClick={restorePreviousWindow}>Voltar à janela anterior</button>
+<button type="button" title={radial?'Disco inicial: sem ampliação, escala 1':'Janela inicial'} aria-label="Restaurar janela inicial" onClick={restoreInitialWindow}>Restaurar janela inicial</button>
+            <button type="button" title={radial?'Escolher a escala do disco para a geometria ocupar três quartos do raio':undefined} onClick={fitGeometry}>Ajustar à geometria</button>
           </div>
         </details>
         </div><div className="workspaceToolbarGroup workspaceToolbarWideGroup" role="group" aria-label="Navegação da janela">
-        <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Zoom por retângulo: arraste uma área do gráfico" aria-label="Zoom por retângulo" aria-pressed={boxZoomMode} className={boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(v=>!v);setInspectCurves(false);setPlacement(null);setBoxZoomRect(null);boxZoomStart.current=null}}>▣</button></span>
-        <span className="workspaceToolbarWideAction"><button type="button" title="Voltar à janela anterior" aria-label="Voltar à janela anterior" disabled={radial||!windowHistory.length} onClick={restorePreviousWindow}>↶</button></span>
-        <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Ajustar à geometria" aria-label="Ajustar à geometria" onClick={fitGeometry}>⤢</button></span>
-        <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Janela inicial" aria-label="Restaurar janela inicial" onClick={()=>applyWindow(DEFAULT_STATE_WINDOW,{record:true})}>↺</button></span>
+        <span className="workspaceToolbarWideAction"><button type="button" title="Zoom por retângulo: arraste uma área do gráfico" aria-label="Zoom por retângulo" aria-pressed={boxZoomMode} className={boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(v=>!v);setInspectCurves(false);setPlacement(null);setBoxZoomRect(null);boxZoomStart.current=null}}>▣</button></span>
+        <span className="workspaceToolbarWideAction"><button type="button" title="Voltar à janela anterior" aria-label="Voltar à janela anterior" disabled={!canRestorePrevious} onClick={restorePreviousWindow}>↶</button></span>
+        <span className="workspaceToolbarWideAction"><button type="button" title={radial?'Escolher a escala do disco para a geometria ocupar três quartos do raio':'Ajustar à geometria'} aria-label="Ajustar à geometria" onClick={fitGeometry}>⤢</button></span>
+        <span className="workspaceToolbarWideAction"><button type="button" title={radial?'Disco inicial: sem ampliação, escala 1':'Janela inicial'} aria-label="Restaurar janela inicial" onClick={restoreInitialWindow}>↺</button></span>
         </div>
         {/* Plane, projection and view mode: inline on a wide plot, one dropdown on a narrow one. */}
         <ToolbarCollapsible icon="view" label="Plano, projeção e modo de visualização">
@@ -2189,9 +2243,9 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       {axisTicks(view.vMin,view.vMax,6).map(v=><g key={`v-${v}`}><line x1={P-6} x2={P} y1={sy({u:view.uMin,v},view)} y2={sy({u:view.uMin,v},view)} className="stateAxisTick"/><text x={P-10} y={sy({u:view.uMin,v},view)+4} textAnchor="end" className="stateAxisTickLabel">{axisLabel(v)}</text></g>)}
       </g>}{showAxes&&!radial&&x0!==null&&<line x1={x0} x2={x0} y1={P} y2={H-P} className="chartAxis"/>}{showAxes&&!radial&&y0!==null&&<line x1={P} x2={W-P} y1={y0} y2={y0} className="chartAxis"/>}
       {radial&&<g pointerEvents="none" aria-label="Borda do disco · direções no infinito">
-        <circle cx={W/2} cy={H/2} r={DISK_RADIUS} fill="none" className="chartAxis"/>
-        {showAxes&&<><line x1={W/2-DISK_RADIUS} x2={W/2+DISK_RADIUS} y1={H/2} y2={H/2} className="chartAxis"/>
-        <line x1={W/2} x2={W/2} y1={P} y2={H-P} className="chartAxis"/></>}
+        <circle cx={diskCentre[0]} cy={diskCentre[1]} r={diskRadius} fill="none" className="chartAxis"/>
+        {showAxes&&<><line x1={diskCentre[0]-diskRadius} x2={diskCentre[0]+diskRadius} y1={diskCentre[1]} y2={diskCentre[1]} className="chartAxis"/>
+        <line x1={diskCentre[0]} x2={diskCentre[0]} y1={diskCentre[1]-diskRadius} y2={diskCentre[1]+diskRadius} className="chartAxis"/></>}
       </g>}
       {showRarefactionField&&<g clipPath="url(#sharedLociClip)" aria-label="Campo de rarefação" pointerEvents="none">
         <g opacity=".32">
@@ -2203,7 +2257,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
             <circle key={`E:${i}`} cx={sx(q,view)} cy={sy(q,view)} r="2.3" className="stateCoincidence"/>)}
         </g>
       </g>}
-      <g clipPath="url(#sharedLociClip)" aria-label="Projeções das curvas da variedade"><defs><clipPath id="sharedLociClip">{radial?<circle cx={W/2} cy={H/2} r={DISK_RADIUS}/>:<rect x={P} y={P} width={W-2*P} height={H-2*P}/>}</clipPath></defs>{visibleLoci.flatMap(item=>(item.id==='J'?projectedInflection:item.projected[stateProjection]).map((path,i)=><path key={`${item.id}:${stateProjection}:${i}`} d={pathData(path,view,item.id==='J'||item.id==='E'?6:2)} stroke={item.color} {...scientificCurveStyle(scientificLocusKind(item.id),'2d')} strokeLinecap="round" strokeLinejoin="round" fill="none" pointerEvents="none" aria-label={`${item.label} projetada por pi ${stateProjection}`}/>))}</g>
+      <g clipPath="url(#sharedLociClip)" aria-label="Projeções das curvas da variedade"><defs><clipPath id="sharedLociClip">{radial?<circle cx={diskCentre[0]} cy={diskCentre[1]} r={diskRadius}/>:<rect x={P} y={P} width={W-2*P} height={H-2*P}/>}</clipPath></defs>{visibleLoci.flatMap(item=>(item.id==='J'?projectedInflection:item.projected[stateProjection]).map((path,i)=><path key={`${item.id}:${stateProjection}:${i}`} d={pathData(path,view,item.id==='J'||item.id==='E'?6:2)} stroke={item.color} {...scientificCurveStyle(scientificLocusKind(item.id),'2d')} strokeLinecap="round" strokeLinejoin="round" fill="none" pointerEvents="none" aria-label={`${item.label} projetada por pi ${stateProjection}`}/>))}</g>
 
       {showGeneratorProjection&&<g clipPath="url(#sharedLociClip)" aria-label={'Projeção dos arcos geradores da '+activeProfile.pattern} pointerEvents="none">
         {generatorProjections.map(({family,fan,generator,inflection})=>{
@@ -2353,8 +2407,8 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       })}</g>
       {selectedProjectedCurve&&<path d={pathData(selectedProjectedCurve.points,view)} fill="none" style={{stroke:'var(--gwml-text-primary)'}} strokeWidth={scientificCurveStyle('selected').strokeWidth} strokeDasharray={selectedProjectedCurve.dash??scientificCurveStyle(selectedProjectedCurve.curveKind??'locus').strokeDasharray} strokeLinecap="round" opacity="0.95" pointerEvents="none" className="stateInspectedCurve" aria-label="Curva projetada selecionada"/>}
       {requestedProjectionVisible&&<g pointerEvents="none" role="img" aria-label={stateProjection==='minus'?'Projeção π menos do ponto 3D selecionado':'Projeção π mais do ponto 3D selecionado'}><circle cx={sx(requestedProjectionPoint,view)} cy={sy(requestedProjectionPoint,view)} r="14" fill="none" stroke="#64d2ff" strokeWidth="3"/><circle cx={sx(requestedProjectionPoint,view)} cy={sy(requestedProjectionPoint,view)} r="4" fill="#ffffff" stroke="#64d2ff" strokeWidth="1.5"/><StateMathAnnotation {...projectionLabel} tex={stateProjection==='minus'?String.raw`\pi_-(P)`:String.raw`\pi_+(P)`}/></g>}
-      {showAxes&&<g data-plot-keep="">{radial?<><StateMathAnnotation x={W/2+DISK_RADIUS+12} y={H/2+4} tex={String.raw`\hat u`}/>
-        <StateMathAnnotation x={W/2+7} y={P-9} tex={String.raw`\hat v`}/></>:
+      {showAxes&&<g data-plot-keep="">{radial?disk.k===1&&<><StateMathAnnotation x={diskCentre[0]+diskRadius+12} y={diskCentre[1]+4} tex={String.raw`\hat u`}/>
+        <StateMathAnnotation x={diskCentre[0]+7} y={diskCentre[1]-diskRadius-9} tex={String.raw`\hat v`}/></>:
         <><StateMathAnnotation x={W-P} y={H-15} textAnchor="end" tex="u"/><StateMathAnnotation x={P+8} y={P+17} tex="v"/></>}</g>}      {boxZoomRect&&<rect data-plot-keep=""x={boxZoomRect.x} y={boxZoomRect.y} width={boxZoomRect.width} height={boxZoomRect.height} fill="#64d2ff" fillOpacity="0.13" stroke="#64d2ff" strokeWidth="1.5" strokeDasharray="6 4" pointerEvents="none"/>}
       {/* Camada superior: marcadores sempre acima das curvas, sem alterar os cálculos. */}
       <g data-scientific-marker-layer="true">

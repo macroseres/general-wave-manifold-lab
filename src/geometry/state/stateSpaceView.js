@@ -20,19 +20,54 @@ export const shockStopLabel=reason=>({
 }[reason]??`Continuação interrompida: ${reason}`)
 export const W=1040,H=680,P=64
 export const DISK_RADIUS=(H-2*P)/2
-function radialState({u,v,atInfinity=false}){
-  const norm=atInfinity?Math.hypot(u,v):Math.hypot(1,u,v)
-  return [u/norm,v/norm]
+/**
+ * View of the compactified disk. (u, v) goes to (u/su, v/sv)/sqrt(1 + (u/su)² +
+ * (v/sv)²): su and sv are the scales of the compactification on each axis
+ * (the rim stays infinity). The picture is then magnified k times about the
+ * disk point (cx, cy).
+ */
+export const DEFAULT_DISK_VIEW=Object.freeze({k:1,cx:0,cy:0,su:1,sv:1})
+const MAX_DISK_ZOOM=256
+/** A disk view kept valid: k in [1, 256], the magnified window inside the disk. */
+export function clampDiskView(view){
+  const k=Math.min(MAX_DISK_ZOOM,Math.max(1,Number(view?.k)||1))
+  const reach=Math.max(0,1-1/k)
+  const scale=value=>Math.min(1e12,Math.max(1e-12,Number(value)||1))
+  const centre=value=>Math.max(-reach,Math.min(reach,Number(value)||0))
+  return {k,cx:centre(view?.cx),cy:centre(view?.cy),su:scale(view?.su),sv:scale(view?.sv)}
 }
-export function stateFromDisk(x,y){
-  const u=(x-W/2)/DISK_RADIUS,v=(H/2-y)/DISK_RADIUS
-  const r2=u*u+v*v
+function radialState({u,v,atInfinity=false},disk=DEFAULT_DISK_VIEW){
+  const a=u/disk.su,b=v/disk.sv
+  const norm=atInfinity?Math.hypot(a,b):Math.hypot(1,a,b)
+  return [a/norm,b/norm]
+}
+/** Disk point (unit disk) to plot pixels, and back. */
+export const diskToPixel=([a,b],disk=DEFAULT_DISK_VIEW)=>[W/2+DISK_RADIUS*disk.k*(a-disk.cx),H/2-DISK_RADIUS*disk.k*(b-disk.cy)]
+export const pixelToDisk=(x,y,disk=DEFAULT_DISK_VIEW)=>[(x-W/2)/(DISK_RADIUS*disk.k)+disk.cx,(H/2-y)/(DISK_RADIUS*disk.k)+disk.cy]
+export function stateFromDisk(x,y,disk=DEFAULT_DISK_VIEW){
+  const [a,b]=pixelToDisk(x,y,disk)
+  const r2=a*a+b*b
   if(r2>=1)return null
   const scale=1/Math.sqrt(1-r2)
-  return [u*scale,v*scale]
+  return [a*scale*disk.su,b*scale*disk.sv]
 }
-export const sx=(q,g)=>g.radial?W/2+DISK_RADIUS*radialState(q)[0]:P+statePointToUnit(q,g).x*(W-2*P)
-export const sy=(q,g)=>g.radial?H/2-DISK_RADIUS*radialState(q)[1]:H-P-statePointToUnit(q,g).y*(H-2*P)
+export const sx=(q,g)=>g.radial?diskToPixel(radialState(q,g.disk??DEFAULT_DISK_VIEW),g.disk??DEFAULT_DISK_VIEW)[0]:P+statePointToUnit(q,g).x*(W-2*P)
+export const sy=(q,g)=>g.radial?diskToPixel(radialState(q,g.disk??DEFAULT_DISK_VIEW),g.disk??DEFAULT_DISK_VIEW)[1]:H-P-statePointToUnit(q,g).y*(H-2*P)
+/** Disk view that magnifies k times about the plot pixel (x, y), which stays put. */
+export function zoomDiskView(disk,factor,[x,y]=[W/2,H/2]){
+  const [a,b]=pixelToDisk(x,y,disk),k=Math.min(MAX_DISK_ZOOM,Math.max(1,disk.k*factor))
+  return clampDiskView({...disk,k,cx:a-(x-W/2)/(DISK_RADIUS*k),cy:b-(H/2-y)/(DISK_RADIUS*k)})
+}
+/**
+ * Compactification scale for which the points (u, v) lie within radius .75 of
+ * the disk (most of them: a robust extent), the same on both axes.
+ */
+export function fittedDiskScale(points){
+  const reach=points.map(([u,v])=>Math.max(Math.abs(u),Math.abs(v))).filter(Number.isFinite).sort((p,q)=>p-q)
+  if(!reach.length)return 1
+  const extent=reach[Math.min(reach.length-1,Math.floor(.95*(reach.length-1)))]
+  return extent>0?extent/(.75/Math.sqrt(1-.75**2)):1
+}
 export function pathData(points,g,precision=2){
   const pixel=q=>[sx(q,g),sy(q,g)]
   const command=(name,[x,y])=>`${name} ${x.toFixed(precision)} ${y.toFixed(precision)}`
