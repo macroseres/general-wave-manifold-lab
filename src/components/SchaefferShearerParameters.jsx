@@ -3,6 +3,8 @@ import {PLOT_MARGIN,PlotAxes,useParameterPlot,usePlotPan,usePlotWheel,zoomedRadi
 import {reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
+import {MapReadout,useMapReadout} from './ParameterMapReadout.jsx'
+import {curveSignature} from '../geometry/state/curveHierarchy.js'
 import {MapSummary,PointLegend,currentMarkerShape,placeMarker,previewMarkerShape,representativeMarkerShape} from './ParameterMapMarkers.jsx'
 import {schaefferShearerExamples, symmetricSchaefferShearerExamples} from '../experiment/schaefferShearerExamples.js'
 import {
@@ -58,6 +60,14 @@ function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect
     onView({center:[a-(2*px/width-1)*radius,0],span:[radius,zoomedRadius(span[1],factor)]})
     return true
   })
+  // Reading under the cursor: the case and the curve hierarchy of the flux.
+  const readout = useMapReadout(frame, (px, py) => {
+    if (px<0||py<0||px>width||py>height) return null
+    const a = aMin+px/width*(aMax-aMin), b = bMax*(1-2*py/height)
+    const region = schaefferShearerRegion(a, b)
+    return {tex:`a=${fmt(a)},\\ b=${fmt(b)}`, label:regionLabel(region), color:colors[region],
+      signature:curveSignature(schaefferShearerFlux(a, b), {bifurcation:false})}
+  })
   const levels = Array.from({length:241}, (_,i) => {
     const level = 1-i/120
     const b = bMax*level*Math.abs(level)
@@ -94,7 +104,7 @@ function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect
     }
     onSelect({a:Number(a.toFixed(4)), b:Number(b.toFixed(4))})
   }
-  return <div className="parameterDiagramFrame" ref={setFrame}><svg ref={setSvg} {...pan.handlers} className={pan.dragging?'schaefferShearerMap parameterPlot is-dragging':'schaefferShearerMap parameterPlot'} style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label="Mapa a × b dos casos de Schaeffer–Shearer">
+  return <div className="parameterDiagramFrame" ref={setFrame}><svg ref={setSvg} {...pan.handlers} onPointerMove={event => {if (pan.onPointerMove(event)) readout.leave(); else readout.move(event)}} onPointerLeave={readout.leave} className={pan.dragging?'schaefferShearerMap parameterPlot is-dragging':'schaefferShearerMap parameterPlot'} style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label="Mapa a × b dos casos de Schaeffer–Shearer">
     <g transform={`translate(${PLOT_MARGIN.left} ${PLOT_MARGIN.top})`}>
       <svg width={width} height={height} aria-hidden="true">
         {Object.entries(colors).map(([region,color],i) => <polygon key={region}
@@ -125,7 +135,7 @@ function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect
       {current&&placeMarker(x(current.a),y(current.b),currentMarkerShape)}
       {selected&&placeMarker(x(selected.a),y(selected.b),previewMarkerShape)}
     </g>
-  </svg></div>
+  </svg><MapReadout hover={readout.hover}/></div>
 }
 
 export function SchaefferShearerControls({diagnosis}) {

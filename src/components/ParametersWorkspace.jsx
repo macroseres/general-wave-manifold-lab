@@ -3,6 +3,7 @@ import CoincidenceFormAnalysis,{FluxInvariants,CoincidenceFormEditor,Coincidence
 import {AnalysisColumnContext,MapRegionControls,ParameterMapToolbar} from './ParameterMapControls.jsx'
 import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import {MapSummary,currentMarkerShape} from './ParameterMapMarkers.jsx'
+import {MapReadout} from './ParameterMapReadout.jsx'
 import {FluxComparison,FluxHistoryControls,TransformAnalysis,TransformStage} from './ParametersComparison.jsx'
 import {changeFlux,transportRiemannStates} from '../math/flux/changeOfVariables.js'
 import TransformControls,{hasRiemannStates} from './ParametersTransform.jsx'
@@ -297,7 +298,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
     if(!inPlot(q)||!frame||!mapFlux){setMapHover(null);return}
     const x=xMin+q.x*(xMax-xMin),y=yMax-q.y*(yMax-yMin)
     const type=classifyFluxConic({...mapFlux,[axes[0]]:x,[axes[1]]:y}).type
-    setMapHover({x,y,type,category:conicCategory(type),left:clientX-frame.left,top:clientY-frame.top,width:frame.width})
+    setMapHover({x,y,type,category:conicCategory(type),left:clientX-frame.left,top:clientY-frame.top,width:frame.width,height:frame.height})
   })
  }
  const leaveMap=()=>{cancelAnimationFrame(hoverFrame.current);setMapHover(null)}
@@ -486,12 +487,9 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
         {pointInMap(currentX,currentY)&&<g transform={`translate(${positionOnMap(currentX,currentY).join(' ')})`} role="img" aria-label={`Fluxo atual: (${currentX}, ${currentY})`} pointerEvents="none">{currentMarkerShape}</g>}
       </g>
     </svg>
-      {mapHover&&<div className="coincidenceFormReadout" role="status" aria-live="off"
-        style={{top:mapHover.top+16,...(mapHover.left>mapHover.width-260?{right:mapHover.width-mapHover.left+14}:{left:mapHover.left+14})}}>
-        <b><MathLabel>{String.raw`${coefficientLatex(axes[0])}=${axisTick(mapHover.x,(xMax-xMin)/100)},\ ${coefficientLatex(axes[1])}=${axisTick(mapHover.y,(yMax-yMin)/100)}`}</MathLabel></b>
-        <span><i style={{background:colors[mapHover.category]}}/>{mapHover.type}</span>
-        <span>{categoryLabels[mapHover.category]}</span>
-      </div>}
+      <MapReadout hover={mapHover&&{...mapHover,
+        tex:String.raw`${coefficientLatex(axes[0])}=${axisTick(mapHover.x,(xMax-xMin)/100)},\ ${coefficientLatex(axes[1])}=${axisTick(mapHover.y,(yMax-yMin)/100)}`,
+        label:mapHover.type,color:colors[mapHover.category],rows:[['Δ = 0',categoryLabels[mapHover.category]]]}}/>
       </div>
       <div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="palmeirasAppliedKey"/>Fluxo atual</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div>
       <p className="parameterMapHint" id="parameter-map-help">Clique no mapa ou use as setas para inspecionar um ponto na aba Corte. O fluxo não muda.</p>

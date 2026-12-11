@@ -16,8 +16,8 @@ export function ParameterMapToolbar({label,title,disabled=false,onZoom,onCenter,
   const analysis=useContext(AnalysisColumnContext)
   return <WorkspaceToolbar className="workspaceToolbar--docked"><div className="workspaceToolbarActions" role="toolbar" aria-label={`Ferramentas do ${label}`}>
     {onZoom&&<div className="workspaceToolbarGroup" role="group" aria-label="Janela do mapa">
-      <button type="button" disabled={disabled} title="Ampliar" aria-label="Ampliar mapa" onClick={()=>onZoom(.8)}>＋</button>
-      <button type="button" disabled={disabled} title="Reduzir" aria-label="Reduzir mapa" onClick={()=>onZoom(1.25)}>－</button>
+      <button type="button" disabled={disabled} title="Ampliar (+)" aria-label="Ampliar mapa" onClick={()=>onZoom(.8)}><TablerNavIcon name="zoomIn"/></button>
+      <button type="button" disabled={disabled} title="Reduzir (−)" aria-label="Reduzir mapa" onClick={()=>onZoom(1.25)}><TablerNavIcon name="zoomOut"/></button>
       <button type="button" disabled={disabled} title="Voltar à janela inicial, centrada no fluxo atual" aria-label="Centralizar mapa" onClick={onCenter}><TablerNavIcon name="point"/></button>
     </div>}
     {onFilter&&<div className="workspaceToolbarGroup" role="group" aria-label="Tipo de Δ = 0">

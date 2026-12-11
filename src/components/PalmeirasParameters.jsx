@@ -7,6 +7,9 @@ import {palmeirasRepresentatives,palmeirasSubcase,palmeirasSubcaseSlice} from '.
 import {normalizeQuadraticLinearPart} from '../math/flux/linearNormalization.js'
 import {schaefferShearerExamples} from '../experiment/schaefferShearerExamples.js'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
+import {MapReadout,useMapReadout} from './ParameterMapReadout.jsx'
+import {curveSignature} from '../geometry/state/curveHierarchy.js'
+import {coincidenceFormFlux} from '../math/flux/coincidenceNormalForms.js'
 import {MapSummary,PointLegend,currentMarkerShape,placeMarker,previewMarkerShape,representativeMarkerShape,representativesLabel} from './ParameterMapMarkers.jsx'
 
 const fields = [
@@ -151,6 +154,15 @@ function PalmeirasMap({current,representatives,draft,onPick,center,span,onView})
     onView({center:[b1-(2*px/pw-1)*radius,0],span:[radius,zoomedRadius(yRadius,factor)]})
     return true
   })
+  // Reading under the cursor: the subcase and the curve hierarchy of the
+  // elliptic form a20 = (b1 + 1)/2, b02 = -b2/2 (c scaled to 1).
+  const readout = useMapReadout(frame,(px,py)=>{
+    if(px<0||py<0||px>pw||py>ph)return null
+    const b1=cx+(2*px/pw-1)*xRadius, b2=(1-2*py/ph)*yRadius
+    const subcase=palmeirasSubcase(b1,b2)
+    return {tex:String.raw`b_1=${tick(b1)},\ b_2=${tick(b2)}`,label:subcase?'Caso '+subcase:'Fronteira dos subcasos',color:subcaseColors[subcase],
+      signature:curveSignature(coincidenceFormFlux('elliptic',{a20:(b1+1)/2,b02:Math.abs(b2)/2,b10:1}),{bifurcation:false})}
+  })
   const sliceEdge = (levels,project) => levels.map(slice=>[boundedX(project(slice)),slice.y].join(',')).join(' ')
   const preview = [draft?.B1,draft?.B2].every(value=>value!=null&&value!==''&&Number.isFinite(Number(value)))
     ? [Number(draft.B1),Number(draft.B2)] : null
@@ -173,7 +185,7 @@ function PalmeirasMap({current,representatives,draft,onPick,center,span,onView})
         · Cônica degenerada</span>
     </div>
     <div className="parameterDiagramFrame" ref={setFrame}>
-    <svg ref={setSvg} {...pan.handlers} className={pan.dragging?'schaefferShearerMap palmeirasMap parameterPlot is-dragging':'schaefferShearerMap palmeirasMap parameterPlot'} style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label="Mapa b₁ × b₂ da família de Palmeiras">
+    <svg ref={setSvg} {...pan.handlers} onPointerMove={event=>{if(pan.onPointerMove(event))readout.leave();else readout.move(event)}} onPointerLeave={readout.leave} className={pan.dragging?'schaefferShearerMap palmeirasMap parameterPlot is-dragging':'schaefferShearerMap palmeirasMap parameterPlot'} style={{width:plot.width,height:plot.height}} viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label="Mapa b₁ × b₂ da família de Palmeiras">
         {Object.entries(subcaseColors).map(([region,color])=><polygon key={region} data-subcase={region}
           fill={color} fillOpacity=".58"
           points={sliceEdge(slices,slice=>slice.bands[region][0])+' '+sliceEdge(slices.toReversed(),slice=>slice.bands[region][1])}/>)}
@@ -213,6 +225,7 @@ function PalmeirasMap({current,representatives,draft,onPick,center,span,onView})
       {current&&Math.abs(current.B1-cx)<=xRadius&&Math.abs(current.B2)<=yRadius&&placeMarker(xv(current.B1),y(current.B2/yRadius),currentMarkerShape)}
       {preview&&Math.abs(preview[0]-cx)<=xRadius&&Math.abs(preview[1])<=yRadius&&placeMarker(xv(preview[0]),y(preview[1]/yRadius),previewMarkerShape)}
     </svg>
+    <MapReadout hover={readout.hover}/>
     </div>
     <PointLegend current={Boolean(current)} representatives={representatives.length?{label:representativesLabel(representatives.length)}:null}>
       <span><i className="palmeirasPresetKey"/>Presets</span>

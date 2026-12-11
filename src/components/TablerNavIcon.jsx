@@ -36,6 +36,8 @@ const paths = {
   analysisPanel: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></>,
   reference: <><path d="M4 5c3-2 6-2 8 0 2-2 5-2 8 0v14c-3-2-6-2-8 0-2-2-5-2-8 0Z"/><path d="M12 5v14"/></>,
   search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>,
+  zoomIn: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M7.5 10.5h6M10.5 7.5v6"/></>,
+  zoomOut: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M7.5 10.5h6"/></>,
   glossary: <><path d="M4 5h16M4 10h16M4 15h16M4 20h16"/><path d="M7 3v4M7 13v4"/></>,
   palmeiras: <><path d="M12 21c0-5 .5-9 0-12"/><path d="M12 9C10 5 6 5 4 7m8 2c2-4 6-4 8-2m-8 2c-3-1-6 1-7 4m7-4c3-1 6 1 7 4"/></>,
   ellipse: <ellipse cx="12" cy="12" rx="9" ry="5.5"/>,

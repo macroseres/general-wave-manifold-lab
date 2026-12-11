@@ -5,9 +5,10 @@ import {PLOT_MARGIN,PlotAxes,useParameterPlot,usePlotPan,usePlotWheel} from './P
 import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {fluxInvariants} from './ParametersComparison.jsx'
-import {curveSignature,describeBifurcation,describeBogdanovTakens,describeDoubleSonic,describeHysteresis,describeInflection,describeOrder,orderTokens,signatureKey} from '../geometry/state/curveHierarchy.js'
+import {curveSignature,describeBifurcation,describeBogdanovTakens,describeDoubleSonic,describeHysteresis,describeInflection,orderTokens,signatureKey} from '../geometry/state/curveHierarchy.js'
 import {computeSubregions,diskChart} from '../geometry/state/curveHierarchySubregions.js'
 import {rasterSubregions} from '../geometry/state/curveHierarchyRaster.js'
+import {MapReadout} from './ParameterMapReadout.jsx'
 import {MapSummary,PointLegend,currentMarkerShape,previewMarkerShape,representativeMarkerShape,representativesLabel} from './ParameterMapMarkers.jsx'
 import {normalizeSchaefferShearer} from '../math/flux/schaefferShearerNormalization.js'
 import {coincidenceFormFlux,coincidenceFormKeys,coincidenceForms,coincidenceLinearKey,quadraticTypeOf,readCoincidenceForm,reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
@@ -389,7 +390,7 @@ function CoincidenceFormMap({kind,showTable,b10,current,representatives,preview,
     const signature=curveSignature(coincidenceFormFlux(kind,{a20,b02:Math.abs(b02),b10}),{bifurcation:false})
     const key=signatureKey(signature,4)
     return {a20,b02,signature,region:subregions?.regions.find(region=>region.key===key)?.index??null,
-      left:clientX-box.left,top:clientY-box.top,width:box.width}
+      left:clientX-box.left,top:clientY-box.top,width:box.width,height:box.height}
   }
   const hoverAt=event=>{
     const svg=event.currentTarget,{clientX,clientY}=event
@@ -519,15 +520,8 @@ function CoincidenceFormMap({kind,showTable,b10,current,representatives,preview,
       </g>:null}
     </svg>
     {showTable&&(subregions?<SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{10}=${b10}`}</MathLabel>} highlight={highlight} onHighlight={setRowHover}/>:<SubregionPending/>)}
-    {hover&&<div className="coincidenceFormReadout" role="status" aria-live="off"
-      style={{top:hover.top+16,...(hover.left>hover.width-300?{right:hover.width-hover.left+14}:{left:hover.left+14})}}>
-      <b><MathLabel>{`a_{20}=${tick(hover.a20)},\\ b_{02}=${tick(hover.b02)}`}</MathLabel></b>
-      <span>{hover.region?<><i style={{background:subregionColors[(hover.region-1)%subregionColors.length]}}/>Região {hover.region}</>:'Fronteira entre regiões'}</span>
-      <span>{describeInflection(hover.signature)}</span>
-      <span>{describeBogdanovTakens(hover.signature)}</span>
-      <span>{describeHysteresis(hover.signature)}</span>
-      {hover.signature.order&&<span>{describeOrder(hover.signature)}</span>}
-    </div>}
+    <MapReadout hover={hover&&{...hover,tex:`a_{20}=${tick(hover.a20)},\\ b_{02}=${tick(hover.b02)}`,
+      label:hover.region?'Região '+hover.region:'Fronteira entre regiões',color:hover.region?subregionColors[(hover.region-1)%subregionColors.length]:null}}/>
     </div>
     <PointLegend current={Boolean(current)} representatives={representatives.length?{label:representativesLabel(representatives.length)}:null}/>
     {chart&&<p className="parameterMapHint">Disco de Poincaré centrado em <MathLabel>{`(a_{20},b_{02})=(${tick(cx)},0)`}</MathLabel>, escala <MathLabel>{tick(disk.scale)}</MathLabel>: o bordo é o infinito (pontos opostos, mesma direção) e as retas viram meias-elipses.{magnified?` Ampliado ${tick(lens.k)}×: arraste para mover.`:' Use a rodinha ou ＋ para ampliar.'}</p>}
