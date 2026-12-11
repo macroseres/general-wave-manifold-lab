@@ -5,15 +5,16 @@ import {coincidenceFormFlux} from '../../math/flux/coincidenceNormalForms.js'
 // Subregions of a folded coincidence form drawn at the resolution of the
 // screen, fast enough to follow a drag. The boundaries of the regions are
 // zeros of the exact equations of the form, so the picture needs no search:
-// the sign pattern of the equations at each pixel fixes its piece of the
-// plane, and the signature is read once per sign pattern. The outlines are the
-// zero sets of the equations themselves, kept where the region changes across
-// them.
+// the sign pattern of the equations at each pixel, and its connected piece,
+// fix its cell of the arrangement, and the signature is read once per piece.
+// One sign pattern can have several pieces with different signatures (in the
+// hyperbolic form, both sides of the V |a20 - 3/2| = b02 outside it), so a
+// pattern alone is not enough. The outlines are the zero sets of the
+// equations themselves, kept where the region changes across them.
 
-// Signatures per sign pattern, shared between frames: a pattern is a piece of
-// the arrangement of the boundary curves, where the signature is constant.
-const patterns=new Map()
-const PATTERN_LIMIT=4000
+// Signatures by the point where they were read, shared between frames.
+const readings=new Map()
+const READING_LIMIT=4000
 
 function signatureAt(kind,b10,a20,b02){
   const signature=curveSignature(coincidenceFormFlux(kind,{a20,b02:Math.abs(b02),b10}))
@@ -77,35 +78,53 @@ export function rasterSubregions({kind,b10,width,height,toPlane,step=1}){
     }
     masks[k]=mask
   }
-  // The signature of each sign pattern, read at its deepest sample. A pattern
-  // seen only in a sliver is read here and not remembered: near a boundary
-  // the reading can be off.
+  // Pieces of each sign pattern, and the signature of each piece, read at
+  // its deepest sample. Two cells of one pattern can touch at a point (the
+  // vertex of the V above), where the samples join them through a neck one
+  // sample wide: pieces grow from their cores (depth >= 2, joined as
+  // 4-neighbours), and the thin rest is shared out from the cores outwards.
   const depth=chamfer(masks,cols,rows)
-  const deepest=new Map()
-  for(let k=0;k<n;k++){
-    const mask=masks[k]
-    if(mask<0)continue
-    const best=deepest.get(mask)
-    if(best===undefined||depth[k]>depth[best])deepest.set(mask,k)
-  }
-  const prefix=`${kind}|${b10}|`
-  const read=new Map()
-  for(const [mask,k] of deepest){
-    let entry=patterns.get(prefix+mask)
-    if(!entry){
-      entry=signatureAt(kind,b10,A[k],B[k])
-      if(depth[k]>=3){
-        if(patterns.size>PATTERN_LIMIT)patterns.clear()
-        patterns.set(prefix+mask,entry)
-      }
+  const piece=new Int32Array(n).fill(-1),deepest=[],piecesOf=new Map()
+  const neighbours=k=>{const i=k%cols;return [i>0?k-1:-1,i<cols-1?k+1:-1,k-cols,k+cols].filter(q=>q>=0&&q<n)}
+  const grow=(seeds,admit)=>{
+    const queue=[...seeds]
+    for(let h=0;h<queue.length;h++){
+      const k=queue[h]
+      for(const q of neighbours(k))if(piece[q]<0&&masks[q]===masks[k]&&admit(q)){piece[q]=piece[k];queue.push(q)}
     }
-    read.set(mask,entry)
   }
+  const core=k=>depth[k]>=2
+  const open=(start,admit)=>{
+    piece[start]=deepest.length
+    deepest.push(start)
+    piecesOf.set(masks[start],(piecesOf.get(masks[start])??0)+1)
+    grow([start],admit)
+  }
+  for(let k=0;k<n;k++)if(masks[k]>=0&&piece[k]<0&&core(k))open(k,core)
+  const cores=[];for(let k=0;k<n;k++)if(piece[k]>=0)cores.push(k)
+  grow(cores,()=>true)
+  for(let k=0;k<n;k++)if(masks[k]>=0&&piece[k]<0)open(k,()=>true)
+  for(let k=0;k<n;k++){const id=piece[k];if(id>=0&&depth[k]>depth[deepest[id]])deepest[id]=k}
+  const prefix=`${kind}|${b10}|`
+  const readAt=(a,b)=>{
+    const id=prefix+a.toPrecision(12)+','+Math.abs(b).toPrecision(12)
+    let entry=readings.get(id)
+    if(!entry){
+      entry=signatureAt(kind,b10,a,b)
+      if(readings.size>READING_LIMIT)readings.clear()
+      readings.set(id,entry)
+    }
+    return entry
+  }
+  const read=deepest.map(k=>readAt(A[k],B[k]))
+  // A pattern with one piece in the picture can be read by its mask alone.
+  const byMask=new Map()
+  deepest.forEach((k,id)=>{if(piecesOf.get(masks[k])===1)byMask.set(masks[k],read[id])})
   // Regions: one per signature, numbered by area.
   const tally=new Map()
   for(let k=0;k<n;k++){
     if(masks[k]<0)continue
-    const {key,signature}=read.get(masks[k])
+    const {key,signature}=read[piece[k]]
     const entry=tally.get(key)
     if(entry)entry.count++
     else tally.set(key,{count:1,signature})
@@ -117,7 +136,7 @@ export function rasterSubregions({kind,b10,width,height,toPlane,step=1}){
   }))
   const indexOf=new Map(regions.map(region=>[region.key,region.index]))
   const grid=new Uint16Array(n)
-  for(let k=0;k<n;k++)if(masks[k]>=0)grid[k]=indexOf.get(read.get(masks[k]).key)
+  for(let k=0;k<n;k++)if(masks[k]>=0)grid[k]=indexOf.get(read[piece[k]].key)
   // Labels at the deepest sample of each region (deepest within its sign
   // patterns), in the b02 >= 0 half when it shows.
   const labelAt=new Map()
@@ -131,11 +150,11 @@ export function rasterSubregions({kind,b10,width,height,toPlane,step=1}){
   const labels=[...labelAt].map(([region,{k}])=>({region,x:(k%cols)*step+ox,y:Math.floor(k/cols)*step+oy}))
   // The region on the far side of each zero along a lattice edge: walking the
   // zeros in order, the pattern changes one bit at a time; a pattern not in
-  // the picture is read at the middle of its stretch.
+  // the picture, or with several pieces, is read at the middle of its stretch.
   const regionKey=(mask,k0,k1,t)=>{
-    const entry=read.get(mask)
+    const entry=byMask.get(mask)
     if(entry)return entry.key
-    return signatureAt(kind,b10,A[k0]+(A[k1]-A[k0])*t,B[k0]+(B[k1]-B[k0])*t).key
+    return readAt(A[k0]+(A[k1]-A[k0])*t,B[k0]+(B[k1]-B[k0])*t).key
   }
   const edgeCache=new Map()
   const activeOn=(k0,k1)=>{
@@ -151,10 +170,10 @@ export function rasterSubregions({kind,b10,width,height,toPlane,step=1}){
         zeros.push({e,t:v0/(v0-v1)})
       }
       zeros.sort((p,q)=>p.t-q.t)
-      let mask=m0,key=read.get(m0).key
+      let mask=m0,key=read[piece[k0]].key
       zeros.forEach((zero,z)=>{
         mask^=1<<zero.e
-        const next=z+1<zeros.length?regionKey(mask,k0,k1,(zero.t+zeros[z+1].t)/2):read.get(m1).key
+        const next=z+1<zeros.length?regionKey(mask,k0,k1,(zero.t+zeros[z+1].t)/2):read[piece[k1]].key
         if(next!==key)active|=1<<zero.e
         key=next
       })
