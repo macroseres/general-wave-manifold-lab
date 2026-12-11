@@ -38,7 +38,7 @@ const number=value=>Number(Number(value).toPrecision(4))
  * Drawer block for a map: axes (fixed or chosen), window radii and the
  * resulting intervals. linked=true keeps one radius for both axes.
  */
-export function MapRegionControls({axes,axisControls,center,span,shownSpan=span,linked=false,onSpan,onCenter,note}) {
+export function MapRegionControls({title='Mapa',axes,axisControls,center,span,shownSpan=span,linked=false,onSpan,onCenter,note}) {
   // shownSpan: the radii actually drawn, when the map widens one of them.
   const [sx,sy]=span,[wx,wy]=shownSpan
   const setRadius=(index,value)=>{
@@ -47,7 +47,7 @@ export function MapRegionControls({axes,axisControls,center,span,shownSpan=span,
     onSpan(linked?[v,v]:index===0?[v,sy]:[sx,v])
   }
   return <details className="workspaceDisclosure" open>
-    <summary>Mapa</summary>
+    <summary>{title}</summary>
     <div className="statePanelSectionBody">
       {axisControls??<p className="parametersSidebarHint">Eixos <MathLabel>{`${axes[0]}\\times ${axes[1]}`}</MathLabel></p>}
       <div className="parametersCoefficients">

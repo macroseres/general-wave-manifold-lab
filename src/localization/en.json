@@ -2348,5 +2348,10 @@
   "Teclado: setas inspecionam, Enter seleciona o centro, Shift + setas move o mapa, + e − ampliam e reduzem.": "Keyboard: arrows inspect, Enter selects the centre, Shift + arrows move the map, + and − zoom in and out.",
   "Parâmetros de Schaeffer–Shearer": "Schaeffer–Shearer parameters",
   "Os dez coeficientes antes e depois da troca preparada na gaveta. O fluxo só muda ao aplicar.": "The ten coefficients before and after the change prepared in the drawer. The flux changes only when applied.",
-  "Troca de variáveis · coeficientes": "Change of variables · coefficients"
+  "Troca de variáveis · coeficientes": "Change of variables · coefficients",
+  "Coeficientes do fluxo": "Flux coefficients",
+  "Corte do mapa": "Map slice",
+  "Monômio": "Monomial",
+  "Horizontal": "Horizontal",
+  "Vertical": "Vertical"
 }

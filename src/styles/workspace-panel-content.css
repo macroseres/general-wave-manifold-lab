@@ -341,11 +341,19 @@
   max-width:100%;
   white-space:normal;
 }
-.workspaceLayout--parameters .parameterAxisOptions {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:6px;
-}
+/* Coefficients of the flux: a row per monomial, a column per component. */
+.parametersCoefficientTable {width:calc(100% + 8px);border-collapse:separate;border-spacing:4px 5px;margin:-3px -4px 0;table-layout:fixed}
+.parametersCoefficientTable th {font-weight:600;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-sm);text-align:center}
+.parametersCoefficientTable thead th {padding-bottom:0}
+.parametersCoefficientTable thead th:first-child,.parametersCoefficientTable tbody th {width:26px;text-align:left}
+.workspaceLayout--parameters .parametersControlSidebar .parametersCoefficientTable input {box-sizing:border-box;width:100%;min-width:0;padding:4px 6px;text-align:right}
+/* No spin buttons in the narrow cells: the whole number shows. */
+.parametersCoefficientTable input {appearance:textfield;-moz-appearance:textfield}
+.parametersCoefficientTable input::-webkit-inner-spin-button,.parametersCoefficientTable input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
+/* The two axes of the slice side by side. */
+.parameterAxisSelectors {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:2px 0 6px}
+.parameterAxisSelectors label {display:grid;gap:3px;margin:0;font-size:var(--gwml-fs-xs);color:var(--gwml-text-secondary)}
+.parameterAxisSelectors select {width:100%;min-width:0}
 .parametersMain{min-width:0;flex:1;overflow:auto;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:max-content;grid-auto-rows:max-content;gap:12px;padding:12px;align-items:start;align-content:start}
 .parametersMain>.parametersPanel{min-width:0}
 .parametersEyebrow {display:block;font-size:var(--gwml-fs-micro);font-weight:650;letter-spacing:.03em;color:var(--gwml-text-secondary);line-height:1.5}
@@ -1166,7 +1174,7 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .coincidenceRepresentativeKey.isDashed {border-style:dashed}
 .parametersStageBody .parametersMapSummary {margin:4px 0 8px;font-size:var(--gwml-fs-sm);color:var(--gwml-text-primary)}
 .parametersRepresentativeList {list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:6px}
-.parametersRepresentativeList li {display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;padding:6px 8px;border:1px solid var(--gwml-border-subtle);border-radius:6px;font-size:var(--gwml-fs-sm)}
+.parametersRepresentativeList li {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:6px 8px;border:1px solid var(--gwml-border-subtle);border-radius:6px;font-size:var(--gwml-fs-sm)}
 .parametersRepresentativeList li > span {grid-column:1;color:var(--gwml-text-secondary)}
 .parametersRepresentativeList li > :not(span):not(button) {grid-column:1;min-width:0;overflow-x:auto}
 .parametersRepresentativeList li > button {grid-column:2;grid-row:1 / span 2}

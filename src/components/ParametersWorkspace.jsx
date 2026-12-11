@@ -34,24 +34,18 @@ const parameterPanels=new Set(['flux','transform','formElliptic','formHyperbolic
 const formPanels={formElliptic:'elliptic',formHyperbolic:'hyperbolic',formParabolic:'parabolic'}
 const formPanelOf=Object.fromEntries(Object.entries(formPanels).map(([panel,kind])=>[kind,panel]))
 
-function DiagramAxisSelector({label,value,otherAxis,onSelect}){
- const selector=useRef(null)
- const trigger=useRef(null)
- const close=()=>{
-  selector.current.open=false
-  trigger.current.focus()
- }
- return <details ref={selector} name="parameter-diagram-axis" className="workspaceSubsection"
-  onKeyDown={event=>{if(event.key==='Escape'&&selector.current.open){event.stopPropagation();close()}}}>
-  <summary ref={trigger}>{label} · <MathLabel>{coefficientLatex(value)}</MathLabel></summary>
-  <div className="workspaceSubsectionBody parameterAxisOptions" role="group" aria-label={label}>
-   {coefficientKeys.filter(key=>key!==otherAxis).map(key=><button key={key} type="button"
-    aria-label={`Coeficiente ${key}`} aria-pressed={key===value} onClick={()=>{if(key!==value)onSelect(key);close()}}>
-    <MathLabel>{coefficientLatex(key)}</MathLabel>
-   </button>)}
-  </div>
- </details>
+/** The two axes of the slice, side by side: one menu each, the other axis left out. */
+function DiagramAxisSelectors({axes,onSelect}){
+ return <div className="parameterAxisSelectors">{['Horizontal','Vertical'].map((label,index)=>
+  <label key={label}><span>{label}</span>
+   <select aria-label={`Eixo ${label.toLowerCase()} do corte`} value={axes[index]} onChange={event=>onSelect(index,event.target.value)}>
+    {coefficientKeys.filter(key=>key!==axes[1-index]).map(key=><option key={key} value={key}>{coefficientText(key)}</option>)}
+   </select>
+  </label>)}</div>
 }
+
+// The coefficients as the table of the two components: a row per monomial.
+const monomials=[['20','u^2'],['11','uv'],['02','v^2'],['10','u'],['01','v']]
 
 // Axis values: enough digits to tell the ticks apart, no trailing zeros.
 /**
@@ -387,15 +381,19 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
    {sidebarOpen&&<WorkspaceDrawer as="aside" scrollBody className="parametersControlSidebar" aria-label="Controles dos parâmetros">
     <WorkspacePanelBody className="parametersSidebarBody" key={activePanel}>
      {activePanel==='flux'&&<>
-      {['a','b'].map((prefix,i)=><details className="workspaceDisclosure" open key={prefix}><summary><span>Componente {i+1} · <MathLabel>{i===0?'f(u,v)':'g(u,v)'}</MathLabel></span></summary><div className="statePanelSectionBody"><div className="parametersCoefficients">{coefficientKeys.filter(k=>k.startsWith(prefix)).map(k=><label className="sceneNumericRow" key={k}><MathLabel>{coefficientLatex(k)}</MathLabel><input type="number" aria-label={`Coeficiente ${k}`} step="any" value={p[k]} onChange={e=>setP({...p,[k]:Number(e.target.value)},'Edição de coeficientes',true)}/></label>)}</div></div></details>)}
-      <details className="workspaceDisclosure">
-       <summary>Expressões do fluxo</summary>
-       <div className="statePanelSectionBody">
-        <MathBlock>{String.raw`\begin{aligned}f(u,v)&=a_{20}u^2+a_{11}uv+a_{02}v^2\\&\quad+a_{10}u+a_{01}v\end{aligned}`}</MathBlock>
-        <MathBlock>{String.raw`\begin{aligned}g(u,v)&=b_{20}u^2+b_{11}uv+b_{02}v^2\\&\quad+b_{10}u+b_{01}v\end{aligned}`}</MathBlock>
-       </div>
-      </details>
-      <p className="parametersSidebarHint">Coeficientes compartilhados entre os ambientes.</p>
+      {/* In the order of the work: the flux, the slice the map shows, then history,
+          examples and the written expressions. */}
+      <details className="workspaceDisclosure" open><summary>Coeficientes do fluxo</summary><div className="statePanelSectionBody">
+       <table className="parametersCoefficientTable">
+        <thead><tr><th scope="col" aria-label="Monômio"/><th scope="col"><MathLabel>{'f'}</MathLabel></th><th scope="col"><MathLabel>{'g'}</MathLabel></th></tr></thead>
+        <tbody>{monomials.map(([ij,monomial])=><tr key={ij}><th scope="row"><MathLabel>{monomial}</MathLabel></th>
+         {['a','b'].map(letter=>{const key=letter+ij;return <td key={key}><input type="number" step="any" aria-label={`Coeficiente ${key}`} title={coefficientText(key)}
+          value={p[key]} onChange={e=>setP({...p,[key]:Number(e.target.value)},'Edição de coeficientes',true)}/></td>})}</tr>)}</tbody>
+       </table>
+       <p className="parametersSidebarHint">Coluna <MathLabel>{'f'}</MathLabel>: <MathLabel>{'a_{ij}'}</MathLabel>; coluna <MathLabel>{'g'}</MathLabel>: <MathLabel>{'b_{ij}'}</MathLabel>. Compartilhados entre os ambientes.</p>
+      </div></details>
+      <MapRegionControls title="Corte do mapa" linked center={center} span={[span,span]} shownSpan={[span*aspect,span]} note="O raio vale na vertical; na horizontal a janela acompanha a largura do mapa." onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
+       axisControls={<DiagramAxisSelectors axes={axes} onSelect={selectAxis}/>}/>
       <FluxHistoryControls history={history} onGo={onHistory} compareId={compareId} onCompare={id=>{setCompareId(id);setAnalysisLevel('compare')}}/>
       <details className="workspaceDisclosure"><summary>Exemplos classificados</summary><div className="statePanelSectionBody">
        <label>Geometria procurada<select aria-label="Filtrar exemplos por geometria" value={exampleFilter} onChange={e=>{setExampleFilter(e.target.value);setSelectedExampleId('');setExampleMessage('')}}>{parameterFilterOptions.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
@@ -414,11 +412,13 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
        </div>}
        {exampleMessage&&<p role="status">{exampleMessage}</p>}
       </div></details>
-      <MapRegionControls linked center={center} span={[span,span]} shownSpan={[span*aspect,span]} note="O raio vale na vertical; na horizontal a janela acompanha a largura do mapa." onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
-       axisControls={<>
-        <DiagramAxisSelector label="Eixo horizontal" value={axes[0]} otherAxis={axes[1]} onSelect={key=>selectAxis(0,key)}/>
-        <DiagramAxisSelector label="Eixo vertical" value={axes[1]} otherAxis={axes[0]} onSelect={key=>selectAxis(1,key)}/>
-       </>}/>
+      <details className="workspaceDisclosure">
+       <summary>Expressões do fluxo</summary>
+       <div className="statePanelSectionBody">
+        <MathBlock>{String.raw`\begin{aligned}f(u,v)&=a_{20}u^2+a_{11}uv+a_{02}v^2\\&\quad+a_{10}u+a_{01}v\end{aligned}`}</MathBlock>
+        <MathBlock>{String.raw`\begin{aligned}g(u,v)&=b_{20}u^2+b_{11}uv+b_{02}v^2\\&\quad+b_{10}u+b_{01}v\end{aligned}`}</MathBlock>
+       </div>
+      </details>
      </>}
      {formKind&&<CoincidenceFormEditor key={formKind} kind={formKind} p={p} draft={formDraft} onEdit={editForm} setP={setFrom(`Forma ${{elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}[formKind]}`)} view={views[activePanel]} onView={view=>setView(activePanel,view)}/>}
      {activePanel==='palmeiras'&&<>
@@ -463,7 +463,6 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       title={<>Fluxo · corte <MathLabel>{String.raw`${coefficientLatex(axes[0])} \times ${coefficientLatex(axes[1])}`}</MathLabel></>}/>
      {!mapFlux?<section className="parametersPanel" role="status"><h2>Mapa normalizado indisponível</h2><p>O centro desta carta não pode ser calculado para o fluxo atual.</p></section>:<div className="parametersStageBody">
       <div className="parametersSectionHeading"><h2>Explore a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div>
-      <p className="parametersMapScope">Corte nos coeficientes brutos: a maioria das direções é removível por troca de variáveis. As direções essenciais estão nos mapas das seções <MathLabel>{String.raw`\Delta=0`}</MathLabel>.</p>
       <MapSummary>Fluxo atual · <MathLabel>{String.raw`${coefficientLatex(axes[0])}=${Number(currentX.toPrecision(4))}, ${coefficientLatex(axes[1])}=${Number(currentY.toPrecision(4))}`}</MathLabel> · {conic.type}</MapSummary>
       {sliceMessage&&<p className="parametersSliceMessage" role="status">{sliceMessage}</p>}
       {conicTarget!=='all'&&mapFlux&&<p className="parametersTargetStatus" role="status">{conicTarget==='parabólico'
@@ -496,9 +495,9 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
         label:mapHover.type,color:colors[mapHover.category],rows:[['Δ = 0',categoryLabels[mapHover.category]]]}}/>
       </div>
       <div className="parametersPointLegend" aria-label="Identificação dos pontos"><span><i className="palmeirasAppliedKey"/>Fluxo atual</span><span><i className="parametersPointLegendInspected"/>Ponto inspecionado</span></div>
-      <p className="parameterMapHint" id="parameter-map-help">Clique no mapa ou use as setas para inspecionar um ponto na aba Corte. O fluxo não muda.</p>
+      <p className="parameterMapHint" id="parameter-map-help">Dois coeficientes variam, os outros oito ficam fixos. Clique ou use as setas para inspecionar um ponto (aba Corte); o fluxo não muda.</p>
       <details className="workspaceSubsection parametersMapNotes"><summary>Como ler o mapa</summary><div className="workspaceSubsectionBody">
-       {<p>Varie dois coeficientes mantendo os outros oito fixos. Clique em uma célula para inspecionar.</p>}
+       <p>O corte é nos coeficientes brutos: a maioria das direções é removível por troca de variáveis. As direções essenciais estão nos mapas das seções <MathLabel>{String.raw`\Delta=0`}</MathLabel> (Elíptica, Hiperbólica, Parabólica).</p>
        <p>Teclado: setas inspecionam, Enter seleciona o centro, Shift + setas move o mapa, + e − ampliam e reduzem.</p>
        <small>As cores classificam a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel>, não a hiperbolicidade de um estado. Imagem amostrada em <MathLabel>{String.raw`240\times240`}</MathLabel> pontos; o teclado inspeciona uma malha de <MathLabel>{String.raw`41\times41`}</MathLabel> células e o clique, o ponto exato. Fronteiras e degenerações podem ser mais finas que a malha; cores indicam tipos de cônicas, não uma classificação completa de bifurcações do fluxo.</small>
       </div></details>
@@ -510,8 +509,9 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
      </div>
      <div className="parametersAnalysisBody workspaceDrawerScroll">
       {analysisLevel==='flux'&&<>
-       <FluxInvariants p={p} onOpenForm={kind=>setActivePanel(formPanelOf[kind])} onOpenUmbilic={()=>setActivePanel('schaefferShearer')}/>
+       {/* What the map shows first (Δ = 0 here), then the flux up to a change of variables, its stratum and chains. */}
        <section className="parametersPanel parametersClassificationPanel"><div className="parametersSectionHeading"><span className="parametersEyebrow">Fluxo atual</span><h2>Geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div><p className="parametersConicResult"><strong>{conic.type}</strong><span>{conic.realLocus}</span></p><small>Classificação numérica com tolerância relativa de <MathLabel>{String.raw`10^{-9}`}</MathLabel>.</small><details className="workspaceSubsection"><summary>Expressão e detalhes da cônica</summary><div className="workspaceSubsectionBody"><div className="parametersEquation"><MathBlock>{deltaLatex}</MathBlock></div><p>Posto da parte quadrática: {conic.rank}; discriminante da parte quadrática: {conic.quadraticDiscriminant.toPrecision(6)}.</p>{conic.center&&<p>Centro: ({conic.center.map(x=>Number.isFinite(x)?x.toPrecision(6):String(x)).join(', ')}).</p>}<small>Perto de degenerações, confira com álgebra exata.</small></div></details></section>
+       <FluxInvariants p={p} onOpenForm={kind=>setActivePanel(formPanelOf[kind])} onOpenUmbilic={()=>setActivePanel('schaefferShearer')}/>
        <ParameterClassification classification={currentClassification}/>
        <FifteenChainDiagnostic p={p}/>
       <section className="parametersPanel"><span className="parametersEyebrow">Fluxo atual · sinais de Δ em todo o plano</span><h2>Diagnóstico global</h2><div>
