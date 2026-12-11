@@ -61,7 +61,7 @@ import RarefactionSearchReport from './RarefactionSearchReport.jsx'
 import DiagnosticResult from './DiagnosticResult.jsx'
 import StateGraphReadingGuide from './StateGraphReadingGuide.jsx'
 import StateMiddleSensitivity from './StateMiddleSensitivity.jsx'
-import {Suspense, lazy, useEffect, useEffectEvent, useMemo, useRef, useState} from 'react'
+import {Suspense, lazy, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState} from 'react'
 import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import {annotatedConstructionRarefactions} from '../math/solution/stateConstructionSampling.js'
 import {locateRarefactionDecrease} from '../math/rarefaction/rarefactionDecrease.js'
@@ -162,11 +162,44 @@ function segmentCrossesLabel([a,b,c,d],{left,right,top,bottom}) {
   return true
 }
 
+// Screen segments of the curves, without samples closer than a pixel.
 function labelCurveSegments(paths,view){
   return paths.flatMap(points=>{
-    const screen=points.map(q=>[sx(q,view),sy(q,view)])
-    return screen.slice(1).map(([x,y],i)=>[screen[i][0],screen[i][1],x,y])
+    const segments=[]
+    let last=null
+    points.forEach((q,i)=>{
+      const x=sx(q,view),y=sy(q,view)
+      if(last&&i<points.length-1&&Math.abs(x-last[0])<1&&Math.abs(y-last[1])<1)return
+      if(last)segments.push([last[0],last[1],x,y])
+      last=[x,y]
+    })
+    return segments
   })
+}
+
+// Segments bucketed in square cells of the screen, so a label is tested only
+// against the segments near it.
+const LABEL_CELL=32
+function segmentIndex(segments){
+  const cells=new Map()
+  for(const segment of segments){
+    const [a,b,c,d]=segment
+    if(![a,b,c,d].every(Number.isFinite))continue
+    const i0=Math.floor(Math.min(a,c)/LABEL_CELL),i1=Math.floor(Math.max(a,c)/LABEL_CELL)
+    const j0=Math.floor(Math.min(b,d)/LABEL_CELL),j1=Math.floor(Math.max(b,d)/LABEL_CELL)
+    if((i1-i0+1)*(j1-j0+1)>400){(cells.get('wide')??cells.set('wide',[]).get('wide')).push(segment);continue}
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
+      const key=i+','+j
+      ;(cells.get(key)??cells.set(key,[]).get(key)).push(segment)
+    }
+  }
+  return box=>{
+    const found=new Set(cells.get('wide'))
+    for(let i=Math.floor(box.left/LABEL_CELL);i<=Math.floor(box.right/LABEL_CELL);i++)
+      for(let j=Math.floor(box.top/LABEL_CELL);j<=Math.floor(box.bottom/LABEL_CELL);j++)
+        for(const segment of cells.get(i+','+j)??[])found.add(segment)
+    return found
+  }
 }
 
 function placeGraphLabels(layers, integralCurves, view, reserved=[]) {
@@ -176,7 +209,12 @@ function placeGraphLabels(layers, integralCurves, view, reserved=[]) {
     ...points.map(q=>[sx(q,view)-7,sy(q,view)-7,14,14])]
   const overlaps=(x,y)=>occupied.some(([a,b,w,h])=>x<a+w+3&&x+width+3>a&&y<b+h+3&&y+height+3>b)
   const segments=labelCurveSegments([...integralCurves.map(curve=>curve.points),...layers.filter(layer=>!layer.point).flatMap(layer=>layer.data)],view)
-  const crossesCurve=(x,y)=>segments.some(segment=>segmentCrossesLabel(segment,{left:x+7,right:x+width-7,top:y+3,bottom:y+height-4}))
+  const near=segmentIndex(segments)
+  const crossesCurve=(x,y)=>{
+    const box={left:x+7,right:x+width-7,top:y+3,bottom:y+height-4}
+    for(const segment of near(box))if(segmentCrossesLabel(segment,box))return true
+    return false
+  }
   const offsets=[[11,-24],[11,3],[-width-11,-24],[-width-11,3],[-width/2,11],[-width/2,-height-11]]
   const labels=[]
   for(const layer of [...layers].sort((a,b)=>Number(Boolean(b.point))-Number(Boolean(a.point)))){
@@ -788,11 +826,14 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   const projectedPairCoincident=!!projectedPair&&Math.hypot(projectedPair.minus.u-projectedPair.plus.u,projectedPair.minus.v-projectedPair.plus.v)<=1e-10*Math.max(1,Math.hypot(projectedPair.minus.u,projectedPair.minus.v),Math.hypot(projectedPair.plus.u,projectedPair.plus.v))
   const requestedProjectionVisible=!!requestedProjectionPoint&&(radial||requestedProjectionPoint.u>=view.uMin&&requestedProjectionPoint.u<=view.uMax&&requestedProjectionPoint.v>=view.vMin&&requestedProjectionPoint.v<=view.vMax)
   const discriminantRegions=useMemo(()=>showDiscriminant?sampleDiscriminantRegions(p,window):null,[showDiscriminant,p,window])
-  const coincidenceAudit=useMemo(()=>showDiscriminant?auditCoincidenceProjection(sharedLoci,p,window):null,[showDiscriminant,sharedLoci,p,window])
-  const coincidenceDegeneracies=useMemo(()=>showDiscriminant?auditCoincidenceDegeneracies(p,window):null,[showDiscriminant,p,window])
-  const coincidenceLifts=useMemo(()=>showDiscriminant?auditCoincidenceLifts(p,window):null,[showDiscriminant,p,window])
-  const coincidenceIncidence=useMemo(()=>showDiscriminant?auditCoincidenceIncidence(p,window):null,[showDiscriminant,p,window])
-  const coincidenceCoverage=useMemo(()=>showDiscriminant?auditCoincidenceCoverage(sharedLoci,p,window):null,[showDiscriminant,sharedLoci,p,window])
+  // The checks of Δ=0 are read in the panel, not in the picture: they follow
+  // the window once zooming and panning let go, not at every step.
+  const auditWindow=useDeferredValue(window)
+  const coincidenceAudit=useMemo(()=>showDiscriminant?auditCoincidenceProjection(sharedLoci,p,auditWindow):null,[showDiscriminant,sharedLoci,p,auditWindow])
+  const coincidenceDegeneracies=useMemo(()=>showDiscriminant?auditCoincidenceDegeneracies(p,auditWindow):null,[showDiscriminant,p,auditWindow])
+  const coincidenceLifts=useMemo(()=>showDiscriminant?auditCoincidenceLifts(p,auditWindow):null,[showDiscriminant,p,auditWindow])
+  const coincidenceIncidence=useMemo(()=>showDiscriminant?auditCoincidenceIncidence(p,auditWindow):null,[showDiscriminant,p,auditWindow])
+  const coincidenceCoverage=useMemo(()=>showDiscriminant?auditCoincidenceCoverage(sharedLoci,p,auditWindow):null,[showDiscriminant,sharedLoci,p,auditWindow])
   const x0=view.uMin<=0&&view.uMax>=0?sx({u:0,v:view.vMin},view):null
   const y0=view.vMin<=0&&view.vMax>=0?sy({u:view.uMin,v:0},view):null
   const applyWindowDraft=event=>{
@@ -1234,7 +1275,11 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     ...locusLabelLayers.flatMap(locus=>locus.data.map((points,i)=>({
       key:`locus:${stateProjection}:${locus.id}:${i}`,points,kind:'Lugar geométrico',title:locus.name,sourceSide:stateProjection,
     }))),
-  ].map(c=>({...c,screenPoints:c.points.map(q=>[sx(q,view),sy(q,view)])})),[
+  // Screen points are needed only when a curve is picked: computed then, once.
+  ].map(c=>{
+    let screen=null
+    return Object.defineProperty({...c},'screenPoints',{enumerable:true,get:()=>screen??=c.points.map(q=>[sx(q,view),sy(q,view)])})
+  }),[
     visibleWaveSegments,articleComposite,compositeVisible,chainGeometry,showChain,visibleCurves,visibleRegularHugoniot,visibleStateShocks,hugoniotKind,exceptionalHugoniot,figureVisible,showLeftRiemannHugoniot,radial,
     selectedRarefactions,showLeftStateRarefaction,showRightStateRarefaction,
     visibleRarefactionLayers,locusLabelLayers,stateProjection,view,showRarefactionField,
@@ -2238,7 +2283,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       </div>{experimentSaveTool}</div></WorkspaceToolbar>
       {showCoordinates&&<output ref={cursorReadout} hidden className="state2dCoordinates" aria-label="Coordenadas do cursor"><MathLabel>u</MathLabel> = <span data-coordinate/> · <MathLabel>v</MathLabel> = <span data-coordinate/></output>}
       <style>{`@keyframes candidateFlowMarch { to { stroke-dashoffset: -36; } } .candidateFlowMarch { animation: candidateFlowMarch 1.2s linear infinite; } @media (prefers-reduced-motion: reduce) { .candidateFlowMarch { animation: none !important; } }`}</style>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" data-plot-mode={plotIsolated?plotMode:undefined} tabIndex="0" style={{cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip"><rect x={P} y={P} width={W-2*P} height={H-2*P}/></clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={P} y={P} width={W-2*P} height={H-2*P} fill="#0a84ff" opacity="0.035"/><path d={discriminantRegions.ellipticPolygons.map(poly=>`${pathData(poly,view)} Z`).join(' ')} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/>{discriminantRegions.segments.map((segment,i)=><path key={i} d={pathData(segment,view)} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>)}</g></g>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" data-plot-mode={plotIsolated?plotMode:undefined} tabIndex="0" style={{cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip"><rect x={P} y={P} width={W-2*P} height={H-2*P}/></clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={P} y={P} width={W-2*P} height={H-2*P} fill="#0a84ff" opacity="0.035"/><path d={discriminantRegions.ellipticPolygons.map(poly=>`${pathData(poly,view)} Z`).join(' ')} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/><path d={discriminantRegions.segments.map(segment=>pathData(segment,view)).join(' ')} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/></g></g>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
       {axisTicks(view.uMin,view.uMax).map(u=><g key={`u-${u}`}><line x1={sx({u,v:view.vMin},view)} x2={sx({u,v:view.vMin},view)} y1={H-P} y2={H-P+6} className="stateAxisTick"/><text x={sx({u,v:view.vMin},view)} y={H-P+23} textAnchor="middle" className="stateAxisTickLabel">{axisLabel(u)}</text></g>)}
       {axisTicks(view.vMin,view.vMax,6).map(v=><g key={`v-${v}`}><line x1={P-6} x2={P} y1={sy({u:view.uMin,v},view)} y2={sy({u:view.uMin,v},view)} className="stateAxisTick"/><text x={P-10} y={sy({u:view.uMin,v},view)+4} textAnchor="end" className="stateAxisTickLabel">{axisLabel(v)}</text></g>)}
       </g>}{showAxes&&!radial&&x0!==null&&<line x1={x0} x2={x0} y1={P} y2={H-P} className="chartAxis"/>}{showAxes&&!radial&&y0!==null&&<line x1={P} x2={W-P} y1={y0} y2={y0} className="chartAxis"/>}

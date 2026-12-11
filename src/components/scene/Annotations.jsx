@@ -22,12 +22,13 @@ function AxisScreenAnchors({tauMax,YMax,axisScale,onPositions}) {
   ],[tauMax,YMax,axisScale.tau,axisScale.Y,axisScale.zc])
   const projection=useMemo(()=>new THREE.Matrix4(),[])
   const lastProjection=useRef(null)
-  useFrame(({clock})=>{
+  useFrame(({clock,invalidate})=>{
     // Axis labels live in React DOM: updating them on every WebGL frame
     // forces unnecessary React reconciliation while OrbitControls rotates.
     // Cap label refresh at 20 Hz; the WebGL camera remains fully responsive.
     const now=clock.elapsedTime
-    if(now-lastUpdate.current<0.05)return
+    // Drawn on demand: a skipped refresh asks for one more frame.
+    if(now-lastUpdate.current<0.05){invalidate();return}
     lastUpdate.current=now
     projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     const last=lastProjection.current

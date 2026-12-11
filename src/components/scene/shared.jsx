@@ -58,8 +58,10 @@ export function DashDotLine({points,color,lineWidth,renderOrder,dotCount=1,opaci
   }),[])
   const paths=useMemo(()=>finiteLinePaths(points),[points])
   const [marks,setMarks]=useState({dashes:[],dots:[]})
-  useFrame(({camera,size,clock})=>{
-    if(!group.current||clock.elapsedTime-lastRefresh.current<1/30)return
+  useFrame(({camera,size,clock,invalidate})=>{
+    if(!group.current)return
+    // Drawn on demand: a skipped refresh asks for one more frame.
+    if(clock.elapsedTime-lastRefresh.current<1/30){invalidate();return}
     lastRefresh.current=clock.elapsedTime
     group.current.updateWorldMatrix(true,false)
     camera.updateWorldMatrix(true,false)

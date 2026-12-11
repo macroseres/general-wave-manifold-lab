@@ -17,8 +17,10 @@ const labelPriority=q=>q.priority??(q.kind&&!['inflection','coincidence'].includ
 /** All point labels share a DOM overlay, like axis labels, and follow the camera. */
 export default function PointScreenAnchors({labels,axisScale,onPositions}){
   const {camera,size}=useThree(),previous=useRef(''),last=useRef(-Infinity)
-  useFrame(({clock})=>{
-    if(clock.elapsedTime-last.current<.05)return
+  useFrame(({clock,invalidate})=>{
+    // Drawn on demand: a skipped refresh asks for one more frame, so the
+    // labels catch up with the last camera position.
+    if(clock.elapsedTime-last.current<.05){invalidate();return}
     last.current=clock.elapsedTime
     const project=(tau,Y,zc)=>new Vector3(tau*axisScale.tau,Y*axisScale.Y,zc*axisScale.zc).project(camera)
     const projected=labels.flatMap(q=>{

@@ -96,7 +96,19 @@ export function diskGrid(disk=DEFAULT_DISK_VIEW){
 export function pathData(points,g,precision=2){
   const pixel=q=>[sx(q,g),sy(q,g)]
   const command=(name,[x,y])=>`${name} ${x.toFixed(precision)} ${y.toFixed(precision)}`
-  if(!g.radial)return points.map((q,i)=>command(i?'L':'M',pixel(q))).join(' ')
+  if(!g.radial){
+    // Samples closer than half a pixel to the last one drawn add nothing to
+    // the picture: zoomed out, a curve can have thousands of them.
+    const commands=[]
+    let last=null
+    points.forEach((q,i)=>{
+      const p=pixel(q)
+      if(last&&i<points.length-1&&Math.abs(p[0]-last[0])<.5&&Math.abs(p[1]-last[1])<.5)return
+      commands.push(command(last?'L':'M',p))
+      last=p
+    })
+    return commands.join(' ')
+  }
   if(!points.length)return ''
   const commands=[command('M',pixel(points[0]))]
   // Two samples on either side of a pole are joined through infinity, not by

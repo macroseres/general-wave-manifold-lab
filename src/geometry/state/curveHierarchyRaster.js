@@ -15,6 +15,14 @@ import {coincidenceFormFlux} from '../../math/flux/coincidenceNormalForms.js'
 // Signatures by the point where they were read, shared between frames.
 const readings=new Map()
 const READING_LIMIT=4000
+// The points read in each sign pattern, shared between frames: a piece that
+// contains one of them is in its cell, and takes its reading.
+const readPoints=new Map()
+const POINTS_PER_PATTERN=8
+// Signatures of sign patterns seen only between two zeros along a lattice
+// edge (thinner than a sample), shared between frames. They decide outlines
+// only; the pieces themselves are always read where they are.
+const thinPatterns=new Map()
 
 function signatureAt(kind,b10,a20,b02){
   const signature=curveSignature(coincidenceFormFlux(kind,{a20,b02:Math.abs(b02),b10}))
@@ -59,6 +67,24 @@ function chamfer(values,cols,rows){
  * are `step` pixels apart, off the pixel grid by a fraction of a step so
  * that no sample sits on a line such as b02 = 0.
  */
+// Inverse of the sample positions (A, B) when they are an affine image of the
+// lattice: the index of the sample nearest a point of the plane, or -1.
+function affineInverse(A,B,cols,rows){
+  if(cols<2||rows<2)return null
+  const ai=A[1]-A[0],bi=B[1]-B[0],aj=A[cols]-A[0],bj=B[cols]-B[0]
+  const det=ai*bj-aj*bi
+  if(!(Math.abs(det)>0))return null
+  const at=(i,j)=>[A[0]+i*ai+j*aj,B[0]+i*bi+j*bj]
+  const last=cols*rows-1,[a1,b1]=at(cols-1,rows-1)
+  const size=Math.hypot(ai,bi)+Math.hypot(aj,bj)
+  if(Math.hypot(a1-A[last],b1-B[last])>1e-6*size)return null
+  return (a,b)=>{
+    const da=a-A[0],db=b-B[0]
+    const i=Math.round((da*bj-aj*db)/det),j=Math.round((ai*db-da*bi)/det)
+    return i>=0&&j>=0&&i<cols&&j<rows?j*cols+i:-1
+  }
+}
+
 export function rasterSubregions({kind,b10,width,height,toPlane,step=1}){
   const equations=formEquations(kind,b10)??[]
   const E=equations.length,evaluate=equations.map(compile)
@@ -85,19 +111,22 @@ export function rasterSubregions({kind,b10,width,height,toPlane,step=1}){
   // 4-neighbours), and the thin rest is shared out from the cores outwards.
   const depth=chamfer(masks,cols,rows)
   const piece=new Int32Array(n).fill(-1),deepest=[],piecesOf=new Map()
-  const neighbours=k=>{const i=k%cols;return [i>0?k-1:-1,i<cols-1?k+1:-1,k-cols,k+cols].filter(q=>q>=0&&q<n)}
   const grow=(seeds,admit)=>{
-    const queue=[...seeds]
+    const queue=seeds
+    const visit=(k,q)=>{if(piece[q]<0&&masks[q]===masks[k]&&admit(q)){piece[q]=piece[k];queue.push(q)}}
     for(let h=0;h<queue.length;h++){
-      const k=queue[h]
-      for(const q of neighbours(k))if(piece[q]<0&&masks[q]===masks[k]&&admit(q)){piece[q]=piece[k];queue.push(q)}
+      const k=queue[h],i=k%cols
+      if(i>0)visit(k,k-1)
+      if(i<cols-1)visit(k,k+1)
+      if(k>=cols)visit(k,k-cols)
+      if(k+cols<n)visit(k,k+cols)
     }
   }
   const core=k=>depth[k]>=2
   const open=(start,admit)=>{
     piece[start]=deepest.length
     deepest.push(start)
-    piecesOf.set(masks[start],(piecesOf.get(masks[start])??0)+1)
+    if(admit===core)piecesOf.set(masks[start],(piecesOf.get(masks[start])??0)+1)
     grow([start],admit)
   }
   for(let k=0;k<n;k++)if(masks[k]>=0&&piece[k]<0&&core(k))open(k,core)
@@ -116,12 +145,48 @@ export function rasterSubregions({kind,b10,width,height,toPlane,step=1}){
     }
     return entry
   }
+  // The sample under a point of the plane, when the picture is an affine
+  // image of the plane (a window; not the disk).
+  const sampleOf=affineInverse(A,B,cols,rows)
+  // A piece containing a point read before in its pattern takes that
+  // reading: the piece is connected, so it lies in the same cell. (Slivers of
+  // one pattern can lie in different cells: they are never read by mask.)
+  const known=(k,id)=>{
+    if(!sampleOf)return null
+    for(const point of readPoints.get(prefix+masks[k])??[]){
+      const q=sampleOf(point.a,point.b)
+      if(q>=0&&piece[q]===id)return point.entry
+    }
+    return null
+  }
+  const remember=(k,entry)=>{
+    const id=prefix+masks[k],list=readPoints.get(id)??[]
+    if(!list.length){if(readPoints.size>READING_LIMIT)readPoints.clear();readPoints.set(id,list)}
+    list.unshift({a:A[k],b:B[k],entry})
+    if(list.length>POINTS_PER_PATTERN)list.pop()
+  }
+  const readPiece=(k,id)=>{
+    const entry=known(k,id)
+    if(entry)return entry
+    const fresh=readAt(A[k],B[k])
+    if(!fresh.key.includes('('))remember(k,fresh)
+    return fresh
+  }
   // A piece without a core is a sliver along a boundary, where readings are
   // off: it takes the reading of a cored piece of its pattern when there is one.
   const cored=new Map()
   deepest.forEach((k,id)=>{if(core(k)&&!cored.has(masks[k]))cored.set(masks[k],id)})
   const read=[]
-  deepest.forEach((k,id)=>{read[id]=core(k)||!cored.has(masks[k])?readAt(A[k],B[k]):null})
+  const readThin=(mask,a,b)=>{
+    let entry=thinPatterns.get(prefix+mask)
+    if(!entry){
+      entry=readAt(a,b)
+      if(thinPatterns.size>READING_LIMIT)thinPatterns.clear()
+      thinPatterns.set(prefix+mask,entry)
+    }
+    return entry
+  }
+  deepest.forEach((k,id)=>{read[id]=core(k)||!cored.has(masks[k])?readPiece(k,id):null})
   deepest.forEach((k,id)=>{if(!read[id])read[id]=read[cored.get(masks[k])]})
   // Inside a cell no two directions coincide: a tie, written (…), is two
   // directions closer than the reading resolves, which happens in thin cells
@@ -137,13 +202,22 @@ export function rasterSubregions({kind,b10,width,height,toPlane,step=1}){
       for(let t=1;t<tries;t++){
         const k=list[Math.floor(t*(list.length-1)/(2*(tries-1)))]
         const entry=readAt(A[k],B[k])
-        if(!entry.key.includes('(')){read[id]=entry;break}
+        if(!entry.key.includes('(')){read[id]=entry;if(core(k))remember(k,entry);break}
       }
     }
   }
-  // A pattern with one piece in the picture can be read by its mask alone.
-  const byMask=new Map()
-  deepest.forEach((k,id)=>{if(piecesOf.get(masks[k])===1)byMask.set(masks[k],read[id])})
+  // A pattern whose cored pieces in the picture all read alike (one piece,
+  // or a piece and its mirror image in b02 < 0), or with only slivers, can be
+  // read by its mask alone (its slivers take the same reading).
+  const byMask=new Map(),mixed=new Set()
+  deepest.forEach((k,id)=>{
+    const mask=masks[k],cores=piecesOf.get(mask)??0
+    if(cores?!core(k):byMask.has(mask))return
+    const seen=byMask.get(mask)
+    if(!seen)byMask.set(mask,read[id])
+    else if(seen.key!==read[id].key)mixed.add(mask)
+  })
+  for(const mask of mixed)byMask.delete(mask)
   // Regions: one per signature, numbered by area.
   const tally=new Map()
   for(let k=0;k<n;k++){
@@ -179,7 +253,18 @@ export function rasterSubregions({kind,b10,width,height,toPlane,step=1}){
   const regionKey=(mask,k0,k1,t)=>{
     const entry=byMask.get(mask)
     if(entry)return entry.key
-    return readAt(A[k0]+(A[k1]-A[k0])*t,B[k0]+(B[k1]-B[k0])*t).key
+    const reading=()=>readAt(A[k0]+(A[k1]-A[k0])*t,B[k0]+(B[k1]-B[k0])*t)
+    if(piecesOf.has(mask)){
+      // Several pieces: the stretch belongs to the piece of a sample of its
+      // pattern next to the edge, when there is one.
+      const i0=k0%cols,j0=Math.floor(k0/cols)
+      for(let dj=-1;dj<=2;dj++)for(let di=-1;di<=2;di++){
+        const i=i0+di,j=j0+dj,q=j*cols+i
+        if(i>=0&&j>=0&&i<cols&&j<rows&&masks[q]===mask&&core(q))return read[piece[q]].key
+      }
+      return reading().key
+    }
+    return readThin(mask,A[k0]+(A[k1]-A[k0])*t,B[k0]+(B[k1]-B[k0])*t).key
   }
   const edgeCache=new Map()
   const activeOn=(k0,k1)=>{
