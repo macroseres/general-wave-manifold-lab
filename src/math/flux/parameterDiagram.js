@@ -56,20 +56,13 @@ export function conicTypeDiscriminant(p) {
   return q.uv*q.uv-4*q.u2*q.v2
 }
 
-export const conicTargets=Object.freeze([
-  {id:'all',label:'Todos os tipos'},
-  {id:'elipse',label:'Elipse'},
-  {id:'hipérbole',label:'Hipérbole'},
-  {id:'parábola',label:'Parábola'},
-])
-
-// Ellipse means a real ellipse; hyperbola includes its degenerate pair of crossing lines.
+/**
+ * Whether a conic type belongs to a highlighted category of the map legend
+ * (conicCategory), 'all' meaning no highlight. The parabolic category has
+ * codimension one: the map shows it as the curve delta = 0.
+ */
 export function matchesConicTarget(type, target) {
-  if(target==='all')return true
-  if(target==='elipse')return type==='elipse'
-  if(target==='hipérbole')return type==='hipérbole'||type==='duas retas concorrentes'
-  if(target==='parábola')return type==='parábola'
-  return false
+  return target==='all'||conicCategory(type)===target
 }
 
 /**
@@ -149,14 +142,14 @@ export function suggestInformativeSlice(p, keys, span=2, resolution=17, target='
   return best
 }
 
-// For one target type: the slice where that type is present and most balanced
-// against the others; for the parabola, the slice crossed longest by delta=0.
+// For one category: the slice where it is present and most balanced against
+// the others; for the parabolic one, the slice crossed longest by delta=0.
 function suggestTargetSlice(p, keys, span, resolution, target) {
   let best=null
   for(let a=0;a<keys.length;a++)for(let b=a+1;b<keys.length;b++){
     const [h,v]=[keys[a],keys[b]],bounds=[p[h]-span,p[h]+span,p[v]-span,p[v]+span]
     let score,share
-    if(target==='parábola'){
+    if(target==='parabólico'){
       // Count only pieces of delta=0 that are genuine parabolas, not their
       // degenerations (parallel or double lines), which share delta=0.
       const curve=parabolaCurve(p,h,v,...bounds,resolution)

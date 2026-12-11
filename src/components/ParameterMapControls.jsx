@@ -2,7 +2,6 @@ import {createContext,useContext} from 'react'
 import TablerNavIcon from './TablerNavIcon.jsx'
 import WorkspaceToolbar from './WorkspaceToolbar.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
-import {conicTargets} from '../math/flux/parameterDiagram.js'
 
 /**
  * Shared controls of every map in Parâmetros: the docked toolbar above the
@@ -12,18 +11,13 @@ import {conicTargets} from '../math/flux/parameterDiagram.js'
 /** Visibility of the analysis column beside every map, shared by all sections: {visible, toggle}. */
 export const AnalysisColumnContext=createContext(null)
 
-export function ParameterMapToolbar({label,title,disabled=false,onZoom,onCenter,filter,onFilter,onSuggest,suggestTitle,tools}) {
+export function ParameterMapToolbar({label,title,disabled=false,onZoom,onCenter,onSuggest,suggestTitle,tools}) {
   const analysis=useContext(AnalysisColumnContext)
   return <WorkspaceToolbar className="workspaceToolbar--docked"><div className="workspaceToolbarActions" role="toolbar" aria-label={`Ferramentas do ${label}`}>
     {onZoom&&<div className="workspaceToolbarGroup" role="group" aria-label="Janela do mapa">
       <button type="button" disabled={disabled} title="Ampliar (+)" aria-label="Ampliar mapa" onClick={()=>onZoom(.8)}><TablerNavIcon name="zoomIn"/></button>
       <button type="button" disabled={disabled} title="Reduzir (−)" aria-label="Reduzir mapa" onClick={()=>onZoom(1.25)}><TablerNavIcon name="zoomOut"/></button>
       <button type="button" disabled={disabled} title="Voltar à janela inicial, centrada no fluxo atual" aria-label="Centralizar mapa" onClick={onCenter}><TablerNavIcon name="point"/></button>
-    </div>}
-    {onFilter&&<div className="workspaceToolbarGroup" role="group" aria-label="Tipo de Δ = 0">
-      <select className="parametersConicTarget" value={filter} title="Mostrar só fluxos cuja curva Δ = 0 é deste tipo" aria-label="Tipo da curva Δ = 0" onChange={event=>onFilter(event.target.value)}>
-        {conicTargets.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}
-      </select>
     </div>}
     {onSuggest&&<div className="workspaceToolbarGroup" role="group" aria-label="Corte">
       <button type="button" className="parametersSuggestSlice" title={suggestTitle} onClick={onSuggest}><TablerNavIcon name="charts"/><span>Sugerir corte</span></button>

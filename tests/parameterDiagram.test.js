@@ -30,8 +30,10 @@ test('parabola filter: delta=0 curve points are genuine parabolas and delta sign
   const {defaultCoefficients:q}=await import('../src/math/flux/quadraticFlux.js')
   assert.ok(conicTypeDiscriminant(q)<0,'default flux is of ellipse type')
   assert.equal(classifyFluxConic(q).type,'elipse')
-  assert.ok(matchesConicTarget('duas retas concorrentes','hipérbole'))
-  assert.ok(!matchesConicTarget('ponto isolado','elipse'))
+  assert.ok(matchesConicTarget('duas retas concorrentes','hiperbólico'))
+  assert.ok(matchesConicTarget('ponto isolado','compacto'))
+  assert.ok(!matchesConicTarget('reta dupla','parabólico'))
+  assert.ok(matchesConicTarget('reta dupla','all'))
   const bounds=[q.b20-2,q.b20+2,q.b02-2,q.b02+2]
   const curve=parabolaCurve(q,'b20','b02',...bounds)
   assert.ok(curve.segments.length>0)

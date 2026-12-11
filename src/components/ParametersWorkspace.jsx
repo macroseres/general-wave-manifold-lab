@@ -18,7 +18,7 @@ import {classifyConic,classifyQuadraticSigns} from '../math/flux/conicClassifica
 import ParameterClassification from './ParameterClassification.jsx'
 import FifteenChainDiagnostic from './FifteenChainDiagnostic.jsx'
 import {parameterClassification} from '../math/flux/parameterClassification.js'
-import {conicCategory,conicTargets,matchesConicTarget,parabolaCurve,sampleParameterDiagram,sampleParameterImage,snapToParabola,suggestInformativeSlice} from '../math/flux/parameterDiagram.js'
+import {conicCategory,matchesConicTarget,parabolaCurve,sampleParameterDiagram,sampleParameterImage,snapToParabola,suggestInformativeSlice} from '../math/flux/parameterDiagram.js'
 import {classifyFluxConic} from '../math/flux/conicClassification.js'
 import {PLOT_MARGIN,PlotAxes,useParameterPlot} from './ParameterPlot.jsx'
 import {normalizeQuadraticLinearPart} from '../math/flux/linearNormalization.js'
@@ -138,8 +138,9 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
  // Analysis level: the current flux, one state (u,v), or the inspected slice point.
  const [analysisLevel,setAnalysisLevel]=useState('flux')
  const [sliceMessage,setSliceMessage]=useState('')
- // Restrict the map to one type of Δ=0: other cells are dimmed, and the parabola,
- // which has codimension one, is drawn as the curve δ=0 of the slice.
+ // Highlight one category of the legend (click it; again to clear): other
+ // cells are dimmed, and the parabola, which has codimension one, is drawn as
+ // the curve δ=0 of the slice.
  const [conicTarget,setConicTarget]=useState('all')
  // Each section keeps its own map window ({center,span}); switching sections and
  // coming back restores it. A missing view means the section's default window.
@@ -200,18 +201,18 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
  useEffect(()=>()=>cancelAnimationFrame(hoverFrame.current),[])
  const suggestSlice=()=>{
   const best=suggestInformativeSlice(p,coefficientKeys,span,17,conicTarget)
-  const targetLabel=conicTargets.find(option=>option.id===conicTarget)?.label.toLowerCase()
+  const targetLabel=categoryLabels[conicTarget]?.toLowerCase()
   if(!best){setSliceMessage(`Nenhum corte desta janela contém ${targetLabel}; amplie o raio ou mude o fluxo.`);return}
   setAxes(best.axes);setDiagramCenter(null);setInspectedCell(null)
   const name=`Corte ${coefficientText(best.axes[0])} × ${coefficientText(best.axes[1])}`
   setSliceMessage(conicTarget==='all'
     ?(best.types>1?`${name}: ${best.types} tipos de cônica nesta janela.`:'Nenhum corte desta janela mostra mais de um tipo de cônica; amplie o raio.')
-    :conicTarget==='parábola'?`${name}: a curva δ = 0 de parábolas cruza esta janela.`
+    :conicTarget==='parabólico'?`${name}: a curva δ = 0 de parábolas cruza esta janela.`
     :`${name}: ${Math.round(best.share*100)}% da janela é ${targetLabel}.`)
  }
  const zoomMap=factor=>moveMap([...center],Math.max(1e-6,Math.min(1e12,span*factor)))
- const curve=useMemo(()=>mapFlux&&conicTarget==='parábola'?parabolaCurve(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax):null,[mapFlux,axes,xMin,xMax,yMin,yMax,conicTarget])
- const targetShare=conicTarget==='all'||conicTarget==='parábola'||!diagram.length?null:diagram.filter(cell=>matchesConicTarget(cell.type,conicTarget)).length/diagram.length
+ const curve=useMemo(()=>mapFlux&&conicTarget==='parabólico'?parabolaCurve(mapFlux,axes[0],axes[1],xMin,xMax,yMin,yMax):null,[mapFlux,axes,xMin,xMax,yMin,yMax,conicTarget])
+ const targetShare=conicTarget==='all'||conicTarget==='parabólico'||!diagram.length?null:diagram.filter(cell=>matchesConicTarget(cell.type,conicTarget)).length/diagram.length
  const selectAxis=(index,value)=>{setAxes(old=>old.map((v,i)=>i===index?value:v));setDiagramCenter(null);setInspectedCell(null)}
  const mapPoint=(svg,event)=>{
   const matrix=svg.getScreenCTM()
@@ -441,7 +442,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
     style={analysisWidth?{'--parameters-analysis-width':analysisWidth+'px'}:undefined}>
     {/* Every section: its plot or comparison in the centre, its analyses beside it. */}
     {formKind?<>
-     <CoincidenceFormStage kind={formKind} p={p} draft={formDraft} view={views[activePanel]} onView={view=>setView(activePanel,view)} filter={conicTarget} onFilter={setConicTarget} onPick={values=>{editForm(values);setSidebarOpen(true)}}/>
+     <CoincidenceFormStage kind={formKind} p={p} draft={formDraft} view={views[activePanel]} onView={view=>setView(activePanel,view)} onPick={values=>{editForm(values);setSidebarOpen(true)}}/>
      <aside className="parametersAnalysis workspacePanelDrawer" aria-label="Análises"><div className="parametersAnalysisBody workspaceDrawerScroll"><CoincidenceFormAnalysis kind={formKind} p={p} onApply={rep=>applyRepresentative(rep,`Forma ${{elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}[formKind]} · representante`)} onPreview={previewRepresentative} onSelectKind={kind=>setActivePanel(formPanelOf[kind])} onOpenUmbilic={()=>setActivePanel('schaefferShearer')}/></div></aside>
     </>:activePanel==='palmeiras'?<>
      <PalmeirasStage p={p} draft={palmeirasDraft} view={views.palmeiras} onView={view=>setView('palmeiras',view)} onPick={values=>{editPalmeiras(values);setSidebarOpen(true)}}/>
@@ -457,22 +458,25 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
         the analyses beside it. */}
     <section className="parametersStage" aria-label="Mapa de parâmetros">
      <ParameterMapToolbar label="mapa de parâmetros" disabled={!mapFlux} onZoom={zoomMap} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
-      filter={conicTarget} onFilter={value=>{setConicTarget(value);setSliceMessage('');setInspectedCell(null)}}
       onSuggest={suggestSlice}
-      suggestTitle={conicTarget==='all'?'Escolher o par de coeficientes cujo corte mostra mais tipos de cônica nesta janela':'Escolher o par de coeficientes cujo corte mostra melhor o tipo escolhido'}
+      suggestTitle={conicTarget==='all'?'Escolher o par de coeficientes cujo corte mostra mais tipos de cônica nesta janela':`Escolher o par de coeficientes cujo corte mostra melhor: ${categoryLabels[conicTarget]}`}
       title={<>Fluxo · corte <MathLabel>{String.raw`${coefficientLatex(axes[0])} \times ${coefficientLatex(axes[1])}`}</MathLabel></>}/>
      {!mapFlux?<section className="parametersPanel" role="status"><h2>Mapa normalizado indisponível</h2><p>O centro desta carta não pode ser calculado para o fluxo atual.</p></section>:<div className="parametersStageBody">
       <div className="parametersSectionHeading"><h2>Explore a geometria de <MathLabel>{String.raw`\Delta=0`}</MathLabel></h2></div>
       <p className="parametersMapScope">Corte nos coeficientes brutos: a maioria das direções é removível por troca de variáveis. As direções essenciais estão nos mapas das seções <MathLabel>{String.raw`\Delta=0`}</MathLabel>.</p>
       <MapSummary>Fluxo atual · <MathLabel>{String.raw`${coefficientLatex(axes[0])}=${Number(currentX.toPrecision(4))}, ${coefficientLatex(axes[1])}=${Number(currentY.toPrecision(4))}`}</MathLabel> · {conic.type}</MapSummary>
       {sliceMessage&&<p className="parametersSliceMessage" role="status">{sliceMessage}</p>}
-      {conicTarget!=='all'&&mapFlux&&<p className="parametersTargetStatus" role="status">{conicTarget==='parábola'
+      {conicTarget!=='all'&&mapFlux&&<p className="parametersTargetStatus" role="status">{conicTarget==='parabólico'
         ?(curve?.identical?'δ = 0 em todo este corte: os seis coeficientes quadráticos não variam nele. Escolha um corte com coeficiente quadrático.'
           :curve?.segments.length?<>Parábolas ficam só sobre a curva <MathLabel>{String.raw`\delta=0`}</MathLabel>, onde <MathLabel>{String.raw`\delta=B^2-4AC`}</MathLabel>. Clique perto dela para inspecionar um ponto exato.</>
           :<>A curva <MathLabel>{String.raw`\delta=0`}</MathLabel> não cruza esta janela. Use Sugerir corte ou amplie o raio.</>)
-        :targetShare>0?`${Math.round(targetShare*100)}% das células são ${conicTarget==='elipse'?'elipse real':'hipérbole ou retas concorrentes'}; as demais estão apagadas.`
+        :targetShare>0?`${categoryLabels[conicTarget]}: ${Math.round(targetShare*100)}% da janela; o resto está apagado. Clique de novo na legenda para mostrar tudo.`
         :'Nenhuma célula desta janela tem esse tipo. Use Sugerir corte ou amplie o raio.'}</p>}
-      <div className="parameterDiagramLegend">{Object.entries(colors).map(([key,color])=><span key={key} className={mapHover?.category===key?'isHighlighted':undefined}><i style={{background:color}}/>{categoryLabels[key]}</span>)}</div>
+      {/* The legend is the filter: a category clicked is highlighted, the others dimmed. */}
+      <div className="parameterDiagramLegend parameterDiagramLegend--toggles" role="group" aria-label="Destacar um tipo de Δ = 0">{Object.entries(colors).map(([key,color])=><button type="button" key={key}
+        aria-pressed={conicTarget===key} title={conicTarget===key?'Mostrar todos os tipos':`Destacar: ${categoryLabels[key]}`}
+        className={[mapHover?.category===key&&'isHighlighted',conicTarget!=='all'&&conicTarget!==key&&'isDimmed'].filter(Boolean).join(' ')||undefined}
+        onClick={()=>{setConicTarget(conicTarget===key?'all':key);setSliceMessage('');setInspectedCell(null)}}><i style={{background:color}}/>{categoryLabels[key]}</button>)}</div>
       <div className="parameterDiagramFrame" ref={setFluxFrame}>
       <svg ref={setMapElement} className={`parameterDiagram parameterPlot ${mapDragging?'is-dragging':''}`} style={{width:fluxPlot.width,height:fluxPlot.height}} tabIndex={0} aria-describedby="parameter-map-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape" onPointerDown={startMapGesture} onPointerMove={dragMap} onPointerUp={endMapGesture} onPointerCancel={endMapGesture} onLostPointerCapture={endMapGesture} onPointerLeave={leaveMap} onKeyDown={mapKey} onDoubleClick={centerMapAtPointer} viewBox={`0 0 ${fluxPlot.width} ${fluxPlot.height}`} role="img" aria-label={`Diagrama de classificação de Δ=0 nos parâmetros ${axes[0]} e ${axes[1]}`}>
       <g transform={`translate(${PLOT_MARGIN.left} ${PLOT_MARGIN.top})`}>

@@ -1016,6 +1016,17 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersMain--map .parameterDiagram.is-dragging {cursor:grabbing}
 .parametersMain--map .parameterDiagramLegend > span {padding:0 4px;border-radius:3px}
 .parametersMain--map .parameterDiagramLegend > span.isHighlighted {background:var(--gwml-chrome-selection);color:var(--gwml-chrome-selected-text)}
+/* Legend chips that highlight a category of the map (pressed), the others dimmed. */
+.parameterDiagramLegend--toggles > button {
+  display:inline-flex;align-items:center;gap:5px;margin:0;padding:2px 7px;min-height:0;
+  border:1px solid transparent;border-radius:var(--gwml-radius-sm);background:transparent;
+  color:inherit;font:inherit;line-height:1.4;cursor:pointer;
+}
+.parameterDiagramLegend--toggles > button:hover {background:var(--gwml-chrome-hover)}
+.parameterDiagramLegend--toggles > button:focus-visible {outline:2px solid var(--gwml-focus);outline-offset:1px}
+.parameterDiagramLegend--toggles > button.isHighlighted {background:var(--gwml-chrome-selection);color:var(--gwml-chrome-selected-text)}
+.parameterDiagramLegend--toggles > button[aria-pressed="true"] {border-color:var(--gwml-selection-border);background:var(--gwml-chrome-selection);color:var(--gwml-chrome-selected-text);font-weight:600}
+.parameterDiagramLegend--toggles > button.isDimmed {opacity:.5}
 .parametersMain--map .parameterMapHint {margin:0 0 4px;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-micro);line-height:1.5}
 .parametersSliceMessage {color:var(--gwml-text-secondary)}
 .parametersStageTitle {
@@ -1065,7 +1076,6 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersMapLegends .parameterDiagramLegend {gap:4px 10px;font-size:var(--gwml-fs-xs)}
 .parametersStageBody > .parametersMapNotes {flex:0 0 auto;margin:4px 0 0}
 .parametersMapNotes .workspaceSubsectionBody > :is(p,small) {margin:0;font-size:var(--gwml-fs-xs);line-height:1.5;color:var(--gwml-text-secondary)}
-.app .workspaceToolbar select.parametersConicTarget {width:auto;min-width:0;max-width:150px}
 .parametersTargetStatus {margin:0 0 4px;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-xs);line-height:1.5}
 
 /* Parâmetros · formas normais por tipo de coincidência. */
