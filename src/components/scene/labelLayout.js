@@ -48,7 +48,7 @@ export function estimateLabelSize(tex=''){
 export function mergeCoincidentLabels(labels){
   const groups=[]
   for(const label of labels){
-    const group=!label.detailPath&&groups.find(items=>!items[0].detailPath&&
+    const group=groups.find(items=>
       Math.hypot(items[0].anchorX-label.anchorX,items[0].anchorY-label.anchorY)<MERGE_RADIUS)
     if(group)group.push(label)
     else groups.push([label])
@@ -101,7 +101,7 @@ export function separateLabels(labels,size){
       }
     }
     if(position)placed.push({...label,...position,
-      callout:Boolean(label.detailPath)||(label.keepOffset&&label.callout)||
+      callout:(label.keepOffset&&label.callout)||
         (nearby&&label.callout)||label.parts?.length>1||Math.hypot(position.x-label.x,position.y-label.y)>8})
   }
   return placed

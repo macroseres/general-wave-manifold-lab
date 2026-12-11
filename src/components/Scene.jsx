@@ -327,8 +327,6 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
   const compositeBackwardDash=showCompositeBackward&&compositeBackwardArc
     ?backwardArcDashPattern(compositeBackwardArc.points):null
   const shortCompositeBackward=compositeBackwardDash&&compositeBackwardDash.dashSize<.015
-  const compositeBackwardMiddle=showCompositeBackward&&compositeBackwardArc?.points[
-    Math.floor(compositeBackwardArc.points.length/2)]
   const shockEndpoints=useMemo(()=>twoShockMiddleLift(middleCandidate,p),[middleCandidate,p])
   const needMiddleHits=showReflectedFastWave||(!shockEndpoints&&(showMiddlePoint||showMiddleFibre||showSlowMiddlePoint))||
     showRarefactionJoin||showCompositeForwardArc||showIntermediateSurface||checkIntermediateAvailability
@@ -709,9 +707,6 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
       tex:compositeBackwardEnd.intersection==='double-sonic'?String.raw`\mathrm{DS}^{\mathrm{back}}`:
         String.raw`\mathcal H^{\mathrm{back}}\cap\mathcal H^{\mathrm{forw}}(P_s)`,
       color:compositeBackwardColor,callout:true,offsetX:25,offsetY:25}]:[]),
-    ...(compositeBackwardMiddle?[{id:'composite-backward-detail',tau:compositeBackwardMiddle[0],
-      Y:compositeBackwardMiddle[1],zc:compositeBackwardMiddle[2],detailArc:compositeBackwardArc.points,
-      color:compositeBackwardColor,callout:true,keepOffset:true,offsetX:-114,offsetY:-55}]:[]),
     ...(terminalShockEnd?[{...terminalShockEnd,tex:terminalShockLabel,
       color:slowWaveArcColors.nonlocalShock,callout:true,offsetX:20,offsetY:-22}]:[]),
   ]
@@ -1147,14 +1142,7 @@ const SceneScreenLabels=forwardRef(function SceneScreenLabels({showAxes},ref){
     <svg aria-hidden="true" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:31}}>
       {pointLabelPositions.filter(label=>label.callout).map(label=><line key={label.id} x1={label.anchorX} y1={label.anchorY} x2={label.x+9} y2={label.y+10} stroke={label.color} strokeOpacity=".75"/>)}
     </svg>
-    {pointLabelPositions.map(label=>label.detailPath?<div key={label.id} aria-label="Detalhe ampliado do arco backward verde"
-      style={{position:'absolute',left:label.x,top:label.y,zIndex:32,pointerEvents:'none',color:label.color,
-        background:'var(--gwml-bg-elevated)',border:'1px solid var(--gwml-control-border)',borderRadius:5,padding:'3px 6px',fontSize:10}}>
-      <div>Arco ampliado</div>
-      <svg width="48" height="16" viewBox="0 0 48 16" aria-hidden="true">
-        <polyline points={label.detailPath} pathLength="36" fill="none" stroke="currentColor" strokeWidth="2.4" strokeDasharray="12 12"/>
-      </svg>
-    </div>:<ScenePointLabel key={label.id} label={label} hovered={hoveredLabel===label.id}
+    {pointLabelPositions.map(label=><ScenePointLabel key={label.id} label={label} hovered={hoveredLabel===label.id}
       onHover={hovered=>setHoveredLabel(hovered?label.id:null)}/>)}
     {showAxes&&axisScreenPositions&&[
       {id:'tau',tex:String.raw`\tau`,name:'Eixo tau'},
