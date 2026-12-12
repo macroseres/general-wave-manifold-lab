@@ -26,7 +26,12 @@ export function quadraticRoots(a, b, c, eps = NUMERICAL_POLICY.algebra.regularit
 // digits. A Newton polish fixes this but shifts the sampled KS constructions,
 // which are tuned to the current values.
 export function cubicRealRoots(a, b, c, d, eps = NUMERICAL_POLICY.algebra.cubicTolerance) {
-  if (Math.abs(a) < eps) return quadraticRoots(b, c, d, eps)
+  // A vanishing leading coefficient is judged relative to the others, so a
+  // cubic scaled by 1e-9 is not read as a quadratic. The tests below use
+  // A, B, C, which do not change when the polynomial is scaled.
+  const size = Math.max(Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d))
+  if (!(size > 0)) return []
+  if (Math.abs(a) < eps * size) return quadraticRoots(b, c, d, eps)
   const A = b / a, B = c / a, C = d / a
   const p = B - A * A / 3
   const q = 2 * A * A * A / 27 - A * B / 3 + C

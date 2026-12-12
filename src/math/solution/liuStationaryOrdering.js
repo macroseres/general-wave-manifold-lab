@@ -1,4 +1,5 @@
 import {directShockDiagnostic} from './directShockDiagnostic.js'
+import {speedScale} from '../numerics/speedScale.js'
 
 const finitePoint=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)
 
@@ -24,7 +25,7 @@ export function liuStationaryOrdering(fixed,target,refinement,p,{
     const shock=directShockDiagnostic(fixed,root.point,p,{relativeTolerance})
     if(shock.kind!=='jump'||!shock.rankineHugoniot)
       return {status:'inconclusive',passes:false,checked,violations}
-    const tolerance=speedTolerance*(1+Math.max(Math.abs(endpoint.speed),Math.abs(shock.speed)))
+    const tolerance=speedTolerance*speedScale(endpoint.speed,shock.speed)
     const item={point:root.point,speed:shock.speed,derivative:root.derivative}
     checked.push(item)
     if(endpoint.speed>shock.speed+tolerance)violations.push(item)

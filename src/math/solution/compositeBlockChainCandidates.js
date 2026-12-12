@@ -8,10 +8,11 @@ import {intersectWavePolylines} from './mixedWaveChains.js'
 import {constantContactDirections,constantContactConnection,contactDirectionsAt} from './contactChainCandidates.js'
 import {classifyLaxShock} from './twoShockFamilyEvidence.js'
 import {sonicShockAdmissibility} from './sonicShockAdmissibility.js'
+import {speedScale} from '../numerics/speedScale.js'
 import {correctForwardHugoniotPoint} from './forwardHugoniotContinuation.js'
 import {exactHugoniotArc,outerSonicStates} from './outerSonicStates.js'
 import {riemannMonotoneRarefactions} from '../rarefaction/monotoneBranches.js'
-import {stateConstructionSampling} from './stateConstructionSampling.js'
+import {scaledConstructionSampling} from './stateConstructionSampling.js'
 
 const coords=q=>Array.isArray(q)?q:[q?.u,q?.v]
 const valid=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)
@@ -213,7 +214,7 @@ function blockAt(curve,evaluation,middle,anchor,p,options,reject=()=>{}){
     speed:shock.speed,relativeResidual:shock.relativeResidual,sonicSide:shock.sonicSide,weakLax:shock.evidence}
   const check=sonicShockAdmissibility(jump.from,jump.to,p,curve.family,shock.sonicSide,
     {tolerance:options.stateTolerance,rhTolerance:options.stateTolerance})
-  if(!check.passes||Math.abs(check.speed-jump.speed)>options.stateTolerance*(1+Math.abs(jump.speed))){reject('sonic-shock-unverified');return null}
+  if(!check.passes||Math.abs(check.speed-jump.speed)>options.stateTolerance*speedScale(jump.speed,check.speed)){reject('sonic-shock-unverified');return null}
   jump.relativeResidual=check.rhResidual;jump.weakLax=check
   return {type:'K',family:curve.family,segments:left?[rare,jump]:[jump,rare],
     sonicJunction:[...junction],construction:left?'rarefaction-shock':'shock-rarefaction'}
@@ -243,7 +244,7 @@ export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,opt
     sides[side].push(...(hugoniot?.[side]??[]).filter(q=>q.points?.length>1).map(q=>({...q,type:'S',side,family,anchor})))
     if(opts.outerComposites!==false)for(const sonic of outerSonicStates(anchor,p,side)){
       let outer=0
-      for(const branch of riemannMonotoneRarefactions({[side]:sonic.point},p,stateConstructionSampling))
+      for(const branch of riemannMonotoneRarefactions({[side]:sonic.point},p,scaledConstructionSampling(states)))
         if(branch.side===side&&branch.family===family&&branch.points?.length>1){
           sides[side].push({...branch,type:'K',outer:true,sonic});outer++
         }
@@ -313,7 +314,7 @@ export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,opt
       const leftSpeed=pattern==='KK'&&leftSegment.weakLax?leftSegment.weakLax.speed:interval(leftSegment)[1]
       const rightSpeed=pattern==='KK'&&rightSegment.weakLax?rightSegment.weakLax.speed:interval(rightSegment)[0]
       const gap=rightSpeed-leftSpeed
-      if(!(gap>opts.speedTolerance*(1+Math.abs(leftSpeed)))){note(pattern,'speed-ordering-unverified',{middle,speedGap:gap});continue}
+      if(!(gap>opts.speedTolerance*speedScale(leftSpeed,rightSpeed))){note(pattern,'speed-ordering-unverified',{middle,speedGap:gap});continue}
       if(result.some(q=>q.pattern===pattern&&distance(q.middle,middle)<=opts.stateTolerance&&
         q.blocks.every((block,i)=>block.type!=='K'||distance(block.sonicJunction,[A,B][i].sonicJunction)<=opts.stateTolerance))){note(pattern,'duplicate-middle',{middle});continue}
       const segments=[...A.segments,...B.segments],fans=segments.filter(q=>q.type==='rarefaction')

@@ -1,4 +1,5 @@
 import {directShockDiagnostic} from './directShockDiagnostic.js'
+import {speedScale} from '../numerics/speedScale.js'
 
 /** Compare stationary-speed candidates for a fixed right state. */
 export function backwardStationaryOrdering(right,left,refinement,p,{relativeTolerance=1e-7,speedTolerance=1e-7}={}){
@@ -13,7 +14,7 @@ export function backwardStationaryOrdering(right,left,refinement,p,{relativeTole
     const shock=directShockDiagnostic(root.point,right,p,{relativeTolerance})
     if(shock.kind!=='jump'||!shock.rankineHugoniot)
       return {status:'inconclusive',passes:false,checked,violations}
-    const eps=speedTolerance*(1+Math.max(Math.abs(target.speed),Math.abs(shock.speed)))
+    const eps=speedTolerance*speedScale(target.speed,shock.speed)
     const item={point:root.point,speed:shock.speed,derivative:root.derivative}
     checked.push(item)
     if(target.speed<shock.speed-eps)violations.push(item)
@@ -86,7 +87,7 @@ export function refinedBackwardLiuInterior(fixed,arc,p,{
     samples.push({index:i,speed:shock.speed,point:refined[i]})
   }
   if(!samples.length)return {status:'insufficient-samples',passes:false,inserted}
-  const epsilon=speedTolerance*(1+Math.max(Math.abs(target.speed),...samples.map(q=>Math.abs(q.speed))))
+  const epsilon=speedTolerance*speedScale(target.speed,...samples.map(q=>q.speed))
   const violations=samples.filter(q=>target.speed<q.speed-epsilon)
   // Local extrema on the refined mesh: candidates only, not continuous extrema.
   const extrema=samples.filter((q,i)=>i>0&&i<samples.length-1&&

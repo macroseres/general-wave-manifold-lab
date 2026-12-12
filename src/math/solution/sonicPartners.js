@@ -18,15 +18,18 @@ export function quadraticSonicPartners(U,p,family,side,{minimumJump=1e-5,toleran
   const J=jacobian(U,p),s=eigen.lambda,result=[]
   const B=r=>[(J[0][0]-s)*r[0]+J[0][1]*r[1],J[1][0]*r[0]+(J[1][1]-s)*r[1]]
   const H=([x,y])=>[2*(p.a20*x*x+p.a11*x*y+p.a02*y*y),2*(p.b20*x*x+p.b11*x*y+p.b02*y*y)]
+  const hScale=2*Math.max(...['a20','a11','a02','b20','b11','b02'].map(k=>Math.abs(p[k])))
   for(const chart of ['finite','reciprocal']){
     const direction=x=>chart==='finite'?[x,1]:[1,x]
     const f=x=>{const r=direction(x);return cross(B(r),H(r))}
     const c0=f(0),v1=f(1),vm=f(-1),v2=f(2)
     const c2=(v1+vm-2*c0)/2,odd=(v1-vm)/2,c3=(v2-c0-4*c2-2*odd)/6,c1=odd-c3
-    const scale=Math.max(1,Math.abs(c0),Math.abs(c1),Math.abs(c2),Math.abs(c3))
+    // Normalised by the largest coefficient: the cubic scales with the flux.
+    const scale=Math.max(Math.abs(c0),Math.abs(c1),Math.abs(c2),Math.abs(c3))
+    if(!(scale>0))continue
     for(const x of cubicRealRoots(c3/scale,c2/scale,c1/scale,c0/scale)){
       const raw=direction(x),norm=Math.hypot(...raw),r=raw.map(v=>v/norm),h=H(r),b=B(r),den=h[0]**2+h[1]**2
-      if(den<1e-24)continue
+      if(den<=1e-24*hScale*hScale)continue
       const a=-2*(b[0]*h[0]+b[1]*h[1])/den
       if(!Number.isFinite(a)||Math.abs(a)<minimumJump)continue
       const V=U.map((v,i)=>v+a*r[i])

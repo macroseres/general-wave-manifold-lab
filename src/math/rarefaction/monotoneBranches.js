@@ -54,7 +54,10 @@ export function monotoneRarefactionSegment(branch, p, { tolerance = 1e-7 } = {})
     const eigen = stateCharacteristicDirection(point, p, branch.family)
     if (!eigen) { status = 'non-strict-hyperbolicity'; break }
     const speed = eigen.lambda
-    if (speeds.length && direction * (speed - speeds[speeds.length - 1]) < -tolerance * (1 + Math.abs(speed))) {
+    // Floor min(1, spectral gap): the former 1+|λ| for unit and large fluxes,
+    // relative to the flux when it is small.
+    if (speeds.length && direction * (speed - speeds[speeds.length - 1]) <
+      -tolerance * (Math.abs(speed) + Math.min(1, Math.sqrt(eigen.delta)))) {
       status = 'speed-order-reversal'; break
     }
     accepted.push(point)

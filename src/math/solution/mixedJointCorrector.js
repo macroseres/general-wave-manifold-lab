@@ -1,6 +1,6 @@
 import {flux} from '../flux/quadraticFlux.js'
 import {stateCharacteristicDirection} from '../rarefaction/stateIntegralCurves.js'
-import {directShockDiagnostic} from './directShockDiagnostic.js'
+import {directShockDiagnostic,rhResidualScale} from './directShockDiagnostic.js'
 
 const finite = q => Array.isArray(q) && q.length===2 && q.every(Number.isFinite)
 const sub = (a,b) => [a[0]-b[0],a[1]-b[1]]
@@ -26,7 +26,7 @@ function integrate(a,p,family,reference,length,t){
  */
 export function refineMixedMiddleJoint(left,right,branch,p,kind,segmentIndex,{
   initialFraction=0.5,maxIterations=32,relativeTolerance=1e-8,
-  stateTolerance=2e-4,
+  stateTolerance=2e-4,lengthScale=1,
 }={}){
   if(!finite(left)||!finite(right)||!['rarefaction-shock','shock-rarefaction'].includes(kind)||
     !['slow','fast'].includes(branch?.family)||!Array.isArray(branch?.points))return {status:'invalid-input'}
@@ -45,7 +45,7 @@ export function refineMixedMiddleJoint(left,right,branch,p,kind,segmentIndex,{
     const U=point(t)
     if(!U)return null
     const jump=sub(U,fixed),delta=sub(flux(U,p),Ffixed)
-    return {U,jump,delta,r:[delta[0]-s*jump[0],delta[1]-s*jump[1]]}
+    return {U,jump,delta,F:flux(U,p),r:[delta[0]-s*jump[0],delta[1]-s*jump[1]]}
   }
   const t0=Math.max(0,Math.min(1,Number.isFinite(initialFraction)?initialFraction:0.5))
   const first=point(t0)
@@ -56,11 +56,12 @@ export function refineMixedMiddleJoint(left,right,branch,p,kind,segmentIndex,{
   for(let iteration=0;iteration<maxIterations;iteration++){
     const cur=residual(t,s)
     if(!cur)return {status:'integration-failed'}
-    const scale=1+norm(cur.delta)+Math.abs(s)*norm(cur.jump)
+    // The same scale as directShockDiagnostic, which checks the result.
+    const scale=rhResidualScale(fixed,cur.U,Ffixed,cur.F,s)
     if(norm(cur.r)/scale<=relativeTolerance){
       const middle=cur.U
       const projected=add(A,d,Math.max(0,Math.min(1,((middle[0]-A[0])*d[0]+(middle[1]-A[1])*d[1])/(length*length))))
-      if(norm(sub(middle,projected))>stateTolerance*(1+length))return {status:'off-sampled-arc',middle}
+      if(norm(sub(middle,projected))>stateTolerance*(lengthScale+length))return {status:'off-sampled-arc',middle}
       const shock=kind==='rarefaction-shock'?directShockDiagnostic(middle,right,p):directShockDiagnostic(left,middle,p)
       if(!shock.rankineHugoniot)return {status:'rh-residual',middle,relativeResidual:shock.relativeResidual}
       return {status:'refined-candidate',middle,speed:shock.speed,parameter:t,

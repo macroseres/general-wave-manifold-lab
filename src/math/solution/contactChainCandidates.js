@@ -1,4 +1,5 @@
 import {boundedSearchReport,recordSearchAttempt,finishSearchReport} from './boundedSearchReport.js'
+import {speedScale} from '../numerics/speedScale.js'
 import {flux,jacobian} from '../flux/quadraticFlux.js'
 import {stateCharacteristicDirection} from '../rarefaction/stateIntegralCurves.js'
 import {sampledRarefactionPrefix} from './rarefactionPairCandidates.js'
@@ -129,7 +130,7 @@ const interval=s=>s.type==='rarefaction'?[s.speeds[0],s.speeds.at(-1)]:[s.speed,
 
 function assemble(pattern,left,middle,right,segments,options){
   const [a,b]=segments.map(interval),gap=b[0]-a[1]
-  if(!(gap>options.speedTolerance*(1+Math.max(Math.abs(a[1]),Math.abs(b[0])))))return null
+  if(!(gap>options.speedTolerance*speedScale(a[1],b[0])))return null
   const fans=segments.filter(q=>q.type==='rarefaction')
   return {status:'sampled-candidate',kind:'contact-chain',pattern,left:[...left],middle:[...middle],right:[...right],
     segments,fans,contacts:segments.filter(q=>q.type==='contact'),shocks:segments.filter(q=>q.type==='shock'),
@@ -240,7 +241,9 @@ export function evaluateContactChain(candidate,xi){
     }else{
       if(xi<segment.speeds[0])return [...segment.from]
       for(let i=1;i<segment.speeds.length;i++)if(xi<=segment.speeds[i]){
-        const t=(xi-segment.speeds[i-1])/(segment.speeds[i]-segment.speeds[i-1])
+        // Consecutive samples may share a speed (transitional chains allow it).
+        const span=segment.speeds[i]-segment.speeds[i-1]
+        const t=span>0?(xi-segment.speeds[i-1])/span:1
         return segment.states[i-1].map((v,j)=>v+t*(segment.states[i][j]-v))
       }
     }

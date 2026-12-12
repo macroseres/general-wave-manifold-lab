@@ -16,7 +16,8 @@ const branches=[
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`)
 
 test('a fan can retain a resolved speed increase across several strictly increasing samples',()=>{
-  const options={stateTolerance:1e-9,speedTolerance:.01,tangentTolerance:.15}
+  // The speed margin is relative to the speeds (here of order 1): 0.02.
+  const options={stateTolerance:1e-9,speedTolerance:.02,tangentTolerance:.15}
   const points=[[0,-1],[0,-.99],[0,-.97],[0,-.96]]
   const branch={...branches[0],points}
   const accepted=sampledRarefactionPrefix(branch,3,points[3],p,false,options)

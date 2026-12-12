@@ -75,11 +75,15 @@ export function refineRarefactionIntersection(left,right,p,leftIndex,rightIndex,
 
 /** Damped Newton for C_left(s)-C_right(t)=0 in bounded branch coordinates.
  * Residual concerns discretized ODEs; it is not an integration-error certificate.
+ * Lengths (integration step, state scales, difference steps) are measured in
+ * lengthScale, the length unit of the problem (constructionLengthScale), so
+ * rescaling the states rescales the corrector with the sampled branches.
  */
 export function refineRarefactionMiddleJoint(left,right,p,seed,options={}){
-  const {integrationStep=.01,residualTolerance=1e-10,parameterTolerance=1e-12,
+  const {lengthScale=1,residualTolerance=1e-10,parameterTolerance=1e-12,
     conditioningTolerance=1e-8,maxIterations=24,sourceBranchTolerance=2e-4,joinStateTolerance=null}=options
-  if(![integrationStep,residualTolerance,parameterTolerance,conditioningTolerance,sourceBranchTolerance].every(x=>Number.isFinite(x)&&x>0)||
+  const integrationStep=options.integrationStep??.01*lengthScale
+  if(![lengthScale,integrationStep,residualTolerance,parameterTolerance,conditioningTolerance,sourceBranchTolerance].every(x=>Number.isFinite(x)&&x>0)||
     (joinStateTolerance!==null&&(!Number.isFinite(joinStateTolerance)||joinStateTolerance<0))||
     !Number.isInteger(maxIterations)||maxIterations<1||!seed||
     left?.family!=='slow'||right?.family!=='fast'||left.side!=='left'||right.side!=='right')return {status:'invalid-input'}
@@ -93,7 +97,7 @@ export function refineRarefactionMiddleJoint(left,right,p,seed,options={}){
     for(let i=1;i<=end;i++){
       const integrated=c.at(c.parameters[i]),sample=coords(branch.points[i])
       if(!integrated)return {status:'branch-integration-failed',sampleIndex:i}
-      const deviation=norm(sub(integrated.U,sample)),scale=1+norm(sample)
+      const deviation=norm(sub(integrated.U,sample)),scale=lengthScale+norm(sample)
       maxDeviation=Math.max(maxDeviation,deviation)
       if(deviation>sourceBranchTolerance*scale)return {status:'branch-trace-mismatch',sampleIndex:i,
         deviation,allowedDeviation:sourceBranchTolerance*scale}
@@ -111,10 +115,10 @@ export function refineRarefactionMiddleJoint(left,right,p,seed,options={}){
   for(let iteration=0;iteration<=maxIterations;iteration++){
     const A=a.at(s),B=b.at(t)
     if(!A||!B)return {status:'integration-failed'}
-    const r=sub(A.U,B.U),residual=norm(r),scale=1+Math.max(norm(A.U),norm(B.U))
+    const r=sub(A.U,B.U),residual=norm(r),scale=lengthScale+Math.max(norm(A.U),norm(B.U))
     // Differentiate the actual discretized residual, including one-sided bounds.
     const derivative=(c,x)=>{
-      const eps=1e-5*(1+c.extent),lo=Math.max(0,x-eps),hi=Math.min(c.extent,x+eps)
+      const eps=1e-5*(lengthScale+c.extent),lo=Math.max(0,x-eps),hi=Math.min(c.extent,x+eps)
       const low=c.at(lo),high=c.at(hi)
       return low&&high&&hi>lo?sub(high.U,low.U).map(v=>v/(hi-lo)):null
     }

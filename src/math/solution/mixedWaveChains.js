@@ -1,4 +1,6 @@
 import {refineMixedMiddleJoint} from './mixedJointCorrector.js'
+import {constructionLengthScale} from './stateConstructionSampling.js'
+import {speedScale} from '../numerics/speedScale.js'
 import {directShockDiagnostic} from './directShockDiagnostic.js'
 import {flux} from '../flux/quadraticFlux.js'
 import {classifyLaxShock} from './twoShockFamilyEvidence.js'
@@ -44,7 +46,7 @@ export function assessMixedWaveChain(left,middle,right,p,kind,family,{speedToler
   const shock=rareFromLeft?classifyLaxShock(middle,right,p):classifyLaxShock(left,middle,p)
   const expectedShockFamily=family==='slow'?'fast':'slow'
   const laxFamily=shock.families.includes(expectedShockFamily)
-  const scale=1+Math.max(Math.abs(eigenStart.lambda),Math.abs(eigenEnd.lambda),Math.abs(shock.shock?.speed??0))
+  const scale=speedScale(eigenStart.lambda,eigenEnd.lambda,shock.shock?.speed)
   const eps=speedTolerance*scale
   const fanExpands=eigenEnd.lambda>eigenStart.lambda+eps
   const gap=rareFromLeft?shock.shock?.speed-eigenEnd.lambda:eigenStart.lambda-shock.shock?.speed
@@ -73,7 +75,7 @@ function localCharacteristicStep(U,p,family,length,reference){
  * A root is accepted only inside the original segment and with small RH residual.
  */
 export function refineMixedMiddle(left,right,branch,p,kind,segmentIndex,options={}){
-  const {rootTolerance=1e-9,stateTolerance=2e-4,maxIterations=48}=options
+  const {rootTolerance=1e-9,stateTolerance=2e-4,maxIterations=48,lengthScale=1}=options
   if(!valid(left)||!valid(right)||!branch?.points||!['slow','fast'].includes(branch.family))return {status:'invalid-input'}
   const a=coords(branch.points[segmentIndex]),b=coords(branch.points[segmentIndex+1])
   if(!valid(a)||!valid(b))return {status:'invalid-segment'}
@@ -83,10 +85,13 @@ export function refineMixedMiddle(left,right,branch,p,kind,segmentIndex,options=
   const direction=stateCharacteristicDirection(a,p,branch.family,reference)?.direction
   if(!direction||dot(direction,reference)<0.8)return {status:'tangent-mismatch'}
   const point=t=>t===0?a:localCharacteristicStep(a,p,branch.family,length*t,reference)
+  // The incidence is measured against |jump|·|ΔF|, so the root tolerance
+  // does not depend on the units of the flux or of the states.
   const incidence=U=>{
     const fixed=kind==='rarefaction-shock'?right:left
     const jump=sub(U,fixed),df=sub(flux(U,p),flux(fixed,p))
-    return cross(jump,df)
+    const scale=Math.hypot(...jump)*Math.hypot(...df)
+    return scale>0?cross(jump,df)/scale:0
   }
   let lo=0,hi=1,fa=incidence(a),fb=incidence(b)
   // Reintegrated endpoint may differ from the polyline endpoint.
@@ -110,7 +115,7 @@ export function refineMixedMiddle(left,right,branch,p,kind,segmentIndex,options=
   // A large departure from the original segment invalidates the sampled intersection.
   const t=Math.max(0,Math.min(1,dot(sub(middle,a),d)/(length*length)))
   const projected=add(a,d,t)
-  if(distance(middle,projected)>stateTolerance*(1+length))return {status:'off-sampled-arc',middle}
+  if(distance(middle,projected)>stateTolerance*(lengthScale+length))return {status:'off-sampled-arc',middle}
   return {status:'refined-candidate',middle,relativeResidual:shock.relativeResidual,entropyCertified:false}
 }
 
@@ -143,11 +148,11 @@ export function assessMixedFanArc(branch, middle, p, kind, segmentIndex, {
     speeds.push(eigen.lambda)
   }
   for(let i=1;i<speeds.length;i++){
-    const eps=speedTolerance*(1+Math.max(Math.abs(speeds[i-1]),Math.abs(speeds[i])))
+    const eps=speedTolerance*speedScale(speeds[i-1],speeds[i])
     if(speeds[i]<speeds[i-1]-eps)return {status:'fan-speed-reversal',passes:false,index:i,speeds}
   }
   const spread=speeds.at(-1)-speeds[0]
-  const eps=speedTolerance*(1+Math.max(...speeds.map(Math.abs)))
+  const eps=speedTolerance*speedScale(...speeds)
   if(spread<=eps)return {status:'fan-not-expansive',passes:false,speeds}
   return {status:'sampled-fan-ordered',passes:true,speeds,gap,entropyCertified:false}
 }
@@ -155,6 +160,8 @@ export function assessMixedFanArc(branch, middle, p, kind, segmentIndex, {
 export function mixedWaveCandidates(states,rarefactions,hugoniot,p,{maxCandidates=80,joinTolerance=0.05}={}) {
   const left=states?.left,right=states?.right
   if(!valid(left)||!valid(right))return []
+  // State distances below are measured in the length unit of the problem.
+  const lengthScale=constructionLengthScale(states)
   const found=[]
   const report={status:'no-candidates-found',sampledIntersections:0,refined:0,
     rejected:[],maxCandidates,complete:false}
@@ -170,16 +177,16 @@ export function mixedWaveCandidates(states,rarefactions,hugoniot,p,{maxCandidate
     for(const curve of spec.hugoniot??[])for(const hit of intersectWavePolylines(branch.points,curve.points)){
       report.sampledIntersections++
       const middle=hit.point
-      if(distance(middle,left)<1e-6||distance(middle,right)<1e-6)continue
-      if(found.some(q=>q.kind===spec.kind&&q.family===branch.family&&distance(q.middle,middle)<1e-5))continue
+      if(distance(middle,left)<1e-6*lengthScale||distance(middle,right)<1e-6*lengthScale)continue
+      if(found.some(q=>q.kind===spec.kind&&q.family===branch.family&&distance(q.middle,middle)<1e-5*lengthScale))continue
       // An intersection of two polylines is only an approximate state.
       // Never accept an unverified Rankine-Hugoniot jump.
       const segmentIndex=Math.floor(hit.aIndex)
       const joint=refineMixedMiddleJoint(left,right,branch,p,spec.kind,segmentIndex,{
-        initialFraction:hit.aIndex-segmentIndex,
+        initialFraction:hit.aIndex-segmentIndex,lengthScale,
       })
       const refinement=joint.status==='refined-candidate'?joint:
-        refineMixedMiddle(left,right,branch,p,spec.kind,segmentIndex)
+        refineMixedMiddle(left,right,branch,p,spec.kind,segmentIndex,{lengthScale})
       if(refinement.status==='refined-candidate')report.refined++
       else report.rejected.push({kind:spec.kind,branchFamily:branch.family,
         branchIndex:hit.aIndex,curveId:curve.id,status:refinement.status})

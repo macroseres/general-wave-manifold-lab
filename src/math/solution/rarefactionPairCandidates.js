@@ -1,7 +1,9 @@
 import {intersectWavePolylines} from './mixedWaveChains.js'
+import {speedScale} from '../numerics/speedScale.js'
 import {stateCharacteristicDirection} from '../rarefaction/stateIntegralCurves.js'
 import {genuineNonlinearityAt} from '../rarefaction/genuineNonlinearity.js'
 import {refineRarefactionMiddleJoint,sampledArcLength} from './rarefactionJointCorrector.js'
+import {constructionLengthScale} from './stateConstructionSampling.js'
 
 const valid=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)
 const coords=q=>Array.isArray(q)?q:[q?.u,q?.v]
@@ -30,14 +32,14 @@ export function sampledRarefactionPrefix(branch,index,middle,p,reverse,options){
     for(const {value,direction,lambda} of [derivatives[i-1],derivatives[i]]){
       if(!Number.isFinite(value))continue
       const orientation=Math.sign(chord[0]*direction[0]+chord[1]*direction[1])
-      if(orientation*value < -options.speedTolerance*(1+Math.abs(lambda)))return null
+      if(orientation*value < -options.speedTolerance*speedScale(lambda))return null
     }
   }
   // A finer integration can split a resolved speed increase into several
   // monotone samples. Keep both endpoints and enforce the same speed margin
   // on the retained intervals.
   const separated=(i,j)=>speeds[j]-speeds[i]>
-    options.speedTolerance*(1+Math.max(Math.abs(speeds[i]),Math.abs(speeds[j])))
+    options.speedTolerance*speedScale(speeds[i],speeds[j])
   const kept=[0], end=states.length-1
   for(let i=1;i<end;i++)if(separated(kept.at(-1),i))kept.push(i)
   while(kept.length>1&&!separated(kept.at(-1),end))kept.pop()
@@ -79,7 +81,7 @@ export function searchRarefactionPairs(states,branches,p,options={}){
   const opts={stateTolerance:1e-7,speedTolerance:1e-9,tangentTolerance:.15,maxCandidates:24,...options}
   const corrector=opts.corrector
   const invalidCorrector=corrector!==undefined&&(!corrector||typeof corrector!=='object'||Array.isArray(corrector)||
-    ['integrationStep','residualTolerance','parameterTolerance','conditioningTolerance','sourceBranchTolerance'].some(key=>
+    ['lengthScale','integrationStep','residualTolerance','parameterTolerance','conditioningTolerance','sourceBranchTolerance'].some(key=>
       corrector[key]!==undefined&&(!Number.isFinite(corrector[key])||corrector[key]<=0))||
     corrector.joinStateTolerance!==undefined&&corrector.joinStateTolerance!==null&&
       (!Number.isFinite(corrector.joinStateTolerance)||corrector.joinStateTolerance<0)||
@@ -87,9 +89,12 @@ export function searchRarefactionPairs(states,branches,p,options={}){
   if(!Number.isInteger(opts.maxCandidates)||opts.maxCandidates<1||
     ![opts.stateTolerance,opts.speedTolerance,opts.tangentTolerance].every(v=>Number.isFinite(v)&&v>=0)||
     !Array.isArray(branches)||invalidCorrector)return finish('invalid-options-or-branches','invalid-input')
-  report.tolerances={...opts,corrector:{integrationStep:.01,residualTolerance:1e-10,
+  // The corrector works in the length unit of the problem, as the sampled branches do.
+  const lengthScale=corrector?.lengthScale??constructionLengthScale(states)
+  const correctorOptions={...corrector,lengthScale}
+  report.tolerances={...opts,corrector:{integrationStep:.01*lengthScale,residualTolerance:1e-10,
     parameterTolerance:1e-12,conditioningTolerance:1e-8,maxIterations:24,
-    sourceBranchTolerance:2e-4,joinStateTolerance:null,...corrector}}
+    sourceBranchTolerance:2e-4,joinStateTolerance:null,...correctorOptions}}
   const eligible=(branch,side,family,anchor)=>branch?.side===side&&branch.family===family&&
     Array.isArray(branch.points)&&branch.points.length>1&&valid(coords(branch.points[0]))&&distance(coords(branch.points[0]),anchor)<=opts.stateTolerance
   report.branches=branches.map((b,index)=>{
@@ -123,7 +128,7 @@ export function searchRarefactionPairs(states,branches,p,options={}){
         !sampledRarefactionPrefix(b,hit.bIndex,hit.point,p,true,opts)){
         record('sampled-fans','sampled-fan-warning','seed-warning')
       }
-      const refinement=refineRarefactionMiddleJoint(a,b,p,hit,opts.corrector)
+      const refinement=refineRarefactionMiddleJoint(a,b,p,hit,correctorOptions)
       if(refinement.status!=='refined-candidate'){
         const classification=['integration-failed','branch-integration-failed'].includes(refinement.status)?'numerical-failure':
           refinement.status.startsWith('invalid-')?'invalid-input':'inconclusive'
@@ -140,7 +145,7 @@ export function searchRarefactionPairs(states,branches,p,options={}){
       const [first,second]=fans
       if(!first||!second){record('corrected-fans','corrected-fan-rejected','numerically-incompatible');continue}
       const gap=second.speeds[0]-first.speeds.at(-1)
-      if(!(gap>opts.speedTolerance*(1+Math.max(Math.abs(second.speeds[0]),Math.abs(first.speeds.at(-1)))))){
+      if(!(gap>opts.speedTolerance*speedScale(second.speeds[0],first.speeds.at(-1)))){
         record('ordering','unordered-fans','numerically-incompatible',{speedGap:gap});continue
       }
       if(result.some(q=>distance(q.middle,middle)<=opts.stateTolerance&&

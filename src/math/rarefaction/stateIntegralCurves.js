@@ -5,8 +5,10 @@ import { discriminant } from '../characteristic/spectrum.js'
 export function stateCharacteristicDirection(U, p, family, reference = null, tolerance = 1e-10) {
   if (!Array.isArray(U) || !U.every(Number.isFinite)) return null
   const J = jacobian(U, p), delta = discriminant(U, p)
-  const scale = 1 + J.flat().reduce((s, x) => s + x * x, 0)
-  if (!Number.isFinite(delta) || delta <= tolerance * scale) return null
+  // Relative to |J|², the units of the discriminant, so that scaling the flux
+  // by any factor keeps the same hyperbolic region.
+  const scale = J.flat().reduce((s, x) => s + x * x, 0)
+  if (!Number.isFinite(delta) || !(scale > 0) || delta <= tolerance * scale) return null
   const lambda = (J[0][0] + J[1][1] + (family === 'fast' ? 1 : -1) * Math.sqrt(delta)) / 2
   if (family !== 'fast' && family !== 'slow') return null
   const a = [J[0][1], lambda - J[0][0]], b = [lambda - J[1][1], J[1][0]]

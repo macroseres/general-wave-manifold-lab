@@ -14,15 +14,16 @@ const unit=a=>norm(a)>1e-14?a.map(x=>x/norm(a)):null
 export function traceSeededForwardHugoniot(left,target,p,{
   family=null,step=0.025,maxSteps=1600,maxNewton=18,
   targetTolerance=0.025,minStep=1e-5,maxRadius=8,
-  seedRadius=0.001,incidenceTolerance=1e-10,includeAttempts=false,stopAtTarget=true,
+  seedRadius=0.001,incidenceTolerance=1e-10,includeAttempts=false,stopAtTarget=true,lengthScale=1,
 }={}){
   if(!finite(left)||!finite(target)||(stopAtTarget&&norm(sub(target,left))<1e-8)||
     ![step,targetTolerance,minStep,maxRadius,seedRadius,incidenceTolerance].every(x=>Number.isFinite(x)&&x>0)||
     !Number.isInteger(maxSteps)||maxSteps<1||!Number.isInteger(maxNewton)||maxNewton<1)
     return {status:'invalid-input',arc:null}
-  const seedResult=characteristicForwardHugoniotSeeds(left,p,{radius:seedRadius})
+  const seedResult=characteristicForwardHugoniotSeeds(left,p,{radius:seedRadius*lengthScale})
   if(seedResult.status!=='seeded')return {status:seedResult.status,arc:null}
-  const scale=1+Math.max(norm(left),norm(target))
+  // Lengths are relative to the data, in the length unit of the problem.
+  const scale=lengthScale+Math.max(norm(left),norm(target))
   const candidates=[],attempts=[]
   for(const seed of seedResult.seeds.filter(q=>!family||q.family===family)){
     let current=[...seed.point],tangent=unit(sub(current,left))
@@ -47,7 +48,8 @@ export function traceSeededForwardHugoniot(left,target,p,{
           const c=dot(sub(q,predicted),direction)
           const det=g[0]*direction[1]-g[1]*direction[0]
           if(!Number.isFinite(f)||!g.every(Number.isFinite)||Math.abs(det)<1e-15)break
-          if(Math.abs(f)<=incidenceTolerance*scale**3&&Math.abs(c)<=incidenceTolerance*scale&&
+          // Rescaling the states by c scales the incidence by c², not c³.
+          if(Math.abs(f)<=incidenceTolerance*scale**3/lengthScale&&Math.abs(c)<=incidenceTolerance*scale&&
              directShockDiagnostic(left,q,p).rankineHugoniot){
             if(norm(sub(q,current))>h*0.25)accepted=q
             break

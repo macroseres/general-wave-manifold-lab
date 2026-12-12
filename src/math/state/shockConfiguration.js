@@ -1,3 +1,5 @@
+import {speedScale} from '../numerics/speedScale.js'
+
 const names=[
   ['right-transport','one-shock','compressive'],
   ['one-expansive','crossing','two-shock'],
@@ -15,7 +17,7 @@ export function classifyShockConfiguration(left,right,speed,{tolerance=1e-10}={}
   const valid=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)
   if(!valid(left)||!valid(right)||!Number.isFinite(speed)||!Number.isFinite(tolerance)||tolerance<0)
     return {kind:'invalid-spectra',label:'Espectro indisponível',family:null}
-  const eps=tolerance*(1+Math.max(Math.abs(speed),...left.map(Math.abs),...right.map(Math.abs)))
+  const eps=tolerance*speedScale(speed,...left,...right)
   if(!(left[1]-left[0]>eps)||!(right[1]-right[0]>eps))
     return {kind:'non-strict-hyperbolicity',label:'Sem hiperbolicidade estrita',family:null}
   const boundaries=[]
