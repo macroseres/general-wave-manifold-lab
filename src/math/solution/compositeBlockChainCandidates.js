@@ -214,7 +214,7 @@ function blockAt(curve,evaluation,middle,anchor,p,options,reject=()=>{}){
     speed:shock.speed,relativeResidual:shock.relativeResidual,sonicSide:shock.sonicSide,weakLax:shock.evidence}
   const check=sonicShockAdmissibility(jump.from,jump.to,p,curve.family,shock.sonicSide,
     {tolerance:options.stateTolerance,rhTolerance:options.stateTolerance})
-  if(!check.passes||Math.abs(check.speed-jump.speed)>options.stateTolerance*speedScale(jump.speed,check.speed)){reject('sonic-shock-unverified');return null}
+  if(!check.passes||Math.abs(check.speed-jump.speed)>options.stateTolerance*speedScale(p,jump.speed,check.speed)){reject('sonic-shock-unverified');return null}
   jump.relativeResidual=check.rhResidual;jump.weakLax=check
   return {type:'K',family:curve.family,segments:left?[rare,jump]:[jump,rare],
     sonicJunction:[...junction],construction:left?'rarefaction-shock':'shock-rarefaction'}
@@ -314,7 +314,7 @@ export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,opt
       const leftSpeed=pattern==='KK'&&leftSegment.weakLax?leftSegment.weakLax.speed:interval(leftSegment)[1]
       const rightSpeed=pattern==='KK'&&rightSegment.weakLax?rightSegment.weakLax.speed:interval(rightSegment)[0]
       const gap=rightSpeed-leftSpeed
-      if(!(gap>opts.speedTolerance*speedScale(leftSpeed,rightSpeed))){note(pattern,'speed-ordering-unverified',{middle,speedGap:gap});continue}
+      if(!(gap>opts.speedTolerance*speedScale(p,leftSpeed,rightSpeed))){note(pattern,'speed-ordering-unverified',{middle,speedGap:gap});continue}
       if(result.some(q=>q.pattern===pattern&&distance(q.middle,middle)<=opts.stateTolerance&&
         q.blocks.every((block,i)=>block.type!=='K'||distance(block.sonicJunction,[A,B][i].sonicJunction)<=opts.stateTolerance))){note(pattern,'duplicate-middle',{middle});continue}
       const segments=[...A.segments,...B.segments],fans=segments.filter(q=>q.type==='rarefaction')

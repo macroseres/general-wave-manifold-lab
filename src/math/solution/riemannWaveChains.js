@@ -13,7 +13,7 @@ export function assessTwoShockChain(left,middle,right,p,{relativeTolerance=1e-8,
   const second=directShockDiagnostic(middle,right,p,{relativeTolerance})
   if(first.kind!=='jump'||second.kind!=='jump') return {status:'degenerate-jump',first,second,entropyCertified:false}
   const rhBoth=first.rankineHugoniot&&second.rankineHugoniot
-  const scale=speedScale(first.speed,second.speed)
+  const scale=speedScale(p,first.speed,second.speed)
   const gap=second.speed-first.speed
   const ordered=gap>speedTolerance*scale
   const status=!rhBoth?'rankine-hugoniot-unverified':!ordered?'speed-ordering-unverified':'ordered-rh-candidate'

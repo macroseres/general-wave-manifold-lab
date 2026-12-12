@@ -16,7 +16,7 @@ export function sonicShockAdmissibility(left,right,p,family,sonicSide,{
   if(!L||!R || !(L[1]>L[0]) || !(R[1]>R[0]))
     return {status:'non-strict-hyperbolicity',passes:false,shock}
   const k=family==='slow'?0:1, j=1-k
-  const eps=tolerance*speedScale(s,...L,...R)
+  const eps=tolerance*speedScale(p,s,...L,...R)
   const sonic=Math.abs(s-(sonicSide==='plus'?R[k]:L[k]))<=eps
   const compressive=L[k]>=s-eps && s>=R[k]-eps
   const transverse=k===0 ? L[j]>s-eps && R[j]>s-eps : L[j]<s+eps && R[j]<s+eps

@@ -898,7 +898,11 @@ export default function App({initialLoad=null,onRestart=null}){
      lastCompositeResult.current=result
      startTransition(()=>setCompositeResult(result))
    }
-   const fallback=()=>publish(buildCompositeSceneData(p,tauMin,tauMax,options))
+   const fallback=()=>{
+     // A failure leaves the composite layers empty instead of throwing again.
+     try{publish(buildCompositeSceneData(p,tauMin,tauMax,options))}
+     catch(error){console.error(error);publish(null)}
+   }
    try{
      worker=new Worker(new URL('./geometry/composite/composite.worker.js',import.meta.url),{type:'module'})
      worker.onmessage=({data})=>publish(data)

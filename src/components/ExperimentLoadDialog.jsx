@@ -1,19 +1,14 @@
-import {useEffect, useRef} from 'react'
+import {useRef} from 'react'
+import {useModalDialog} from '../hooks/useModalDialog.js'
 
 // Asked before an experiment is opened: keep the layers and the view now
 // active, or bring everything back to its defaults first.
 export default function ExperimentLoadDialog({experiment, onKeep, onReset, onCancel}) {
   const keepRef = useRef(null)
-  useEffect(() => {
-    if (!experiment) return
-    keepRef.current?.focus()
-    const onKey = event => { if (event.key === 'Escape') onCancel() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [experiment, onCancel])
+  const dialog = useModalDialog(Boolean(experiment), onCancel, keepRef)
   if (!experiment) return null
   return <div className="helpBackdrop" onMouseDown={onCancel}>
-    <section className="helpDialog experimentLoadDialog" role="dialog" aria-modal="true"
+    <section ref={dialog} tabIndex={-1} className="helpDialog experimentLoadDialog" role="dialog" aria-modal="true"
       aria-labelledby="experiment-load-title" aria-describedby="experiment-load-description"
       onMouseDown={event => event.stopPropagation()}>
       <header className="helpHeader"><div>

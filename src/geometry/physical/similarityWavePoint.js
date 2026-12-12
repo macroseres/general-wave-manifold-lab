@@ -4,10 +4,16 @@ import {characteristicLifts} from '../../math/state/fibers.js'
 import {liftHugoniotSample} from '../../math/state/hugoniotWaveLift.js'
 import {similarityStateAtXi} from './similarityCursor.js'
 
-/** Wave-manifold points (U,U,λ) over a state U, one per finite characteristic lift. */
+// The direction (1,0), z=∞, is read in the z chart at a large z: there the
+// fibre and the speed are within rounding of their limits, and zc≈1 is the
+// edge of the scene where that direction is drawn.
+const INFINITE_LIFT_Z=1e9
+
+/** Wave-manifold points (U,U,λ) over a state U, one per characteristic lift
+ * (a lift at z=∞, eigenvector (1,0), is read at z=INFINITE_LIFT_Z). */
 export function characteristicWavePoints(U,p){
   if(!Array.isArray(U)||U.length!==2||!U.every(Number.isFinite))return []
-  return characteristicLifts(U,p).filter(lift=>lift.kind==='finite').flatMap(({z})=>{
+  return characteristicLifts(U,p).map(lift=>lift.kind==='finite'?lift.z:INFINITE_LIFT_Z).flatMap(z=>{
     const f=fiber(z,0,p)
     if(f.kind!=='regular')return []
     const tau=((U[0]-f.base[0])*f.tangent[0]+(U[1]-f.base[1])*f.tangent[1])/f.D

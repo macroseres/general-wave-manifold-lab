@@ -25,7 +25,7 @@ export function liuStationaryOrdering(fixed,target,refinement,p,{
     const shock=directShockDiagnostic(fixed,root.point,p,{relativeTolerance})
     if(shock.kind!=='jump'||!shock.rankineHugoniot)
       return {status:'inconclusive',passes:false,checked,violations}
-    const tolerance=speedTolerance*speedScale(endpoint.speed,shock.speed)
+    const tolerance=speedTolerance*speedScale(p,endpoint.speed,shock.speed)
     const item={point:root.point,speed:shock.speed,derivative:root.derivative}
     checked.push(item)
     if(endpoint.speed>shock.speed+tolerance)violations.push(item)

@@ -1,5 +1,6 @@
 import {jacobian} from '../flux/quadraticFlux.js'
 import {sonicShockAdmissibility} from './sonicShockAdmissibility.js'
+import {speedScale} from '../numerics/speedScale.js'
 
 const add=(a,b,scale=1)=>Array.from({length:Math.max(a.length,b.length)},(_,i)=>(a[i]??0)+scale*(b[i]??0))
 const multiply=(a,b)=>a.reduce((sum,c,i)=>add(sum,[...Array(i).fill(0),...b.map(d=>c*d)]),[])
@@ -80,7 +81,7 @@ export function continuousForwardLiu(segment,arc,p){
   // RH gives r=-N/D and sigma=(Jd)_axis + r Q_axis.
   const numerator=add(multiply(linear[axis],D),multiply(N,quadratic[axis]),-1)
   const speed=numerator[0]/D[0]
-  const tolerance=1e-7*(1+Math.abs(speed))
+  const tolerance=1e-7*speedScale(p,speed)
   if(Math.abs(speed-endpoint.speed)>tolerance)return unresolved
   const difference=add(numerator,D,tolerance-speed).map(c=>c*orientation)
   const sign=polynomialSign(difference)

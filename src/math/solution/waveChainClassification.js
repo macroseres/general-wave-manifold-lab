@@ -161,7 +161,7 @@ export function classifyWaveChain(candidate,p,geometry,{validate=false}={}){
     const scale=valid?1+Math.max(Math.hypot(...a),Math.hypot(...b)):null
     const continuous=valid&&distance<=1e-8*scale
     const left=speedRange(previous),right=speedRange(segment)
-    const speedOrdered=left&&right?left[1]<=right[0]+1e-8*speedScale(left[1],right[0]):null
+    const speedOrdered=left&&right?left[1]<=right[0]+1e-8*speedScale(p,left[1],right[0]):null
     return {index:i,continuity:{status:!valid?'unverified':continuous?'numerically-compatible':'discontinuous',distance},
       speedOrdering:{status:speedOrdered===null?'unverified':speedOrdered?'numerically-compatible':'reversed',
         leftMaximum:left?.[1]??null,rightMinimum:right?.[0]??null}}

@@ -165,7 +165,9 @@ export function projectedBtLoci(p,window,{btCurveMode='continuation',sonicMeshMo
   const raw=sonicSurfaceTriangles(p,{...window,side:'minus',diagnostics:false})
   const mesh=sonicMeshMode==='edge-flip'?flipSonicEdgesExperimental(raw,p,'minus'):raw
   const sampled={positions:Float32Array.from(mesh.positions),indices:Uint32Array.from(mesh.indices)}
-  const minus=btMinusPaths(partitionSonicMesh(sampled,p,'minus').bt,p,window,btCurveMode)
+  // The mesh supplies seeds; its vertical bounds belong to the surfaces and
+  // must not stop the continuation of the BT curve (as in the 3D view).
+  const minus=btMinusPaths(partitionSonicMesh(sampled,p,'minus').bt,p,{...window,YMin:-Infinity,YMax:Infinity},btCurveMode)
   return projectBtPaths(minus,p)
 }
 

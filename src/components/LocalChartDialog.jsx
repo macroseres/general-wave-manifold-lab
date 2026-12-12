@@ -1,4 +1,5 @@
-import {useEffect,useMemo} from 'react'
+import {useMemo} from 'react'
+import {useModalDialog} from '../hooks/useModalDialog.js'
 import {infinityRarefactionSeparatrices} from '../math/rarefaction/separatrices.js'
 import {infinityRarefactionSingularities} from '../math/rarefaction/singularities.js'
 import {reciprocalChartGeometry,reciprocalChartToUnit} from '../geometry/rarefaction/localChart.js'
@@ -10,12 +11,7 @@ const path=(pts,g)=>pts.map((q,i)=>`${i?'L':'M'} ${sx(q,g).toFixed(2)} ${sy(q,g)
 const endpoint=(c)=>c.orientedPoints[c.orientedPoints.length-1]
 
 export default function LocalChartDialog({open,onClose,p,showStable=true,showUnstable=true}){
-  useEffect(()=>{
-    if(!open)return undefined
-    const key=e=>{if(e.key==='Escape')onClose()}
-    window.addEventListener('keydown',key)
-    return()=>window.removeEventListener('keydown',key)
-  },[open,onClose])
+  const dialog=useModalDialog(open,onClose)
   const data=useMemo(()=>{
     if(!open)return null
     const singularity=infinityRarefactionSingularities(p)[0]
@@ -24,12 +20,12 @@ export default function LocalChartDialog({open,onClose,p,showStable=true,showUns
     return {singularity,geometry:reciprocalChartGeometry(separatrices,singularity,{etaRadius:.55,ZRadius:.55})}
   },[open,p])
   if(!open)return null
-  if(!data?.geometry)return <div className="localChartBackdrop" onPointerDown={onClose}><section className="localChartDialog" onPointerDown={e=>e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="local-chart-empty-title"><header><div><h2 id="local-chart-empty-title">Carta local da rarefação</h2><p>Nenhuma singularidade isolada em Z=0 para estes parâmetros.</p></div><button onClick={onClose}>Fechar</button></header></section></div>
+  if(!data?.geometry)return <div className="localChartBackdrop" onPointerDown={onClose}><section ref={dialog} tabIndex={-1} className="localChartDialog" onPointerDown={e=>e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="local-chart-empty-title"><header><div><h2 id="local-chart-empty-title">Carta local da rarefação</h2><p>Nenhuma singularidade isolada em Z=0 para estes parâmetros.</p></div><button onClick={onClose}>Fechar</button></header></section></div>
   const {singularity,g}= {singularity:data.singularity,g:data.geometry}
   const curves=g.curves.filter(c=>c.stable?showStable:showUnstable)
   const zeroY=sy({eta:g.etaMin,Z:0},g),zeroX=sx({eta:singularity.eta,Z:g.ZMin},g)
   return <div className="localChartBackdrop" onPointerDown={onClose}>
-    <section className="localChartDialog" onPointerDown={e=>e.stopPropagation()} aria-modal="true" role="dialog" aria-labelledby="local-chart-title">
+    <section ref={dialog} tabIndex={-1} className="localChartDialog" onPointerDown={e=>e.stopPropagation()} aria-modal="true" role="dialog" aria-labelledby="local-chart-title">
       <header><div><h2 id="local-chart-title">Carta local (η, Z)</h2><p>Sela da rarefação no infinito · retrato na carta recíproca</p></div><button onClick={onClose}>Fechar</button></header>
       <div className="localChartBody">
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Retrato local da sela no infinito na carta eta Z">

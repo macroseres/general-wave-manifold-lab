@@ -17,7 +17,7 @@ export function twoShockSelfSimilarCandidate(left,middle,right,p,{speedTolerance
   const first=directShockDiagnostic(left,middle,p),second=directShockDiagnostic(middle,right,p)
   if(!first.rankineHugoniot||!second.rankineHugoniot)return {status:'rh-unverified',entropyCertified:false}
   const gap=second.speed-first.speed
-  if(!(gap>speedTolerance*speedScale(first.speed,second.speed)))return {status:'unordered-speeds',entropyCertified:false}
+  if(!(gap>speedTolerance*speedScale(p,first.speed,second.speed)))return {status:'unordered-speeds',entropyCertified:false}
   const speeds=[first.speed,second.speed]
   return {status:'sampled-candidate',kind:'two-shock',speeds,states:[point(left),point(middle),point(right)],entropyCertified:false}
 }
@@ -63,10 +63,10 @@ export function mixedSelfSimilarCandidate(left,right,candidate,branches,p,{speed
   const ordered=fromLeft?[...raw,middle]:[middle,...raw.reverse()]
   const lambdas=ordered.map(U=>stateCharacteristicDirection(U,p,candidate.family)?.lambda)
   if(lambdas.some(v=>!Number.isFinite(v)))return {status:'nonhyperbolic-fan',entropyCertified:false}
-  for(let i=1;i<lambdas.length;i++)if(lambdas[i]<lambdas[i-1]-speedTolerance*speedScale(lambdas[i],lambdas[i-1]))return {status:'fan-reversal',entropyCertified:false}
+  for(let i=1;i<lambdas.length;i++)if(lambdas[i]<lambdas[i-1]-speedTolerance*speedScale(p,lambdas[i],lambdas[i-1]))return {status:'fan-reversal',entropyCertified:false}
   const shock=fromLeft?directShockDiagnostic(middle,right,p):directShockDiagnostic(left,middle,p)
   if(!shock.rankineHugoniot)return {status:'rh-unverified',entropyCertified:false}
-  const s=shock.speed,eps=speedTolerance*speedScale(s,...lambdas)
+  const s=shock.speed,eps=speedTolerance*speedScale(p,s,...lambdas)
   if(fromLeft?!(s>lambdas.at(-1)+eps):!(lambdas[0]>s+eps))return {status:'unordered-speeds',entropyCertified:false}
   return {status:'sampled-candidate',kind,fanStates:ordered.map(point),fanSpeeds:lambdas,shockSpeed:s,
     left:point(left),middle:point(middle),right:point(right),sourceDeviation,

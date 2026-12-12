@@ -1,3 +1,5 @@
+import {useModalDialog} from '../hooks/useModalDialog.js'
+
 const instructions = [
   ['Navegação principal', 'Use as abas Estados, Variedade, Parâmetros e Documentação. O ambiente selecionado fica indicado no cabeçalho. A solução física (x,t) fica dentro de Estados.'],
   ['Variedade 3D — configuração', 'Abra Parâmetros para editar os dez coeficientes do fluxo. Na Variedade, use Superfícies para controlar a visibilidade das folhas geométricas e Vista para ajustar a janela. A escala visual só altera a apresentação.'],
@@ -25,10 +27,11 @@ const englishInstructions = [
 ]
 
 export default function UserManualDialog({open,onClose,language='pt'}) {
+  const dialog=useModalDialog(open,onClose)
   if (!open) return null
   const english=language==='en'
   return <div className="helpBackdrop" onMouseDown={onClose}>
-    <section className="helpDialog manualDialog" role="dialog" aria-modal="true" aria-labelledby="manual-title" translate="no" onMouseDown={event=>event.stopPropagation()}>
+    <section ref={dialog} tabIndex={-1} className="helpDialog manualDialog" role="dialog" aria-modal="true" aria-labelledby="manual-title" translate="no" onMouseDown={event=>event.stopPropagation()}>
       <header className="helpHeader"><div><h2 id="manual-title">{english?'User Manual':'Manual do usuário'}</h2><p>{english?'Operating guide to the scientific workspaces':'Guia operacional dos ambientes científicos'}</p></div><button type="button" onClick={onClose}>{english?'Close':'Fechar'}</button></header>
       <div className="helpBody">{(english?englishInstructions:instructions).map(([title,description],i)=><section key={title}><h3>{i+1}. {title}</h3><p>{description}</p></section>)}</div>
     </section>

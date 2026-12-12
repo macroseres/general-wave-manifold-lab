@@ -14,7 +14,7 @@ export function backwardStationaryOrdering(right,left,refinement,p,{relativeTole
     const shock=directShockDiagnostic(root.point,right,p,{relativeTolerance})
     if(shock.kind!=='jump'||!shock.rankineHugoniot)
       return {status:'inconclusive',passes:false,checked,violations}
-    const eps=speedTolerance*speedScale(target.speed,shock.speed)
+    const eps=speedTolerance*speedScale(p,target.speed,shock.speed)
     const item={point:root.point,speed:shock.speed,derivative:root.derivative}
     checked.push(item)
     if(target.speed<shock.speed-eps)violations.push(item)
@@ -87,7 +87,7 @@ export function refinedBackwardLiuInterior(fixed,arc,p,{
     samples.push({index:i,speed:shock.speed,point:refined[i]})
   }
   if(!samples.length)return {status:'insufficient-samples',passes:false,inserted}
-  const epsilon=speedTolerance*speedScale(target.speed,...samples.map(q=>q.speed))
+  const epsilon=speedTolerance*speedScale(p,target.speed,...samples.map(q=>q.speed))
   const violations=samples.filter(q=>target.speed<q.speed-epsilon)
   // Local extrema on the refined mesh: candidates only, not continuous extrema.
   const extrema=samples.filter((q,i)=>i>0&&i<samples.length-1&&

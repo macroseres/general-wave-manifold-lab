@@ -4,6 +4,7 @@ import {LAYER_IDS} from '../experiment/layers.js'
 import {COEFFICIENT_KEYS, validateExperiment} from '../experiment/schema.js'
 import {replaceCuratedExperiments, storedExperimentKey} from '../experiment/storedExperiments.js'
 import {DEFAULT_STATE_WINDOW} from '../geometry/state/stateSpaceView.js'
+import {readStored, removeStored} from '../state/safeStorage.js'
 import {schaefferShearerExamples, symmetricSchaefferShearerExamples} from '../experiment/schaefferShearerExamples.js'
 
 // Development-only admin: edits the default of every menu experiment and
@@ -80,7 +81,7 @@ export default function ExperimentAdmin({captureCurrent, onOpenEntry, onClose}) 
 
   const entry = entries.find(item => item.id === selectedId) ?? null
   const isCurated = Boolean(entry && curated?.[entry.id])
-  const savedHere = Boolean(entry && globalThis.localStorage?.getItem(storedExperimentKey(entry)))
+  const savedHere = Boolean(entry && readStored(storedExperimentKey(entry)))
   useEffect(() => {
     if (!entry || !curated) return
     setDraft(clone(curated[entry.id] ?? entry.experiment))
@@ -112,7 +113,7 @@ export default function ExperimentAdmin({captureCurrent, onOpenEntry, onClose}) 
       const experiment = validateExperiment({...draft, title: entry.title})
       await write(entry.id, experiment)
       // The copy saved in this browser would hide the published one.
-      globalThis.localStorage?.removeItem(storedExperimentKey(entry))
+      removeStored(storedExperimentKey(entry))
       setStatus('Gravado em curatedExperiments.json · ' + entry.title)
     } catch (error) { setStatus('Não gravado: ' + error.message) }
   }
@@ -130,7 +131,7 @@ export default function ExperimentAdmin({captureCurrent, onOpenEntry, onClose}) 
   }
   const useSaved = () => {
     try {
-      setDraft(JSON.parse(globalThis.localStorage.getItem(storedExperimentKey(entry))))
+      setDraft(JSON.parse(readStored(storedExperimentKey(entry))))
       setStatus('Rascunho com a cópia salva neste navegador; grave para publicar.')
     } catch (error) { setStatus('Cópia salva ilegível: ' + error.message) }
   }

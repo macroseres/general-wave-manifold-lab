@@ -9,3 +9,12 @@ export function readStored(key) {
 export function writeStored(key, value) {
   try { globalThis.localStorage?.setItem(key, value); return true } catch { return false }
 }
+
+export function removeStored(key) {
+  try { globalThis.localStorage?.removeItem(key); return true } catch { return false }
+}
+
+/** The localStorage, or null when the browser blocks site data. */
+export function safeLocalStorage() {
+  try { return globalThis.localStorage ?? null } catch { return null }
+}

@@ -1,4 +1,5 @@
-import {useMemo,useRef,useState} from 'react'
+import {useMemo,useRef,useState,useSyncExternalStore} from 'react'
+import NumberField from './NumberField.jsx'
 import {IsaacsonCompositeSummary} from './IsaacsonCompositeFigure.jsx'
 import {PhysicalChainOverview,PhysicalEvidence,PhysicalComparison} from './PhysicalAnalysis.jsx'
 import {StateMathAnnotation} from './StateMathAnnotation.jsx'
@@ -35,13 +36,27 @@ const sameProblem=(a,b)=>a&&b&&a.p===b.p&&a.left.every((x,i)=>x===b.left[i])&&a.
  * view="plots" renders the x–t diagram and the profiles; view="details" renders the
  * expressions and analyses for the drawer. The chain itself is chosen in Ondas.
  */
+// The profile instant and t_max belong to the physical solution, not to one
+// panel: the x-t column and the details view read the same pair, so the KR/RR
+// overlay is drawn at the instant chosen on the slider.
+const physicalTime={value:{tMax:1,time:.5},listeners:new Set()}
+const subscribePhysicalTime=listener=>{physicalTime.listeners.add(listener);return ()=>physicalTime.listeners.delete(listener)}
+const readPhysicalTime=()=>physicalTime.value
+function updatePhysicalTime(key,next){
+  const current=physicalTime.value[key],value=typeof next==='function'?next(current):next
+  if(value===current)return
+  physicalTime.value={...physicalTime.value,[key]:value}
+  for(const listener of physicalTime.listeners)listener()
+}
+const setTMax=next=>updatePhysicalTime('tMax',next)
+const setTime=next=>updatePhysicalTime('time',next)
+
 export default function PhysicalSpaceDialog({
   view='plots',figure7Id,articleComposite,open=true,p,tauMin,tauMax,point,onSelectWavePoint,
   profileCandidates=[],solution=null,riemannStates=null,candidatesStale=false,candidateIndex=-1,hasRiemannStates=false,constructionRequested=false,onSelectCandidate,onOpenChains,
   xi=null,onXiChange,
 }){
-  const [tMax,setTMax]=useState(1)
-  const [time,setTime]=useState(.5)
+  const {tMax,time}=useSyncExternalStore(subscribePhysicalTime,readPhysicalTime,readPhysicalTime)
   const [showComparison,setShowComparison]=useState(null)
   const [showProfileComparison,setShowProfileComparison]=useState(false)
   const [characteristics,setCharacteristics]=useWorkspacePreference('physical.characteristics','none')
@@ -199,13 +214,12 @@ export default function PhysicalSpaceDialog({
         </div>
         <label className="physicalControl physicalTimeLimit">
           <span><MathLabel>{'t_{\\max}'}</MathLabel></span>
-          <input type="number" aria-label="Tempo máximo" min="0.1" step="0.1" value={tMax}
-            onChange={event=>{
-              const next=event.target.valueAsNumber
-              if(!Number.isFinite(next))return
-              const limit=Math.max(.1,next)
-              setTMax(limit)
-              setTime(current=>Math.min(current,limit))
+          <NumberField aria-label="Tempo máximo" min="0.1" step="0.1" value={tMax}
+            onValue={next=>{
+              // Values under the minimum wait for more digits ("0" of "0.5").
+              if(next<.1)return
+              setTMax(next)
+              setTime(current=>Math.min(current,next))
             }}/>
         </label>
       </div>

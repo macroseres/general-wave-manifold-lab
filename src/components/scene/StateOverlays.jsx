@@ -48,7 +48,7 @@ function setMarkerDragInteraction(controls,canvas,enabled,cursor){
 }
 
 export function CharacteristicHugoniotPoints({states,p,showForward,showBackward,showForwardFast,showBackwardSlow,axisScale,onSelect,onChangeRiemannState,inspectionPicking}){
-  const {controls,gl,get,setEvents}=useThree()
+  const {controls,gl,get,setEvents,invalidate}=useThree()
   const drag=useRef(null)
   const suppressDragClick=useRef(false)
   const finishDrag=(event,commit)=>{
@@ -113,6 +113,8 @@ export function CharacteristicHugoniotPoints({states,p,showForward,showBackward,
       current.point=next.point;current.pending=next
       // Only move the marker during the gesture. The committed state updates the fibre on release.
       current.marker.position.set(next.point.tau,0,next.point.zc)
+      // The canvas renders on demand, so the moved marker needs a frame.
+      invalidate()
     }}
     onPointerUp={event=>finishDrag(event,true)} onPointerCancel={event=>finishDrag(event,false)} onLostPointerCapture={event=>finishDrag(event,false)}
     onPointerOver={event=>{event.stopPropagation();if(onChangeRiemannState&&((q.side==='left'&&q.branch==='slow')||(q.side==='right'&&q.branch==='fast')))setMarkerDragInteraction(null,gl.domElement,undefined,'grab');else setMarkerDragInteraction(null,gl.domElement,undefined,'pointer')}}

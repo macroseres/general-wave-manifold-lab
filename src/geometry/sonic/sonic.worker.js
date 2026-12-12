@@ -34,7 +34,7 @@ self.onmessage=event=>{
       mesh.btByMode??=new Map()
       if(!mesh.btByMode.has(btCurveMode)){
         const seeds=partitionSonicMesh(mesh,p,'minus').bt
-        mesh.btByMode.set(btCurveMode,btMinusPaths(seeds,p,{tauMin,tauMax,YMin,YMax},btCurveMode))
+        mesh.btByMode.set(btCurveMode,btMinusPaths(seeds,p,{tauMin,tauMax,YMin:-Infinity,YMax:Infinity},btCurveMode))
       }
       self.postMessage({id,key:cacheKey,bt:mesh.btByMode.get(btCurveMode)})
       return

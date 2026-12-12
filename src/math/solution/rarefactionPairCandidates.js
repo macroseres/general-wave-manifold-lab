@@ -32,14 +32,14 @@ export function sampledRarefactionPrefix(branch,index,middle,p,reverse,options){
     for(const {value,direction,lambda} of [derivatives[i-1],derivatives[i]]){
       if(!Number.isFinite(value))continue
       const orientation=Math.sign(chord[0]*direction[0]+chord[1]*direction[1])
-      if(orientation*value < -options.speedTolerance*speedScale(lambda))return null
+      if(orientation*value < -options.speedTolerance*speedScale(p,lambda))return null
     }
   }
   // A finer integration can split a resolved speed increase into several
   // monotone samples. Keep both endpoints and enforce the same speed margin
   // on the retained intervals.
   const separated=(i,j)=>speeds[j]-speeds[i]>
-    options.speedTolerance*speedScale(speeds[i],speeds[j])
+    options.speedTolerance*speedScale(p,speeds[i],speeds[j])
   const kept=[0], end=states.length-1
   for(let i=1;i<end;i++)if(separated(kept.at(-1),i))kept.push(i)
   while(kept.length>1&&!separated(kept.at(-1),end))kept.pop()
@@ -145,7 +145,7 @@ export function searchRarefactionPairs(states,branches,p,options={}){
       const [first,second]=fans
       if(!first||!second){record('corrected-fans','corrected-fan-rejected','numerically-incompatible');continue}
       const gap=second.speeds[0]-first.speeds.at(-1)
-      if(!(gap>opts.speedTolerance*speedScale(second.speeds[0],first.speeds.at(-1)))){
+      if(!(gap>opts.speedTolerance*speedScale(p,second.speeds[0],first.speeds.at(-1)))){
         record('ordering','unordered-fans','numerically-incompatible',{speedGap:gap});continue
       }
       if(result.some(q=>distance(q.middle,middle)<=opts.stateTolerance&&

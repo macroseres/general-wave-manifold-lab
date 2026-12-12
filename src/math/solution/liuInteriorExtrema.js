@@ -63,7 +63,7 @@ export function refinedLiuInterior(fixed,arc,p,{
     samples.push({index:i,speed:shock.speed,point:refined[i]})
   }
   if(!samples.length)return {status:'insufficient-samples',passes:false,inserted}
-  const epsilon=speedTolerance*speedScale(target.speed,...samples.map(q=>q.speed))
+  const epsilon=speedTolerance*speedScale(p,target.speed,...samples.map(q=>q.speed))
   const violations=samples.filter(q=>target.speed>q.speed+epsilon)
   // Local extrema on the refined mesh: candidates only, not continuous extrema.
   const extrema=samples.filter((q,i)=>i>0&&i<samples.length-1&&

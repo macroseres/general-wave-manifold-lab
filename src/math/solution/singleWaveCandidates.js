@@ -2,6 +2,7 @@ import {directShockDiagnostic} from './directShockDiagnostic.js'
 import {stateCharacteristicDirection} from '../rarefaction/stateIntegralCurves.js'
 import {flux,jacobian} from '../flux/quadraticFlux.js'
 import {sonicShockAdmissibility} from './sonicShockAdmissibility.js'
+import {speedScale} from '../numerics/speedScale.js'
 
 const coords=q=>Array.isArray(q)?q:[q?.u,q?.v]
 const valid=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)
@@ -96,8 +97,8 @@ function singleRarefaction(left,right,branch,p,opts){
   const speeds=states.map(U=>stateCharacteristicDirection(U,p,branch.family)?.lambda)
   if(!speeds.every(Number.isFinite))return null
   for(let i=1;i<speeds.length;i++)
-    if(!(speeds[i]>speeds[i-1]-opts.speedTolerance*(1+Math.abs(speeds[i]))))return {status:'fan-reversal'}
-  if(!(speeds.at(-1)-speeds[0]>opts.speedTolerance*(1+Math.abs(speeds[0]))))return {status:'degenerate-fan'}
+    if(!(speeds[i]>speeds[i-1]-opts.speedTolerance*speedScale(p,speeds[i])))return {status:'fan-reversal'}
+  if(!(speeds.at(-1)-speeds[0]>opts.speedTolerance*speedScale(p,speeds[0],speeds.at(-1))))return {status:'degenerate-fan'}
   return {status:'accepted',miss,segment:{type:'rarefaction',family:branch.family,from:[...left],to:[...states.at(-1)],
     states,speeds,source:{side:'left',sign:branch.sign,length:s}}}
 }

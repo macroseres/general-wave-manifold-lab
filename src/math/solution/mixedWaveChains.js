@@ -46,7 +46,7 @@ export function assessMixedWaveChain(left,middle,right,p,kind,family,{speedToler
   const shock=rareFromLeft?classifyLaxShock(middle,right,p):classifyLaxShock(left,middle,p)
   const expectedShockFamily=family==='slow'?'fast':'slow'
   const laxFamily=shock.families.includes(expectedShockFamily)
-  const scale=speedScale(eigenStart.lambda,eigenEnd.lambda,shock.shock?.speed)
+  const scale=speedScale(p,eigenStart.lambda,eigenEnd.lambda,shock.shock?.speed)
   const eps=speedTolerance*scale
   const fanExpands=eigenEnd.lambda>eigenStart.lambda+eps
   const gap=rareFromLeft?shock.shock?.speed-eigenEnd.lambda:eigenStart.lambda-shock.shock?.speed
@@ -148,11 +148,11 @@ export function assessMixedFanArc(branch, middle, p, kind, segmentIndex, {
     speeds.push(eigen.lambda)
   }
   for(let i=1;i<speeds.length;i++){
-    const eps=speedTolerance*speedScale(speeds[i-1],speeds[i])
+    const eps=speedTolerance*speedScale(p,speeds[i-1],speeds[i])
     if(speeds[i]<speeds[i-1]-eps)return {status:'fan-speed-reversal',passes:false,index:i,speeds}
   }
   const spread=speeds.at(-1)-speeds[0]
-  const eps=speedTolerance*speedScale(...speeds)
+  const eps=speedTolerance*speedScale(p,...speeds)
   if(spread<=eps)return {status:'fan-not-expansive',passes:false,speeds}
   return {status:'sampled-fan-ordered',passes:true,speeds,gap,entropyCertified:false}
 }

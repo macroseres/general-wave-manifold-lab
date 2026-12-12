@@ -1,6 +1,7 @@
 // Edited copies of the menu experiments, kept in the browser under the id of
 // their entry and always in the standard form.
 import {catalogEntries} from './catalog.js'
+import {safeLocalStorage} from '../state/safeStorage.js'
 import {parseExperiment,serializeExperiment,validateExperiment} from './schema.js'
 // The menu experiments as they were redone in the app and exported with
 // "Exportar experimentos salvos": they replace the entries of the code, for
@@ -32,7 +33,7 @@ export function publishedExperiment(entry){
 }
 
 /** The edited copy of an entry, or the entry itself; a broken copy is dropped. */
-export function storedExperiment(entry,storage=globalThis.localStorage){
+export function storedExperiment(entry,storage=safeLocalStorage()){
   const key=storedExperimentKey(entry)
   const saved=storage?.getItem(key)
   if(!saved)return publishedExperiment(entry)
@@ -48,7 +49,7 @@ export function storedExperiment(entry,storage=globalThis.localStorage){
  * their entry; a copy that cannot be converted, or whose entry no longer
  * exists, is deleted. Returns how many were kept and deleted.
  */
-export function convertStoredExperiments(storage=globalThis.localStorage){
+export function convertStoredExperiments(storage=safeLocalStorage()){
   if(!storage)return {kept:0,deleted:0}
   const legacy=[]
   for(let i=0;i<storage.length;i++){
@@ -81,7 +82,7 @@ export function convertStoredExperiments(storage=globalThis.localStorage){
  * curatedExperiments.json: exporting them and copying the file into the code
  * publishes them. A copy that no longer parses is left out.
  */
-export function savedMenuExperiments(storage=globalThis.localStorage){
+export function savedMenuExperiments(storage=safeLocalStorage()){
   const saved={}
   if(!storage)return saved
   for(let i=0;i<storage.length;i++){

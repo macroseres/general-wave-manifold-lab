@@ -1,5 +1,6 @@
 import {createContext,useContext} from 'react'
 import TablerNavIcon from './TablerNavIcon.jsx'
+import NumberField from './NumberField.jsx'
 import WorkspaceToolbar from './WorkspaceToolbar.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
 
@@ -41,8 +42,7 @@ const number=value=>Number(Number(value).toPrecision(4))
 export function MapRegionControls({title='Mapa',axes,axisControls,center,span,shownSpan=span,linked=false,disk=false,onSpan,onCenter,note}) {
   // shownSpan: the radii actually drawn, when the map widens one of them.
   const [sx,sy]=span,[wx,wy]=shownSpan
-  const setRadius=(index,value)=>{
-    const v=Number(value)
+  const setRadius=(index,v)=>{
     if(!Number.isFinite(v)||v<=0)return
     onSpan(linked?[v,v]:index===0?[v,sy]:[sx,v])
   }
@@ -53,8 +53,8 @@ export function MapRegionControls({title='Mapa',axes,axisControls,center,span,sh
       <div className="parametersCoefficients">
         {(linked?[0]:[0,1]).map(index=><label className="sceneNumericRow" key={index}>
           <span>{disk?'Escala':linked?'Raio':index?'Raio vertical':'Raio horizontal'}</span>
-          <input type="number" min="0.000001" step="any" aria-label={linked?'Raio da janela em cada eixo':`Raio ${index?'vertical':'horizontal'} da janela`}
-            value={number(span[index])} onChange={event=>setRadius(index,event.target.value)}/>
+          <NumberField min="0.000001" step="any" aria-label={linked?'Raio da janela em cada eixo':`Raio ${index?'vertical':'horizontal'} da janela`}
+            value={number(span[index])} onValue={v=>setRadius(index,v)}/>
         </label>)}
       </div>
       {disk?<p className="parametersSidebarHint">Disco centrado em <MathLabel>{`(${number(center[0])},\\ ${number(center[1])})`}</MathLabel></p>

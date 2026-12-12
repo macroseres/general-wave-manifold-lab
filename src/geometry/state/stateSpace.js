@@ -44,7 +44,11 @@ export function clipStatePolyline(points,window){
   }
   const out=[];let current=[]
   const flush=()=>{if(current.length>1)out.push(current);current=[]}
+  // A sample that is not a finite point (NaN, ±∞) breaks the curve: no
+  // comparison with it is true, so it would otherwise pass as inside.
+  const finite=q=>Number.isFinite(q?.u)&&Number.isFinite(q?.v)
   for(let i=1;i<points.length;i++){
+    if(!finite(points[i-1])||!finite(points[i])){flush();continue}
     const seg=clipSegment(points[i-1],points[i])
     if(!seg){flush();continue}
     const [a,b]=seg,last=current[current.length-1]

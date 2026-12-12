@@ -29,7 +29,7 @@ export function liuSpeedAlongFibre(fixedLeft, arc, p, {
     speeds.push(shock.speed)
   }
   if(!speeds.length)return {status:'insufficient-intermediate-samples',passes:false}
-  const eps=speedTolerance*speedScale(target.speed,...speeds)
+  const eps=speedTolerance*speedScale(p,target.speed,...speeds)
   // Forward Liu: s(U_L,U_target) <= s(U_L,U) for every intermediate U.
   const violations=speeds.map((speed,i)=>({index:i+1,speed})).filter(q=>target.speed>q.speed+eps)
   return {status:violations.length?'sampled-liu-violation':'sampled-liu-compatible',

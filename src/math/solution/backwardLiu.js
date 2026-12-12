@@ -32,7 +32,7 @@ export function liuSpeedAlongBackwardFibre(right,arc,p,{
     speeds.push({index:i+1,speed:intermediate.speed})
   }
   if(!speeds.length)return {status:'insufficient-intermediate-samples',passes:false}
-  const eps=speedTolerance*speedScale(shock.speed,...speeds.map(q=>q.speed))
+  const eps=speedTolerance*speedScale(p,shock.speed,...speeds.map(q=>q.speed))
   const violations=speeds.filter(q=>shock.speed<q.speed-eps)
   return {status:violations.length?'sampled-backward-liu-violation':'sampled-backward-liu-compatible',
     passes:violations.length===0,checked:speeds.length,targetSpeed:shock.speed,

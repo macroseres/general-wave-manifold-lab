@@ -13,7 +13,13 @@ export function useSeededWaves3D(active,states,p,tauMin,tauMax,seedId){
     let fallbackTimer
     const fallback=()=>{
       worker?.terminate()
-      fallbackTimer=setTimeout(()=>setResult({request,data:buildSeededWaves3D(request)}),0)
+      fallbackTimer=setTimeout(()=>{
+        // A failure here must end the pending state, not leave it forever.
+        let data
+        try{data=buildSeededWaves3D(request)}
+        catch(error){console.error(error);data={...empty,error:String(error?.message??error)}}
+        setResult({request,data})
+      },0)
     }
     try{
       worker=new Worker(new URL('../geometry/state/seededWaves3D.worker.js',import.meta.url),{type:'module'})

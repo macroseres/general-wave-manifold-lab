@@ -76,7 +76,7 @@ export function contactDirectionsAt(anchor,p,options={},globalModels=constantCon
 function familyAt(U,descriptor,p,options){
   for(const family of ['slow','fast']){
     const q=stateCharacteristicDirection(U,p,family)
-    if(q&&Math.abs(q.lambda-descriptor.speed)<=options.speedTolerance*(1+Math.abs(q.lambda))&&
+    if(q&&Math.abs(q.lambda-descriptor.speed)<=options.speedTolerance*speedScale(p,q.lambda)&&
       Math.abs(cross(q.direction,descriptor.direction))<=options.tangentTolerance)return family
   }
   return null
@@ -92,7 +92,7 @@ export function constantContactConnection(left,right,p,family,options={},models=
     if(Math.abs(cross(jump,model.direction))>opts.stateTolerance*(1+length)||
       familyAt(left,model,p,opts)!==family||familyAt(right,model,p,opts)!==family)continue
     const rh=directShockDiagnostic(left,right,p,{relativeTolerance:opts.stateTolerance})
-    if(!rh.rankineHugoniot||Math.abs(rh.speed-model.speed)>opts.speedTolerance*(1+Math.abs(model.speed)))continue
+    if(!rh.rankineHugoniot||Math.abs(rh.speed-model.speed)>opts.speedTolerance*speedScale(p,model.speed))continue
     return {type:'contact',family,from:[...left],to:[...right],states:[[...left],[...right]],
       speed:model.speed,relativeResidual:rh.relativeResidual,model}
   }
@@ -128,9 +128,9 @@ function isolatedShockMiddle(anchor,fixed,model,p,options){
 
 const interval=s=>s.type==='rarefaction'?[s.speeds[0],s.speeds.at(-1)]:[s.speed,s.speed]
 
-function assemble(pattern,left,middle,right,segments,options){
+function assemble(pattern,left,middle,right,segments,options,p){
   const [a,b]=segments.map(interval),gap=b[0]-a[1]
-  if(!(gap>options.speedTolerance*speedScale(a[1],b[0])))return null
+  if(!(gap>options.speedTolerance*speedScale(p,a[1],b[0])))return null
   const fans=segments.filter(q=>q.type==='rarefaction')
   return {status:'sampled-candidate',kind:'contact-chain',pattern,left:[...left],middle:[...middle],right:[...right],
     segments,fans,contacts:segments.filter(q=>q.type==='contact'),shocks:segments.filter(q=>q.type==='shock'),
@@ -170,7 +170,7 @@ export function contactChainCandidates(states,rarefactions,hugoniot,p,options={}
     const a=cross(sub(right,left),second.direction)/den
     const middle=left.map((v,i)=>v+a*first.direction[i])
     const c1=constantContactConnection(left,middle,p,'slow',opts,[first]),c2=constantContactConnection(middle,right,p,'fast',opts,[second])
-    if(c1&&c2){const q=assemble('CC',left,middle,right,[c1,c2],opts);if(!q)note('CC','speed-ordering-unverified',{middle});add(q)}
+    if(c1&&c2){const q=assemble('CC',left,middle,right,[c1,c2],opts,p);if(!q)note('CC','speed-ordering-unverified',{middle});add(q)}
     else note('CC','contact-connection-unverified',{middle})
   }
   for(const contactSide of ['right','left']){
@@ -187,7 +187,7 @@ export function contactChainCandidates(states,rarefactions,hugoniot,p,options={}
         if(contact&&check.families.includes(otherFamily)){
           const shock={type:'shock',family:otherFamily,from:[...from],to:[...to],states:[[...from],[...to]],
             speed:check.shock.speed,relativeResidual:check.shock.relativeResidual}
-          const q=assemble(contactLast?'SC':'CS',left,exactMiddle,right,contactLast?[shock,contact]:[contact,shock],opts)
+          const q=assemble(contactLast?'SC':'CS',left,exactMiddle,right,contactLast?[shock,contact]:[contact,shock],opts,p)
           if(q){q.provenance.intersection='affine-rh-on-contact-line';add(q)}
           else note(contactLast?'SC':'CS','speed-ordering-unverified',{middle:exactMiddle})
         }else note(contactLast?'SC':'CS',!contact?'contact-connection-unverified':'strict-lax-failed',{middle:exactMiddle})
@@ -213,7 +213,7 @@ export function contactChainCandidates(states,rarefactions,hugoniot,p,options={}
             if(check.families.includes(otherFamily))other={type:'shock',family:otherFamily,from:[...from],to:[...to],
               states:[[...from],[...to]],speed:check.shock.speed,relativeResidual:check.shock.relativeResidual}
           }
-          if(other){const q=assemble(pattern,left,middle,right,contactLast?[other,contact]:[contact,other],opts)
+          if(other){const q=assemble(pattern,left,middle,right,contactLast?[other,contact]:[contact,other],opts,p)
             if(!q)note(pattern,'speed-ordering-unverified',{middle});add(q)
           }else note(pattern,curve.type==='R'?'fan-prefix-unverified':'strict-lax-failed',{middle})
           if(result.length>=opts.maxCandidates){if(report)report.limitReached=true;return result.slice(0,opts.maxCandidates)}
