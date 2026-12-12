@@ -1274,7 +1274,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       key:`article:${curveKind}:${i}`,points,curveKind,title,sourceSide:'—',
     }))),
     ...(showChain?chainGeometry.segments:[]).flatMap((segment,i)=>{
-      const points=segment.type==='shock'?segment.arc.points:segment.states??[segment.from,segment.to]
+      const points=segment.type==='shock'?segment.arc.points:segment.path??segment.states??[segment.from,segment.to]
       const name={shock:'Choque',rarefaction:'Rarefação',contact:'Contato'}[segment.type]
       return clipStatePolyline(points.map(([u,v])=>({u,v})),view).map((points,j)=>({
         key:`chain:${i}:${j}`,points,kind:name,title:`${name} · Onda ${i+1}`,curveKind:segment.type,sourceSide:'—',
@@ -1354,7 +1354,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     ...(showChain?[...activeStates.filter(Array.isArray),...chainGeometry.junctions.filter((_,i)=>isChainJunctionVisible(i))].map(([u,v])=>({u,v})):[]),
     ...plottedContacts.map(({point})=>point),...(requestedProjectionVisible?[requestedProjectionPoint]:[])].filter(inLabelView)
   const labelChainPaths=useMemo(()=>showChain?chainGeometry.segments.map(segment=>
-    (segment.type==='shock'?segment.arc.points:segment.states??[segment.from,segment.to]).map(([u,v])=>({u,v}))):[],[showChain,chainGeometry])
+    (segment.type==='shock'?segment.arc.points:segment.path??segment.states??[segment.from,segment.to]).map(([u,v])=>({u,v}))):[],[showChain,chainGeometry])
   const curveLabelObstacles=useMemo(()=>labelCurveSegments([...locusLabelLayers.flatMap(layer=>layer.data),...labelChainPaths],view),[locusLabelLayers,labelChainPaths,view])
   const neighbours=labelPoints.map(other=>({x:sx(other,view),y:sy(other,view)}))
   const labelPosition=(q,preferred=0,options)=>{
@@ -2422,7 +2422,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       <defs><clipPath id="riemannActiveClip"><rect x={P} y={P} width={W-2*P} height={H-2*P}/></clipPath></defs>
       {activeProfile&&showChain&&<g pointerEvents="none" aria-label="Cadeia candidata selecionada" clipPath="url(#riemannActiveClip)">
         {chainGeometry.segments.map((segment,i)=>{
-          const points=segment.type==='shock'?segment.arc.points:segment.states??[segment.from,segment.to]
+          const points=segment.type==='shock'?segment.arc.points:segment.path??segment.states??[segment.from,segment.to]
           const color=chainSegmentColor(segment)
           const waveStyle=scientificCurveStyle(segment.type)
           const highlighted=Array.isArray(focusedChainSegment)
