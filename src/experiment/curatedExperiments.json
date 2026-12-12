@@ -1,4 +1,44 @@
 {
+  "schaeffer-shearer-iiic-symmetric": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer III · B₁=0.5 · B₂=0",
+    "flux": {
+      "a20": 0.75,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": 0,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-iiic-symmetric",
+    "layers": [
+      "E",
+      "C-slow",
+      "C-fast"
+    ],
+    "view3d": {
+      "axisScale": {
+        "tau": 1.25,
+        "Y": 0.6,
+        "zc": 2.5
+      },
+      "samplingWindow": {
+        "tauMin": -3.5,
+        "tauMax": 3.5,
+        "YMin": -3.5,
+        "YMax": 3.5
+      }
+    }
+  },
   "schaeffer-shearer-iv-symmetric": {
     "schema": "general-wave-manifold-lab/experiment",
     "schemaVersion": 5,
