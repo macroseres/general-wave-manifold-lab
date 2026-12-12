@@ -613,7 +613,6 @@ export default function App({initialLoad=null,onRestart=null}){
      statePointViewRef.current=view
      setRestoredStatePointView({view})
    }
-   setPointVisibility(previous=>({...previous,left:true,right:true,middle:true}))
    if(applyLayers&&experiment.layers){
      characteristicVisibilitySnapshot.current=null
      for(const id of LAYER_IDS)experimentLayers[id][1](experiment.layers.includes(id))
