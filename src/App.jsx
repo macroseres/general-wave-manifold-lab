@@ -835,7 +835,7 @@ export default function App({initialLoad=null,onRestart=null}){
    point.kind==='hysteresisBtPlus'?showHysteresisPlus&&showBTPlus:
    point.kind==='hysteresisSecondaryMinus'?showHysteresisMinus&&showSecondaryLeft:
    point.kind==='hysteresisSecondaryPlus'?showHysteresisPlus&&showSecondaryRight:
-   point.kind==='inflectionCoincidence'?showJ||showCoincidence:
+   point.kind==='inflectionCoincidence'?false:
    (point.family==='s'?showFullPsRarefaction:showRightSeededRarefaction)&&(point.kind==='inflection'?showJ:showCoincidence))
  const sceneIntersectionPoints=intersectionPoints.map(point=>({...point,visible:isIntersectionVisible(point),explicitlyHidden:intersectionPointVisibility[point.id]===false}))
  const stateLocusVisibility={E:[showCoincidence,setShowCoincidence],DS:[showDS,setShowDS],J:[showJ,setShowJ],'BT-':[showBTMinus,setShowBTMinus],'BT+':[showBTPlus,setShowBTPlus],'B-':[showSecondaryLeft,setShowSecondaryLeft],'B+':[showSecondaryRight,setShowSecondaryRight],'Hys-':[showHysteresisMinus,setShowHysteresisMinus],'Hys+':[showHysteresisPlus,setShowHysteresisPlus]};

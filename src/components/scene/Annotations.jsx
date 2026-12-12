@@ -41,17 +41,11 @@ function AxisScreenAnchors({tauMax,YMax,axisScale,onPositions}) {
     const next={}
     for(const axis of axes){
       const [ex,ey,ez]=axis.end
-      // Find the furthest point of this ray that is still inside the canvas.
-      let found=null
-      for(let i=0;i<=40;i++){
-        const t=1-i/40
-        projected.set(ex*t,ey*t,ez*t).project(camera)
-        if(projected.z>=-1&&projected.z<=1&&Math.abs(projected.x)<0.88&&Math.abs(projected.y)<0.88){
-          found={x:(projected.x+1)*size.width/2,y:(1-projected.y)*size.height/2}
-          break
-        }
-      }
-      if(!found)continue
+      // Always the tip of the axis, also when it is outside the canvas: the
+      // label goes out of view with the tip rather than moving along the axis.
+      projected.set(ex,ey,ez).project(camera)
+      if(projected.z<-1||projected.z>1)continue
+      const found={x:(projected.x+1)*size.width/2,y:(1-projected.y)*size.height/2}
       const dx=found.x-ox,dy=found.y-oy
       const distance=Math.hypot(dx,dy)
       // The label starts just past the arrowhead, along the axis on screen;
@@ -59,11 +53,7 @@ function AxisScreenAnchors({tauMax,YMax,axisScale,onPositions}) {
       // When a ray is viewed end-on, use a stable screen direction.
       const ux=distance>2?dx/distance:(axis.id==='Y'?0:axis.id==='zcMinus'?-1:1)
       const uy=distance>2?dy/distance:(axis.id==='Y'?-1:0)
-      next[axis.id]={
-        x:THREE.MathUtils.clamp(found.x+8*ux,32,size.width-32),
-        y:THREE.MathUtils.clamp(found.y+8*uy,72,size.height-56),
-        ux,uy,
-      }
+      next[axis.id]={x:found.x+8*ux,y:found.y+8*uy,ux,uy}
     }
     const old=previous.current
     if(!old||Object.keys(next).some(id=>!old[id]||Math.hypot(next[id].x-old[id].x,next[id].y-old[id].y)>1.5)
