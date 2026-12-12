@@ -850,10 +850,11 @@ test('composite trace preserves leaf correspondence instead of flattening inters
 // dev.24.22 — reciprocal continuation closes the projective direction
 test('composite leaf search includes reciprocal-chart candidates without fake finite infinity points',async()=>{
   const {compositeLeafIntersections}=await import('../src/math/state/compositeTrace.js')
-  const source=waveState(-.2,0,-.4,p)
+  // From this source the leaves cross z=±∞, so the reciprocal chart is needed.
+  const source=waveState(-1,0,50,p)
   for(const side of ['minus','plus']){
     const qs=compositeLeafIntersections(source,p,side,{samples:600,reciprocalSamples:300})
-    assert.ok(qs.length>0)
+    assert.ok(qs.some(q=>q.chart==='reciprocal'),side)
     for(const q of qs){
       assert.ok(['finite','reciprocal'].includes(q.chart))
       assert.ok(Math.abs(q.residual)<1e-6)

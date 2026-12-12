@@ -2,7 +2,7 @@
 // `npm run dev` (apply: 'serve'), so the published site has no way to write
 // anything: the admin edits src/experiment/curatedExperiments.json on this
 // computer, and publishing it is a commit like any other change.
-import {readFile, rename, writeFile} from 'node:fs/promises'
+import {readFile, rename, unlink, writeFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {normalizePath} from 'vite'
 import {validateExperiment} from '../src/experiment/schema.js'
@@ -28,18 +28,34 @@ export function localRequest(req) {
   try { return new URL(origin).host === host } catch { return false }
 }
 
+/** An error with the HTTP status it is answered with. */
+class RequestError extends Error {
+  constructor(status, message) { super(message); this.status = status }
+}
+
+// The body is read to its end even when too large, so the client gets the
+// 413 answer instead of a dropped connection.
 function readBody(req, limit = 4_000_000) {
   return new Promise((resolve, reject) => {
     let size = 0
     const chunks = []
     req.on('data', chunk => {
       size += chunk.length
-      if (size > limit) { reject(new Error('Arquivo grande demais')); req.destroy(); return }
-      chunks.push(chunk)
+      if (size <= limit) chunks.push(chunk)
     })
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+    req.on('end', () => size > limit
+      ? reject(new RequestError(413, 'Arquivo grande demais'))
+      : resolve(Buffer.concat(chunks).toString('utf8')))
     req.on('error', reject)
   })
+}
+
+// Names that an object literal treats as its prototype, not as an entry.
+const RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype'])
+function checkId(id) {
+  if (typeof id !== 'string' || !id.trim()) throw new Error('Experimento sem id')
+  if (id !== id.trim()) throw new Error('Id com espaços nas pontas: ' + JSON.stringify(id))
+  if (RESERVED_IDS.has(id)) throw new Error('Id reservado: ' + id)
 }
 
 /** The file after one change: `experiment` published under `id`, or the entry
@@ -47,7 +63,7 @@ function readBody(req, limit = 4_000_000) {
  * edit made elsewhere (another tab, a git pull) since the admin opened. */
 export function applyCuratedChange(current, change) {
   const {id, experiment} = change ?? {}
-  if (typeof id !== 'string' || !id.trim()) throw new Error('Experimento sem id')
+  checkId(id)
   if (experiment === undefined) throw new Error('Pedido sem experimento')
   const next = {...current}
   if (experiment === null) delete next[id]
@@ -66,14 +82,36 @@ function exclusive(task) {
 async function writeAtomically(text) {
   const temporary = `${FILE}.${process.pid}.tmp`
   await writeFile(temporary, text)
-  await rename(temporary, FILE)
+  // On Windows the rename fails while an editor or antivirus holds the file:
+  // try again briefly, and remove the temporary file if it still fails.
+  for (let attempt = 0; ; attempt++) {
+    try { await rename(temporary, FILE); return }
+    catch (error) {
+      if (attempt < 5 && ['EPERM', 'EBUSY', 'EACCES'].includes(error.code)) {
+        await new Promise(resolve => setTimeout(resolve, 50 * (attempt + 1)))
+        continue
+      }
+      await unlink(temporary).catch(() => {})
+      throw new RequestError(500, 'Não foi possível gravar curatedExperiments.json (' + (error.code ?? 'erro') + ')')
+    }
+  }
+}
+
+// The stored file: a failure is the server's (500), and the message names
+// the file without the absolute path of this computer.
+async function readCurated() {
+  let text
+  try { text = await readFile(FILE, 'utf8') }
+  catch (error) { throw new RequestError(500, 'curatedExperiments.json não pôde ser lido (' + (error.code ?? 'erro') + ')') }
+  try { return JSON.parse(text) }
+  catch { throw new RequestError(500, 'curatedExperiments.json não é JSON válido') }
 }
 
 /** Every experiment valid and keyed by an id; the form written to the file. */
 export function normalizeCuratedExperiments(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Esperado um objeto {id: experimento}')
   return Object.fromEntries(Object.keys(input).sort().map(id => {
-    if (!id.trim()) throw new Error('Experimento sem id')
+    checkId(id)
     try { return [id, validateExperiment(input[id])] }
     catch (error) { throw new Error(`${id}: ${error.message}`) }
   }))
@@ -96,12 +134,14 @@ export default function experimentAdmin() {
         }
         if (!localRequest(req)) return send(403, {error: 'Somente a partir deste computador'})
         try {
-          if (req.method === 'GET') return send(200, JSON.parse(await readFile(FILE, 'utf8')))
+          if (req.method === 'GET') return send(200, await readCurated())
           if (req.method === 'PUT') {
             if (req.headers['x-experiment-admin'] !== '1') return send(400, {error: 'Pedido inválido'})
-            const change = JSON.parse(await readBody(req))
+            let change
+            try { change = JSON.parse(await readBody(req)) }
+            catch (error) { throw error instanceof RequestError ? error : new RequestError(400, 'Pedido não é JSON válido') }
             const curated = await exclusive(async () => {
-              const next = applyCuratedChange(JSON.parse(await readFile(FILE, 'utf8')), change)
+              const next = applyCuratedChange(await readCurated(), change)
               await writeAtomically(JSON.stringify(next, null, 2) + '\n')
               return next
             })
@@ -116,7 +156,8 @@ export default function experimentAdmin() {
           res.setHeader('Allow', 'GET, PUT')
           return send(405, {error: 'Método não permitido'})
         } catch (error) {
-          return send(400, {error: error.message})
+          // Unclassified errors come from the request (an invalid experiment).
+          return send(error instanceof RequestError ? error.status : 400, {error: error.message})
         }
       })
     },

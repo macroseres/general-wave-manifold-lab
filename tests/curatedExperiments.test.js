@@ -61,4 +61,6 @@ test('an admin save changes only its own entry of the curated file',async()=>{
   assert.deepEqual(Object.keys(applyCuratedChange(added,{id:a.id,experiment:null})),[b.id])
   assert.throws(()=>applyCuratedChange(current,{id:'',experiment:null}),/sem id/)
   assert.throws(()=>applyCuratedChange(current,{id:a.id}),/sem experimento/)
+  assert.throws(()=>applyCuratedChange(current,{id:'__proto__',experiment:b.experiment}),/reservado/)
+  assert.throws(()=>applyCuratedChange(current,{id:' '+b.id,experiment:b.experiment}),/espaços/)
 })

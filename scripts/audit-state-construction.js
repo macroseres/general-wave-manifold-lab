@@ -1,5 +1,6 @@
 import {pathToFileURL} from 'node:url'
-import {writeFile} from 'node:fs/promises'
+import {dirname} from 'node:path'
+import {mkdir,writeFile} from 'node:fs/promises'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {createServer} from 'vite'
@@ -89,7 +90,9 @@ export async function auditStateWorkspace(progress=()=>{},fixtures=stateAuditFix
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const report={empty:auditEmptyCase(console.log),workspace:await auditStateWorkspace(console.log),
     comparison:await auditStateWorkspace(console.log,['SR','SK'].map(pattern=>({...comparisonAuditCase,pattern})))}
-  const output=process.argv[2]??'.cache-state-construction-audit.json'
+  // .cache/ is ignored by git, so the report is never committed by accident.
+  const output=process.argv[2]??'.cache/state-construction-audit.json'
+  await mkdir(dirname(output),{recursive:true})
   await writeFile(output,JSON.stringify(report,null,2))
   console.log(JSON.stringify({output,empty:report.empty.map(q=>({name:q.name,profiles:q.profiles.length})),
     workspace:report.workspace.map(q=>({pattern:q.pattern,index:q.index,complete:!q.incomplete,shocks:q.shocks,fans:q.fans,contacts:q.contacts,comparison:q.comparisonAvailable}))},null,2))

@@ -36,8 +36,7 @@ test('C03-T02: SS evaluates distinct forward and backward ordinary shocks',()=>{
    assert.ok(['arc-unresolved','endpoint-unresolved','liu-violation-detected',
      'no-sampled-violation','inconclusive'].includes(report.status))
  }
- if(result.liuByWave[0].direction)assert.equal(result.liuByWave[0].direction,'forward')
- if(result.liuByWave[1].direction)assert.equal(result.liuByWave[1].direction,'backward')
+ assert.deepEqual(result.liuByWave.map(report=>[report.direction,report.family]),[['forward','slow'],['backward','fast']])
 })
 test('C03-T02: SS budget and missing prerequisites do not manufacture Liu results',()=>{
  const candidate={middle:[2,2],refinement:{status:'refined-candidate',middle:[2,2]},

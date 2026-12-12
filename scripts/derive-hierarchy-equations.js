@@ -187,8 +187,14 @@ for(const [kind,b10] of forms){
 }
 const data=Object.entries(result).map(([k,list])=>`  '${k}':[\n`+list.map(e=>`    {sources:${JSON.stringify([...new Set(e.sources)])},terms:${JSON.stringify(e.terms)}}`).join(',\n')+'\n  ]').join(',\n')
 const target=new URL('../src/geometry/state/hierarchyEquations.js',import.meta.url)
-const current=fs.readFileSync(target,'utf8')
-const begin=current.indexOf('export const hierarchyEquations=Object.freeze({\n')+'export const hierarchyEquations=Object.freeze({\n'.length
-const end=current.indexOf('\n})\n',begin)
-fs.writeFileSync(target,current.slice(0,begin)+data+current.slice(end))
+// Work on LF text: a checkout with CRLF line ends would otherwise miss both
+// markers and the splice would truncate the file. The original ends are kept.
+const raw=fs.readFileSync(target,'utf8'),crlf=raw.includes('\r\n')
+const current=raw.replace(/\r\n/g,'\n')
+const opening='export const hierarchyEquations=Object.freeze({\n'
+const start=current.indexOf(opening)
+const end=start<0?-1:current.indexOf('\n})\n',start+opening.length)
+if(start<0||end<0)throw new Error('hierarchyEquations.js: markers not found; the file was not changed')
+const next=current.slice(0,start+opening.length)+data+current.slice(end)
+fs.writeFileSync(target,crlf?next.replace(/\n/g,'\r\n'):next)
 console.log(Object.entries(result).map(([k,l])=>k+': '+l.length+' equations').join('\n'))

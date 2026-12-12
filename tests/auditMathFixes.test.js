@@ -82,9 +82,11 @@ test('quadratic entropy basis keeps exact entropies and refuses near-entropies',
 })
 
 test('a certified entropy pair satisfies Dq = Dη DF',()=>{
-  const result=convexPolynomialEntropy(p,[[-1,1],[-1,1]])
-  if(result.status!=='convex-on-box')return
-  assert.ok(entropyPairResidual(result.eta,result.q,p)<=1e-9)
+  // F=∇φ with φ=u³/3+uv²/2 is symmetric hyperbolic, so a convex entropy exists.
+  const gradient={a20:1,a11:0,a02:.5,a10:0,a01:0,b20:0,b11:1,b02:0,b10:0,b01:0}
+  const result=convexPolynomialEntropy(gradient,[[-1,1],[-1,1]])
+  assert.equal(result.status,'convex-on-box')
+  assert.ok(entropyPairResidual(result.eta,result.q,gradient)<=1e-9)
   const near=convexPolynomialEntropy({...base,a01:root+1e-5},[[-1,1],[-1,1]],{degrees:[2]})
   assert.notEqual(near.status,'convex-on-box')
 })

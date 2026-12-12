@@ -128,7 +128,9 @@ export default function documentationLibrary(){
         'url(data:font/woff2;base64,'+readFileSync(resolve(katexRoot,'fonts',font)).toString('base64')+') format("woff2")')
     }
     if(!path.endsWith('.html'))return source
-    let sourceHtml=source.toString('utf8')
+    // Figures in public/docs are written as /docs/…; under a sub-path deploy
+    // they are served at <base>docs/….
+    let sourceHtml=source.toString('utf8').replace(/(\b(?:src|href)\s*=\s*["'])\/docs\//gi,'$1'+base+'docs/')
     if(path.endsWith('.en.html')){
       sourceHtml=sourceHtml.replace(/(href\s*=\s*["'])([^"']+)(["'])/gi,
         (_,start,href,end)=>start+localizedLink(path,href)+end)

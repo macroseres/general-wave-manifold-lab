@@ -17,6 +17,7 @@ test('trace-zero reciprocal section is algebraically on Hopf candidate sheet',()
   const d=reciprocalHopfSection(defaultCoefficients,{side,Z})
   if(d.kind!=='sampled')continue
   for(const [free,X] of d.segment){const h=reciprocalHopfAt(free,X,Z,defaultCoefficients,side);assert.ok(Math.abs(h.trace)<1e-8)}
+  assert.equal(d.positiveExample!==null,d.positiveSamples>0)
   if(d.positiveExample)assert.ok(d.positiveExample.det>0)
  }
 })

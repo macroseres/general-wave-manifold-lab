@@ -66,9 +66,10 @@ export function assessTwoShockChainsWithLiu(candidates,left,right,p,{maxEvaluati
       return {...candidate,liuByWave:[unresolved('not-evaluated-limit'),unresolved('not-evaluated-limit')]}
     evaluated++
     const middle=candidate.refinement.middle
+    // The slow shock is checked forward from U_L, the fast one backward from U_R.
     return {...candidate,liuByWave:[
-      mixedChainLiuAtMiddle(left,middle,right,p,'shock-rarefaction',{...options,family:'slow'}),
-      mixedChainLiuAtMiddle(left,middle,right,p,'rarefaction-shock',{...options,family:'fast'}),
+      {...mixedChainLiuAtMiddle(left,middle,right,p,'shock-rarefaction',{...options,family:'slow'}),direction:'forward',family:'slow'},
+      {...mixedChainLiuAtMiddle(left,middle,right,p,'rarefaction-shock',{...options,family:'fast'}),direction:'backward',family:'fast'},
     ]}
   })
 }

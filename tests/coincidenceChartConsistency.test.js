@@ -5,12 +5,14 @@ import {defaultCoefficients} from '../src/math/flux/quadraticFlux.js'
 import {classifyRiemannCharacteristicLifts} from '../src/math/characteristic/riemannLifts.js'
 
 test('direção com duas componentes compara ambas as cartas',()=>{
- const U=[0,0], p=defaultCoefficients
+ // At U=(0.3,0.2) both directions have a finite z and are read in both charts.
+ const U=[.3,.2], p=defaultCoefficients
  const lifts=classifyRiemannCharacteristicLifts(U,p)
+ assert.equal(lifts.directions.length,2)
  for(const d of lifts.directions){
    const check=compareCharacteristicCharts(U,d.direction,d.speed,p)
-   assert.notEqual(check.status,'invalid')
-   if(check.charts.length===2)assert.equal(check.status,'consistent')
+   assert.equal(check.charts.length,2)
+   assert.equal(check.status,'consistent')
  }
 })
 test('direção axial usa carta válida',()=>{
