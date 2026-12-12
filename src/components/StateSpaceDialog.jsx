@@ -376,7 +376,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   const exactFigure7=useMemo(()=>figure7Id?figure7AxialCandidate(figure7Id,riemannStates.right):null,[figure7Id,riemannStates.right])
   const figure7Reference=useMemo(()=>figure7Id?figure7Guides(figure7Id):[],[figure7Id])
   const construction=useMemo(()=>stateConstructionSearch(riemannStates,stateRarefactions,riemannHugoniot,p,constructionRequested&&!exactFigure7,constructionRevision,shockBranches),[riemannStates,stateRarefactions,riemannHugoniot,p,constructionRequested,exactFigure7,constructionRevision,shockBranches])
-  const {shockCandidates,mixedCandidates,mixedLiuCandidates,profileCandidates,rarefactionSearch,rarefactionPairs,contactChains,compositeChains,allProfiles:reconstructedProfiles,reports}=construction
+  const {shockCandidates,mixedCandidates,mixedLiuCandidates,profileCandidates,rarefactionSearch,rarefactionPairs,singleWaves=[],contactChains,compositeChains,allProfiles:reconstructedProfiles,reports}=construction
   const problemEntropy=useMemo(()=>admissibilityModelId==='entropy'&&constructionRequested&&!exactFigure7?
     riemannProblemEntropy(riemannStates,reconstructedProfiles,p):null,[admissibilityModelId,constructionRequested,exactFigure7,riemannStates,reconstructedProfiles,p])
   const entropyPair=problemEntropy?.status==='convex-on-box'?problemEntropy:null
@@ -391,7 +391,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   },[reconstructedProfiles,rejectedSR,rejectedKK,exactFigure7])
   const selectedCandidateIndex=allProfiles.length===1||figure7Active&&requestedCandidateIndex<0&&allProfiles.length?0:requestedCandidateIndex
   const activeProfile=allProfiles[selectedCandidateIndex]??null
-  const activeStates=useMemo(()=>activeProfile?.kind==='two-shock'||activeProfile?.kind==='transitional-chain'?activeProfile.states:activeProfile?[activeProfile.left,activeProfile.middle,activeProfile.right]:[],[activeProfile])
+  const activeStates=useMemo(()=>activeProfile?.kind==='single-wave'?[activeProfile.left,activeProfile.right]:activeProfile?.kind==='two-shock'||activeProfile?.kind==='transitional-chain'?activeProfile.states:activeProfile?[activeProfile.left,activeProfile.middle,activeProfile.right]:[],[activeProfile])
   const chainGeometry=useMemo(()=>candidateStateGeometry(activeProfile,p),[activeProfile,p])
   // Every chain is classified with its own state geometry (the Liu arcs read it), so a
   // verdict does not depend on which chain is shown.
@@ -1672,12 +1672,12 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       <div className="statePanelSectionBody">
         <SceneVisibilityRow tex="U_M" label="Estados intermediários" color="#bf5af2" checked={pointVisibility.middle}
           onChange={()=>onTogglePointVisibility?.('middle')}/>
-        {activeStates[1]?<>
+        {middleStates.length>0?<>
           <output className="statePointCoordinates" aria-label="Coordenadas do estado intermediário da cadeia">{middleStates.map(U=>`(${U.map(value=>value.toPrecision(6)).join(', ')})`).join(' · ')}</output>
           <button type="button" onClick={()=>{
             if(!pointVisibility.middle)onTogglePointVisibility?.('middle')
             setShowChain(true)
-            centerStatePoint(activeStates[1])
+            centerStatePoint(middleStates[0])
           }}>Centralizar estado da cadeia</button>
         </>:<>
           <small className="statePanelHint">Selecione uma cadeia para consultar as coordenadas de seu estado intermediário.</small>
@@ -2049,6 +2049,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     </details>
     <details className="riemannDiagnosticItem"><summary>Perfis autossimilares candidatos U(x/t)</summary>
       <DiagnosticResult metrics={[
+        ["Uma só onda",singleWaves.length],
         ["Dois choques",profileCandidates.twoShock.length],
         ["Rarefação e choque",profileCandidates.mixed.length-rejectedSR.length],
         ["Duas rarefações",rarefactionPairs.length],
@@ -2567,7 +2568,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
           .map(({id,tex,color})=>({id,tex,color,shape:'line'})),
         {id:'left',tex:String.raw`U_L`,color:'#ff9f0a',visible:Boolean(riemannStates.left&&(pointVisibility.left||stateProjection==='minus'&&showLeftRiemannHugoniot))},
         {id:'right',tex:String.raw`U_R`,color:'#30d158',shape:'diamond',visible:Boolean(riemannStates.right&&(pointVisibility.right||stateProjection==='plus'&&showRightRiemannHugoniot))},
-        {id:'middle',tex:String.raw`U_{M_i}`,color:'#bf5af2',shape:'ring',visible:Boolean(activeProfile&&pointVisibility.middle)},
+        {id:'middle',tex:String.raw`U_{M_i}`,color:'#bf5af2',shape:'ring',visible:middleStates.length>0&&pointVisibility.middle},
         ...(figureReference?[{id:'figure3a-reference',tex:axisFigure==='f'?'v=0':axisFigure==='e'?'(u-1)^2+v^2=4,\\ v=0':'(u+1)^2+v^2=4,\\ v=0',color:'var(--figure3a-reference)',kind:'reference'}]:[]),
         ...(figureVisible&&axisFigure==='f'&&visibleClassifiedArcs.length?[{
           id:'origin-hugoniot',tex:String.raw`\mathcal H^{\mathrm{forw}}(U_L)`,
@@ -2593,7 +2594,9 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
         ...chainGeometry.junctions.map((_,i)=>({id:`chain-junction-${i}`,tex:sonicJunctionLabel(i,chainGeometry.junctions.length),
           color:'#ffd60a',visible:showChain&&isChainJunctionVisible(i)}))
       ].filter(item=>!plotIsolated||PLOT_MODE_LEGEND.has(item.id))} chain={activeProfile&&showChain&&!plotIsolated?{certified:candidateAssessments[selectedCandidateIndex]?.status==='validated',
-        tex:activeProfile.provenance?.figure7&&chainGeometry.segments.length<2
+        tex:activeProfile.kind==='single-wave'
+          ?activeProfile.segments.length===0?'U_L=U_R':`U_L\\xrightarrow{${activeProfile.pattern}_${activeProfile.segments[0].family==='fast'?2:1}}U_R`
+          :activeProfile.provenance?.figure7&&chainGeometry.segments.length<2
           ?chainGeometry.segments.length===0?'U_L=U_R':`U_L\\xrightarrow{${activeProfile.pattern}_1}U_R`
           :activeProfile.kind==='transitional-chain'?['U_L',...[...activeProfile.pattern].map((w,i)=>
             `\\xrightarrow{${w==='T'?'T':`${w}_${i+1}`}}${i===activeProfile.pattern.length-1?'U_R':`U_${i+1}`}`)].join('')

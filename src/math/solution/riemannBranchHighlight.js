@@ -215,6 +215,13 @@ function stitchedHugoniotArc(curves,fixed,middle,{tolerance=0.025,fluxCoefficien
 
 export function selectedCandidateHugoniotArc(profile,projection,riemannHugoniot,{tolerance=0.025,fluxCoefficients=null}={}){
   if(!profile||!['plus','minus'].includes(projection))return null
+  if(profile.kind==='single-wave'){
+    // One shock from U_L: its arc lies on the forward Hugoniot locus of U_L.
+    const shock=profile.segments?.[0]
+    if(projection!=='plus'||shock?.type!=='shock'||!valid(shock.from)||!valid(shock.to))return null
+    return sampledHugoniotArc(riemannHugoniot?.left,shock.from,shock.to,{tolerance,fluxCoefficients})
+      ??stitchedHugoniotArc(riemannHugoniot?.left,shock.from,shock.to,{tolerance,fluxCoefficients})
+  }
   const states=profile.kind==='two-shock'?profile.states:[profile.left,profile.middle,profile.right]
   if(!states?.every(valid))return null
   const [left,middle,right]=states

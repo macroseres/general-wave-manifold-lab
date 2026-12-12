@@ -37,7 +37,10 @@ export function waveGroupGeometry(geometry){
   // whose speeds leave a ξ-interval between them. A sonic junction (a shock with
   // σ equal to the adjacent fan speed) occupies a single ξ: it is reached only as
   // the end of the fan, not as a constant state.
-  if(!segments.length)return {states,fans,jumps}
+  if(!segments.length){
+    if(geometry?.constant)addState(geometry.constant,null)
+    return {states,fans,jumps}
+  }
   addState(segments[0].from,segments[0].family)
   for(let i=0;i+1<segments.length;i++){
     const a=speedRange(segments[i]),b=speedRange(segments[i+1])

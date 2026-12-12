@@ -128,7 +128,8 @@ export function waveCriteria(wave,{entropy=null,validation=null,dataStates=null,
 }
 
 const sameState=(a,b,scale)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=1e-6*scale
-const chainStates=candidate=>candidate?.kind==='two-shock'||candidate?.kind==='transitional-chain'?candidate.states:
+const chainStates=candidate=>candidate?.kind==='single-wave'?[candidate.left,candidate.right]:
+  candidate?.kind==='two-shock'||candidate?.kind==='transitional-chain'?candidate.states:
   candidate?[candidate.left,candidate.middle,candidate.right]:[]
 /** Waves and states of a chain without its waves of negligible amplitude. */
 const reducedChain=(candidate,scale)=>{
@@ -145,6 +146,8 @@ const reducedChain=(candidate,scale)=>{
 const sameChain=(a,b)=>{
   const x=chainStates(a),y=chainStates(b)
   if(!x.length||!y.length)return false
+  // One wave of each family between the same data are different solutions.
+  if(a?.kind==='single-wave'&&b?.kind==='single-wave'&&a.segments?.[0]?.family!==b.segments?.[0]?.family)return false
   const scale=1+Math.max(...x.flat().filter(Number.isFinite).map(Math.abs))
   if((a?.pattern??a?.kind)===(b?.pattern??b?.kind)&&x.length===y.length&&x.every((U,i)=>sameState(U,y[i],scale)))return true
   // Chains that differ only by waves of negligible amplitude are one solution.

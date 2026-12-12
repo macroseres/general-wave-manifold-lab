@@ -84,10 +84,12 @@ export function classifyWaveChain(candidate,p,geometry,{validate=false}={}){
       const spectral=rh.kind==='jump'?rh.configuration:null
       const ordinaryCompositeShock=candidate?.kind==='composite-chain'&&segment.sonicSide==null&&
         (segment.family==='slow'||segment.family==='fast')&&conservation.status==='numerically-compatible'
-      const continuous=segment.type==='shock'&&(candidate?.kind==='two-shock'||ordinaryCompositeShock)
+      // A single sonic shock is read like the sonic shock of a composite.
+      const singleSonic=candidate?.kind==='single-wave'&&segment.sonicSide!=null
+      const continuous=segment.type==='shock'&&(candidate?.kind==='two-shock'||candidate?.kind==='single-wave'&&!singleSonic||ordinaryCompositeShock)
         ?forwardLiuOnFiniteFibre(segment,p)
         :segment.type==='shock'&&segment.sonicSide==='minus'&&
-        candidate?.kind==='composite-chain'&&geometry?.segments[index]?.arc
+        (candidate?.kind==='composite-chain'||singleSonic)&&geometry?.segments[index]?.arc
         ?continuousForwardLiu(segment,geometry.segments[index].arc,p):null
       const sampled=internalKLiu.get(index)
       const liu=segment.type==='shock'&&candidate?.kind==='composite-chain'
@@ -162,10 +164,12 @@ export function classifyWaveChain(candidate,p,geometry,{validate=false}={}){
   const chainGeometry={continuity:{status:summary('continuity')},
     speedOrdering:{status:summary('speedOrdering')},junctions}
   const jumps=waves.filter(w=>w.type==='shock'||w.type==='contact')
+  // The constant solution of equal data states has no waves.
+  const constant=candidate?.kind==='single-wave'&&waves.length===0
   const conservation=jumps.some(w=>w.conservation.status!=='numerically-compatible')
-    ?'unverified':jumps.length?'necessary-rh-checks-passed':waves.length?'not-applicable':'unverified'
+    ?'unverified':jumps.length?'necessary-rh-checks-passed':waves.length||constant?'not-applicable':'unverified'
   const construction=candidate?.status!=='sampled-candidate'?'inconclusive':
-    waves.length===0?'inconclusive':'numerical-candidate'
+    waves.length===0&&!constant?'inconclusive':'numerical-candidate'
   return {construction:{status:construction},
     weakSolution:{status:conservation,qualification:'Necessary numerical RH checks only; no distributional proof.'},
     waves,chainGeometry,admissibility:{status:waves.some(w=>w.admissibility.liu.status==='continuous-liu-violation')

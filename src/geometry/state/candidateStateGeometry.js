@@ -42,5 +42,9 @@ export function candidateStateGeometry(candidate,p){
     rh:segment.type==='rarefaction'?null:directShockDiagnostic(segment.from,segment.to,p)}))
   const points=segments.flatMap(s=>s.type==='shock'?s.arc.points.length?s.arc.points:[s.from,s.to]:s.states??[s.from,s.to]).filter(valid)
   const junctions=candidate?.blocks?.filter(b=>b.type==='K').map(b=>b.sonicJunction)??[]
-  return {segments,points,junctions,complete:segments.length>0&&segments.every(s=>s.type!=='shock'||s.arc.points.length>1)}
+  // The constant solution has nothing to draw and nothing missing.
+  // The constant solution is one state, which the wave group draws.
+  const constant=candidate?.kind==='single-wave'&&!segments.length&&valid(candidate.left)?[...candidate.left]:null
+  return {segments,points,junctions,constant,
+    complete:(segments.length>0||candidate?.kind==='single-wave')&&segments.every(s=>s.type!=='shock'||s.arc.points.length>1)}
 }

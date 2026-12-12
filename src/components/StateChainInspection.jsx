@@ -36,11 +36,11 @@ const waveOrigins={
 export function StateChainWaveOrigins({candidate,geometry}){
   const waves=candidate?.provenance?.waves??[]
   if(!candidate)return <p className="statePanelHint">Selecione uma cadeia em Ondas para ver a origem das suas ondas.</p>
-  if(!waves.length)return <p className="statePanelHint">A cadeia selecionada não tem origem de ramo registrada.</p>
+  if(!waves.length)return <p className="statePanelHint">{candidate.kind==='single-wave'?'Solução constante: não há onda.':'A cadeia selecionada não tem origem de ramo registrada.'}</p>
 
   const blocks=candidate.blocks
   const junctionCount=blocks?.filter(block=>block.type==='K').length??0
-  const roles=candidate.kind==='transitional-chain'?['U_L',...waves.slice(1).map((_,i)=>`U_${i+1}`),'U_R']:['U_L',...(blocks?.[0]?.type==='K'?[sonicJunctionLabel(0,junctionCount)]:[]),
+  const roles=candidate.kind==='single-wave'?['U_L','U_R']:candidate.kind==='transitional-chain'?['U_L',...waves.slice(1).map((_,i)=>`U_${i+1}`),'U_R']:['U_L',...(blocks?.[0]?.type==='K'?[sonicJunctionLabel(0,junctionCount)]:[]),
     'U_M',...(blocks?.[1]?.type==='K'?[sonicJunctionLabel(junctionCount-1,junctionCount)]:[]),'U_R']
   return <ol className="stateWaveOriginList" aria-label="Origem de cada onda">
     {waves.map((wave,index)=>{
@@ -195,8 +195,10 @@ function CandidateChainSummary({candidate}){
   const middle=candidate.middle??candidate.states?.[1]
   // A transitional chain has one intermediate state per junction.
   const transitional=candidate.kind==='transitional-chain'
-  const states=transitional?[segments[0]?.from,...segments.slice(0,-1).map(q=>q.to),segments.at(-1)?.to]:[segments[0]?.from,middle,segments.at(-1)?.to]
-  const labels=transitional?['U_L',...segments.slice(1).map((_,i)=>`U_${i+1}`),'U_R']:['U_L','U_M','U_R']
+  // A single wave joins the data directly: no intermediate state.
+  const single=candidate.kind==='single-wave'
+  const states=single?[candidate.left,candidate.right]:transitional?[segments[0]?.from,...segments.slice(0,-1).map(q=>q.to),segments.at(-1)?.to]:[segments[0]?.from,middle,segments.at(-1)?.to]
+  const labels=single?['U_L','U_R']:transitional?['U_L',...segments.slice(1).map((_,i)=>`U_${i+1}`),'U_R']:['U_L','U_M','U_R']
   return <dl className="candidateChainSummary" aria-label="Estados e velocidades da cadeia">
     {labels.map((tex,i)=><div key={tex}>
       <dt><MathLabel>{tex}</MathLabel></dt><dd>{state(states[i])}</dd>
@@ -239,7 +241,7 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
       }}>
       <summary>
         <span className="stateChainSegmentKey" style={{color:chainSegmentColor(segments[i])}}>
-          <MathLabel>{`${s.transitional?'T':chainSegmentSymbols[s.type]}_{${i+1}}`}</MathLabel>
+          <MathLabel>{`${s.transitional?'T':chainSegmentSymbols[s.type]}_{${candidate.kind==='single-wave'?(s.family==='fast'?2:1):i+1}}`}</MathLabel>
         </span>
         <span>{grouped&&s.type==='shock'?'Choque sônico':s.transitional?'Choque transicional':names[s.type]}
           {!grouped&&s.family==='slow'?' · lenta':!grouped&&s.family==='fast'?' · rápida':s.transitional?' · sela → sela':''}

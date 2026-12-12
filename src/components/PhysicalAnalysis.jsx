@@ -22,6 +22,10 @@ const diagnostics={
   'exact-hugoniot-states-and-sampled-fans':'Estados no locus de Hugoniot exato e leques amostrados',
   'strict-lax-at-classical-shocks':'Lax estrito nos choques clássicos',
   'saddle-connection-numerically-confirmed':'Conexão sela–sela confirmada numericamente',
+  'data-states-on-hugoniot-locus':'U_R no locus de Hugoniot de U_L',
+  'data-states-on-integral-curve':'U_R na curva de rarefação de U_L',
+  'equal-data-states':'Estados iguais',
+  'weak-lax-sonic-endpoint':'Lax fraco no extremo sônico',
 }
 const assessmentLabels={
   validated:'Admissível, validada',
@@ -38,12 +42,12 @@ const speeds=values=>values?.map(value=>number(value)).join(' / ')||'—'
 
 export function PhysicalChainOverview({candidate}){
   const segments=candidateSegments(candidate)
-  const middle=candidate.kind==='transitional-chain'?candidate.states.slice(1,-1).map((U,i)=>['U_'+(i+1),'Estado intermediário',U]):
+  const middle=candidate.kind==='single-wave'?[]:candidate.kind==='transitional-chain'?candidate.states.slice(1,-1).map((U,i)=>['U_'+(i+1),'Estado intermediário',U]):
     [['U_M','Estado intermediário',candidate.middle??candidate.states?.[1]]]
   const states=[
     ['U_L','Estado esquerdo',segments[0]?.from??candidate.left],
     ...middle,
-    ['U_R','Estado direito',segments.at(-1)?.to??candidate.right],
+    ['U_R','Estado direito',candidate.kind==='single-wave'?candidate.right:segments.at(-1)?.to??candidate.right],
   ]
   return <section className="physicalCard physicalChainOverview" aria-label="Estados e ondas da cadeia">
     <h3>Estados e ondas da cadeia</h3>
@@ -72,6 +76,10 @@ export function PhysicalEvidence({evidence,validation,assessment,model}){
   const status=certified?(liu?'Solução validada pelo critério de Liu.':'Solução validada.'):
     evidence?.status==='liu-violation-detected'?'Violação numérica de Liu detectada.':
     evidence?.status==='necessary-tests-passed'?'Condições necessárias verificadas nas amostras.':
+    evidence?.status==='single-lax-shock'?'Uma só onda: choque de Lax entre os dados.':
+    evidence?.status==='single-sonic-shock'?'Uma só onda: choque sônico entre os dados.':
+    evidence?.status==='single-rarefaction'?'Uma só onda: rarefação entre os dados.':
+    evidence?.status==='constant-state'?'Estados iguais: a solução é constante.':
     evidence?.status==='transitional-chain-numerically-compatible'?'Cadeia transicional: o choque central é sela–sela, fora de Lax e de Liu; admissível com perfis viscosos.':
     'Verificações numéricas incompletas.'
   const facts=[

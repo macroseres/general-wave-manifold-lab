@@ -8,7 +8,9 @@ const mix = (a, b, t) => a.map((x, i) => x + t * (b[i] - x))
  */
 export function refineGenuineNonlinearityBracket(a, b, p, family, options = {}) {
   const { maxIterations = 48, parameterTolerance = 1e-9, valueTolerance = 1e-7 } = options
-  const evaluate = t => genuineNonlinearityAt(mix(a, b, t), p, family)
+  // Orient r_i along the chord so the sign is continuous across the bracket.
+  const reference = [b[0] - a[0], b[1] - a[1]]
+  const evaluate = t => genuineNonlinearityAt(mix(a, b, t), p, family, { reference })
   let lo = 0, hi = 1
   let left = evaluate(lo), right = evaluate(hi)
   if (left.status !== 'estimated' || right.status !== 'estimated' || !Number.isFinite(left.value) || !Number.isFinite(right.value))

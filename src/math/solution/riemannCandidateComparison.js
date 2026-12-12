@@ -8,6 +8,14 @@ const interval=q=>q.type==='rarefaction'?[q.speeds[0],q.speeds.at(-1)]:[q.speed,
 /** Diagnostic comparison, not a ranking of entropy solutions. */
 export function compareRiemannCandidates(candidates,p){
   return (candidates??[]).map((candidate,index)=>{
+    if(candidate?.kind==='single-wave'&&candidate.status==='sampled-candidate'){
+      const shocks=candidate.segments.filter(q=>q.type==='shock'),fan=candidate.segments.find(q=>q.type==='rarefaction')
+      return {index,status:'numerical-candidate',kind:candidate.kind,pattern:candidate.pattern,middle:null,
+        shockSpeeds:shocks.map(q=>q.speed),relativeShockResiduals:shocks.map(q=>q.relativeResidual),
+        maxRelativeShockResidual:shocks.length?Math.max(...shocks.map(q=>q.relativeResidual)):null,
+        ...(fan?{fanSpeedRange:[fan.speeds[0],fan.speeds.at(-1)]}:{}),speedGap:null,
+        geometry:candidate.evidence.geometry,lax:candidate.evidence.lax,fan:candidate.evidence.fan,liu:candidate.evidence.liu,entropyCertified:false}
+    }
     const middle=middleOf(candidate)
     const left=candidate.kind==='two-shock'?candidate.states?.[0]:candidate.left
     const right=candidate.kind==='two-shock'?candidate.states?.[2]:candidate.right

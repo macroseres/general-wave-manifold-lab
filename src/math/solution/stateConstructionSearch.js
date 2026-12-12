@@ -12,6 +12,7 @@ import {searchCompositeBlockChains} from './compositeBlockChainCandidates.js'
 import {stateShockBranches} from './stateShockBranches.js'
 import {groupRiemannCandidates} from './riemannCandidateGroups.js'
 import {searchTransitionalChains} from '../viscous/transitionalChains.js'
+import {searchSingleWaveCandidates} from './singleWaveCandidates.js'
 
 const valid=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
 const pending=()=>({candidates:[],report:{status:'not-requested',complete:false}})
@@ -83,7 +84,9 @@ export function stateConstructionSearch(states,branches,hugoniot,p,requested,rev
   const compositeChains=run('RK, SK, CK, KR, KS, KC, KK',()=>searchCompositeBlockChains(states,branches,hugoniot,p)).candidates
   // Chains with one transitional (saddle → saddle) shock, viscosity B = I.
   const transitionalChains=run('RTR, RTS, STR, STS',()=>searchTransitionalChains(states,p)).candidates
-  const allProfiles=[...profileCandidates.twoShock,...profileCandidates.mixed,...rarefactionSearch.candidates,...contactChains,...compositeChains,...transitionalChains]
+  // Data joined by one wave: the two-wave searches reject a middle equal to a data state.
+  const singleWaves=run('S, R',()=>searchSingleWaveCandidates(states,branches,p)).candidates
+  const allProfiles=[...singleWaves,...profileCandidates.twoShock,...profileCandidates.mixed,...rarefactionSearch.candidates,...contactChains,...compositeChains,...transitionalChains]
   return {shockCandidates,mixedCandidates,mixedLiuCandidates,profileCandidates,rarefactionSearch,
-    rarefactionPairs:rarefactionSearch.candidates,contactChains,compositeChains,transitionalChains,allProfiles,reports,stateBranches,revision}
+    rarefactionPairs:rarefactionSearch.candidates,singleWaves,contactChains,compositeChains,transitionalChains,allProfiles,reports,stateBranches,revision}
 }

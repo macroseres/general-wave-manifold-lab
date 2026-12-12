@@ -72,7 +72,9 @@ export function plateauMismatch(reference,candidate){
   if(!plateaus.length)return null
   const segments=candidateSegments(candidate)
   const constants=segments.length?segments.slice(0,-1).map(segment=>segment.to):(candidate.states??[candidate.middle]).slice(1,-1)
-  const valid=constants.filter(U=>U?.every(Number.isFinite))
+  // A single wave has no interior constant: a reference plateau is then
+  // measured against the data states, so both ranking keys stay comparable.
+  const valid=(candidate.kind==='single-wave'?[candidate.left,candidate.right]:constants).filter(U=>U?.every(Number.isFinite))
   if(!valid.length)return null
   const scale=Math.max(Math.hypot(reference.right[0]-reference.left[0],reference.right[1]-reference.left[1]),1e-12)
   return Math.max(...plateaus.map(P=>Math.min(...valid.map(C=>Math.hypot(P[0]-C[0],P[1]-C[1])/scale))))

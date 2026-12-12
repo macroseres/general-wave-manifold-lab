@@ -214,7 +214,8 @@ export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,tim
   ]
   return <div>
     {!sonicFigure&&<p className="localChartNote">
-      {candidate.kind==='transitional-chain'?<><b>Estados intermediários <MathLabel>U_1, U_2</MathLabel>:</b> {candidate.states.slice(1,-1).map(U=>`(${U.map(fmt).join(', ')})`).join('; ')}</>:
+      {candidate.kind==='single-wave'?<b>{candidate.segments.length?'Uma só onda, sem estado intermediário.':'Solução constante.'}</b>:
+        candidate.kind==='transitional-chain'?<><b>Estados intermediários <MathLabel>U_1, U_2</MathLabel>:</b> {candidate.states.slice(1,-1).map(U=>`(${U.map(fmt).join(', ')})`).join('; ')}</>:
         <><b>Estado intermediário <MathLabel>U_M</MathLabel>:</b> {middle?.map(fmt).join(', ')??'não disponível'}</>}
       {' · '}{validated?'Cadeia validada.':'Candidato numérico sem certificação.'}
     </p>}

@@ -57,10 +57,12 @@ function sub2(P,Q){return sum(P,scaled(Q,-1))}
 // Symmetric eigen-decomposition by cyclic Jacobi rotations (small matrices only).
 function symmetricEigen(A){
   const n=A.length,a=A.map(r=>[...r]),V=a.map((_,i)=>a.map((__,j)=>i===j?1:0))
+  // Relative stop: a matrix whose entries are all tiny still gets rotated.
+  const size=a.reduce((s,r)=>s+r.reduce((t,x)=>t+x*x,0),0)
   for(let sweep=0;sweep<100;sweep++){
     let off=0
     for(let p=0;p<n;p++)for(let q=p+1;q<n;q++)off+=a[p][q]**2
-    if(off<1e-30)break
+    if(off<=1e-30*size)break
     for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){
       if(Math.abs(a[p][q])<1e-300)continue
       const theta=(a[q][q]-a[p][p])/(2*a[p][q])
@@ -86,8 +88,11 @@ function symmetricEigen(A){
 /**
  * Basis of the non-trivial polynomial entropies of degree 2..maxDegree.
  * Returns η polynomials (normalized) and the numerical rank tolerance used.
+ * The Gram matrix only proposes null vectors: its eigenvalues are squared
+ * singular values, so a threshold there would accept |Mc| up to ~1e-5.
+ * Each proposed c must satisfy |Mc| ≤ residualTolerance·|M| directly.
  */
-export function polynomialEntropyBasis(p,{maxDegree=4,tolerance=1e-10}={}){
+export function polynomialEntropyBasis(p,{maxDegree=4,tolerance=1e-10,residualTolerance=1e-10}={}){
   const partials=fluxPartials(p)
   const unknowns=monomials(maxDegree)
   const columns=unknowns.map(([i,j])=>compatibility([[1,i,j]],partials))
@@ -97,12 +102,32 @@ export function polynomialEntropyBasis(p,{maxDegree=4,tolerance=1e-10}={}){
   const gram=unknowns.map((_,a)=>unknowns.map((__,b)=>M.reduce((s,r)=>s+r[a]*r[b],0)))
   const scale=Math.max(1,...gram.map((r,i)=>r[i]))
   const {values,vectors}=symmetricEigen(gram)
-  const basis=vectors.filter((_,k)=>values[k]<=tolerance*scale).map(vec=>{
+  const size=Math.sqrt(gram.reduce((s,r,i)=>s+r[i],0))
+  const times=vec=>M.map(r=>r.reduce((s,x,k)=>s+x*vec[k],0))
+  const residual=vec=>Math.hypot(...times(vec))/Math.hypot(...vec)
+  // Gram eigenvectors of nearly equal small eigenvalues come out mixed. Split
+  // the near-null subspace V again with the Gram matrix of M·V, computed from
+  // M·V itself, so an exact null vector is not hidden by a nearby small one.
+  const near=vectors.filter((_,k)=>values[k]<=tolerance*scale)
+  const images=near.map(times)
+  const inner=near.length>1?symmetricEigen(images.map(x=>images.map(y=>x.reduce((s,v,i)=>s+v*y[i],0)))).vectors
+    .map(w=>near[0].map((_,i)=>w.reduce((s,c,k)=>s+c*near[k][i],0))):near
+  const basis=inner.filter(vec=>residual(vec)<=residualTolerance*Math.max(size,1e-300)).map(vec=>{
     const norm=Math.hypot(...vec)
     const clean=vec.map(x=>Math.abs(x/norm)<1e-12?0:x/norm)
     return polynomial(clean.map((c,k)=>[c,...unknowns[k]]))
   })
   return {basis,unknowns:n,maxDegree}
+}
+
+/** Largest coefficient of Dq − Dη DF, relative to the size of Dη DF. */
+export function entropyPairResidual(eta,q,p){
+  const {fu,fv,gu,gv}=fluxPartials(p)
+  const eu=derivative(eta,0),ev=derivative(eta,1)
+  const target=[sum(product(eu,fu),product(ev,gu)),sum(product(eu,fv),product(ev,gv))]
+  const residual=[sub2(derivative(q,0),target[0]),sub2(derivative(q,1),target[1])]
+  const largest=P=>Math.max(0,...P.map(([c])=>Math.abs(c)))
+  return Math.max(...residual.map(largest))/Math.max(1e-300,...target.map(largest))
 }
 
 /** The flux q of an entropy η, with q(0,0)=0. */
@@ -194,9 +219,13 @@ function convexEntropyOfDegree(p,box,{maxDegree=4,samples=9,directions=400}={}){
   if(!(bestScore>0))return {status:'no-convex-polynomial-entropy',basisSize:basis.length,maxDegree}
   const norm=Math.hypot(...best)
   const eta=sum(...basis.map((b,k)=>scaled(b,best[k]/norm)))
+  // entropyFlux integrates Dη DF and drops any non-integrable part: check
+  // that Dq = Dη DF holds, so a near-entropy is never presented as a pair.
+  const q=entropyFlux(eta,p),pairResidual=entropyPairResidual(eta,q,p)
+  if(!(pairResidual<=1e-9))return {status:'entropy-pair-not-verified',basisSize:basis.length,maxDegree,eta,pairResidual}
   const certified=certifyConvexOnBox(eta,box)
   if(!certified)return {status:'convexity-not-certified',basisSize:basis.length,maxDegree,eta}
-  return {status:'convex-on-box',eta,q:entropyFlux(eta,p),box,basisSize:basis.length,maxDegree,degree:Math.max(...eta.map(([,i,j])=>i+j))}
+  return {status:'convex-on-box',eta,q,pairResidual,box,basisSize:basis.length,maxDegree,degree:Math.max(...eta.map(([,i,j])=>i+j))}
 }
 
 /** Entropy production of a jump: E = q(U+)−q(U−) − s(η(U+)−η(U−)); admissible iff E≤0. */

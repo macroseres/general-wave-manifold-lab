@@ -3,8 +3,8 @@ import {evaluateSelfSimilarCandidate} from '../../math/solution/riemannSelfSimil
 /** Physical rendering data for a sampled Riemann-chain candidate (not entropy-certified). */
 export function candidateWaveSpeeds(candidate){
   if(candidate?.status!=='sampled-candidate')return null
-  if(['contact-chain','composite-chain','transitional-chain'].includes(candidate.kind)){
-    if(!Array.isArray(candidate.segments)||(!candidate.provenance?.figure7&&candidate.segments.length<2))return null
+  if(['contact-chain','composite-chain','transitional-chain','single-wave'].includes(candidate.kind)){
+    if(!Array.isArray(candidate.segments)||(!candidate.provenance?.figure7&&candidate.kind!=='single-wave'&&candidate.segments.length<2))return null
     const shocks=[],contacts=[],fans=[]
     for(const segment of candidate.segments){
       if(segment.type==='rarefaction'){
@@ -45,7 +45,7 @@ export function candidatePhysicalGeometry(candidate,{tMax=1,rayCount=13}={}){
 export function candidateShockTraces(candidate){
   const waves=candidateWaveSpeeds(candidate)
   if(!waves)return []
-  if(['contact-chain','composite-chain','transitional-chain'].includes(candidate.kind))return candidate.segments.filter(q=>q.type==='shock').map(q=>({speed:q.speed,left:[...q.from],right:[...q.to]}))
+  if(['contact-chain','composite-chain','transitional-chain','single-wave'].includes(candidate.kind))return candidate.segments.filter(q=>q.type==='shock').map(q=>({speed:q.speed,left:[...q.from],right:[...q.to]}))
   if(candidate.kind==='two-shock'){
     if(!Array.isArray(candidate.states)||candidate.states.length!==3)return []
     return waves.shocks.map((speed,i)=>({speed,left:[...candidate.states[i]],right:[...candidate.states[i+1]]}))

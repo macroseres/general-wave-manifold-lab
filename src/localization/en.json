@@ -2356,5 +2356,19 @@
   "Horizontal": "Horizontal",
   "Vertical": "Vertical",
   "após a troca": "after the change",
-  "atual": "current"
+  "atual": "current",
+  "No salto, a expressão usa o traço direito.": "At the jump, the expression uses the right trace.",
+  "Constante": "Constant",
+  "Uma só onda: choque de Lax entre os dados.": "A single wave: a Lax shock between the data.",
+  "Uma só onda: choque sônico entre os dados.": "A single wave: a sonic shock between the data.",
+  "Uma só onda: rarefação entre os dados.": "A single wave: a rarefaction between the data.",
+  "Estados iguais: a solução é constante.": "Equal states: the solution is constant.",
+  "Uma só onda, sem estado intermediário.": "A single wave, with no intermediate state.",
+  "Solução constante.": "Constant solution.",
+  "Solução constante: não há onda.": "Constant solution: there is no wave.",
+  "U_R no locus de Hugoniot de U_L": "U_R on the Hugoniot locus of U_L",
+  "U_R na curva de rarefação de U_L": "U_R on the rarefaction curve of U_L",
+  "Estados iguais": "Equal states",
+  "Lax fraco no extremo sônico": "Weak Lax at the sonic endpoint",
+  "Uma só onda": "Single wave"
 }

@@ -3,6 +3,7 @@ import {stateCharacteristicDirection} from '../rarefaction/stateIntegralCurves.j
 import {evaluateRarefactionPair} from './rarefactionPairCandidates.js'
 import {evaluateContactChain} from './contactChainCandidates.js'
 import {integrateCharacteristicLength,sampledArcLength} from './rarefactionJointCorrector.js'
+import {evaluateSingleWave} from './singleWaveCandidates.js'
 
 const valid=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
 const point=U=>[U[0],U[1]]
@@ -74,6 +75,7 @@ export function mixedSelfSimilarCandidate(left,right,candidate,branches,p,{speed
 /** Evaluate a piecewise candidate U(x/t). Values at shocks use the right trace. */
 export function evaluateSelfSimilarCandidate(candidate,xi){
   if(candidate?.status!=='sampled-candidate'||!Number.isFinite(xi))return null
+  if(candidate.kind==='single-wave')return evaluateSingleWave(candidate,xi)
   if(candidate.kind==='two-rarefaction')return evaluateRarefactionPair(candidate,xi)
   if(['contact-chain','composite-chain','transitional-chain'].includes(candidate.kind))return evaluateContactChain(candidate,xi)
   if(candidate.kind==='two-shock'){

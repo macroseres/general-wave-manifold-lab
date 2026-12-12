@@ -1,10 +1,13 @@
 import { stateCharacteristicDirection } from './stateIntegralCurves.js'
 
-/** Directional derivative ∇λ_i(U)·r_i(U), with unit, continuously oriented r_i.
+/** Directional derivative ∇λ_i(U)·r_i(U), with unit r_i.
+ * Without a reference, r_i has the canonical orientation, which flips where
+ * r_i turns vertical; pass the traversal direction to get a sign that is
+ * continuous along a curve.
  * Central differences estimate the derivative; no claim of exact zeros is made.
  */
-export function genuineNonlinearityAt(U, p, family, { relativeStep = 1e-4 } = {}) {
-  const eigen = stateCharacteristicDirection(U, p, family)
+export function genuineNonlinearityAt(U, p, family, { relativeStep = 1e-4, reference = null } = {}) {
+  const eigen = stateCharacteristicDirection(U, p, family, reference)
   if (!eigen) return { status: 'non-strict-hyperbolicity', value: null }
   const h = relativeStep * (1 + Math.hypot(...U))
   const r = eigen.direction
@@ -19,7 +22,14 @@ export function genuineNonlinearityAt(U, p, family, { relativeStep = 1e-4 } = {}
  */
 export function genuineNonlinearityEvents(branch, p, { zeroTolerance = 1e-5 } = {}) {
   const points = branch?.points ?? []
-  const values = points.map(U => genuineNonlinearityAt(U, p, branch.family).value)
+  // Orient r_i along the branch, so a sign change means an inflection and not
+  // the canonical orientation flipping where r_i is vertical.
+  const tangent = i => {
+    const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)]
+    const chord = [b[0] - a[0], b[1] - a[1]]
+    return chord.every(Number.isFinite) && Math.hypot(...chord) > 0 ? chord : null
+  }
+  const values = points.map((U, i) => genuineNonlinearityAt(U, p, branch.family, { reference: tangent(i) }).value)
   const events = []
   for (let i = 0; i < values.length; i++) {
     const a = values[i]

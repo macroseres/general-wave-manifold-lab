@@ -29,9 +29,10 @@ const orderedFan=fan=>Array.isArray(fan?.speeds)&&fan.speeds.length>=2&&
 
 function segmentedFormula(candidate,left,right,sonicExample){
   const figure7=candidate.provenance?.figure7
+  const single=candidate.kind==='single-wave'
   if(!Array.isArray(candidate.segments)||
-    (!figure7&&!sonicExample&&(candidate.kind==='contact-chain'?candidate.segments.length!==2:candidate.segments.length<3)))return null
-  if(figure7&&!candidate.segments.length)return String.raw`V(\xi)=${left}`
+    (!figure7&&!single&&!sonicExample&&(candidate.kind==='contact-chain'?candidate.segments.length!==2:candidate.segments.length<3)))return null
+  if((figure7||single)&&!candidate.segments.length)return String.raw`V(\xi)=${left}`
   const waves=candidate.segments.map(segment=>{
     if(segment.type==='rarefaction')return orderedFan(segment)?
       {...segment,lo:segment.speeds[0],hi:segment.speeds.at(-1)}:null
@@ -80,7 +81,7 @@ function candidateFormula(candidate,sonicExample=false){
   const right=state(candidate.right??candidate.states?.at(-1))
   const middle=state(candidate.middle??candidate.states?.[1])
   if(!left||!right)return null
-  if(['composite-chain','contact-chain','transitional-chain'].includes(candidate.kind))return segmentedFormula(candidate,left,right,sonicExample)
+  if(['composite-chain','contact-chain','transitional-chain','single-wave'].includes(candidate.kind))return segmentedFormula(candidate,left,right,sonicExample)
   if(!middle)return null
   if(candidate.kind==='two-rarefaction'){
     if(candidate.fans?.length!==2||!candidate.fans.every(orderedFan))return null
@@ -132,7 +133,10 @@ export default function PhysicalSolutionExpressions({candidate,solution,p,valida
     <div className="physicalExpressionsHeader"><h3>Expressões da realização física</h3><span className="physicalExpressionStatus">{status}</span></div>
     <MathBlock>{String.raw`U(x,t)=V(\xi),\qquad \xi=\frac{x}{t},\quad t>0`}</MathBlock>
     {formula?<div className="physicalExpressionFormula"><MathBlock>{formula}</MathBlock></div>:<p className="physicalExpressionNote">Não há expressão por trechos validada para a seleção atual. Os estados e as velocidades disponíveis são insuficientes ou não estão ordenados.</p>}
-    {contact?formula&&<p className="physicalExpressionNote">{['RC','CR'].includes(candidate.pattern)&&<>O termo <MathLabel>{String.raw`R_1(\xi)`}</MathLabel> indica o leque numérico. </>}Nos saltos, a expressão usa o traço direito.</p>:
+    {candidate?.kind==='single-wave'?formula&&candidate.segments.length>0&&<p className="physicalExpressionNote">{candidate.segments[0].type==='rarefaction'
+      ?<><MathLabel>{String.raw`R_1(\xi)`}</MathLabel> representa o perfil do leque calculado numericamente, não uma fórmula fechada.</>
+      :'No salto, a expressão usa o traço direito.'}</p>:
+      contact?formula&&<p className="physicalExpressionNote">{['RC','CR'].includes(candidate.pattern)&&<>O termo <MathLabel>{String.raw`R_1(\xi)`}</MathLabel> indica o leque numérico. </>}Nos saltos, a expressão usa o traço direito.</p>:
       composite?formula&&<p className="physicalExpressionNote">{candidate.provenance?.figure7
         ?'Nos saltos, a expressão usa o traço direito.'
         :<>Os termos <MathLabel>{String.raw`R_i(\xi)`}</MathLabel> indicam leques numéricos. Cada choque sônico coincide com a borda de um leque. Nos saltos, a expressão usa o traço direito.</>}</p>:
