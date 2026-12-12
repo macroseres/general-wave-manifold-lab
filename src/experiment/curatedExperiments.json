@@ -427,5 +427,34 @@
       "C-slow",
       "C-fast"
     ]
+  },
+  "sonic-shock-4": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Choque sônico Q4 · Choque com ponto final finito",
+    "flux": {
+      "a20": 4.5,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": -0.1,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": [
+        0.05,
+        -0.99
+      ],
+      "right": null
+    },
+    "study": "sonic-shock-4",
+    "layers": [
+      "C-slow",
+      "C-fast"
+    ]
   }
 }
