@@ -2417,7 +2417,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       {graphLabels.map(({key,x,y,width,height,color,name,tex,backdrop})=>
         <foreignObject key={key} x={x} y={y} width={width} height={height} pointerEvents="none" aria-label={name} style={{overflow:'visible'}}>
           <div className="statePlotCurveLabel" style={{color,fontSize:13,lineHeight:'20px',textAlign:'center',textShadow:'0 0 3px var(--gwml-bg-panel), 0 0 3px var(--gwml-bg-panel)'}}>
-            <span style={backdrop?{background:'var(--gwml-bg-panel)',color:'var(--gwml-text-primary)',borderRadius:3,padding:'1px 3px'}:undefined}><MathLabel>{tex}</MathLabel></span>
+            <span style={backdrop?{background:'var(--gwml-bg-panel)',color:'var(--gwml-text-primary)',padding:'1px 3px'}:undefined}><MathLabel>{tex}</MathLabel></span>
           </div>
         </foreignObject>
       )}

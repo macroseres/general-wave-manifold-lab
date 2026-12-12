@@ -1,4 +1,4 @@
-import {MathBlock,MathLabel} from './math/MathLabel.jsx'
+import {FitMathBlock,MathLabel} from './math/MathLabel.jsx'
 import {validatedKK} from '../math/solution/validatedKK.js'
 import {validatedCompositeLiu} from '../math/solution/validatedKR.js'
 import {validatedMixedLiu} from '../math/solution/validatedMixedLiu.js'
@@ -131,8 +131,8 @@ export default function PhysicalSolutionExpressions({candidate,solution,p,valida
     candidate?'Cadeia candidata · não certificada':'Órbita selecionada · não certificada'
   return <section className="physicalExpressions" aria-label="Expressões da realização física">
     <div className="physicalExpressionsHeader"><h3>Expressões da realização física</h3><span className="physicalExpressionStatus">{status}</span></div>
-    <MathBlock>{String.raw`U(x,t)=V(\xi),\qquad \xi=\frac{x}{t},\quad t>0`}</MathBlock>
-    {formula?<div className="physicalExpressionFormula"><MathBlock>{formula}</MathBlock></div>:<p className="physicalExpressionNote">Não há expressão por trechos validada para a seleção atual. Os estados e as velocidades disponíveis são insuficientes ou não estão ordenados.</p>}
+    <FitMathBlock>{String.raw`U(x,t)=V(\xi),\quad \xi=\frac{x}{t},\quad t>0`}</FitMathBlock>
+    {formula?<div className="physicalExpressionFormula"><FitMathBlock>{formula}</FitMathBlock></div>:<p className="physicalExpressionNote">Não há expressão por trechos validada para a seleção atual. Os estados e as velocidades disponíveis são insuficientes ou não estão ordenados.</p>}
     {candidate?.kind==='single-wave'?formula&&candidate.segments.length>0&&<p className="physicalExpressionNote">{candidate.segments[0].type==='rarefaction'
       ?<><MathLabel>{String.raw`R_1(\xi)`}</MathLabel> representa o perfil do leque calculado numericamente, não uma fórmula fechada.</>
       :'No salto, a expressão usa o traço direito.'}</p>:

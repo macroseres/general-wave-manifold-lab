@@ -9,9 +9,11 @@
   --gwml-fs-md: 13px;
   --gwml-fs-lg: 15px;
   --gwml-fs-xl: 18px;
-  --gwml-radius-sm: 4px;
-  --gwml-radius-md: 8px;
-  --gwml-radius-lg: 12px;
+  /* Square corners throughout: panels, controls and popovers. Round marks
+     (dots, radio buttons, the info icon) use 50% and are unaffected. */
+  --gwml-radius-sm: 0px;
+  --gwml-radius-md: 0px;
+  --gwml-radius-lg: 0px;
 }
 :root,
 :root[data-theme="dark"] {

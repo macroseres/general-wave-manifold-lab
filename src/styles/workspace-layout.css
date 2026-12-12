@@ -113,6 +113,12 @@
   display:flex;flex-direction:column;align-items:stretch;justify-content:stretch;
 }
 .workspaceLayout--states[data-panel-expanded="false"] > .stateGraphStage {grid-column:2}
+/* The scene is a card like the rail and the drawer beside it (the 2D plot
+   gets the same in scientific-ui.css): same stroke and corner radius, with
+   the docked toolbar clipped to the top corners. */
+.workspaceLayout--3d > .view {
+  border:1px solid var(--workspace-stroke);border-radius:var(--gwml-chrome-radius);
+}
 
 /* 3D: the left sidebar is a grid with the same rail/drawer as 2D. */
 .app > main.workspaceLayout--3d.threeDMain:not(.exploration3d) {
@@ -428,7 +434,8 @@
 }
 .workspaceLayout--states[data-panel-expanded="false"] > .statePhysicalColumn {grid-column:3}
 .statePhysicalColumn > .physicalEmbedded {
-  flex:1 1 auto;min-height:0;overflow:auto;padding:10px;border-radius:var(--gwml-radius-md);
+  flex:1 1 auto;min-height:0;overflow:auto;padding:10px;
+  border:1px solid var(--workspace-stroke);border-radius:var(--gwml-chrome-radius);
   container-type:inline-size;display:grid;align-content:start;gap:10px;
 }
 .statePhysicalResize {position:absolute;inset-block:0;inset-inline-start:calc(-1 * var(--workspace-gap) - 3px);width:calc(var(--workspace-gap) + 6px);cursor:col-resize;z-index:2;touch-action:none}

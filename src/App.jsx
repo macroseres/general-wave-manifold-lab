@@ -1,5 +1,6 @@
 import {hysteresisPaths} from './geometry/sonic/hysteresis.js'
 import {figure7Cases} from './experiment/isaacsonFigure7.js'
+import InfoIcon from './components/InfoIcon.jsx'
 import {isaacsonCompositeFigures} from './experiment/isaacsonCompositeFigures.js'
 import {isIsaacsonFigure3Flux} from './experiment/isaacsonFigure3a.js'
 import WaveChainOverview3D from './components/WaveChainOverview3D.jsx'
@@ -935,7 +936,7 @@ export default function App({initialLoad=null,onRestart=null}){
  useLayoutEffect(()=>{
    if(stateSpaceActive)lastStateSpacePanel.current=stateSpacePanel
  })
- return <div className="app"><a className="skipToWorkspace" href="#scientific-workspace">Ir para o ambiente científico</a><header className="gwmlTopbar"><div className="gwmlTopbarBrand"><AppBrandLogo /><strong>Wave Manifold Lab</strong><HeaderHoverMenu id="info" label="Informações técnicas do laboratório" symbol={<svg className="gwmlInfoIcon" aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.25"/><path d="M8 7.5v3.25" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round"/><circle cx="8" cy="5.25" r=".75" fill="currentColor"/></svg>} openId={openHeaderMenu} setOpenId={setOpenHeaderMenu} align="left"><div className="gwmlVersionPopover">
+ return <div className="app"><a className="skipToWorkspace" href="#scientific-workspace">Ir para o ambiente científico</a><header className="gwmlTopbar"><div className="gwmlTopbarBrand"><AppBrandLogo /><strong>Wave Manifold Lab</strong><HeaderHoverMenu id="info" label="Informações técnicas do laboratório" symbol={<InfoIcon/>} openId={openHeaderMenu} setOpenId={setOpenHeaderMenu} align="left"><div className="gwmlVersionPopover">
   <div className="gwmlVersionHeading"><strong>General Wave Manifold Lab</strong><small translate="no">{locale.translate('Versão')} {metadata.version}</small></div>
   <p translate="no">{locale.translate('Fluxo quadrático geral')}</p>
   <dl>

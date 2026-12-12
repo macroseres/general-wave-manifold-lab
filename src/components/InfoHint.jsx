@@ -1,4 +1,5 @@
 import {useId,useRef,useState} from 'react'
+import InfoIcon from './InfoIcon.jsx'
 
 const BUBBLE_WIDTH=280,MARGIN=8
 
@@ -32,7 +33,7 @@ export default function InfoHint({children,label='Mais informações',className=
       onBlur={()=>{setPinned(false);setPosition(null)}}
       onKeyDown={event=>{if(event.key==='Escape'){setPinned(false);setPosition(null)}}}
       onClick={event=>{stop(event);if(pinned){setPinned(false);setPosition(null)}else{setPinned(true);place()}}}>
-      <span aria-hidden="true">i</span>
+      <InfoIcon/>
     </button>
     <span id={id} role="tooltip" className="infoHintBubble" data-visible={position?'':undefined}
       style={position?{left:position.left,width:position.width,top:position.top,bottom:position.bottom}:undefined}>{children}</span>
