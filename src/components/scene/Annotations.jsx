@@ -54,13 +54,15 @@ function AxisScreenAnchors({tauMax,YMax,axisScale,onPositions}) {
       if(!found)continue
       const dx=found.x-ox,dy=found.y-oy
       const distance=Math.hypot(dx,dy)
-      // Offset each label 16 screen pixels beyond its axis tip.
+      // The label starts just past the arrowhead, along the axis on screen;
+      // ux, uy tell the overlay which edge of the label touches the tip.
       // When a ray is viewed end-on, use a stable screen direction.
       const ux=distance>2?dx/distance:(axis.id==='Y'?0:axis.id==='zcMinus'?-1:1)
       const uy=distance>2?dy/distance:(axis.id==='Y'?-1:0)
       next[axis.id]={
-        x:THREE.MathUtils.clamp(found.x+16*ux,32,size.width-32),
-        y:THREE.MathUtils.clamp(found.y+16*uy,72,size.height-56),
+        x:THREE.MathUtils.clamp(found.x+8*ux,32,size.width-32),
+        y:THREE.MathUtils.clamp(found.y+8*uy,72,size.height-56),
+        ux,uy,
       }
     }
     const old=previous.current

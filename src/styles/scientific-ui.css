@@ -796,3 +796,30 @@
 /* Asked before an experiment is opened. */
 .helpDialog.experimentLoadDialog{ width: min(460px, calc(100vw - 24px)); height: auto; }
 .experimentLoadActions{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+/* Experiment admin (development only). */
+.experimentAdminDialog{ width: min(1180px, 96vw); }
+.experimentAdminBody{ display: grid; grid-template-columns: minmax(220px, 300px) 1fr; min-height: 0; flex: 1; }
+.experimentAdminList{ display: flex; flex-direction: column; gap: 8px; padding: 12px; border-right: 1px solid var(--gwml-hairline); min-height: 0; }
+.experimentAdminList ul{ list-style: none; margin: 0; padding: 0; overflow: auto; }
+.experimentAdminList li button{ width: 100%; text-align: left; justify-content: flex-start; font-size: var(--gwml-fs-sm); padding: 5px 8px; }
+.experimentAdminList li button[aria-current="true"]{ background: var(--gwml-chrome-selection); color: var(--gwml-chrome-selected-text); }
+.experimentAdminBadge{ margin-left: 6px; color: var(--gwml-accent, #4cc2ff); }
+.experimentAdminEditor{ overflow: auto; padding: 8px 20px 24px; }
+.experimentAdminEditor h3{ margin: 6px 0 2px; font-size: var(--gwml-fs-lg); }
+.experimentAdminMeta{ font-size: var(--gwml-fs-sm); color: var(--gwml-text-secondary); margin: 0 0 6px; }
+.experimentAdminGroup{ border: 1px solid var(--gwml-hairline); border-radius: var(--gwml-radius-md, 8px); margin: 12px 0 0; padding: 8px 12px 10px; }
+.experimentAdminGroup legend{ font-weight: 600; padding: 0 4px; }
+.experimentAdminRow{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0; }
+.experimentAdminRow > span{ min-width: 150px; color: var(--gwml-text-secondary); }
+.experimentAdminLayers{ display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 4px 12px; }
+.experimentAdminFlux{ display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 12px; }
+.experimentAdminNumber{ display: inline-flex; align-items: center; gap: 6px; }
+.experimentAdminNumber > span{ color: var(--gwml-text-secondary); min-width: 34px; }
+.experimentAdminNumber input{ width: 90px; }
+.experimentAdminProblem{ color: var(--gwml-danger, #ff7a7a); }
+.experimentAdminStatus{ color: var(--gwml-text-secondary); font-size: var(--gwml-fs-sm); }
+@media (max-width: 900px){ .experimentAdminBody{ grid-template-columns: 1fr; } .experimentAdminList{ max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--gwml-hairline); } }
+.experimentAdminDialog label{ display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.experimentAdminDialog input[type="checkbox"]{ width: auto; margin: 0; }
+.experimentAdminDialog .experimentAdminRow > label:first-child{ min-width: 60px; }

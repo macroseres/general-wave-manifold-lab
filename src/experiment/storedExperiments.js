@@ -1,7 +1,11 @@
 // Edited copies of the menu experiments, kept in the browser under the id of
 // their entry and always in the standard form.
 import {catalogEntries} from './catalog.js'
-import {parseExperiment,serializeExperiment} from './schema.js'
+import {parseExperiment,serializeExperiment,validateExperiment} from './schema.js'
+// The menu experiments as they were redone in the app and exported with
+// "Exportar experimentos salvos": they replace the entries of the code, for
+// everyone. A copy edited in this browser still comes first.
+import curated from './curatedExperiments.json' with {type: 'json'}
 
 const PREFIX='gwml-experiment:'
 const LEGACY_PREFIX='gwml-edited-preset:'
@@ -13,15 +17,29 @@ export const storedExperimentKey=entry=>PREFIX+entry.id
 const withEntryLayers=(experiment,entry)=>
   experiment.layers||!entry.experiment.layers?experiment:{...experiment,layers:entry.experiment.layers}
 
+let curatedExperiments=curated
+/** The curated experiments now in use, by entry id. */
+export const curatedExperimentMap=()=>curatedExperiments
+/** Replaces them while the app runs: the admin calls it after writing the file. */
+export function replaceCuratedExperiments(map){curatedExperiments=map??{}}
+
+/** The experiment of an entry as published: the curated one if any, else the code's. */
+export function publishedExperiment(entry){
+  const experiment=curatedExperiments[entry.id]
+  if(!experiment)return entry.experiment
+  try{return validateExperiment({...experiment,title:entry.title})}
+  catch{return entry.experiment}
+}
+
 /** The edited copy of an entry, or the entry itself; a broken copy is dropped. */
 export function storedExperiment(entry,storage=globalThis.localStorage){
   const key=storedExperimentKey(entry)
   const saved=storage?.getItem(key)
-  if(!saved)return entry.experiment
+  if(!saved)return publishedExperiment(entry)
   try{return withEntryLayers(parseExperiment(saved),entry)}
   catch{
     storage.removeItem(key)
-    return entry.experiment
+    return publishedExperiment(entry)
   }
 }
 
@@ -56,4 +74,23 @@ export function convertStoredExperiments(storage=globalThis.localStorage){
     storage.removeItem(key)
   }
   return {kept,deleted:legacy.length-kept}
+}
+
+/**
+ * Every menu experiment saved in this browser, by entry id, in the form of
+ * curatedExperiments.json: exporting them and copying the file into the code
+ * publishes them. A copy that no longer parses is left out.
+ */
+export function savedMenuExperiments(storage=globalThis.localStorage){
+  const saved={}
+  if(!storage)return saved
+  for(let i=0;i<storage.length;i++){
+    const key=storage.key(i)
+    if(!key?.startsWith(PREFIX))continue
+    try{saved[key.slice(PREFIX.length)]=parseExperiment(storage.getItem(key))}
+    catch{
+      // A broken copy is not exported.
+    }
+  }
+  return Object.fromEntries(Object.entries(saved).sort(([a],[b])=>a.localeCompare(b)))
 }

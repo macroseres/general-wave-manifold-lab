@@ -61,7 +61,7 @@ import {sonicData} from './math/sonic/sonic.js';
 import TablerNavIcon from './components/TablerNavIcon.jsx'
 import {doubleSonicBtIntersection} from './math/sonic/intersections.js'
 import {inflectionCoincidenceStatePoints,isBtRealPolesFlow} from './geometry/sonic/btDiskProjection.js'
-import {hugoniotSpectralDiagnostic} from './math/state/hugoniotSpectrum.js';import {createExperiment,parseExperiment,serializeExperiment} from './experiment/schema';import {LAYER_IDS} from './experiment/layers.js';import {btRealPolesEntry,chainEntry,compositeEntry,currentFluxChainExperiment,figure3Entry,figure7Entry,schaefferShearerEntry,sonicShockEntry} from './experiment/catalog.js';import {convertStoredExperiments,storedExperiment,storedExperimentKey} from './experiment/storedExperiments.js';import {DEFAULT_STATE_WINDOW} from './geometry/state/stateSpaceView.js';import ExperimentLoadDialog from './components/ExperimentLoadDialog.jsx';import './styles/tokens.css';import './style.css';import './styles/scientific-ui.css';import './styles/workspace-layout.css';import './styles/workspace-toolbar.css';import './styles/workspace-panel-content.css'
+import {hugoniotSpectralDiagnostic} from './math/state/hugoniotSpectrum.js';import {createExperiment,parseExperiment,serializeExperiment} from './experiment/schema';import {LAYER_IDS} from './experiment/layers.js';import {btRealPolesEntry,chainEntry,compositeEntry,currentFluxChainExperiment,figure3Entry,figure7Entry,schaefferShearerEntry,sonicShockEntry} from './experiment/catalog.js';import {convertStoredExperiments,savedMenuExperiments,storedExperiment,storedExperimentKey} from './experiment/storedExperiments.js';import {DEFAULT_STATE_WINDOW} from './geometry/state/stateSpaceView.js';import ExperimentLoadDialog from './components/ExperimentLoadDialog.jsx';import './styles/tokens.css';import './style.css';import './styles/scientific-ui.css';import './styles/workspace-layout.css';import './styles/workspace-toolbar.css';import './styles/workspace-panel-content.css'
 
 // Heavy or rarely used views load on demand, so the initial bundle excludes Three.js and the documentation.
 const emptyCompositeScene=buildCompositeSceneData(null,0,0,{showMinus:false,showPlus:false})
@@ -70,6 +70,9 @@ function restoreCompositeView(){
   catch{return false}
 }
 const Scene=lazy(()=>import('./components/Scene'))
+// The experiment admin exists only under `npm run dev`: in the published
+// build this is null and the component is not even bundled.
+const ExperimentAdmin=import.meta.env.DEV?lazy(()=>import('./components/ExperimentAdmin.jsx')):null
 const DocumentationWorkspace=lazy(()=>import('./components/DocumentationWorkspace.jsx'))
 const UserManualDialog=lazy(()=>import('./components/UserManualDialog.jsx'))
 const PhysicalSpaceDialog=lazy(()=>import('./components/PhysicalSpaceDialog.jsx'))
@@ -616,6 +619,13 @@ export default function App({initialLoad=null,onRestart=null}){
      for(const id of LAYER_IDS)experimentLayers[id][1](experiment.layers.includes(id))
    }
    const workspace=experiment.study?showStudy(experiment.study,experiment):'states'
+   // The 3D view saved with the experiment replaces the one its study sets.
+   const saved3d=experiment.view3d
+   if(saved3d?.axisScale)setAxisScale({...saved3d.axisScale})
+   if(saved3d?.samplingWindow){
+     const window=saved3d.samplingWindow
+     setTauMin(window.tauMin);setTauMax(window.tauMax);setYMin(window.YMin);setYMax(window.YMax)
+   }
    setLoadedStudy(experiment.study&&workspace?{id:experiment.study,p:flux,riemannStates:states}:null)
    setEditingSource(source)
    setExperimentStatus((experiment.study&&!workspace?'Estudo desconhecido; abertos o fluxo e os estados · ':'Experimento aberto · ')+experiment.title)
@@ -624,6 +634,8 @@ export default function App({initialLoad=null,onRestart=null}){
  }
  const [loadedStudy,setLoadedStudy]=useState(null)
  const [pendingLoad,setPendingLoad]=useState(null)
+ const [showExperimentAdmin,setShowExperimentAdmin]=useState(false)
+ const closeExperimentAdmin=useCallback(()=>setShowExperimentAdmin(false),[])
  // Opening asks whether the layers and the view now active stay as they are
  // or go back to their defaults first.
  const requestExperiment=(experiment,source=null)=>{setOpenHeaderMenu(null);setPendingLoad({experiment,source})}
@@ -647,7 +659,8 @@ export default function App({initialLoad=null,onRestart=null}){
    riemannStates[side]?.every((value,index)=>value===requestedComposite[side][index]))?requestedComposite:null
  // The experiment of what is open now: the flux and the states, the
  // construction if one was asked for, the window of the plane if it is not
- // the default one, and the study if it still matches them.
+ // the default one, the study if it still matches them, the layers, and the
+ // 3D view (visual scale and sampling window).
  const captureExperiment=()=>{
    const candidate=profileCandidates[selectedRiemannCandidate]
    const window=statePointViewRef.current?.window
@@ -659,6 +672,7 @@ export default function App({initialLoad=null,onRestart=null}){
      stateWindow:defaultWindow?undefined:{...window},
      study,
      layers:LAYER_IDS.filter(id=>experimentLayers[id][0]),
+     view3d:{axisScale:{...axisScale},samplingWindow:{tauMin,tauMax,YMin,YMax}},
    })
  }
  const saveOpenedExperiment=async()=>{
@@ -721,6 +735,24 @@ export default function App({initialLoad=null,onRestart=null}){
      a.click()
      URL.revokeObjectURL(url)
      setExperimentStatus('Experimento exportado.')
+   }catch(error){setExperimentStatus('Falha ao exportar: '+error.message)}
+ }
+ // The menu experiments saved in this browser, in one file that the code reads
+ // as src/experiment/curatedExperiments.json.
+ const exportSavedExperiments=()=>{
+   try{
+     const saved=savedMenuExperiments(globalThis.localStorage)
+     const count=Object.keys(saved).length
+     if(!count){setExperimentStatus('Nenhum experimento do menu foi salvo neste navegador.');return}
+     const blob=new Blob([JSON.stringify(saved,null,2)+'\n'],{type:'application/json'})
+     const url=URL.createObjectURL(blob)
+     const a=document.createElement('a')
+     a.href=url
+     a.download='curatedExperiments.json'
+     a.click()
+     URL.revokeObjectURL(url)
+     setExperimentStatus(`Exportados ${count} experimentos salvos.`)
+     setOpenHeaderMenu(null)
    }catch(error){setExperimentStatus('Falha ao exportar: '+error.message)}
  }
  const importExperiment=async event=>{
@@ -931,6 +963,10 @@ export default function App({initialLoad=null,onRestart=null}){
       <div className="experimentFileActions">
         <button type="button" onClick={openExperimentFile}>Abrir arquivo…</button>
         <button type="button" onClick={exportExperiment}>Salvar em arquivo…</button>
+        {ExperimentAdmin&&<button type="button" onClick={()=>{setOpenHeaderMenu(null);setShowExperimentAdmin(true)}}
+          title="Só em desenvolvimento: edita o padrão de cada experimento do menu">Admin dos experimentos…</button>}
+        <button type="button" onClick={exportSavedExperiments}
+          title="Baixa num só arquivo os experimentos do menu salvos neste navegador, para publicá-los no código">Exportar experimentos salvos…</button>
       </div>
 
       <fieldset className="chainExampleMenu">
@@ -1103,12 +1139,14 @@ export default function App({initialLoad=null,onRestart=null}){
   </div>
   <input ref={importRef} className="experimentFileInput" type="file" accept="application/json,.json" onChange={importExperiment}/>
   <ExperimentLoadDialog experiment={pendingLoad?.experiment} onKeep={keepAndOpen} onReset={resetAndOpen} onCancel={cancelLoad}/>
+  {ExperimentAdmin&&showExperimentAdmin&&<Suspense fallback={null}><ExperimentAdmin captureCurrent={captureExperiment}
+    onOpenEntry={entry=>{setShowExperimentAdmin(false);openEntry(entry)}} onClose={closeExperimentAdmin}/></Suspense>}
 </nav></header><WorkspaceLayout as="main" kind={activeWorkspace} expanded={desktop3dControls} id="scientific-workspace" tabIndex={-1} data-physical={physical3dVisible?'true':undefined} style={physical3dVisible?{'--state-physical-width':physical3dWidth+'px'}:undefined} className={activeWorkspace==='3d'?`threeDMain ${exploration3d?'exploration3d':''} ${!desktop3dControls?'controlsCollapsed':''} ${!desktop3dInspection?'inspectionCollapsed':''} ${['point','waves','singular','charts'].includes(activity3dLeft)?'leftInspectActive':'leftControlsActive'}`:'workspaceMain'}>{activeWorkspace==='3d'&&<aside id="three-d-controls" className="scientificSidebar unifiedSidebar" data-activity={activity3dLeft} aria-label="Controles da variedade tridimensional"><WorkspaceRail className="gwmlActivityRail" ariaLabel="Categorias dos controles 3D"
  items={threeDTools}
  active={activity3dLeft} expanded={desktop3dControls}
  onSelect={id=>{setActivity3dLeft(id);if(id==='physical')setShow3dPhysical(true);if(['point','waves','singular','charts'].includes(id)){setDesktop3dInspection(true)}setDesktop3dControls(true)}}
  onCollapse={()=>setDesktop3dControls(v=>!v)}/>
- <ContinuousSidebarPanel className="workspacePanelDrawer">{['surfaces','curves','points','fields','view','states'].includes(activity3dLeft)&&<GraphVisibilityHeading/>}{activity3dLeft==='physical'&&<div className="statePanelSection statePhysicalDetails" data-activity-section="physical"><Suspense fallback={null}><PhysicalSpaceDialog view="details" {...physicalPanel} onOpenChains={()=>openStatePanel('chains')}/></Suspense></div>}<details className="sidebarSection workspacePanelSection workspaceDisclosure" open data-panel-category="view"><summary>Enquadramento</summary><div className="sidebarSectionBody"><div className="scaleActions"><button className="scaleReset" onClick={()=>setAxisScale({tau:1.75,Y:.25,zc:2.55})}>Restaurar escala padrão</button><button className="scaleReset" onClick={()=>setAxisScale({tau:1,Y:1,zc:1})}>Escala 1:1</button><button className="scaleReset" onClick={fit3DView}>Ajustar vista 3D</button></div><small>Ajustar vista 3D enquadra os objetos visíveis. Use Escala 1:1 para dar o mesmo peso aos três eixos.</small><SceneVisibilityRow label="Setas nas curvas 3D" checked={showCurveArrows} onChange={e=>setShowCurveArrows(e.target.checked)}/></div></details><details className="sidebarSection workspacePanelSection workspaceDisclosure" data-panel-category="view"><summary>Escala visual</summary><div className="sidebarSectionBody"><label className="sceneNumericRow"><MathLabel>{String.raw`\tau`}</MathLabel><input aria-label="Escala τ" type="number" min="0.05" step="0.1" value={axisScale.tau} onChange={e=>setAxisScale({...axisScale,tau:Math.max(.05,Number(e.target.value)||.05)})}/></label><label className="sceneNumericRow"><MathLabel>{String.raw`Y`}</MathLabel><input aria-label="Escala Y" type="number" min="0.05" step="0.1" value={axisScale.Y} onChange={e=>setAxisScale({...axisScale,Y:Math.max(.05,Number(e.target.value)||.05)})}/></label><label className="sceneNumericRow"><MathLabel>{String.raw`z_c`}</MathLabel><input aria-label="Escala z_c" type="number" min="0.05" step="0.1" value={axisScale.zc} onChange={e=>setAxisScale({...axisScale,zc:Math.max(.05,Number(e.target.value)||.05)})}/></label></div></details><details className="sidebarSection workspacePanelSection workspaceDisclosure" data-panel-category="view"><summary>Janela de amostragem</summary><div className="sidebarSectionBody"><small>Limites de amostragem em <MathLabel>{String.raw`(\tau,Y)`}</MathLabel>.</small><label className="sceneNumericRow"><MathLabel>{String.raw`\tau_{\min}`}</MathLabel><input aria-label="τ min" type="number" value={tauMin} onChange={e=>setTauMin(Number(e.target.value))}/></label><label className="sceneNumericRow"><MathLabel>{String.raw`\tau_{\max}`}</MathLabel><input aria-label="τ max" type="number" value={tauMax} onChange={e=>setTauMax(Number(e.target.value))}/></label><label className="sceneNumericRow"><MathLabel>{String.raw`Y_{\min}`}</MathLabel><input aria-label="Y min" type="number" value={YMin} onChange={e=>setYMin(Number(e.target.value))}/></label><label className="sceneNumericRow"><MathLabel>{String.raw`Y_{\max}`}</MathLabel><input aria-label="Y max" type="number" value={YMax} onChange={e=>setYMax(Number(e.target.value))}/></label></div></details><details className="sidebarSection workspacePanelSection workspaceDisclosure" open data-panel-category="surfaces"><summary>Superfícies</summary><div className="sidebarSectionBody surfaceControls">
+ <ContinuousSidebarPanel className="workspacePanelDrawer">{['surfaces','curves','points','fields','view','states'].includes(activity3dLeft)&&<GraphVisibilityHeading/>}{activity3dLeft==='physical'&&<div className="statePanelSection statePhysicalDetails" data-activity-section="physical"><Suspense fallback={null}><PhysicalSpaceDialog view="details" {...physicalPanel} onOpenChains={()=>openStatePanel('chains')}/></Suspense></div>}<details className="sidebarSection workspacePanelSection workspaceDisclosure" open data-panel-category="view"><summary>Enquadramento</summary><div className="sidebarSectionBody"><div className="scaleActions"><button className="scaleReset" onClick={()=>setAxisScale({tau:1.75,Y:.25,zc:2.55})}>Restaurar escala padrão</button><button className="scaleReset" onClick={()=>setAxisScale({tau:1,Y:1,zc:1})}>Escala 1:1</button><button className="scaleReset" onClick={fit3DView}>Ajustar vista 3D</button></div><small>Ajustar vista 3D enquadra os objetos visíveis. Use Escala 1:1 para dar o mesmo peso aos três eixos.</small><SceneVisibilityRow label="Setas nas curvas 3D" checked={showCurveArrows} onChange={e=>setShowCurveArrows(e.target.checked)}/></div></details><details open className="sidebarSection workspacePanelSection workspaceDisclosure" data-panel-category="view"><summary>Escala visual</summary><div className="sidebarSectionBody"><label className="sceneNumericRow"><MathLabel>{String.raw`\tau`}</MathLabel><input aria-label="Escala τ" type="number" min="0.05" step="0.1" value={axisScale.tau} onChange={e=>setAxisScale({...axisScale,tau:Math.max(.05,Number(e.target.value)||.05)})}/></label><label className="sceneNumericRow"><MathLabel>{String.raw`Y`}</MathLabel><input aria-label="Escala Y" type="number" min="0.05" step="0.1" value={axisScale.Y} onChange={e=>setAxisScale({...axisScale,Y:Math.max(.05,Number(e.target.value)||.05)})}/></label><label className="sceneNumericRow"><MathLabel>{String.raw`z_c`}</MathLabel><input aria-label="Escala z_c" type="number" min="0.05" step="0.1" value={axisScale.zc} onChange={e=>setAxisScale({...axisScale,zc:Math.max(.05,Number(e.target.value)||.05)})}/></label></div></details><details open className="sidebarSection workspacePanelSection workspaceDisclosure" data-panel-category="view"><summary>Janela de amostragem</summary><div className="sidebarSectionBody"><small>Limites de amostragem em <MathLabel>{String.raw`(\tau,Y)`}</MathLabel>.</small><label className="sceneNumericRow"><MathLabel>{String.raw`\tau_{\min}`}</MathLabel><input aria-label="τ min" type="number" value={tauMin} onChange={e=>setTauMin(Number(e.target.value))}/></label><label className="sceneNumericRow"><MathLabel>{String.raw`\tau_{\max}`}</MathLabel><input aria-label="τ max" type="number" value={tauMax} onChange={e=>setTauMax(Number(e.target.value))}/></label><label className="sceneNumericRow"><MathLabel>{String.raw`Y_{\min}`}</MathLabel><input aria-label="Y min" type="number" value={YMin} onChange={e=>setYMin(Number(e.target.value))}/></label><label className="sceneNumericRow"><MathLabel>{String.raw`Y_{\max}`}</MathLabel><input aria-label="Y max" type="number" value={YMax} onChange={e=>setYMax(Number(e.target.value))}/></label></div></details><details className="sidebarSection workspacePanelSection workspaceDisclosure" open data-panel-category="surfaces"><summary>Superfícies</summary><div className="sidebarSectionBody surfaceControls">
 <div className="surfaceControlGroup"><div className="surfaceControlHeading">Característica <span><MathLabel>{String.raw`\mathcal C`}</MathLabel></span></div><SceneVisibilityRow tex={String.raw`\mathcal C_s`} label="Característica lenta" color={characteristicSurfaceColors.slow} checked={showCharacteristicSlow} onChange={e=>{if(characteristicVisibilitySnapshot.current){const old=characteristicVisibilitySnapshot.current;characteristicVisibilitySnapshot.current=null;setShowCharacteristicSlow(old.slow);setShowCharacteristicFast(old.fast);}setShowCharacteristicSlow(e.target.checked)}}/><SceneVisibilityRow tex={String.raw`\mathcal C_f`} label="Característica rápida" color={characteristicSurfaceColors.fast} checked={showCharacteristicFast} onChange={e=>{if(characteristicVisibilitySnapshot.current){const old=characteristicVisibilitySnapshot.current;characteristicVisibilitySnapshot.current=null;setShowCharacteristicSlow(old.slow);setShowCharacteristicFast(old.fast);}setShowCharacteristicFast(e.target.checked)}}/><SceneVisibilityRow tex={String.raw`\mathcal C`} label="Superfície característica" checked={showCharacteristicSlow||showCharacteristicFast} onChange={toggleCharacteristicGroup}/></div><div className="surfaceControlGroup"><div className="surfaceControlHeading">Sônicas <span><MathLabel>{String.raw`\mathcal S^- \cdot \mathcal S^+`}</MathLabel></span></div><SceneVisibilityRow tex={String.raw`\mathcal S^-`} label="Sônica à esquerda" checked={showSMinus} onChange={e=>setShowSMinus(e.target.checked)}/><SceneVisibilityRow tex={String.raw`\mathcal S^+`} label="Sônica à direita" checked={showSPlus} onChange={e=>setShowSPlus(e.target.checked)}/></div><div className="surfaceControlGroup"><div className="surfaceControlHeading">Hopf</div><SceneVisibilityRow tex={String.raw`\mathrm{Hopf}^-`} label="Superfície de Hopf à esquerda" checked={showHopfMinus} onChange={e=>setShowHopfMinus(e.target.checked)}/><SceneVisibilityRow tex={String.raw`\mathrm{Hopf}^+`} label="Superfície de Hopf à direita" checked={showHopfPlus} onChange={e=>setShowHopfPlus(e.target.checked)}/></div>
 <div className="surfaceControlGroup">
   <div className="surfaceControlHeading">Construção de ondas</div>

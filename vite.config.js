@@ -1,11 +1,12 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import documentationLibrary from './scripts/documentation-library.js'
+import experimentAdmin from './scripts/experiment-admin.js'
 
 // Set VITE_BASE=/<repository-name>/ when deploying under a sub-path
 // (for example GitHub Pages). Defaults to the site root.
 export default defineConfig({
-  plugins: [react(), documentationLibrary()],
+  plugins: [react(), documentationLibrary(), experimentAdmin()],
   base: process.env.VITE_BASE ?? '/',
   build: {
     rolldownOptions: {

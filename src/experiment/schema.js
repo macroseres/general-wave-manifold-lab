@@ -3,7 +3,8 @@
 // the window of the state plane and the built-in study it shows. Everything
 // computed from them (curves, chains, checks) and the rest of the view
 // (scales, panels, fields) is left to the app. It may also name the layers
-// it shows; then it opens with exactly those on.
+// it shows; then it opens with exactly those on. It may also keep the 3D
+// view: the visual scale of the axes and the sampling window in (τ,Y).
 
 import {LAYER_IDS} from './layers.js'
 
@@ -11,7 +12,7 @@ const EXPERIMENT_SCHEMA='general-wave-manifold-lab/experiment'
 const EXPERIMENT_SCHEMA_VERSION=5
 
 export const COEFFICIENT_KEYS=['a20','a11','a02','a10','a01','b20','b11','b02','b10','b01']
-const KEYS=['schema','schemaVersion','title','flux','states','construction','stateWindow','study','layers']
+const KEYS=['schema','schemaVersion','title','flux','states','construction','stateWindow','study','layers','view3d']
 const WINDOW_KEYS=['uMin','uMax','vMin','vMax']
 
 function plainObject(value,name){
@@ -45,6 +46,29 @@ function stateWindow(value){
   const window=Object.fromEntries(WINDOW_KEYS.map(key=>[key,finiteNumber(value[key],`stateWindow.${key}`)]))
   if(window.uMin>=window.uMax||window.vMin>=window.vMax)throw new Error('stateWindow: o mínimo deve ser menor que o máximo')
   return window
+}
+function view3d(value){
+  plainObject(value,'view3d')
+  onlyKeys(value,['axisScale','samplingWindow'],'view3d')
+  const view={}
+  if(value.axisScale!==undefined){
+    plainObject(value.axisScale,'view3d.axisScale')
+    onlyKeys(value.axisScale,['tau','Y','zc'],'view3d.axisScale')
+    view.axisScale=Object.fromEntries(['tau','Y','zc'].map(key=>{
+      const scale=finiteNumber(value.axisScale[key],`view3d.axisScale.${key}`)
+      if(!(scale>0))throw new Error(`view3d.axisScale.${key} deve ser positivo`)
+      return [key,scale]
+    }))
+  }
+  if(value.samplingWindow!==undefined){
+    const keys=['tauMin','tauMax','YMin','YMax']
+    plainObject(value.samplingWindow,'view3d.samplingWindow')
+    onlyKeys(value.samplingWindow,keys,'view3d.samplingWindow')
+    const window=Object.fromEntries(keys.map(key=>[key,finiteNumber(value.samplingWindow[key],`view3d.samplingWindow.${key}`)]))
+    if(window.tauMin>=window.tauMax||window.YMin>=window.YMax)throw new Error('view3d.samplingWindow: o mínimo deve ser menor que o máximo')
+    view.samplingWindow=window
+  }
+  return view
 }
 function layers(value){
   if(!Array.isArray(value))throw new Error('layers deve ser uma lista')
@@ -80,10 +104,11 @@ export function validateExperiment(input){
   if(input.stateWindow!==undefined)experiment.stateWindow=stateWindow(input.stateWindow)
   if(input.study!==undefined)experiment.study=text(input.study,'study')
   if(input.layers!==undefined)experiment.layers=layers(input.layers)
+  if(input.view3d!==undefined)experiment.view3d=view3d(input.view3d)
   return experiment
 }
 
-export function createExperiment({title,flux,states,construction,stateWindow,study,layers}){
+export function createExperiment({title,flux,states,construction,stateWindow,study,layers,view3d}){
   return validateExperiment({
     schema:EXPERIMENT_SCHEMA,schemaVersion:EXPERIMENT_SCHEMA_VERSION,title,flux,
     states:{left:states?.left??null,right:states?.right??null},
@@ -91,6 +116,7 @@ export function createExperiment({title,flux,states,construction,stateWindow,stu
     ...(stateWindow?{stateWindow}:{}),
     ...(study?{study}:{}),
     ...(layers?{layers}:{}),
+    ...(view3d?{view3d}:{}),
   })
 }
 

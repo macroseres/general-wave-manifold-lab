@@ -123,3 +123,12 @@ test('a broken edited copy is dropped and the menu entry is used',()=>{
   assert.deepEqual(storedExperiment(entry,storage),entry.experiment)
   assert.equal(storage.getItem(storedExperimentKey(entry)),null)
 })
+
+test('an experiment keeps the 3D view: visual scale and sampling window',()=>{
+  const flux=Object.fromEntries(['a20','a11','a02','a10','a01','b20','b11','b02','b10','b01'].map((key,i)=>[key,i/10]))
+  const view3d={axisScale:{tau:2.5,Y:.6,zc:2.5},samplingWindow:{tauMin:-1.5,tauMax:1.5,YMin:-3.5,YMax:3.5}}
+  const experiment=createExperiment({flux,states:{left:[0,1],right:[1,0]},view3d})
+  assert.deepEqual(parseExperiment(serializeExperiment(experiment)).view3d,view3d)
+  assert.throws(()=>validateExperiment({...experiment,view3d:{axisScale:{tau:0,Y:1,zc:1}}}),/positivo/)
+  assert.throws(()=>validateExperiment({...experiment,view3d:{samplingWindow:{tauMin:1,tauMax:0,YMin:0,YMax:1}}}),/mínimo/)
+})

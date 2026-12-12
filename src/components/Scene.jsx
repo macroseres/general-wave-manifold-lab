@@ -1152,15 +1152,19 @@ const SceneScreenLabels=forwardRef(function SceneScreenLabels({showAxes},ref){
     ].map(label=>{
       const axis=axisScreenPositions[label.id]
       if(!axis)return null
-      const top=axis.y+(label.id==='zcPlus'?-25:label.id==='zcMinus'?5:-9)
+      // The label sits at the tip of its axis: the edge facing the axis touches
+      // the tip and the label extends outward along the axis direction.
+      const ux=axis.ux??0,uy=axis.uy??0
       const reservedWidth=label.id.startsWith('zc')?48:18
+      const centerX=axis.x+ux*reservedWidth/2,centerY=axis.y+uy*9
+      const top=centerY-9
       const overlaps=pointLabelPositions.some(point=>
-        point.x<axis.x+reservedWidth/2&&point.x+(point.width??58)>axis.x-reservedWidth/2&&point.y<top+18&&point.y+(point.height??24)>top)
+        point.x<centerX+reservedWidth/2&&point.x+(point.width??58)>centerX-reservedWidth/2&&point.y<top+18&&point.y+(point.height??24)>top)
       if(overlaps)return null
       return <div key={label.id} aria-label={label.name}
       title={label.id.startsWith('zc')?'z_c=(2/π) arctan z · z=±∞ nos bordos z_c=±1':undefined}
       style={{position:'absolute',left:axis.x,top:axis.y,
-        transform:label.id==='zcPlus'?'translate(-50%,-130%)':label.id==='zcMinus'?'translate(-50%,30%)':'translate(-50%,-50%)',pointerEvents:'none',zIndex:30,color:'var(--gwml-text-primary)',
+        transform:`translate(${(-50+50*ux).toFixed(1)}%,${(-50+50*uy).toFixed(1)}%)`,pointerEvents:'none',zIndex:30,color:'var(--gwml-text-primary)',
         fontSize:14,fontWeight:600,whiteSpace:'nowrap'}}>
       <SceneMathLabel>{label.tex}</SceneMathLabel>
     </div>})}
