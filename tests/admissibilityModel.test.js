@@ -4,8 +4,8 @@ import {admissibilityModel,admissibilityModels,laxCriterion,liuCriterion,selectR
 import {assessWaveChain} from '../src/math/solution/waveChainAssessment.js'
 
 const interior=(name,family=null)=>({kind:'spectral-interior',name,family})
-const shock=({index=0,family='slow',spectral=interior('one-shock',1),liu='no-sampled-violation',lax='strict-endpoint-configuration',sonicSide=null}={})=>({
-  index,type:'shock',family,sonicSide,spectral,conservation:{status:'numerically-compatible'},
+const shock=({index=0,family='slow',spectral=interior('one-shock',1),liu='no-sampled-violation',lax='strict-endpoint-configuration',sonicSide=null,sonicLax=null}={})=>({
+  index,type:'shock',family,sonicSide,sonicLax,spectral,conservation:{status:'numerically-compatible'},
   admissibility:{lax:{status:lax},liu:{status:liu}},
 })
 const fan=index=>({index,type:'rarefaction',family:'fast',fan:{status:'sampled-speed-ordered'},
@@ -26,8 +26,12 @@ test('Lax is read from the endpoint spectra and the declared family', () => {
   assert.equal(laxCriterion(shock({spectral:interior('crossing')})).status,'violated')
   assert.equal(laxCriterion(shock({family:'fast'})).reason,'family-mismatch')
   assert.equal(laxCriterion(shock({spectral:{kind:'non-strict-hyperbolicity'}})).status,'unknown')
-  const sonic=laxCriterion(shock({sonicSide:'minus',spectral:{kind:'sonic-boundary'}}))
+  // A sonic jump satisfies Lax weakly only when its inequalities were checked.
+  const sonic=laxCriterion(shock({sonicSide:'minus',spectral:{kind:'sonic-boundary'},sonicLax:{passes:true}}))
   assert.deepEqual([sonic.status,sonic.weak],['satisfied',true])
+  assert.equal(laxCriterion(shock({sonicSide:'minus',spectral:{kind:'sonic-boundary'},
+    sonicLax:{passes:false,status:'endpoint-inequality-failed'}})).status,'violated')
+  assert.equal(laxCriterion(shock({sonicSide:'minus',spectral:{kind:'sonic-boundary'}})).status,'unknown')
   assert.equal(laxCriterion(shock({lax:'validated-strict-lax'})).certified,true)
   assert.equal(laxCriterion(fan(0)).status,'not-applicable')
 })

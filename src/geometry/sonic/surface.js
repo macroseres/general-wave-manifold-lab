@@ -275,8 +275,11 @@ function zeroSegments(p,field,{tauMin,tauMax,nTau=120,nZ=180,zcMin=-.999,zcMax=.
     return {tau,zc,v:data.kind==='regular'?field(data):NaN}
   }
   const out=[],vals=columns.map(zc=>Array.from({length:nTau+1},(_,i)=>sample(lerp(tauMin,tauMax,i/nTau),zc)))
+  // Signs are read as v<0 versus v≥0, so a vertex with K exactly 0 belongs to
+  // one side and its zero is counted on one edge only.
+  const negative=v=>v<0
   const interp=(a,b)=>{
-    if(!finite(a.v)||!finite(b.v)||a.v*b.v>0)return null
+    if(!finite(a.v)||!finite(b.v)||negative(a.v)===negative(b.v))return null
     if(a.zc===b.zc){
       const contact=contacts.find(q=>Math.abs(q.zc-a.zc)<1e-12&&q.tau>=Math.min(a.tau,b.tau)&&q.tau<=Math.max(a.tau,b.tau))
       if(contact)return {tau:contact.tau,zc:contact.zc}
@@ -289,7 +292,7 @@ function zeroSegments(p,field,{tauMin,tauMax,nTau=120,nZ=180,zcMin=-.999,zcMax=.
     for(let i=0;i<24;i++){
       const mid=(lo+hi)/2,v=sample(a.tau,lerp(a.zc,b.zc,mid)).v
       if(!finite(v))return null
-      if((v>0)===(a.v>0))lo=mid
+      if(negative(v)===negative(a.v))lo=mid
       else hi=mid
     }
     return {tau:a.tau,zc:lerp(a.zc,b.zc,(lo+hi)/2)}
@@ -297,7 +300,15 @@ function zeroSegments(p,field,{tauMin,tauMax,nTau=120,nZ=180,zcMin=-.999,zcMax=.
   for(let k=0;k<columns.length-1;k++)for(let i=0;i<nTau;i++){
     const q=[vals[k][i],vals[k][i+1],vals[k+1][i+1],vals[k+1][i]],hits=[]
     for(const [a,b] of [[0,1],[1,2],[2,3],[3,0]]){const x=interp(q[a],q[b]);if(x)hits.push(x)}
-    if(hits.length===2)out.push(hits);else if(hits.length===4){out.push([hits[0],hits[1]],[hits[2],hits[3]])}
+    if(hits.length===2)out.push(hits)
+    else if(hits.length===4){
+      // Saddle cell: the bilinear centre value decides which diagonal is joined.
+      // Corners 0 and 2 share a sign; if the centre has it too, the zero set
+      // cuts off corners 1 (edges 0,1) and 3 (edges 2,3), else corners 0 and 2.
+      const centre=(q[0].v+q[1].v+q[2].v+q[3].v)/4
+      if(negative(centre)===negative(q[0].v))out.push([hits[0],hits[1]],[hits[2],hits[3]])
+      else out.push([hits[3],hits[0]],[hits[1],hits[2]])
+    }
   }
   return out
 }

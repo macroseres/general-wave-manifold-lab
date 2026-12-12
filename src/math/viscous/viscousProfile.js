@@ -153,8 +153,11 @@ export function followOrbit(field,start,target,direction,{scale,arrival,maxSteps
   return {status:'step-limit',closest,path,length,end:U}
 }
 
+// A focus has the stability of the node with the same sign of real part:
+// both directions leave a repelling focus, both enter an attracting one.
+const nodeLike=type=>type==='repelling-focus'?'repeller':type==='attracting-focus'?'attractor':type
 const shockKind=(from,to)=>{
-  const key=from+'→'+to
+  const key=nodeLike(from)+'→'+nodeLike(to)
   return {'repeller→saddle':'lax-1','saddle→attractor':'lax-2','saddle→saddle':'undercompressive',
     'repeller→attractor':'overcompressive'}[key]??(from==='degenerate'||to==='degenerate'?'sonic':'no-profile-possible')
 }

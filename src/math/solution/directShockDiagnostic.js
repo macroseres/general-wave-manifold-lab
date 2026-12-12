@@ -1,6 +1,21 @@
 import {flux,jacobian} from '../flux/quadraticFlux.js'
 import {classifyShockConfiguration} from '../state/shockConfiguration.js'
 
+/** Scale of a Rankine–Hugoniot residual |F(U₊)−F(U₋)−s(U₊−U₋)|.
+ * The old floor "1+" made the test depend on the units of the flux: a flux
+ * scaled by 1e-9 passed any jump. The floor is now the size of the flux and
+ * of the transport s·U at the two states, the scale at which the refined
+ * middle states of the constructors converge, so scaling the flux leaves
+ * every verdict unchanged.
+ */
+export function rhResidualScale(left,right,fluxLeft,fluxRight,speed){
+  const jump=Math.hypot(right[0]-left[0],right[1]-left[1])
+  const fluxJump=Math.hypot(fluxRight[0]-fluxLeft[0],fluxRight[1]-fluxLeft[1])
+  const size=Math.hypot(...fluxLeft)+Math.hypot(...fluxRight)+Math.abs(speed)*(Math.hypot(...left)+Math.hypot(...right))
+  const scale=fluxJump+Math.abs(speed)*jump+size
+  return scale>0?scale:Number.MIN_VALUE
+}
+
 /** Diagnostic for a single direct discontinuity U_L -> U_R.
  * This is NOT a general Riemann solver and does not certify entropy admissibility.
  */
@@ -14,7 +29,7 @@ export function directShockDiagnostic(left,right,p,{relativeTolerance=1e-8}={}){
   const speed=(jump[0]*fluxJump[0]+jump[1]*fluxJump[1])/(magnitude*magnitude)
   const residual=fluxJump.map((v,i)=>v-speed*jump[i])
   const residualNorm=Math.hypot(...residual)
-  const relativeResidual=residualNorm/(1+Math.hypot(...fluxJump)+Math.abs(speed)*magnitude)
+  const relativeResidual=residualNorm/rhResidualScale(left,right,fL,fR,speed)
   const eigenvalues=U=>{
     const J=jacobian(U,p),tr=J[0][0]+J[1][1]
     const discriminant=(J[0][0]-J[1][1])**2+4*J[0][1]*J[1][0]

@@ -40,9 +40,12 @@ export function laxCriterion(wave){
     return {status:'satisfied',certified:true,weak:reported==='validated-sonic-endpoints'}
   const spectral=wave.spectral
   if(wave.sonicSide){
-    // Internal jump of a composite: one endpoint is sonic, Lax holds only weakly.
-    return spectral?.kind==='sonic-boundary'||spectral?.kind==='spectral-interior'&&spectral.family
-      ?{status:'satisfied',certified:false,weak:true}:{status:'unknown',certified:false}
+    // Sonic jump: Lax holds only weakly, and only when the jump is sonic on
+    // its stored side, compressive in its family and transverse in the other.
+    if(wave.sonicLax)return wave.sonicLax.passes
+      ?{status:'satisfied',certified:false,weak:true}
+      :{status:'violated',certified:false,reason:wave.sonicLax.status}
+    return {status:'unknown',certified:false}
   }
   if(spectral?.kind!=='spectral-interior')
     return {status:'unknown',certified:false,reason:spectral?.kind??'missing-spectra'}

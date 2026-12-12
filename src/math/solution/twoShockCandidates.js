@@ -44,7 +44,7 @@ export function refineTwoShockMiddle(left,right,seed,p,{
       .concat([0,1].map(i=>fR[i]-fM[i]-y[3]*(right[i]-U[i])))
   }
   for(let iteration=0;iteration<=maxIterations;iteration++){
-    const r=residual(x),size=norm(r),scale=1+norm(flux(left,p))+norm(flux(x.slice(0,2),p))+norm(flux(right,p))
+    const r=residual(x),size=norm(r),scale=norm(flux(left,p))+norm(flux(x.slice(0,2),p))+norm(flux(right,p))||1
     if(size<=residualTolerance*scale){
       const middle=x.slice(0,2),a=directShockDiagnostic(left,middle,p),b=directShockDiagnostic(middle,right,p)
       if(!a.rankineHugoniot||!b.rankineHugoniot)return {status:'rh-unverified',residual:size}
@@ -100,7 +100,7 @@ export function exactTwoShockMiddles(left,right,p,{samples=1440,maxAmplitude=nul
       const M=ok&&at((lo+hi)/2)
       // A pole between the samples flips the sign without a root: keep small residuals only.
       if(M&&distance(M,right)>1e-9*(1+norm(right))&&
-        Math.abs(residual(M))<=1e-8*(1+norm(flux(M,p))+norm(FR))*(1+distance(M,right)))middles.push(M)
+        Math.abs(residual(M))<=1e-8*(norm(flux(M,p))+norm(FR)||1)*(1+distance(M,right)))middles.push(M)
     }
     previous={theta,value}
   }

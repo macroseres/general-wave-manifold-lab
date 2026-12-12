@@ -19,13 +19,21 @@ export function sampleDiscriminantRegions(p,window,{steps=128}={}){
   const cells=[],segments=[],ellipticPolygons=[]
   const du=(uMax-uMin)/steps,dv=(vMax-vMin)/steps
   const delta=(q)=>stateDiscriminant([q.u,q.v],p)
-  // Refine crossings on each grid edge. Adjacent triangles share the same
-  // numerical root, so the contour does not acquire cracks at cell edges.
-  const interpolate=(a,b)=>{
+  // Refine crossings on each grid edge. The root is cached by the edge and
+  // always computed from the same end, so adjacent triangles share it exactly
+  // and the contour does not acquire cracks at cell edges.
+  const roots=new Map()
+  const interpolate=(x,y)=>{
+    const [a,b]=x.u<y.u||x.u===y.u&&x.v<y.v?[x,y]:[y,x]
+    const key=a.u+','+a.v+';'+b.u+','+b.v
+    if(!roots.has(key))roots.set(key,edgeRoot(a,b))
+    return roots.get(key)
+  }
+  const edgeRoot=(a,b)=>{
     if(a.delta===0)return {u:a.u,v:a.v}
     if(b.delta===0)return {u:b.u,v:b.v}
     let lo=0,hi=1,sign=a.delta<0
-    for(let k=0;k<12;k++){
+    for(let k=0;k<40;k++){
       const t=(lo+hi)/2
       const d=delta({u:a.u+t*(b.u-a.u),v:a.v+t*(b.v-a.v)})
       if((d<0)===sign)lo=t

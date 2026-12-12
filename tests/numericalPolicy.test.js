@@ -55,10 +55,10 @@ test('normalization respects singularity floor', () => {
 })
 
 
-test('minimum-step legacy acceptance is explicitly diagnosed', () => {
+test('minimum-step acceptance, when asked for, is explicitly diagnosed', () => {
   const r = adaptiveRK4Step({ y: 1 }, 0.5, field, add, {
     norm: metric, distance, minStep: 0.5, maxStep: 0.5,
-    absoluteTolerance: 1e-18, relativeTolerance: 0,
+    absoluteTolerance: 1e-18, relativeTolerance: 0, minimumStepPolicy: 'accept',
   })
   assert.equal(r.kind, 'accepted')
   assert.equal(r.toleranceMet, false)

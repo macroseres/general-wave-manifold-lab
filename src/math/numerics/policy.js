@@ -29,7 +29,9 @@ export const NUMERICAL_POLICY = Object.freeze({
     relativeTolerance: 1e-7,
     minStep: 1e-6,
     maxReject: 12,
-    minimumStepPolicy: 'accept', // legacy behavior; 'reject' enforces tolerance strictly
+    // A step that misses the tolerance even at the minimum step ends the curve
+    // there instead of being kept as if converged.
+    minimumStepPolicy: 'reject',
     safety: 0.9,
     minFactor: 0.2,
     maxFactor: 2,

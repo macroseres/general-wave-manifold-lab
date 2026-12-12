@@ -36,7 +36,7 @@ export function quadraticSonicPartners(U,p,family,side,{minimumJump=1e-5,toleran
       if(!evidence.passes)continue
       // Independent fixed-speed RH check rejects cubic roots lost to roundoff.
       const F0=flux(from,p),F1=flux(to,p)
-      const residual=Math.hypot(...F1.map((v,i)=>v-F0[i]-s*(to[i]-from[i])))/(1+Math.hypot(...F0)+Math.hypot(...F1)+Math.abs(s*a))
+      const residual=Math.hypot(...F1.map((v,i)=>v-F0[i]-s*(to[i]-from[i])))/(Math.hypot(...F0)+Math.hypot(...F1)+Math.abs(s*a)||1)
       if(residual>tolerance||result.some(q=>Math.hypot(...q.point.map((v,i)=>v-V[i]))<minimumJump))continue
       result.push({point:V,speed:s,from:[...from],to:[...to],family,sonicSide:side==='left'?'minus':'plus',
         relativeResidual:residual,evidence,source:'quadratic-state-sonic-equations'})

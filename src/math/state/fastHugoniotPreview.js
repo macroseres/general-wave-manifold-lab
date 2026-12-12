@@ -47,11 +47,12 @@ export function fastHugoniotPreviewPath(U, p, view, { width = 1040, height = 680
     }
     if (edges.length === 2) segments.push([edges[0], edges[1]])
     else if (edges.length === 4) {
-      // Asymptotic decider: unlike consecutive pairing, this respects
-      // the topology of the bilinear zero set within a saddle cell.
+      // Asymptotic decider: the bilinear saddle value has the sign of
+      // det·sign(v0), so det > 0 joins corners 0 and 2 whatever their sign,
+      // and the zero set cuts off corners 1 (edges 0,1) and 3 (edges 2,3).
       const determinant = vals[0] * vals[2] - vals[1] * vals[3]
       const byEdge = Object.fromEntries(edges.map(e => [e.edge, e]))
-      const pairs = determinant * (vals[0] < 0 ? -1 : 1) > 0
+      const pairs = determinant < 0
         ? [[0, 3], [1, 2]] : [[0, 1], [2, 3]]
       for (const [a, b] of pairs) segments.push([byEdge[a], byEdge[b]])
     }

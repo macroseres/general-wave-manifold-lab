@@ -46,16 +46,17 @@ function eventGap(a,b){
   return candidates
 }
 
+// Bisects in the angle θ (z=tan θ), which stays continuous through z=∞.
 function refineEvent(U,p,side,a,b,target,eps){
-  let lo=a.z,hi=b.z,qa=a,qb=b
+  let lo=a.order,hi=b.order,qa=a,qb=b
   for(let k=0;k<60;k++){
-    const mid=(lo+hi)/2,qm=fixedStateSpectralPoint(U,mid,p,side,eps)
+    const mid=(lo+hi)/2,qm=fixedStateSpectralPoint(U,Math.tan(mid),p,side,eps)
     if(qm.kind!=='regular')break
     const gl=qa.spectral[target.side].gaps[target.eigenIndex]
     const gm=qm.spectral[target.side].gaps[target.eigenIndex]
     if(Math.abs(gm)<=1e-11*Math.max(1,Math.abs(qm.s)))return qm
     if(gl*gm<=0){hi=mid;qb=qm}else{lo=mid;qa=qm}
-    if(Math.abs(hi-lo)<=1e-10*Math.max(1,Math.abs(mid)))break
+    if(Math.abs(hi-lo)<=1e-12)break
   }
   return Math.abs(qa.spectral[target.side].gaps[target.eigenIndex])<=Math.abs(qb.spectral[target.side].gaps[target.eigenIndex])?qa:qb
 }
@@ -77,7 +78,12 @@ export function partitionHugoniotSpectralRegions(U,p,side='minus',{samples=721,t
     if(q.kind==='regular')pts.push({...q,branchId:id,theta})
   }
   for(const branch of byBranch){
-    const seq=pts.filter(q=>q.branchId===branch.id).sort((a,b)=>a.theta-b.theta)
+    // With z=∞ regular, branch 0 is (−∞,r₀)∪(r_last,∞): it runs from r_last
+    // through z=∞ to r₀, so the part below r₀ comes after θ=π/2.
+    const wraps=!topology.infinitySingular&&roots.length>0&&branch.id===0
+    const seq=pts.filter(q=>q.branchId===branch.id)
+      .map(q=>({...q,order:wraps&&q.z<roots[0]?q.theta+Math.PI:q.theta}))
+      .sort((a,b)=>a.order-b.order)
     let region=null
     for(let i=0;i<seq.length;i++){
       const q=seq[i]

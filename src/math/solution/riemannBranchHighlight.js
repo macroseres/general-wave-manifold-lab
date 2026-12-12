@@ -1,4 +1,5 @@
 import {flux} from '../flux/quadraticFlux.js'
+import {rhResidualScale} from './directShockDiagnostic.js'
 /** Locate a finite sampled Hugoniot subarc, retaining its construction provenance.
  * Endpoints are geometrically interpolated unless flux coefficients permit
  * a segment-constrained numerical Rankine–Hugoniot refinement.
@@ -31,7 +32,7 @@ export function refineHugoniotSegmentEndpoint(a,b,fixed,middle,p,{tolerance=0.02
     const magnitude=Math.hypot(...jump)
     const speed=magnitude>1e-12?(jump[0]*df[0]+jump[1]*df[1])/(magnitude*magnitude):NaN
     const residual=magnitude>1e-12?Math.hypot(df[0]-speed*jump[0],df[1]-speed*jump[1]):Infinity
-    const relativeResidual=residual/(1+Math.hypot(...df)+Math.abs(speed)*magnitude)
+    const relativeResidual=residual/rhResidualScale(fixed,q,fFixed,fq,speed)
     return {point:q,t,determinant,relativeResidual,speed,distance:dist(q,middle)}
   }
   // For quadratic fluxes, det(q(t)-fixed, F(q(t))-F(fixed)) is cubic.

@@ -92,9 +92,17 @@ export function infinityRarefactionSeparatrices(p, {
         x = nx
       }
 
-      const points = reciprocalPoints
-        .map(pt => reciprocalPointToFiniteDisplay(pt, boundaryTol))
-        .filter(Boolean)
+      // Where Z changes sign the curve passes through z=∞ and the display
+      // coordinate jumps from zc≈±1 to ∓1: split there instead of drawing the chord.
+      const pieces = [[]]
+      reciprocalPoints.forEach((pt, i) => {
+        const previous = reciprocalPoints[i - 1]
+        if (previous && Math.sign(previous.Z) * Math.sign(pt.Z) < 0 && pieces.at(-1).length) pieces.push([])
+        const shown = reciprocalPointToFiniteDisplay(pt, boundaryTol)
+        if (shown) pieces.at(-1).push(shown)
+      })
+      // The drawn curve is the piece that leaves the singularity.
+      const points = pieces[0]
       const maxAbsZ = reciprocalPoints.reduce((m, pt) => Math.max(m, Math.abs(pt.Z)), 0)
       const liesOnInfinityBoundary = maxAbsZ <= boundaryTol
 
@@ -107,6 +115,7 @@ export function infinityRarefactionSeparatrices(p, {
         timeDirection,
         reciprocalPoints,
         points,
+        pieces: pieces.filter(piece => piece.length > 1),
         liesOnInfinityBoundary,
         visibleInFiniteChart: points.length > 1,
       })

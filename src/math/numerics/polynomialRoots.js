@@ -1,12 +1,16 @@
 import { NUMERICAL_POLICY } from './policy.js'
 
 export function quadraticRoots(a, b, c, eps = NUMERICAL_POLICY.algebra.regularityTolerance) {
-  if (Math.abs(a) < eps) {
-    if (Math.abs(b) < eps) return []
+  // Tolerances relative to the coefficients: scaling the polynomial (for
+  // example a flux scaled by 1e-6) must not change its roots or their count.
+  const size = Math.max(Math.abs(a), Math.abs(b), Math.abs(c))
+  if (!(size > 0)) return []
+  if (Math.abs(a) < eps * size) {
+    if (Math.abs(b) < eps * size) return []
     return [-c / b]
   }
   let disc = b * b - 4 * a * c
-  if (disc < -eps) return []
+  if (disc < -eps * size * size) return []
   disc = Math.max(0, disc)
   const r = Math.sqrt(disc)
   // Cancellation-free form: q/a and c/q. The output keeps the original order,

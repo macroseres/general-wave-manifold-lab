@@ -1,5 +1,5 @@
 import {candidateSegments} from './candidateSegments.js'
-import {directShockDiagnostic} from './directShockDiagnostic.js'
+import {directShockDiagnostic,rhResidualScale} from './directShockDiagnostic.js'
 import {flux} from '../flux/quadraticFlux.js'
 import {compositeShockFixesLeft,internalCompositeShockLiu} from './internalCompositeShockLiu.js'
 import {continuousForwardLiu} from './continuousForwardLiu.js'
@@ -8,6 +8,7 @@ import {validatedSS} from './validatedSS.js'
 import {validatedCompositeLiu} from './validatedKR.js'
 import {validatedKK} from './validatedKK.js'
 import {validatedMixedLiu} from './validatedMixedLiu.js'
+import {sonicShockAdmissibility} from './sonicShockAdmissibility.js'
 
 const point=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
 const admissibility=(status='not-evaluated')=>({status,certified:false})
@@ -77,7 +78,7 @@ export function classifyWaveChain(candidate,p,geometry,{validate=false}={}){
       const delta=fLeft?fRight.map((v,i)=>v-fLeft[i]):null
       const residual=delta?.map((v,i)=>v-speed*rh.jump[i])
       const relativeResidual=residual
-        ?Math.hypot(...residual)/(1+Math.hypot(...delta)+Math.abs(speed)*rh.magnitude)
+        ?Math.hypot(...residual)/rhResidualScale(segment.from,segment.to,fLeft,fRight,speed)
         :null
       const conservation={status:relativeResidual!==null&&Number.isFinite(relativeResidual)&&relativeResidual<=1e-8
         ?'numerically-compatible':'unverified',relativeResidual}
@@ -86,7 +87,9 @@ export function classifyWaveChain(candidate,p,geometry,{validate=false}={}){
         (segment.family==='slow'||segment.family==='fast')&&conservation.status==='numerically-compatible'
       // A single sonic shock is read like the sonic shock of a composite.
       const singleSonic=candidate?.kind==='single-wave'&&segment.sonicSide!=null
-      const continuous=segment.type==='shock'&&(candidate?.kind==='two-shock'||candidate?.kind==='single-wave'&&!singleSonic||ordinaryCompositeShock)
+      // The shock of an SR or RS chain is ordinary: Liu on the fibre of its left state.
+      const mixedShock=candidate?.kind==='shock-rarefaction'||candidate?.kind==='rarefaction-shock'
+      const continuous=segment.type==='shock'&&(candidate?.kind==='two-shock'||mixedShock||candidate?.kind==='single-wave'&&!singleSonic||ordinaryCompositeShock)
         ?forwardLiuOnFiniteFibre(segment,p)
         :segment.type==='shock'&&segment.sonicSide==='minus'&&
         (candidate?.kind==='composite-chain'||singleSonic)&&geometry?.segments[index]?.arc
@@ -105,7 +108,11 @@ export function classifyWaveChain(candidate,p,geometry,{validate=false}={}){
         admissibility:{lax:admissibility('not-applicable'),liu:admissibility('not-applicable'),
           viscousProfile:admissibility(),
           contact:{status:'validated-contact',certified:true,speedEnclosure:contactSpeed}}}
-      return {...base,conservation,spectral,
+      // The weak Lax inequalities of a sonic shock: sonic at the stored side,
+      // compressive in its family, transverse in the other.
+      const sonicLax=segment.type==='shock'&&segment.sonicSide&&(segment.family==='slow'||segment.family==='fast')
+        ?sonicShockAdmissibility(segment.from,segment.to,p,segment.family,segment.sonicSide):null
+      return {...base,conservation,spectral,sonicLax:sonicLax&&{passes:sonicLax.passes,status:sonicLax.status},
         incoming:spectral?.kind==='spectral-interior'?spectral.incoming:null,
         admissibility:{
           lax:validation?.status==='validated'?{status:segment.sonicSide==null?

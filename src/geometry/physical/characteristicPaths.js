@@ -76,12 +76,14 @@ function tracePath(candidate,structure,p,k,{x,t,index},tMax){
       // A path that reaches the edge of its own family's fan runs along that edge ray.
       if(fanFamily(candidate,I,p)===k){points.push([x/t*tMax,tMax]);return {points,end:'tmax'}}
       const xi0=x/t
+      // x/t lands on the edge only up to round-off ((0.1·3)/3 ≠ 0.1): take the nearer edge.
+      const atLo=Math.abs(xi0-I.lo)<=Math.abs(xi0-I.hi)
       const g=xi=>{const c=speed(evaluateSelfSimilarCandidate(candidate,xi),p,k);return c===null?null:c-xi}
-      const g0=g(xi0===I.lo?I.lo+1e-9*(I.hi-I.lo):I.hi-1e-9*(I.hi-I.lo))
+      const g0=g(atLo?I.lo+1e-9*(I.hi-I.lo):I.hi-1e-9*(I.hi-I.lo))
       if(g0===null)return {points,end:'elliptic'}
       const dir=Math.sign(g0)
       const edge=dir>0?I.hi:I.lo
-      if(dir===0||(dir>0)!==(xi0===I.lo))return {points,end:'own-fan'}
+      if(dir===0||(dir>0)!==atLo)return {points,end:'own-fan'}
       // ln t grows by ∫dξ/g along the fan; Simpson on each of FAN_STEPS sub-intervals.
       let logT=Math.log(t),previous=xi0
       for(let i=1;i<=FAN_STEPS;i++){
