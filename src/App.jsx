@@ -522,14 +522,13 @@ export default function App({initialLoad=null,onRestart=null}){
    'H-left':[showLeftRiemannHugoniot,setShowLeftRiemannHugoniot],'H-right':[showRightRiemannHugoniot,setShowRightRiemannHugoniot],
  }
  // A built-in study adds to its experiment what the article figure needs
- // besides its layers: the panel that reads it, the domain and the view.
- // It returns the workspace where the study is shown.
+ // besides its layers: the panel that reads it, the domain and the scale.
+ // It turns nothing on or off: what is shown is the experiment's layers and
+ // what the user has on. It returns the workspace where the study is shown.
  const showStudy=(study,experiment)=>{
    const left=experiment.states.left
    if(study==='bt-real-poles'){
      setStatePanelRequest({panel:'curves'})
-     setRadial(true)
-     setStateProjection('plus')
      setTauMin(-1)
      setTauMax(12)
      setAxisScale({tau:.16,Y:.25,zc:1.8})
@@ -555,17 +554,7 @@ export default function App({initialLoad=null,onRestart=null}){
    const sonicIndex=Number(study.match(/^sonic-shock-(\d+)$/)?.[1])
    if(sonicIndex&&left){
      const seed=forwardSonicIntersections(left,experiment.flux,'plus').points.find(point=>point.index===sonicIndex)
-     if(seed){
-       setSonicConstructionSeedId(seed.id)
-       setForwardPlusPointVisibility({[seed.id]:true})
-       setSonicConstructionVisibility({
-         backwardArc:true,characteristicPoint:true,rarefaction:true,inflectionPoint:true,
-         composite:true,compositeIntersection:true,forwardArc:true,backwardFromComposite:true,
-         backwardFromCompositeEnd:true,terminalNonlocalShock:true,terminalNonlocalShockEnd:true,
-       })
-       setShowForwardCharacteristicPoint(true)
-       setStoredForwardShockArc(true)
-     }
+     if(seed)setSonicConstructionSeedId(seed.id)
      setExploration3d(false)
      setDesktop3dInspection(true)
      setDesktop3dControls(true)
@@ -575,11 +564,7 @@ export default function App({initialLoad=null,onRestart=null}){
    const schaeffer=[...schaefferShearerExamples,...symmetricSchaefferShearerExamples]
      .find(example=>study===`schaeffer-shearer-${example.id}`)
    if(schaeffer){
-     if(['iia','iib','iic'].includes(schaeffer.id)){
-       setIntersectionPointVisibility(previous=>Object.fromEntries(
-         Object.entries(previous).filter(([id])=>!id.startsWith('hys-b-'))))
-       fitSamplingWindow3D(schaeffer.domain)
-     }
+     if(['iia','iib','iic'].includes(schaeffer.id))fitSamplingWindow3D(schaeffer.domain)
      setTauMin(schaeffer.domain.tauMin)
      setTauMax(schaeffer.domain.tauMax)
      setYMin(schaeffer.domain.YMin)
