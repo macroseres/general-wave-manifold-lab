@@ -4,6 +4,7 @@
 // computer, and publishing it is a commit like any other change.
 import {readFile, writeFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
+import {normalizePath} from 'vite'
 import {validateExperiment} from '../src/experiment/schema.js'
 
 const ROUTE = '/__admin/curated-experiments'
@@ -67,6 +68,12 @@ export default function experimentAdmin() {
             if (req.headers['x-experiment-admin'] !== '1') return send(400, {error: 'Pedido inválido'})
             const curated = normalizeCuratedExperiments(JSON.parse(await readBody(req)))
             await writeFile(FILE, JSON.stringify(curated, null, 2) + '\n')
+            // The file is not watched, so drop the cached module by hand: a page
+            // loaded afterwards gets the new file, and no open page reloads.
+            for (const environment of Object.values(server.environments)) {
+              const graph = environment.moduleGraph
+              for (const module of graph.getModulesByFile(normalizePath(FILE)) ?? []) graph.invalidateModule(module)
+            }
             return send(200, curated)
           }
           res.setHeader('Allow', 'GET, PUT')

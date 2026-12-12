@@ -27,7 +27,7 @@ test('saved menu experiments export in the curated form and open back',()=>{
   assert.deepEqual(Object.keys(exported),[entry.id])
   assert.deepEqual(exported[entry.id].layers,['E'])
   assert.deepEqual(storedExperiment(entry,storage).view3d,edited.view3d)
-  assert.equal(storedExperiment(entry,memoryStorage()),publishedExperiment(entry))
+  assert.deepEqual(storedExperiment(entry,memoryStorage()),publishedExperiment(entry))
 })
 
 test('the admin route only writes valid experiments, sorted by id',async()=>{

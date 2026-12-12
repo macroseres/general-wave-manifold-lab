@@ -1,4 +1,339 @@
 {
+  "schaeffer-shearer-ia": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer I-A · B₁=-1.5 · B₂=0.5",
+    "flux": {
+      "a20": -0.25,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": -0.25,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-ia",
+    "layers": [
+      "E",
+      "C-slow",
+      "C-fast"
+    ]
+  },
+  "schaeffer-shearer-ia-symmetric": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer I · B₁=-1.5 · B₂=0",
+    "flux": {
+      "a20": -0.25,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": 0,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-ia-symmetric",
+    "layers": [
+      "E",
+      "C-slow",
+      "C-fast"
+    ]
+  },
+  "schaeffer-shearer-ib": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer I-B · B₁=-2 · B₂=1",
+    "flux": {
+      "a20": -0.5,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": -0.5,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-ib",
+    "layers": [
+      "E",
+      "C-slow",
+      "C-fast"
+    ]
+  },
+  "schaeffer-shearer-ic": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer I-C · B₁=-3 · B₂=0.5",
+    "flux": {
+      "a20": -1,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": -0.25,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-ic",
+    "layers": [
+      "E",
+      "C-slow",
+      "C-fast"
+    ]
+  },
+  "schaeffer-shearer-iia": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer II-A · B₁=-0.5 · B₂=1",
+    "flux": {
+      "a20": 0.25,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": -0.5,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-iia",
+    "layers": [
+      "E",
+      "B-",
+      "B+",
+      "Hys-",
+      "Hys+",
+      "C-slow",
+      "C-fast"
+    ]
+  },
+  "schaeffer-shearer-iia-symmetric": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer II · B₁=-0.5 · B₂=0",
+    "flux": {
+      "a20": 0.25,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": 0,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-iia-symmetric",
+    "layers": [
+      "E",
+      "C-slow",
+      "C-fast"
+    ],
+    "view3d": {
+      "axisScale": {
+        "tau": 1.25,
+        "Y": 0.6,
+        "zc": 2.5
+      },
+      "samplingWindow": {
+        "tauMin": -3.5,
+        "tauMax": 3.5,
+        "YMin": -3.5,
+        "YMax": 3.5
+      }
+    }
+  },
+  "schaeffer-shearer-iib": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer II-B · B₁=-2.5 · B₂=3",
+    "flux": {
+      "a20": -0.75,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": -1.5,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-iib",
+    "layers": [
+      "E",
+      "B-",
+      "B+",
+      "Hys-",
+      "Hys+",
+      "C-slow",
+      "C-fast"
+    ]
+  },
+  "schaeffer-shearer-iic": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer II-C · B₁=-4.5 · B₂=2",
+    "flux": {
+      "a20": -1.75,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": -1,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-iic",
+    "layers": [
+      "E",
+      "B-",
+      "B+",
+      "Hys-",
+      "Hys+",
+      "C-slow",
+      "C-fast"
+    ]
+  },
+  "schaeffer-shearer-iiia": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer III-A · B₁=4 · B₂=4",
+    "flux": {
+      "a20": 2.5,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": -2,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-iiia",
+    "layers": [
+      "E",
+      "C-slow",
+      "C-fast"
+    ]
+  },
+  "schaeffer-shearer-iiib": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer III-B · B₁=2 · B₂=4",
+    "flux": {
+      "a20": 1.5,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": -2,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-iiib",
+    "layers": [
+      "E",
+      "C-slow",
+      "C-fast"
+    ]
+  },
+  "schaeffer-shearer-iiic": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer III-C · B₁=0.5 · B₂=1",
+    "flux": {
+      "a20": 0.75,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": -0.5,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-iiic",
+    "layers": [
+      "E",
+      "C-slow",
+      "C-fast"
+    ],
+    "view3d": {
+      "axisScale": {
+        "tau": 1.25,
+        "Y": 0.6,
+        "zc": 2.5
+      },
+      "samplingWindow": {
+        "tauMin": -3.5,
+        "tauMax": 3.5,
+        "YMin": -3.5,
+        "YMax": 3.5
+      }
+    }
+  },
   "schaeffer-shearer-iiic-symmetric": {
     "schema": "general-wave-manifold-lab/experiment",
     "schemaVersion": 5,
@@ -38,6 +373,33 @@
         "YMax": 3.5
       }
     }
+  },
+  "schaeffer-shearer-iv": {
+    "schema": "general-wave-manifold-lab/experiment",
+    "schemaVersion": 5,
+    "title": "Schaeffer–Shearer IV · B₁=8 · B₂=0.2",
+    "flux": {
+      "a20": 4.5,
+      "a11": 0,
+      "a02": 0.5,
+      "a10": 0,
+      "a01": 0,
+      "b20": 0,
+      "b11": 1,
+      "b02": -0.1,
+      "b10": 1,
+      "b01": 0
+    },
+    "states": {
+      "left": null,
+      "right": null
+    },
+    "study": "schaeffer-shearer-iv",
+    "layers": [
+      "E",
+      "C-slow",
+      "C-fast"
+    ]
   },
   "schaeffer-shearer-iv-symmetric": {
     "schema": "general-wave-manifold-lab/experiment",
