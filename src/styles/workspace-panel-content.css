@@ -963,18 +963,18 @@
 
 /* InfoHint: an "i" beside a label; its explanation opens on hover, focus or click. */
 .infoHint {display:inline-flex;align-items:center;vertical-align:middle;margin-inline-start:5px}
-/* Doubled class: generic rules such as `.app button` and `.helpDialog button`
-   would otherwise give it a control's fill, radius and height. Kept faint
-   until hovered or focused. */
-button.infoHintButton.infoHintButton {
+/* Repeated class: generic rules such as `.app button`, `.helpDialog button`
+   and the compact density's `:root[data-density] .app button` would
+   otherwise give it a control's fill, radius and height, and stretch the
+   circle into an oval. Kept faint until hovered or focused. */
+.infoHint > button.infoHintButton.infoHintButton.infoHintButton {
   display:inline-grid;place-items:center;flex:0 0 auto;align-self:center;
   width:13px;height:13px;min-width:0;min-height:0;padding:0;
   border:1px solid color-mix(in srgb, currentColor 55%, transparent);border-radius:50%;
   background:transparent;box-shadow:none;color:var(--gwml-text-secondary);
   font:italic 700 9px/1 Georgia,'Times New Roman',serif;cursor:help;opacity:.5;
 }
-button.infoHintButton.infoHintButton:hover, button.infoHintButton.infoHintButton:focus-visible,
-button.infoHintButton.infoHintButton[aria-expanded="true"] {opacity:1;color:var(--gwml-accent);background:transparent}
+.infoHint > button.infoHintButton.infoHintButton.infoHintButton:is(:hover, :focus-visible, [aria-expanded="true"]) {opacity:1;color:var(--gwml-accent);background:transparent}
 .infoHintBubble {
   position:fixed;z-index:60;visibility:hidden;pointer-events:none;
   padding:8px 10px;border:1px solid var(--gwml-chrome-divider);border-radius:var(--gwml-radius-md);
