@@ -38,3 +38,27 @@ test('the admin route only writes valid experiments, sorted by id',async()=>{
   assert.throws(()=>normalizeCuratedExperiments({x:{...entry.experiment,layers:['nope']}}),/x: layers/)
   assert.throws(()=>normalizeCuratedExperiments([]),/objeto/)
 })
+
+test('the admin route accepts only this app opened on this computer',async()=>{
+  const {localRequest}=await import('../scripts/experiment-admin.js')
+  const req=(remoteAddress,host,origin)=>({socket:{remoteAddress},headers:{host,...(origin?{origin}:{})}})
+  assert.equal(localRequest(req('127.0.0.1','localhost:5180','http://localhost:5180')),true)
+  assert.equal(localRequest(req('::1','localhost:5180')),true)
+  // A machine on the network that forges Host and Origin.
+  assert.equal(localRequest(req('192.168.0.20','localhost:5180','http://localhost:5180')),false)
+  // A page served on another local port.
+  assert.equal(localRequest(req('127.0.0.1','localhost:5180','http://localhost:8888')),false)
+  // DNS rebinding.
+  assert.equal(localRequest(req('127.0.0.1','evil.example:5180','http://evil.example:5180')),false)
+})
+
+test('an admin save changes only its own entry of the curated file',async()=>{
+  const {applyCuratedChange}=await import('../scripts/experiment-admin.js')
+  const [a,b]=catalogEntries()
+  const current={[a.id]:a.experiment}
+  const added=applyCuratedChange(current,{id:b.id,experiment:b.experiment})
+  assert.deepEqual(Object.keys(added),[a.id,b.id].sort())
+  assert.deepEqual(Object.keys(applyCuratedChange(added,{id:a.id,experiment:null})),[b.id])
+  assert.throws(()=>applyCuratedChange(current,{id:'',experiment:null}),/sem id/)
+  assert.throws(()=>applyCuratedChange(current,{id:a.id}),/sem experimento/)
+})

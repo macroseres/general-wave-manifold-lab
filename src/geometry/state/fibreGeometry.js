@@ -178,7 +178,10 @@ export function stateFibreGeometry(U, p, {
     return q.kind==='regular'?{tau:q.tau,Y:q.Y,zc,z,side}:null
   },maxCoordinate)
   const lifts=stateFibreCharacteristicIntersections(U,p)
-  const reciprocal={minus:stateFibreReciprocalGeometry(U,p,'minus',reciprocalOptions),plus:stateFibreReciprocalGeometry(U,p,'plus',reciprocalOptions)}
+  // The reciprocal chart starts where the finite one stops (|zc| = zcLimit), so
+  // no stretch of the fibre is sampled, drawn or picked twice.
+  const recip=reciprocalOptions??{ZLimit:1/zFromZc(zcLimit)}
+  const reciprocal={minus:stateFibreReciprocalGeometry(U,p,'minus',recip),plus:stateFibreReciprocalGeometry(U,p,'plus',recip)}
   return {minus:sampleSide('minus'),plus:sampleSide('plus'),reciprocal,lifts}
 }
 

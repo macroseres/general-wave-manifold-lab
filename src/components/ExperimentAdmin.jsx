@@ -97,10 +97,11 @@ export default function ExperimentAdmin({captureCurrent, onOpenEntry, onClose}) 
     return {states: {...previous.states, [side]: state}}
   })
 
-  const write = async next => {
+  // Only the changed entry is sent; the server merges it into the current file.
+  const write = async (id, experiment) => {
     setBusy(true)
     try {
-      const written = await request('PUT', next)
+      const written = await request('PUT', {id, experiment})
       setCurated(written)
       replaceCuratedExperiments(written)
       return written
@@ -109,7 +110,7 @@ export default function ExperimentAdmin({captureCurrent, onOpenEntry, onClose}) 
   const publish = async () => {
     try {
       const experiment = validateExperiment({...draft, title: entry.title})
-      await write({...curated, [entry.id]: experiment})
+      await write(entry.id, experiment)
       // The copy saved in this browser would hide the published one.
       globalThis.localStorage?.removeItem(storedExperimentKey(entry))
       setStatus('Gravado em curatedExperiments.json · ' + entry.title)
@@ -117,9 +118,7 @@ export default function ExperimentAdmin({captureCurrent, onOpenEntry, onClose}) 
   }
   const revert = async () => {
     try {
-      const next = {...curated}
-      delete next[entry.id]
-      await write(next)
+      await write(entry.id, null)
       setStatus('Voltou ao padrão do código · ' + entry.title)
     } catch (error) { setStatus('Não gravado: ' + error.message) }
   }

@@ -1,6 +1,6 @@
 import {Line as DreiLine} from '@react-three/drei'
 import {useFrame,useThree} from '@react-three/fiber'
-import {useMemo,useRef,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {Color,Matrix4,Vector3} from 'three'
 import {finiteLinePaths} from '../../rendering/finiteLinePaths.js'
 
@@ -40,12 +40,23 @@ const dotFragmentShader=`
 
 function RoundDots({positions,color,renderOrder,opacity,diameter=3.5}) {
   const dpr=useThree(state=>state.viewport.dpr)
+  // three.js reads the uniforms object once, when it builds the program: keep
+  // one object and change its values, or new colours and sizes are ignored.
+  const material=useRef(null)
+  const [uniforms]=useState(()=>({ink:{value:new Color(color)},diameter:{value:diameter*dpr},opacity:{value:opacity}}))
+  useEffect(()=>{
+    const current=material.current?.uniforms
+    if(!current)return
+    current.ink.value.set(color)
+    current.diameter.value=diameter*dpr
+    current.opacity.value=opacity
+  },[color,diameter,dpr,opacity])
   return <points renderOrder={renderOrder} raycast={()=>null}>
     <bufferGeometry>
       <bufferAttribute attach="attributes-position" args={[new Float32Array(positions),3]}/>
     </bufferGeometry>
-    <shaderMaterial vertexShader={dotVertexShader} fragmentShader={dotFragmentShader}
-      uniforms={{ink:{value:new Color(color)},diameter:{value:diameter*dpr},opacity:{value:opacity}}} transparent depthTest={false} depthWrite={false}/>
+    <shaderMaterial ref={material} vertexShader={dotVertexShader} fragmentShader={dotFragmentShader}
+      uniforms={uniforms} transparent depthTest={false} depthWrite={false}/>
   </points>
 }
 

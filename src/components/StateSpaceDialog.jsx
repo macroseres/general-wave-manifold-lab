@@ -635,6 +635,8 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     const onKey=e=>{
       if(e.key==='Escape'&&placement){e.preventDefault();e.stopImmediatePropagation();setPlacement(null);setCursorPoint(null);return}
       if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)||e.target?.isContentEditable)return
+      // Another modal dialog (manual, experiments) is in front of the plane.
+      if(globalThis.document?.querySelector('[role="dialog"][aria-modal="true"]:not([aria-label="Espaço de estados (u, v)"])'))return
       const side=e.key.toLowerCase()==='l'?'left':e.key.toLowerCase()==='r'?'right':null
       if(side){e.preventDefault();setPlacement(side);setHoveredState(null);setCursorPoint(null)}
     }

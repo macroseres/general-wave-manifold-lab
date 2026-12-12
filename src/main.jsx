@@ -1,1 +1,1 @@
-import React from 'react';import{createRoot}from'react-dom/client';import AppSession from './AppSession';createRoot(document.getElementById('root')).render(<React.StrictMode><AppSession/></React.StrictMode>)
+import React from 'react';import{createRoot}from'react-dom/client';import AppSession from './AppSession';import AppErrorBoundary from './components/AppErrorBoundary.jsx';createRoot(document.getElementById('root')).render(<React.StrictMode><AppErrorBoundary><AppSession/></AppErrorBoundary></React.StrictMode>)

@@ -30,7 +30,14 @@ export function clipStatePolyline(points,window){
       else if(c&4){if(Math.abs(dv)<1e-15)return null;u=a.u+du*(vMin-a.v)/dv;v=vMin}
       else if(c&2){if(Math.abs(du)<1e-15)return null;v=a.v+dv*(uMax-a.u)/du;u=uMax}
       else {if(Math.abs(du)<1e-15)return null;v=a.v+dv*(uMin-a.u)/du;u=uMin}
+      // The new point lies on the window edge: keep the outside sample's labels,
+      // interpolate its numeric attributes (tau, zc, …) and drop its event,
+      // which belongs to the sample outside the window.
+      const t=Math.abs(du)>=Math.abs(dv)?(u-a.u)/du:(v-a.v)/dv
       const q={...((c===ca)?a:b),u,v}
+      delete q.event
+      for(const key of Object.keys(q))
+        if(key!=='u'&&key!=='v'&&typeof a[key]==='number'&&typeof b[key]==='number')q[key]=a[key]+t*(b[key]-a[key])
       if(c===ca){a=q;ca=code(a)}else{b=q;cb=code(b)}
     }
     return null

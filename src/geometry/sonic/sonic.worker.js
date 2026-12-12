@@ -42,5 +42,5 @@ self.onmessage=event=>{
     // Copy only on transfer: cached buffers must remain owned by the worker.
     const positions=mesh.positions.slice(),indices=mesh.indices.slice()
     self.postMessage({id,key:cacheKey,mesh:{positions,indices}},[positions.buffer,indices.buffer])
-  }catch(error){self.postMessage({id,error:String(error?.stack||error)})}
+  }catch(error){self.postMessage({id,key:cacheKey,error:String(error?.stack||error)})}
 }

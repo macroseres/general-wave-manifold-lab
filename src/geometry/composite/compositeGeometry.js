@@ -1,5 +1,5 @@
 import {sonicData} from '../../math/sonic/sonic.js'
-import {zFromZc} from '../../math/charts/zChart.js'
+import {zFromZc,zcFromZ} from '../../math/charts/zChart.js'
 
 function isReciprocal(Q){return Q?.chart==='reciprocal'||Q?.reciprocal===true}
 function finiteCoordinates(Q){
@@ -49,7 +49,9 @@ function clipSegment(a,b,w){
     if(p<0){if(r>t1)return null;if(r>t0)t0=r}
     else {if(r<t0)return null;if(r<t1)t1=r}
   }
-  const lerp=t=>({tau:a.tau+dx*t,Y:a.Y+dy*t,z:a.z+(b.z-a.z)*t})
+  // Segments are drawn straight in zc, so the cut point is interpolated in zc.
+  const za=zcFromZ(a.z),zb=zcFromZ(b.z)
+  const lerp=t=>({tau:a.tau+dx*t,Y:a.Y+dy*t,z:zFromZc(za+(zb-za)*t)})
   return [lerp(t0),lerp(t1)]
 }
 export function compositeBranchGeometry(branch,scales={},window=null){

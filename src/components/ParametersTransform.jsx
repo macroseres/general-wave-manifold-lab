@@ -1,5 +1,6 @@
 import {useState} from 'react'
 import {MathLabel} from './math/MathLabel.jsx'
+import NumberField from './NumberField.jsx'
 import {composeMatrices,matrixShortcuts} from '../math/flux/changeOfVariables.js'
 
 const hasState=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
@@ -44,17 +45,17 @@ export default function TransformControls({A,setA,t,setT,frameSpeed,setFrameSpee
     <small id="parametersNormalFormNote" className="parametersSidebarHint">Preenche <MathLabel>A</MathLabel>, <MathLabel>{String.raw`U_0`}</MathLabel>, <MathLabel>d</MathLabel> e <MathLabel>k</MathLabel> com a troca até a forma normal; um representante por direção invariante real.</small>
     <fieldset className="workspaceControlGroup"><legend>Matriz <MathLabel>A</MathLabel> · mudança de base</legend>
       <div className="parametersMatrix">{A.map((row,i)=>row.map((x,j)=><label className="sceneNumericRow" key={`${i}${j}`}><MathLabel>{`A_{${i+1}${j+1}}`}</MathLabel>
-        <input aria-label={`Entrada A ${i+1}, ${j+1}`} type="number" step="any" value={x} onChange={e=>setMatrix(i,j,Number(e.target.value))}/></label>))}</div>
+        <NumberField aria-label={`Entrada A ${i+1}, ${j+1}`} step="any" value={x} onValue={n=>setMatrix(i,j,n)}/></label>))}</div>
       <MatrixShortcuts setA={setA}/>
     </fieldset>
     <fieldset className="workspaceControlGroup"><legend>Vetor <MathLabel>{String.raw`U_0`}</MathLabel> · translação</legend>
       <div className="parametersMatrix">{t.map((x,i)=><label className="sceneNumericRow" key={i}><MathLabel>{`(U_0)_{${i+1}}`}</MathLabel>
-        <input aria-label={`Componente ${i+1} da translação`} type="number" step="any" value={x} onChange={e=>setT(old=>old.map((v,j)=>i===j?Number(e.target.value):v))}/></label>)}</div>
+        <NumberField aria-label={`Componente ${i+1} da translação`} step="any" value={x} onValue={n=>setT(old=>old.map((v,j)=>i===j?n:v))}/></label>)}</div>
     </fieldset>
     <fieldset className="workspaceControlGroup"><legend>Referencial e tempo</legend>
       <div className="parametersMatrix">
-        <label className="sceneNumericRow"><MathLabel>d</MathLabel><input aria-label="Velocidade do referencial" type="number" step="any" value={frameSpeed} onChange={e=>setFrameSpeed(Number(e.target.value))}/></label>
-        <label className="sceneNumericRow"><MathLabel>k</MathLabel><input aria-label="Escala do tempo k" type="number" step="any" value={timeScale} onChange={e=>setTimeScale(Number(e.target.value))}/></label>
+        <label className="sceneNumericRow"><MathLabel>d</MathLabel><NumberField aria-label="Velocidade do referencial" step="any" value={frameSpeed} onValue={setFrameSpeed}/></label>
+        <label className="sceneNumericRow"><MathLabel>k</MathLabel><NumberField aria-label="Escala do tempo k" step="any" value={timeScale} onValue={setTimeScale}/></label>
       </div>
       <small className="parametersFormNote"><MathLabel>{String.raw`F'=k\,[A^{-1}F(AV+U_0)-dV]`}</MathLabel>; as velocidades viram <MathLabel>{String.raw`k(\lambda-d)`}</MathLabel>. Com <MathLabel>k=-1</MathLabel>, é a reflexão <MathLabel>{String.raw`x\mapsto-x`}</MathLabel>.</small>
     </fieldset>

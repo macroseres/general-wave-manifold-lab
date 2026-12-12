@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import CoincidenceFormAnalysis,{FluxInvariants,CoincidenceFormEditor,CoincidenceFormStage} from './CoincidenceNormalForm.jsx'
 import {AnalysisColumnContext,MapRegionControls,ParameterMapToolbar} from './ParameterMapControls.jsx'
+import NumberField from './NumberField.jsx'
 import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import {MapSummary,currentMarkerShape} from './ParameterMapMarkers.jsx'
 import {MapReadout} from './ParameterMapReadout.jsx'
@@ -460,8 +461,8 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
        <table className="parametersCoefficientTable">
         <thead><tr><th scope="col" aria-label="Monômio"/><th scope="col"><MathLabel>{'f'}</MathLabel></th><th scope="col"><MathLabel>{'g'}</MathLabel></th></tr></thead>
         <tbody>{monomials.map(([ij,monomial])=><tr key={ij}><th scope="row"><MathLabel>{monomial}</MathLabel></th>
-         {['a','b'].map(letter=>{const key=letter+ij;return <td key={key}><input type="number" step="any" aria-label={`Coeficiente ${key}`} title={coefficientText(key)}
-          value={p[key]} onChange={e=>setP({...p,[key]:Number(e.target.value)},'Edição de coeficientes',true)}/></td>})}</tr>)}</tbody>
+         {['a','b'].map(letter=>{const key=letter+ij;return <td key={key}><NumberField step="any" aria-label={`Coeficiente ${key}`} title={coefficientText(key)}
+          value={p[key]} onValue={n=>setP({...p,[key]:n},'Edição de coeficientes',true)}/></td>})}</tr>)}</tbody>
        </table>
        <p className="parametersSidebarHint">Coluna <MathLabel>{'f'}</MathLabel>: <MathLabel>{'a_{ij}'}</MathLabel>; coluna <MathLabel>{'g'}</MathLabel>: <MathLabel>{'b_{ij}'}</MathLabel>. Compartilhados entre os ambientes.</p>
       </div></details>
@@ -609,7 +610,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
        </div></details>
       </div></section>
       </>}
-      {analysisLevel==='state'&&<><section className="parametersPanel parametersStateProbe"><div className="parametersSectionHeading"><span className="parametersEyebrow">Estado <MathLabel>{String.raw`(u,v)`}</MathLabel> · fluxo atual</span><h2>Testar hiperbolicidade</h2></div><p>Escolha um estado para avaliar <MathLabel>{String.raw`\Delta`}</MathLabel>. Estas coordenadas não são os eixos do mapa de parâmetros.</p><div className="parametersMatrix">{sample.map((x,i)=><label key={i}><MathLabel>{i?'v':'u'}</MathLabel><input aria-label={`Estado de teste ${i?'v':'u'}`} type="number" step="any" value={x} onChange={e=>setSample(old=>old.map((v,j)=>j===i?Number(e.target.value):v))}/></label>)}</div><div className="parametersProbeResult"><span><MathLabel>{String.raw`\Delta(${sample.join(', ')}) = ${latexNumber(discriminant(sample,p),7)}`}</MathLabel></span><strong>{classifyState(sample,p)}</strong></div><details className="workspaceSubsection"><summary>Como interpretar <MathLabel>{String.raw`\Delta`}</MathLabel></summary><div className="workspaceSubsectionBody"><span><MathLabel>{String.raw`\Delta>0`}</MathLabel> · hiperbólico estrito</span><span><MathLabel>{String.raw`\Delta=0`}</MathLabel> · parabólico</span><span><MathLabel>{String.raw`\Delta<0`}</MathLabel> · elíptico</span><small>A classificação de um estado é diferente do tipo geométrico do conjunto <MathLabel>{String.raw`\Delta=0`}</MathLabel>.</small></div></details></section>
+      {analysisLevel==='state'&&<><section className="parametersPanel parametersStateProbe"><div className="parametersSectionHeading"><span className="parametersEyebrow">Estado <MathLabel>{String.raw`(u,v)`}</MathLabel> · fluxo atual</span><h2>Testar hiperbolicidade</h2></div><p>Escolha um estado para avaliar <MathLabel>{String.raw`\Delta`}</MathLabel>. Estas coordenadas não são os eixos do mapa de parâmetros.</p><div className="parametersMatrix">{sample.map((x,i)=><label key={i}><MathLabel>{i?'v':'u'}</MathLabel><NumberField aria-label={`Estado de teste ${i?'v':'u'}`} step="any" value={x} onValue={n=>setSample(old=>old.map((v,j)=>j===i?n:v))}/></label>)}</div><div className="parametersProbeResult"><span><MathLabel>{String.raw`\Delta(${sample.join(', ')}) = ${latexNumber(discriminant(sample,p),7)}`}</MathLabel></span><strong>{classifyState(sample,p)}</strong></div><details className="workspaceSubsection"><summary>Como interpretar <MathLabel>{String.raw`\Delta`}</MathLabel></summary><div className="workspaceSubsectionBody"><span><MathLabel>{String.raw`\Delta>0`}</MathLabel> · hiperbólico estrito</span><span><MathLabel>{String.raw`\Delta=0`}</MathLabel> · parabólico</span><span><MathLabel>{String.raw`\Delta<0`}</MathLabel> · elíptico</span><small>A classificação de um estado é diferente do tipo geométrico do conjunto <MathLabel>{String.raw`\Delta=0`}</MathLabel>.</small></div></details></section>
       <section className="parametersPanel"><span className="parametersEyebrow">Estado (u,v) · espectro</span><h2>Diagnóstico local</h2><div>
        <dl className="parametersDiagnosticList">
         <div><dt>Estado <MathLabel>(u,v)</MathLabel></dt><dd>({sample.join(', ')})</dd></div>

@@ -1,5 +1,6 @@
 import {useEffect,useLayoutEffect,useState} from 'react'
 import englishCatalog from './en.json' with {type:'json'}
+import {readStored,writeStored} from '../state/safeStorage.js'
 
 const storageKey='gwml-language'
 const supported=new Set(['pt','en'])
@@ -104,7 +105,7 @@ function translateTree(root,translate){
 
 export function useLanguage(){
   const [preference,setPreference]=useState(()=>{
-    const stored=localStorage.getItem(storageKey)
+    const stored=readStored(storageKey)
     return supported.has(stored)?stored:'auto'
   })
   const [automatic,setAutomatic]=useState(()=>browserLanguage())
@@ -115,7 +116,7 @@ export function useLanguage(){
     window.addEventListener('languagechange',update)
     return ()=>window.removeEventListener('languagechange',update)
   },[])
-  useEffect(()=>localStorage.setItem(storageKey,preference),[preference])
+  useEffect(()=>{writeStored(storageKey,preference)},[preference])
   useLayoutEffect(()=>{
     document.documentElement.lang=language==='pt'?'pt-BR':'en'
     const root=document.getElementById('root')

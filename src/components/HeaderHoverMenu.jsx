@@ -21,7 +21,13 @@ export default function HeaderHoverMenu({ id, label, symbol, openId, setOpenId, 
   }, [open, id, setOpenId]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => cancelClose(), [])
   return <div ref={rootRef} className={`gwmlHoverMenu ${open ? 'isOpen' : ''}`} onPointerEnter={event => { if (openOnHover && event.pointerType !== 'touch') { cancelClose(); setOpenId(current => current ?? id) } }} onPointerLeave={event => { if (openOnHover && event.pointerType !== 'touch') scheduleClose() }}>
-    <button type="button" className="gwmlHoverMenuTrigger gwmlTopbarIcon" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => { cancelClose(); setOpenId(current => current === id ? null : id) }}>{symbol}</button>
+    <button type="button" className="gwmlHoverMenuTrigger gwmlTopbarIcon" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={event => {
+      cancelClose()
+      // With a mouse, hovering has already opened the menu: the click keeps it
+      // open instead of toggling it shut. Keyboard and touch clicks toggle.
+      const hovered = openOnHover && event.nativeEvent?.pointerType === 'mouse'
+      setOpenId(current => hovered ? id : current === id ? null : id)
+    }}>{symbol}</button>
     {open && <div className={`gwmlHoverMenuSurface align-${align}`} role="menu" aria-label={label} onClick={event => { if (event.target.closest('button,[role="menuitem"]')) close() }}>{children}</div>}
   </div>
 }
