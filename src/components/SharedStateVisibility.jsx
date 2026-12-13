@@ -28,7 +28,7 @@ export function IntegralIntersectionVisibility({points,states,pending,isVisible,
     ['hysteresisSecondaryMinus',null,'Interseção da histerese com a bifurcação secundária à esquerda'],
     ['hysteresisSecondaryPlus',null,'Interseção da histerese com a bifurcação secundária à direita'],
     ['inflectionCoincidence',null,'Inflexão com a coincidência'],
-    ...['s','f'].flatMap(family=>[['inflection',family,'Inflexão'],['coincidence',family,'Coincidência']]),
+    ...['s','f'].flatMap(family=>[['inflection',family,'Curva integral na inflexão'],['coincidence',family,'Curva integral na coincidência']]),
   ].map(([kind,family,description])=>[kind,family,intersectionTex(kind,family),description])
   const resolved=groups.map(([kind,family,title,description])=>({kind,family,title,description,
     intersections:points.filter(point=>point.kind===kind&&(!family||point.family===family)),
@@ -187,11 +187,10 @@ export function SeededRarefactionVisibility({section='waves',selectedSS=false,ha
       [String.raw`\mathcal R_f(P_f)=(\mathcal R_f(P_f))^\dagger`,'Rarefação rápida','#30d158',showRightSeededRarefaction,setShowRightSeededRarefaction]].filter(([,label])=>section==='curves'?['Curva integral','Rarefação rápida'].includes(label):waveLabels.includes(label)||label==='Rarefação lenta').map(([tex,label,color,checked,setChecked])=>
       <SceneVisibilityRow key={label} tex={tex} label={label} color={color} checked={checked} onChange={event=>setChecked(event.target.checked)}/>)}
     {section==='waves'&&trimmedNotation.forward&&<SceneVisibilityRow tex={trimmedNotation.forward}
-      label="Hugoniot forward até a junção sônica" color={slowWaveArcColors.localShock}
+      label="Arco auxiliar: Hugoniot forward até a junção sônica" color={slowWaveArcColors.localShock}
       checked={showForwardNonlocalLead} onChange={event=>setShowForwardNonlocalLead(event.target.checked)}/>}
     {section==='waves'&&slowConstruction==='inflection'&&slowNonlocalShock&&<SceneVisibilityRow tex={slowNonlocalEndTex} label="Ponto final do choque não local lento" color={slowWaveArcColors.nonlocalShock} checked={Boolean(slowNonlocalShock.endpoint)&&showSlowNonlocalEnd} disabled={!slowNonlocalShock.endpoint} onChange={event=>setShowSlowNonlocalEnd(event.target.checked)}/>}
-    {section==='waves'&&showRisingArc&&<SceneVisibilityRow tex={String.raw`E_s`} label="Ponto final na coincidência" color={slowWaveArcColors.rarefaction} checked={Boolean(slowArc.coincidence)&&showSlowRarefactionCoincidence} disabled={!slowArc.coincidence} onChange={event=>setShowSlowRarefactionCoincidence(event.target.checked)}/>}
-    {section!=='curves'&&slowArc&&(!slowArc.complete||slowArc.status==='seed-on-inflection')&&<small role="status">{slowArc.status==='seed-on-inflection'?'Pₛ está na inflexão.':slowArc.coincidence?'Coincidência atingida.':`Arco interrompido antes da inflexão (${({'window-limit':'limite da janela','step-limit':'limite de passos','characteristic-boundary':'fronteira característica','speed-stopped':'crescimento não verificado','integration-stopped':'parada do integrador'})[slowArc.status]??'refinamento inconclusivo'}).`} <MathLabel>{String.raw`\lambda_s`}</MathLabel> {slowArc.speeds[0].toPrecision(6)} → {slowArc.speeds.at(-1).toPrecision(6)}.</small>}
+    {section==='waves'&&showRisingArc&&<SceneVisibilityRow tex={String.raw`E_{1,s}`} label="Ponto final na coincidência" color={slowWaveArcColors.rarefaction} checked={Boolean(slowArc.coincidence)&&showSlowRarefactionCoincidence} disabled={!slowArc.coincidence} onChange={event=>setShowSlowRarefactionCoincidence(event.target.checked)}/>}
   </fieldset>
 }
 

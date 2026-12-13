@@ -9,7 +9,7 @@ export const notation = Object.freeze({
   reflectedRightFibre:String.raw`(\mathcal H^{\mathrm{back}}(U_R))^\dagger`,
   slowNonlocalRarefaction:String.raw`R_s^{\mathrm{nl}}`,
   slowNonlocalShock:String.raw`S_s^{\mathrm{nl}}`,
-  slowCoincidence:'E_s',intermediateSurface:String.raw`\mathcal M_{\mathrm{int}}`,
+  slowCoincidence:'E_{1,s}',intermediateSurface:String.raw`\mathcal M_{\mathrm{int}}`,
   minusFibre:String.raw`\mathcal F_-(U_*)`,plusFibre:String.raw`\mathcal F_+(U_*)`,
 })
 

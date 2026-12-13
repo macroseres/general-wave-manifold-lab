@@ -27,7 +27,7 @@ const glossary = [
  ['R_s, R_f','Arcos de rarefação lenta e rápida',16],['K_s, K_f','Ondas compostas lenta e rápida',18],
  ['S_s, S_f','Choques locais lento e rápido',4],['S_s^{\\mathrm{nl}}, S_f^{\\mathrm{nl}}','Choques não locais',4],
  ['\\mathcal F_-(U),\\mathcal F_+(U)','Fibras com projeção anterior e posterior fixas',10],
- ['J_s,J_f','Pontos de inflexão das construções',15],['E_s','Final da rarefação lenta na coincidência',13],
+ ['J_s,J_f','Pontos de inflexão das construções',15],['E_{1,s}','Final da rarefação lenta na coincidência',13],
  ['P_{M,s},P_M','Pontos intermediários na variedade',19],['\\mathcal M_{\\mathrm{int}}','Superfície intermediária',19],
  ['\\mathcal H\\mathrm{ys}^-,\\mathcal H\\mathrm{ys}^+','Histereses',14],['\\sigma','Velocidade do choque',4],
  ['\\mathcal W','Variedade de Ondas',6],['\\mathcal C','Característica',13],['\\mathcal E','Coincidência',13],['\\Delta','Discriminante espectral',2],['N(z)','Denominador da carta finita',8],['\\mathcal S^-','Sônica no extremo esquerdo',14],['\\mathcal S^+','Sônica no extremo direito',14],['\\mathcal J','Inflexão',15],['\\mathcal{DS}','Dupla sônica',15],['\\mathcal R','Campo de rarefação',16],['\\mathcal K_-','Campo composto no extremo anterior',18],['\\mathcal K_+','Campo composto no extremo posterior',18],['\\pi_-','Projeção no estado anterior',9],['\\pi_+','Projeção no estado posterior',9]

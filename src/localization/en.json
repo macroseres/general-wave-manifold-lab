@@ -2384,5 +2384,11 @@
   "Pontos da onda lenta": "Slow wave points",
   "Início da onda lenta": "Start of the slow wave",
   "Fim do choque local lento": "End of the slow local shock",
-  "Início do choque não local lento": "Start of the slow nonlocal shock"
+  "Início do choque não local lento": "Start of the slow nonlocal shock",
+  "Pontos da onda rápida": "Fast wave points",
+  "Início da onda rápida": "Start of the fast wave",
+  "Curva integral na inflexão": "Integral curve at the inflection",
+  "Curva integral na coincidência": "Integral curve at the coincidence",
+  "Arco auxiliar: Hugoniot forward até a junção sônica": "Auxiliary arc: forward Hugoniot to the sonic junction",
+  "Arco auxiliar: Hugoniot forward de P_s à junção sônica": "Auxiliary arc: forward Hugoniot from P_s to the sonic junction"
 }

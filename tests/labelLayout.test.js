@@ -41,3 +41,10 @@ test('every intersection kind has its intersection formula',()=>{
   assert.equal(intersectionTex('coincidence','f'),String.raw`\mathcal R_f(P_f)\cap\mathcal E`)
   assert.equal(intersectionTex('something-else'),null)
 })
+
+test('the same point drawn by two controls keeps a single label',()=>{
+  const point={anchorX:100,anchorY:100,x:110,y:80,width:30,height:16,color:'#fff'}
+  const [label]=mergeCoincidentLabels([{...point,id:'a',tex:'E_{1,s}'},{...point,id:'b',tex:'E_{1,s}',fullTex:'E_{1,s}=X'}])
+  assert.equal(label.parts,undefined)
+  assert.equal(label.fullTex,'E_{1,s}=X')
+})

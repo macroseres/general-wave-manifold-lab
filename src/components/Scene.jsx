@@ -37,6 +37,7 @@ import {fibreCharacteristicMarkers,selectedHugoniotCharacteristicMarkers} from '
 import {decreasingForwardShockArcs,extendSlowShock,forwardArcToNonlocalStart,trimForwardShockAtSonicPoint} from '../geometry/state/fibreGeometry.js'
 import {scientificCurveStyle,scientificWaveKind} from '../config/scientificCurveRules.js'
 import {DashDotLine,Line} from './scene/shared.jsx'
+import DottedLine from './scene/DottedLine.jsx'
 import {StateFibres, CharacteristicHugoniotPoints, CompositeFields} from './scene/StateOverlays.jsx'
 import {SonicSpecialLoci} from './scene/SpecialLoci.jsx'
 import {HopfSurfaces} from './scene/HopfSurfaces.jsx'
@@ -1061,13 +1062,17 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     {showForwardNonlocalLead&&forwardNonlocalLead&&<group
       onPointerOver={inspectionPicking?event=>{event.stopPropagation();setHoveredForwardLead(forwardNonlocalLead)}:undefined}
       onPointerOut={inspectionPicking?()=>setHoveredForwardLead(null):undefined}>
-      <WaveLine kind="shock" {...pickCurve('Hugoniot forward de P_s à junção sônica',undefined,event=>{
+      {/* Auxiliary, not a wave: the shock speed falls and rises along it. Fine dots, as the Hugoniot loci. */}
+      <Line {...pickCurve('Arco auxiliar: Hugoniot forward de P_s à junção sônica',undefined,event=>{
         if(!inspectionPicking||!event.nativeEvent.ctrlKey)return false
         setPinnedForwardLead(current=>current===forwardNonlocalLead?null:forwardNonlocalLead)
         return true
       })}
         points={forwardNonlocalLead.points.map(q=>[q.tau,q.Y,q.zc])}
-        color={slowWaveArcColors.localShock} emphasis="solution" depthTest={false} renderOrder={49}/>
+        lineWidth={6} color={slowWaveArcColors.localShock} transparent opacity={0} depthTest={false}/>
+      {/* Drawn as round dots of fixed screen size; the invisible line above keeps it pickable. */}
+      <DottedLine points={forwardNonlocalLead.points.map(q=>[q.tau,q.Y,q.zc])} color={slowWaveArcColors.localShock}
+        size={4.5} spacing={9} opacity={.8} depthTest={false} renderOrder={70}/>
     </group>}
     {showForwardSource&&forwardSourceCurves.map(curve=>{
       const points=curve.points.map(q=>[q.tau,q.Y??0,q.zc])
@@ -1367,7 +1372,7 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
       {id:'middle-fibre',tex:String.raw`\mathcal H^{\mathrm{back}}(U_M)[P_{M,s},P_M]`,color:intermediateHugoniotColor(lightTheme),kind:'intermediateHugoniot',visible:!ksConnection&&showMiddleFibre&&middleFibreConnected},
       {id:'intermediate-surface',tex:notation.intermediateSurface,description:'Superfície intermediária',color:'#b0a6e8',shape:'line',visible:Boolean(showIntermediateSurface&&riemannStates?.left)},
       {id:'ss-local-slow-shock',tex:hasSSSlowSegment?'S_s[P_s,P_{M,s}]':'S_s',description:'Choque local com velocidade decrescente',color:slowWaveArcColors.localShock,kind:'shock',visible:showForwardShockArc&&(hasSSSlowSegment?ssLocalShockArcs:ssNativeSlowArcs).length>0},
-      ...(showForwardNonlocalLead&&forwardNonlocalLead?[{id:'forward-to-nonlocal-start',kind:'shock',color:slowWaveArcColors.localShock,
+      ...(showForwardNonlocalLead&&forwardNonlocalLead?[{id:'forward-to-nonlocal-start',kind:'hugoniotLocus',color:slowWaveArcColors.localShock,
         tex:String.raw`\mathcal H^{\mathrm{forw}}(U_L)[P_s,Q_{${forwardNonlocalLead.index}}^{\mathrm{forw},-}]`,
         description:`Velocidade do choque: ${fmt(forwardNonlocalLead.points[0].speed)} → ${fmt(forwardNonlocalLead.maximumSpeed)} → ${fmt(forwardNonlocalLead.points.at(-1).speed)}`}]:[]),
       {id:'left-fibre',tex:String.raw`\mathcal H^{\mathrm{forw}}(U_L)`,color:'#ff9f0a',kind:'forwardHugoniot',visible:Boolean(riemannStates?.left&&showLeftRiemannFibre)},
@@ -1381,7 +1386,7 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
       {id:'seeded-slow-rarefaction',tex:slowConstruction==='inflection'?String.raw`R_s[P_s,J_{1,s}]`:String.raw`R_s[P_s],\ \lambda_s\uparrow`,
         description:slowConstruction==='inflection'?'Primeira inflexão atingida':slowArc?.coincidence?'Rarefação crescente até a coincidência':'Rarefação lenta crescente',
         color:slowWaveArcColors.rarefaction,shape:'line',visible:showLeftSeededRarefaction&&seededCurves.some(q=>q.family==='slow'&&!q.kind&&q.points.length>1)},
-      {id:'slow-rarefaction-coincidence',tex:String.raw`E_s`,description:'Ponto final na coincidência',color:slowWaveArcColors.rarefaction,shape:'circle',visible:Boolean(slowRarefactionCoincidence)},
+      {id:'slow-rarefaction-coincidence',tex:String.raw`E_{1,s}`,description:'Ponto final na coincidência',color:slowWaveArcColors.rarefaction,shape:'circle',visible:Boolean(slowRarefactionCoincidence)},
       {id:'nonlocal-shock',tex:String.raw`S_s^{\mathrm{nl}}`,color:slowWaveArcColors.nonlocalShock,kind:'shock',visible:showNonlocalShock&&seededCurves.some(q=>q.kind==='nonlocal')},
       {id:'full-slow-composite',tex:notation.slowCompositeCurve,color:slowWaveArcColors.composite,kind:'composite',
         visible:showFullSlowComposite&&seededCurves.some(arc=>arc.family==='slow'&&arc.kind==='composite'&&arc.points.length>1)},
