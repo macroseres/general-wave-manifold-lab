@@ -219,7 +219,7 @@ export default function App({initialLoad=null,onRestart=null}){
    nativeConstruction.data.hits.flatMap((hit,index)=>[
      {position:hit.position,id:`native-pm-${index}`,label:String.raw`P_M^{(${index+1})}`,color:'#f59e0b'},
      {position:hit.slowPosition,id:`native-pms-${index}`,label:String.raw`P_{M,s}^{(${index+1})}`,color:'#fbbf24'},
-   ].filter(q=>q.position).map(({position:[tau,Y,zc],...q})=>({...q,tau,Y,zc,kind:'nativeMiddle',shape:'diamond',
+   ].filter(q=>q.position).map(({position:[tau,Y,zc],...q})=>({...q,tau,Y,zc,kind:'nativeMiddle',shape:'square',
      visible:true,inspectionLabel:'Encontro da construção na Variedade'}))),[showNativeHits,nativeConstruction.data])
 
  const updateProfileCandidates=useMemo(()=>candidates=>{
@@ -777,7 +777,7 @@ export default function App({initialLoad=null,onRestart=null}){
      .map(([point])=>({...point,Y:0})).sort((a,b)=>a.zc-b.zc||a.tau-b.tau)
    return [
      ...(YMin<=0&&YMax>=0?doubleSonic:[]).map((point,index)=>({...point,id:`ds-j-${index}`,kind:'doubleSonic',
-       shape:'diamond',color:resolvedTheme==='light'?'#253748':'#f1f5f9',
+       shape:'square',color:resolvedTheme==='light'?'#253748':'#f1f5f9',
        label:String.raw`J_{${index+1},\mathrm{DS}}`,
        inspectionLabel:'Interseção da dupla sônica com a inflexão'})),
      ...doubleSonic.flatMap((base,index)=>['minus','plus'].flatMap(side=>{
@@ -785,7 +785,7 @@ export default function App({initialLoad=null,onRestart=null}){
        if(!point||point.Y<YMin||point.Y>YMax)return []
        const minus=side==='minus'
        return [{...point,id:`ds-bt-${side}-${index}`,kind:minus?'doubleSonicBtMinus':'doubleSonicBtPlus',
-         shape:'diamond',color:minus?'#7bc8f6':'#ed9ede',
+         shape:'square',color:minus?'#7bc8f6':'#ed9ede',
          label:String.raw`\mathrm{BT}_{${index+1},\mathrm{DS}}^{${minus?'-':'+'}}`,
          inspectionLabel:minus?'Interseção da dupla sônica com Bogdanov–Takens à esquerda':
            'Interseção da dupla sônica com Bogdanov–Takens à direita'}]
@@ -793,7 +793,7 @@ export default function App({initialLoad=null,onRestart=null}){
      ...Object.entries(hysteresisIntersections?.bt??{}).flatMap(([side,points])=>points.map((point,index)=>{
        const minus=side==='minus'
        return {...point,id:`hys-bt-${side}-${index}`,kind:minus?'hysteresisBtMinus':'hysteresisBtPlus',
-         shape:'diamond',color:minus?waveColors.hysteresisLeft:waveColors.hysteresisRight,
+         shape:'square',color:minus?waveColors.hysteresisLeft:waveColors.hysteresisRight,
          label:String.raw`\mathrm{BT}_{${index+1},\mathrm{Hys}}^{${minus?'-':'+'}}`,
          inspectionLabel:minus?'Interseção da histerese com Bogdanov–Takens à esquerda':
            'Interseção da histerese com Bogdanov–Takens à direita'}
@@ -813,13 +813,13 @@ export default function App({initialLoad=null,onRestart=null}){
        })
        return points.map((point,index)=>({...point,id:`hys-b-${side}-${index}`,
          kind:left?'hysteresisSecondaryMinus':'hysteresisSecondaryPlus',
-         shape:'diamond',color:left?waveColors.hysteresisLeft:waveColors.hysteresisRight,
+         shape:'square',color:left?waveColors.hysteresisLeft:waveColors.hysteresisRight,
          label:String.raw`\mathcal B_{${index+1},\mathrm{Hys}}^{${left?'-':'+'}}`,
          inspectionLabel:left?'Interseção da histerese com a bifurcação secundária à esquerda':
            'Interseção da histerese com a bifurcação secundária à direita'}))
      }),
      ...inflectionCoincidence.map(({tau,Y,zc,index,tex})=>({tau,Y,zc,id:`j-e-${index-1}`,kind:'inflectionCoincidence',
-       shape:'diamond',color:'#bd95b0',inspectionLabel:'Cruzamento da inflexão com a coincidência, onde chegam as bifurcações secundárias. Em Y=0, o traço e o determinante se anulam dos dois lados (condições de Bogdanov–Takens).',
+       shape:'square',color:'#bd95b0',inspectionLabel:'Cruzamento da inflexão com a coincidência, onde chegam as bifurcações secundárias. Em Y=0, o traço e o determinante se anulam dos dois lados (condições de Bogdanov–Takens).',
        inspectionNote:index===1&&isBtRealPolesFlow(p)
          ?'Na Variedade 3D, a inflexão e a coincidência se cruzam com um ângulo muito pequeno. Elas são tangentes apenas na projeção 2D.':null,
        label:tex })),
@@ -830,7 +830,7 @@ export default function App({initialLoad=null,onRestart=null}){
        const {inflections,coincidences}=integralOrbitIntersections(orbit,p,{inflection:true,coincidence:true})
        return [
          ...inflections.map((point,index)=>({...point,Y:0,id:`j-${family}-${index}`,family,kind:'inflection',
-           shape:'diamond',color,label:`J_{${index+1},${family}}`})),
+           shape:'circle',color,label:`J_{${index+1},${family}}`})),
          ...coincidences.map((point,index)=>({...point,Y:0,id:`e-${family}-${index}`,family,kind:'coincidence',
            shape:'circle',color:'#bd95b0',label:`E_{${index+1},${family}}`})),
        ]

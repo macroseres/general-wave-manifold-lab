@@ -6,7 +6,7 @@ import {rarefactionOrbitThrough} from '../src/math/rarefaction/orbits.js'
 import {rarefactionField,rarefactionDirectionResidual} from '../src/math/rarefaction/field.js'
 import {zFromZc} from '../src/math/charts/zChart.js'
 import {characteristicSpectrum} from '../src/math/characteristic/spectrum.js'
-import {defaultCoefficients,oldWavePreset} from '../src/math/flux/quadraticFlux.js'
+import {defaultCoefficients,jacobian,oldWavePreset} from '../src/math/flux/quadraticFlux.js'
 import {rhResidual,waveState} from '../src/math/manifold/waveState.js'
 import {rarefactionPhasePoints} from '../src/geometry/state/rarefactionPhaseArrow.js'
 
@@ -102,4 +102,22 @@ test('surface tau window does not truncate integral curves, inflection endpoints
   assert.ok(ks.complete)
   assert.equal(ks.points[0].tau,arc.points.at(-1).tau)
   for(const curve of narrow)assert.ok(curve.points.some(q=>q.tau<.49||q.tau>.5))
+})
+
+test('a composite that folds ends on the double sonic and has no nonlocal shock',()=>{
+  const q={a20:4.5,a11:0,a02:.5,a10:0,a01:0,b20:0,b11:1,b02:-.1,b10:1,b01:0}
+  const curves=seededRarefactionCurves({left:[.3320987077089391,-.10290348719694763]},q,-1,1)
+  const ks=curves.find(curve=>curve.kind==='composite')
+  assert.equal(ks.status,'double-sonic-fold')
+  assert.equal(ks.complete,false)
+  assert.deepEqual(ks.doubleSonicPoints,[ks.points.at(-1)])
+  assert.equal(curves.some(curve=>curve.kind==='nonlocal'),false)
+  const end=ks.points.at(-1),state=waveState(end.tau,end.Y,zFromZc(end.zc),q)
+  // At the fold the shock speed equals the slow speed of both end states.
+  const slowSpeed=U=>{
+    const J=jacobian(U,q),[[a,b],[c,d]]=Array.isArray(J[0])?J:[[J[0],J[1]],[J[2],J[3]]]
+    const tr=a+d,det=a*d-b*c
+    return tr/2-Math.sqrt(tr*tr/4-det)
+  }
+  for(const U of [state.Um,state.Up])assert.ok(Math.abs(slowSpeed(U)-state.s)<1e-4)
 })

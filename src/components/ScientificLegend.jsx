@@ -35,7 +35,7 @@ export default function ScientificLegend({items=[],chain=null,environment='2d',s
     {visible.map(item=><span className="scientificLegendItem" key={item.id} title={item.description||undefined}>
       {item.kind?<svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true">
         <path d="M1 5h26" stroke={item.color||'currentColor'} strokeLinecap="round" {...scientificCurveStyle(item.kind)}/>
-      </svg>:<span className={`scientificLegendSymbol ${item.shape==='diamond'?'isDiamond':item.shape==='ring'?'isRing':item.shape==='line'?'isLine':''}`} style={{'--legend-color':item.color||'#94a3b8'}} aria-hidden="true"/>}
+      </svg>:<span className={`scientificLegendSymbol ${item.shape==='diamond'?'isDiamond':item.shape==='square'?'isSquare':item.shape==='ring'?'isRing':item.shape==='line'?'isLine':''}`} style={{'--legend-color':item.color||'#94a3b8'}} aria-hidden="true"/>}
       {is3D&&item.kind==='intermediateHugoniot'?'Conexão intermediária':<MathLabel>{item.tex}</MathLabel>}
     </span>)}
     {chain&&<span className="scientificLegendChain" title={chain.certified?'Solução validada pelo critério de Liu':'Cadeia candidata: admissibilidade não certificada'}>

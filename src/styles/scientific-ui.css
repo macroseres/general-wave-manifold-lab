@@ -550,6 +550,7 @@
 .scientificLegendItem{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap}
 .scientificLegendSymbol{width:8px;height:8px;flex:none;border-radius:50%;background:var(--legend-color)}
 .scientificLegendSymbol.isDiamond{border-radius:1px;transform:rotate(45deg)}
+.scientificLegendSymbol.isSquare{border-radius:1px}
 .scientificLegendSymbol.isRing{background:transparent;border:2px solid var(--legend-color);box-sizing:border-box;width:10px;height:10px}
 .scientificLegendSymbol.isLine{height:0;width:18px;border-top:2px solid var(--legend-color);border-radius:0;background:none}
 .scientificLegendChain{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 9px;flex:0 0 auto;max-width:100%;margin-inline-start:auto}

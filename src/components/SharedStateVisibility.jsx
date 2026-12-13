@@ -172,7 +172,9 @@ export function SeededRarefactionVisibility({section='waves',selectedSS=false,ha
   const nonlocalStartTex=slowNonlocalSonicStart?'Q_{'+slowNonlocalSonicStart.index+'}^{\\mathrm{forw},-}':'Q^-'
   const showRisingArc=slowArc?.points.length>1
   const waveLabels=slowConstruction==='inflection'
-    ?['Choque local',slowRarefactionLabel,'Composta lenta','Choque não local']
+    // The nonlocal shock exists only when the composite reaches Q^{forw,-};
+    // a composite that ends on the double sonic has none to show.
+    ?['Choque local',slowRarefactionLabel,'Composta lenta',...(slowNonlocalShock?['Choque não local']:[])]
     :slowConstruction==='sonic-shock'?['Choque local',slowRarefactionLabel]:showRisingArc?[slowRarefactionLabel]:[]
   return <fieldset className="workspaceControlGroup"><legend>{section==='curves'?<>Curvas integrais por <MathLabel>P_s</MathLabel> e <MathLabel>P_f</MathLabel></>:'Arcos da onda lenta' }</legend>
     {section==='waves'&&selectedSS&&<SceneVisibilityRow tex={hasSSSlowSegment?'S_s[P_s,P_{M,s}]':'S_s[P_s]'} label="Choque local com velocidade decrescente" color={slowWaveArcColors.localShock}

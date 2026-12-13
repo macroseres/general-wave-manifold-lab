@@ -314,14 +314,14 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     ...(intersectionPoints??[]).filter(point=>point.visible).map(point=>({...point,callout:true})),
     ...reflectedSonicMarkers,
     ...(firstSlowInflection&&showInflectionJunction&&!slowArcJunctionShownOnOrbit?[
-      {...firstSlowInflection,Y:0,color:slowWaveArcColors.rarefaction,shape:'diamond',label:'J_{1,s}'},
+      {...firstSlowInflection,Y:0,color:slowWaveArcColors.rarefaction,shape:'circle',label:'J_{1,s}'},
     ]:[]),
     ...(forwardPlusReport?.points??[]).filter(q=>forwardPlusPointVisibility?.[q.id]===true).map(q=>({...q,color:'#f472b6',label:sonicIntersectionTex(q,'plus'),fullTex:`${sonicIntersectionTex(q,'plus')}=${String.raw`\mathcal H^{\mathrm{forw}}(U_L)\cap\mathcal S^{+}`}`})),
     ...(forwardSonicReport?.points??[]).filter(q=>forwardSonicPointVisibility?.[q.id]===true).map(q=>({...q,color:'#fbbf24',label:sonicIntersectionTex(q,'minus'),fullTex:`${sonicIntersectionTex(q,'minus')}=${String.raw`\mathcal H^{\mathrm{forw}}(U_L)\cap\mathcal S^{-}`}`})),
     ...(showReflectedInflectionJunction&&rightJunctions.fastInflectionEnd?
       [{...rightJunctions.fastInflectionEnd,id:'fast-inflection-end',color:'#30d158',
-        label:String.raw`(J_f)^\dagger`,shape:'diamond',callout:true,keepOffset:true,offsetX:-42,offsetY:18}]:[]),
-    ...(showFastInflectionJunction?rightJunctions.fastInflection.map((q,index)=>({...q,id:`fast-inflection-${index}`,color:reflectedFastArcColors.rarefaction,shape:'diamond',label:'J_f',
+        label:String.raw`(J_f)^\dagger`,shape:'circle',callout:true,keepOffset:true,offsetX:-42,offsetY:18}]:[]),
+    ...(showFastInflectionJunction?rightJunctions.fastInflection.map((q,index)=>({...q,id:`fast-inflection-${index}`,color:reflectedFastArcColors.rarefaction,shape:'circle',label:'J_f',
       callout:true,keepOffset:true,offsetX:-42,offsetY:18})):[]),
     ...(showBackwardMinusJunction?rightJunctions.backwardMinus.map(backwardMinusMarker):[]),
   ].filter((q,i,all)=>all.findIndex(r=>Math.hypot(r.tau-q.tau,r.Y-q.Y,r.zc-q.zc)<1e-6)===i)
@@ -966,7 +966,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     })}
     {previewReflectedInflection&&<group position={[previewReflectedInflection.tau,0,previewReflectedInflection.zc]}
       scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.03} pixelRadius={WAVE_POINT_PIXEL_RADIUS} shape="diamond" color={reflectedFastArcColors.rarefaction} inspectionPriority={reflectedSourcePinned}
+      <ScientificPoint3D radius={.03} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={reflectedFastArcColors.rarefaction} inspectionPriority={reflectedSourcePinned}
         onSelect={reflectedSourcePinned?event=>inspectIntersection({...previewReflectedInflection,Y:0,inspectionLabel:'Inflexão da rarefação rápida refletida'},event):undefined}/>
     </group>}
     {reflectedPK&&<group position={[reflectedPK.tau,0,reflectedPK.zc]}
@@ -1079,7 +1079,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     })}
     {previewInflection&&<group position={[previewInflection.tau,0,previewInflection.zc]}
       scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.03} pixelRadius={WAVE_POINT_PIXEL_RADIUS} shape="diamond" color={slowWaveArcColors.rarefaction} inspectionPriority={forwardSourcePinned}
+      <ScientificPoint3D radius={.03} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={slowWaveArcColors.rarefaction} inspectionPriority={forwardSourcePinned}
         onSelect={forwardSourcePinned?event=>inspectIntersection({...previewInflection,Y:0,inspectionLabel:'Inflexão da rarefação lenta'},event):undefined}/>
     </group>}
     {(ksConnection?seededCurves:drawnSeededCurves).filter(q=>q.kind==='composite'?!ksConnection&&showSeededKs:q.kind==='nonlocal'&&showNonlocalShock).filter(q=>q.points.length>1).map((curve,i)=>{
