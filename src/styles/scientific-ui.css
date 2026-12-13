@@ -125,6 +125,10 @@
    its measured width), so it does not scroll unless it would get too small. */
 .mathFit .katex-display > .katex{ font-size: calc(1.21em * var(--math-fit, 1)); }
 .mathFit .katex-display{ scrollbar-width: thin; }
+/* Scene toolbar: the two Hugoniot-fibre toggles of the inspected point,
+   marked − (U₋, orange) and + (U₊, green) like their curves. */
+.inspectionHugoniotToggle{ position: relative; }
+.inspectionHugoniotSide{ position: absolute; right: 2px; bottom: 0; font: 700 11px/1 system-ui, sans-serif; pointer-events: none; }
 .app button[aria-expanded="true"],.app button[aria-pressed="true"]{
   border-color:var(--gwml-accent);
 }

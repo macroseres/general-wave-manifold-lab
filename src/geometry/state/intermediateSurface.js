@@ -16,32 +16,91 @@ function surfaceRows(arc){
   return [...indices].sort((a,b)=>a-b).map(i=>arc[i])
 }
 
-/** Sample the backward saturation separately for each slow wave arc. */
-export function intermediateSurface(arcs,p,intersectionDirections=[]){
+function fibreDirections(p,intersectionDirections=[],{toInfinity=false}={}){
+  // Optionally run on toward z = ∞ (zc = ±1), halving the distance each step:
+  // a regular fibre tends to a finite point there, so the sheet is not cut at
+  // zc = ±0.995.
+  const tail=[]
+  if(toInfinity)for(let distance=.0025;distance>=1e-6;distance/=2)tail.push(-(1-distance),1-distance)
   const directions=[...new Set([
     ...Array.from({length:401},(_,i)=>0.995*(i/200-1)),
-    ...intersectionDirections,
+    ...intersectionDirections,...tail,
   ])].sort((a,b)=>a-b)
   // The denominator depends only on direction and flux, so certify each
   // interval once for all rows, including intervals containing two poles.
   const regularIntervals=directions.map((zc,i)=>i>0&&
     regularFibreInterval(zFromZc(directions[i-1]),zFromZc(zc),p))
+  return {directions,regularIntervals}
+}
+
+/** One mesh row: the fibre of pi_side through the fixed state U. */
+function fibreRow(U,directions,p,side){
+  return directions.map(zc=>{
+    const q=stateFiberPoint(U,zFromZc(zc),p,side)
+    if(q.kind!=='regular'||![q.tau,q.Y].every(Number.isFinite))return null
+    return {position:[q.tau,q.Y,zc],sign:Math.sign(q.denominator)}
+  })
+}
+
+/** Sample the backward saturation separately for each slow wave arc. */
+export function intermediateSurface(arcs,p,intersectionDirections=[]){
+  const {directions,regularIntervals}=fibreDirections(p,intersectionDirections)
   return arcs.map(source=>{
     const arc=surfaceRows(source)
     const lifted=arc.map(q=>waveState(q.tau,q.Y??0,zFromZc(q.zc),p))
     const rows=arc.map(()=>null)
-    for(const {index,fixedState} of backwardSaturationSeeds(lifted)){
-      rows[index]=directions.map(zc=>{
-        const q=stateFiberPoint(fixedState,zFromZc(zc),p,'plus')
-        if(q.kind!=='regular'||![q.tau,q.Y].every(Number.isFinite))return null
-        return {position:[q.tau,q.Y,zc],sign:Math.sign(q.denominator)}
-      })
+    for(const {index,fixedState} of backwardSaturationSeeds(lifted))
+      rows[index]=fibreRow(fixedState,directions,p,'plus')
+    return meshRows(rows,directions,regularIntervals)
+  })
+}
+
+/**
+ * Saturation of a curve of states Γ (for example the coincidence ellipse):
+ * the union of the fibres of pi_- (side 'minus', forward Hugoniot) or of
+ * pi_+ (side 'plus', backward Hugoniot) through every state of Γ.
+ */
+export function stateSaturationSurface(states,p,side,{window=null,maxRows=161}={}){
+  const {directions,regularIntervals}=fibreDirections(p,[],{toInfinity:true})
+  const valid=(states??[]).filter(U=>Array.isArray(U)&&U.every(Number.isFinite))
+  const count=Math.min(maxRows,valid.length)
+  const picked=count<2?[]:Array.from({length:count},(_,i)=>valid[Math.round(i*(valid.length-1)/(count-1))])
+  return meshRows(picked.map(U=>fibreRow(U,directions,p,side)),directions,regularIntervals,window)
+}
+
+/** Clip a convex polygon of [tau,Y,zc] vertices to the scene window
+ * (Sutherland–Hodgman against tau and Y bounds), so cut edges are straight. */
+function clipToWindow(polygon,window){
+  const planes=[[0,window.tauMin,1],[0,window.tauMax,-1],[1,window.YMin,1],[1,window.YMax,-1]]
+  let out=polygon
+  for(const [axis,bound,sign] of planes){
+    if(!Number.isFinite(bound)||out.length<3)continue
+    const input=out
+    out=[]
+    for(let k=0;k<input.length;k++){
+      const a=input[k],b=input[(k+1)%input.length]
+      const da=sign*(a[axis]-bound),db=sign*(b[axis]-bound)
+      if(da>=0)out.push(a)
+      if((da>=0)!==(db>=0)){
+        const t=da/(da-db)
+        out.push(a.map((value,m)=>value+t*(b[m]-value)))
+      }
     }
+  }
+  return out
+}
+
+function meshRows(rows,directions,regularIntervals,window=null){
     const positions=[]
     const appendTriangle=(a,b,c)=>{
       // Keep regular triangles on the same side of a fibre pole.
       if(!a||!b||!c||a.sign!==b.sign||a.sign!==c.sign)return
-      positions.push(...a.position,...b.position,...c.position)
+      if(!window){
+        positions.push(...a.position,...b.position,...c.position)
+        return
+      }
+      const polygon=clipToWindow([a.position,b.position,c.position],window)
+      for(let k=2;k<polygon.length;k++)positions.push(...polygon[0],...polygon[k-1],...polygon[k])
     }
     for(let i=1;i<rows.length;i++){
       if(!rows[i-1]||!rows[i])continue
@@ -53,5 +112,4 @@ export function intermediateSurface(arcs,p,intersectionDirections=[]){
       }
     }
     return new Float32Array(positions)
-  })
 }

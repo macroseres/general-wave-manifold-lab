@@ -5,7 +5,8 @@ import {characteristicIntersectionNotation,notation,sonicConstructionNotation} f
 import {trimShockAtLift} from '../geometry/state/seededNonlocalShock.js'
 import {intermediateHugoniotColor,reflectedFastArcColors,slowWaveArcColors,sonicSideColors,waveColors} from '../config/waveColors.js'
 import {fastWave,nativeMiddleConnections,sampledIntermediateIntersections,twoShockMiddleLift,twoShockFibreArc,middleBackwardArc,slowCompositeForwardArc,trimReflectedLocalShock,trimReflectedNonlocalShock,trimReflectedAfterMiddle,sampleIndexAtZc,nonlocalShockRarefactionHits,trimSlowNonlocalShockAtMiddle,trimSlowWaveCurvesAtMiddle,reflectedFastSonicConnection,slowCompositeSonicConnection} from '../geometry/state/reflectedFastWave.js'
-import {intermediateSurface} from '../geometry/state/intermediateSurface.js'
+import {intermediateSurface,stateSaturationSurface} from '../geometry/state/intermediateSurface.js'
+import {coincidenceStatePaths} from '../geometry/sonic/btDiskProjection.js'
 import {DoubleSide,Vector3} from 'three'
 import {waveArcArrow} from '../geometry/state/rarefactionPhaseArrow.js'
 import {zoomPositionAroundTarget} from './scene/cameraZoom.js'
@@ -32,7 +33,7 @@ import {WAVE_ISOLATION_MODES,waveIsolationProps} from './scene/waveIsolation.js'
 import {Canvas, useThree, useFrame} from '@react-three/fiber'
 import {OrbitControls} from '@react-three/drei'
 import {forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState} from 'react'
-import {selectedHugoniotCharacteristicMarkers} from '../geometry/state/fibreCharacteristicMarkers.js'
+import {fibreCharacteristicMarkers,selectedHugoniotCharacteristicMarkers} from '../geometry/state/fibreCharacteristicMarkers.js'
 import {decreasingForwardShockArcs,extendSlowShock,forwardArcToNonlocalStart,trimForwardShockAtSonicPoint} from '../geometry/state/fibreGeometry.js'
 import {scientificCurveStyle,scientificWaveKind} from '../config/scientificCurveRules.js'
 import {DashDotLine,Line} from './scene/shared.jsx'
@@ -270,7 +271,15 @@ function WaveLine({kind,points,emphasis,...props}) {
   return <Line points={points} {...style} {...props}/>
 }
 
-function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveStage,lightTheme,showFullSlowComposite,showFullFastComposite,showFullReflectedComposite,showReflectedLeftFibre,showReflectedRightFibre,loadReflectedComposite,secondaryBifurcations,inspectionCurveId,onClearInspection,inspectionPicking,inspectionPoint,showInspectionHugoniot,onInspectCurve,onSonicStatusChange,middleCandidate,hasSSSlowSegment,ssNativeSlowArcs,ssReflectedNonlocal,reflectedSonicReports,reflectedSonicVisibility,reflectedWaveJunctions,ssLocalShockArcs,forwardNonlocalLead,showForwardNonlocalLead,ksConnection,ksArcVisibility,ksCompositeEndTex,ksCompositeEndAtNonlocal,checkIntermediateAvailability,onTrimmedWaveNotation,compositeSeparatrices,compositeEquilibria,compositeFolds,compositeEvents,showKMinusArrows,showInfinityMarkers,showFastMinus,showFastPlus,visibleFastArcs,showKsDs,showRarefactionJoin,showCompositeForwardArc,showMiddlePoint,showSlowMiddlePoint,showMiddleFibre,hiddenReflectedArcs,showReflectedMinus,showReflectedPlus,showReflectedFastWave,showIntermediateSurface,showForwardShockArc,slowConstruction,slowRarefactionCoincidence,seededCurves=[],rightJunctionsData,sharedLoci=[],tauMin,tauMax,YMin,YMax,p,point,setPoint,cameraRef,compositeGeometry,riemannStates,onChangeRiemannState,showFastInflectionJunction,showReflectedInflectionJunction,showBackwardMinusJunction,showInflectionJunction,forwardPlusReport,forwardPlusPointVisibility,sonicConstructionSeed,sonicConstructionGeometry,sonicConstructionVisibility,forwardSonicReport,forwardSonicPointVisibility,showNonlocalShock,showSlowNonlocalEnd,slowNonlocalEndTex,showSeededKs,showFullPsRarefaction,showLeftSeededRarefaction,showRightSeededRarefaction,showForwardCharacteristicPoint,showBackwardCharacteristicPoint,showForwardFastCharacteristicPoint,showBackwardSlowCharacteristicPoint,showLeftRiemannFibre,showRightRiemannFibre,showSMinus,showSPlus,showDS,showJ,showKMinus,showKPlus,showRarefaction,showRareCurves,showCharacteristicSlow,showCharacteristicFast,showCoincidence,showFiniteStable,showFiniteUnstable,showInfinityStable,showInfinityUnstable,selectedSingularity,setSelectedSingularity,onSelectCurve,axisScale,sonicMeshMode,btCurveMode,sonicRenderMode,surfaceOpacity,surfaceIsolation,showBTMinus,showBTPlus,visibleHysteresisMinus,visibleHysteresisPlus,showHopfMinus,showHopfPlus,onSelectExceptional,selectedExceptional,onInspectPoint,onInspectSonic,liftedInspection,xiWavePoint,onAxisPositions,onPointLabelPositions}){
+/** One saturation mesh per branch of a curve in W given as [tau,Y,zc] samples. */
+function curveSaturation(paths,p,side,window){
+  return (paths??[]).map(path=>stateSaturationSurface(path.flatMap(([tau,Y,zc])=>{
+    const q=waveState(tau,Y,projectiveZ(zc),p)
+    return q.kind==='regular'?[side==='minus'?q.Um:q.Up]:[]
+  }),p,side,{window}))
+}
+
+function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveStage,lightTheme,showFullSlowComposite,showFullFastComposite,showFullReflectedComposite,showReflectedLeftFibre,showReflectedRightFibre,loadReflectedComposite,secondaryBifurcations,inspectionCurveId,onClearInspection,inspectionPicking,inspectionPoint,showInspectionHugoniotMinus,showInspectionHugoniotPlus,onInspectCurve,onSonicStatusChange,middleCandidate,hasSSSlowSegment,ssNativeSlowArcs,ssReflectedNonlocal,reflectedSonicReports,reflectedSonicVisibility,reflectedWaveJunctions,ssLocalShockArcs,forwardNonlocalLead,showForwardNonlocalLead,ksConnection,ksArcVisibility,ksCompositeEndTex,ksCompositeEndAtNonlocal,checkIntermediateAvailability,onTrimmedWaveNotation,compositeSeparatrices,compositeEquilibria,compositeFolds,compositeEvents,showKMinusArrows,showInfinityMarkers,showFastMinus,showFastPlus,visibleFastArcs,showKsDs,showRarefactionJoin,showCompositeForwardArc,showMiddlePoint,showSlowMiddlePoint,showMiddleFibre,hiddenReflectedArcs,showReflectedMinus,showReflectedPlus,showReflectedFastWave,showIntermediateSurface,showForwardShockArc,slowConstruction,slowRarefactionCoincidence,seededCurves=[],rightJunctionsData,sharedLoci=[],tauMin,tauMax,YMin,YMax,p,point,setPoint,cameraRef,compositeGeometry,riemannStates,onChangeRiemannState,showFastInflectionJunction,showReflectedInflectionJunction,showBackwardMinusJunction,showInflectionJunction,forwardPlusReport,forwardPlusPointVisibility,sonicConstructionSeed,sonicConstructionGeometry,sonicConstructionVisibility,forwardSonicReport,forwardSonicPointVisibility,showNonlocalShock,showSlowNonlocalEnd,slowNonlocalEndTex,showSeededKs,showFullPsRarefaction,showLeftSeededRarefaction,showRightSeededRarefaction,showForwardCharacteristicPoint,showBackwardCharacteristicPoint,showForwardFastCharacteristicPoint,showBackwardSlowCharacteristicPoint,showLeftRiemannFibre,showRightRiemannFibre,showSMinus,showSPlus,showDS,showJ,showKMinus,showKPlus,showRarefaction,showRareCurves,showCharacteristicSlow,showCharacteristicFast,showCoincidence,showFiniteStable,showFiniteUnstable,showInfinityStable,showInfinityUnstable,selectedSingularity,setSelectedSingularity,onSelectCurve,axisScale,sonicMeshMode,btCurveMode,sonicRenderMode,surfaceOpacity,surfaceIsolation,showBTMinus,showBTPlus,visibleHysteresisMinus,visibleHysteresisPlus,showHopfMinus,showHopfPlus,showCoincidenceSaturationForward,showCoincidenceSaturationBackward,hysteresisSaturationForward=[],hysteresisSaturationBackward=[],hysteresisPlusSaturationForward=[],hysteresisPlusSaturationBackward=[],onSelectExceptional,selectedExceptional,onInspectPoint,onInspectSonic,liftedInspection,xiWavePoint,onAxisPositions,onPointLabelPositions}){
   const rightJunctions=useMemo(()=>rightJunctionsData??rightWaveJunctions(seededCurves.find(q=>q.family==='fast'),riemannStates?.right,p),[rightJunctionsData,seededCurves,riemannStates,p])
   const {backwardArc:showSonicBackward,characteristicPoint:showSonicCharacteristic,rarefaction:showSonicRarefaction,
     inflectionPoint:showSonicInflection,composite:showSonicComposite,compositeIntersection:showSonicIntersection,
@@ -463,6 +472,17 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     }
     return intermediateSurface(sources,p,middleHits.filter(hit=>hit.refined).map(hit=>hit.position[2]))
   },[showIntermediateSurface,surfaceSourceArcs,middleHits,shockToSonic,shockExtension,p])
+  // Saturations of the coincidence ℰ: the union of the forward (π₋) or the
+  // backward (π₊) Hugoniot fibres through every state of the coincidence ellipse.
+  const coincidenceStates=useMemo(()=>showCoincidenceSaturationForward||showCoincidenceSaturationBackward
+    ?(coincidenceStatePaths(p)??[]).flatMap(path=>path.filter(q=>!q.atInfinity).map(q=>[q.u,q.v])):[],
+  [showCoincidenceSaturationForward,showCoincidenceSaturationBackward,p])
+  const coincidenceSaturationForward=useMemo(()=>showCoincidenceSaturationForward
+    ?stateSaturationSurface(coincidenceStates,p,'minus',{window:{tauMin,tauMax,YMin,YMax}}):null,
+  [showCoincidenceSaturationForward,coincidenceStates,p,tauMin,tauMax,YMin,YMax])
+  const coincidenceSaturationBackward=useMemo(()=>showCoincidenceSaturationBackward
+    ?stateSaturationSurface(coincidenceStates,p,'plus',{window:{tauMin,tauMax,YMin,YMax}}):null,
+  [showCoincidenceSaturationBackward,coincidenceStates,p,tauMin,tauMax,YMin,YMax])
   const fastMiddle=clipAtMiddle
   const reflectedShocks=fullReflectedArcs.filter(arc=>arc.kind==='local-shock').map(arc=>{
     if(!fastMiddle||reflectedArcs[fastMiddle.fastIndex]?.kind!=='local-shock')return arc
@@ -749,9 +769,22 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
   ].filter(arc=>arc?.points.length>1):[]
   const previewReflectedInflection=showReflectedSource&&!visibleJunctionMarkers.some(q=>q.id==='fast-inflection-end')
     ?rightJunctions.fastInflectionEnd:null
-  const inspectedWaveState=useMemo(()=>showInspectionHugoniot&&inspectionPicking&&inspectionPoint
+  const showAnyInspectionHugoniot=showInspectionHugoniotMinus||showInspectionHugoniotPlus
+  const inspectedWaveState=useMemo(()=>showAnyInspectionHugoniot&&inspectionPicking&&inspectionPoint
     ?waveState(inspectionPoint.tau,inspectionPoint.Y,projectiveZ(inspectionPoint.zc),p):null,
-  [showInspectionHugoniot,inspectionPicking,inspectionPoint,p])
+  [showAnyInspectionHugoniot,inspectionPicking,inspectionPoint,p])
+  // Where the backward Hugoniot of the inspected U₊ (the π₊ fibre through P)
+  // meets the characteristic surface Y=0: one point per family, C_s and C_f.
+  const inspectedBackwardCharacteristic=useMemo(()=>showInspectionHugoniotPlus&&inspectedWaveState?.kind==='regular'
+    ?fibreCharacteristicMarkers(inspectedWaveState.Up,p).filter(q=>q.branch==='slow'||q.branch==='fast'):[],
+  [showInspectionHugoniotPlus,inspectedWaveState,p])
+  const inspectedBackwardCharacteristicLabels=inspectedBackwardCharacteristic.map(q=>{
+    const family=q.branch==='slow'?'s':'f'
+    return {...q,tex:String.raw`P_{${family}}^{+}`,
+      fullTex:String.raw`P_{${family}}^{+}=\mathcal H^{\mathrm{back}}(U_+)\cap\mathcal C_{${family}}`,
+      description:`Interseção da Hugoniot backward de U₊ com a característica ${q.branch==='slow'?'lenta':'rápida'}`,
+      color:'#30d158',offsetY:-16}
+  })
   const selectedDragCurve=inspectionPoint&&dragCurve&&dragCurve.id===inspectionCurveId?dragCurve:null
   const nativeInspectionPoint=useRef(null)
   useEffect(()=>{
@@ -829,7 +862,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
   const ksCompositeEnd=showKSCompositeEnd&&!visibleJunctionMarkers.some(marker=>marker.label===ksCompositeEndTex)
     ?ksConnection?.compositeRemainder.at(-1):null
   return <>
-    <PointScreenAnchors labels={[...referencePointLabels,
+    <PointScreenAnchors labels={[...referencePointLabels,...inspectedBackwardCharacteristicLabels,
       ...ksPoints.map(([,tex,[tau,Y,zc]])=>({tex,tau,Y,zc,color:'#ffffff',offsetY:-16})),
       ...pointLabels,
       ...(ksCompositeEnd?[{tex:ksCompositeEndTex,tau:ksCompositeEnd[0],Y:ksCompositeEnd[1],zc:ksCompositeEnd[2],
@@ -890,6 +923,15 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
           }[id])}/>
       </group>)}
     </group>}
+    {[...hysteresisSaturationForward.map(positions=>[positions,waveColors.saturatedHysteresisMinusForward]),
+      ...hysteresisSaturationBackward.map(positions=>[positions,waveColors.saturatedHysteresisMinusBackward]),
+      ...hysteresisPlusSaturationForward.map(positions=>[positions,waveColors.saturatedHysteresisPlusForward]),
+      ...hysteresisPlusSaturationBackward.map(positions=>[positions,waveColors.saturatedHysteresisPlusBackward]),
+      [coincidenceSaturationForward,waveColors.saturatedCoincidence],[coincidenceSaturationBackward,waveColors.saturatedCoincidencePlus]]
+      .map(([positions,color],index)=>positions?.length>0&&surfaceIsolation==='all'&&<mesh key={`coincidence-saturation-${index}`} raycast={()=>null}>
+        <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions,3]}/></bufferGeometry>
+        <meshBasicMaterial color={color} side={DoubleSide} transparent opacity={surfaceOpacity} depthWrite={false}/>
+      </mesh>)}
     {intermediatePatches.map((positions,index)=>positions.length>0&&<mesh key={index} raycast={()=>null}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions,3]}/></bufferGeometry>
       <meshBasicMaterial color="#31cbb8" side={DoubleSide} transparent opacity={surfaceOpacity} depthWrite={false}/>
@@ -1089,8 +1131,10 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     <LiftedSampleMarker sample={liftedInspection?.point} axisScale={axisScale}/>
     <SimilarityXiMarker wave={xiWavePoint} axisScale={axisScale} lightTheme={lightTheme}/>
     {inspectedWaveState?.kind==='regular'&&<>
-      <StateFibres U={inspectedWaveState.Um} p={p} showPlus={false} colorOverride="#ff9f0a"/>
-      <StateFibres U={inspectedWaveState.Up} p={p} showMinus={false} colorOverride="#30d158"/>
+      {showInspectionHugoniotMinus&&<StateFibres U={inspectedWaveState.Um} p={p} showPlus={false} colorOverride="#ff9f0a"/>}
+      {showInspectionHugoniotPlus&&<StateFibres U={inspectedWaveState.Up} p={p} showMinus={false} colorOverride="#30d158"/>}
+      {showInspectionHugoniotPlus&&<CharacteristicHugoniotPoints states={{right:inspectedWaveState.Up}} p={p} axisScale={axisScale}
+        showBackward showBackwardSlow onSelect={inspectIntersection} inspectionPicking={inspectionPicking}/>}
     </>}
     {selectedDragCurve&&<CurveInspectionMarker point={inspectionPoint} curve={selectedDragCurve} anchored={inspectionPoint===selectedDragCurve.anchor}
       onMove={(point,route)=>{
@@ -1175,7 +1219,7 @@ export default function Scene({waveIsolation='all',onWaveIsolationChange,...prop
   return <SceneView {...waveIsolationProps(props,waveIsolation)} waveIsolation={waveIsolation} setWaveIsolation={mode=>onWaveIsolationChange?.(mode)}/>
 }
 
-function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTool,intersectionPoints,chainFitRequest,previewWaveStage,showFullSlowComposite,showFullFastComposite,showFullReflectedComposite,showReflectedLeftFibre,showReflectedRightFibre,loadReflectedComposite,fullReflectedCompositeAvailable,middleFibreConnected,lightTheme,secondaryBifurcations,inspectionCurveId,onClearInspection,inspectionPicking,inspectionPoint,onInspectCurve,onOpenInspection,ssLocalShock,hasSSSlowSegment,ssReflectedNonlocal,reflectedSonicReports,reflectedSonicVisibility,reflectedWaveJunctions,middleCandidate,showForwardNonlocalLead,ksConnection,ksArcVisibility={},ksCompositeEndTex,ksCompositeEndAtNonlocal,checkIntermediateAvailability,onTrimmedWaveNotation,compositeSeparatrices=[],compositeEquilibria=[],compositeFolds=[],compositeEvents=[],showKMinusArrows=false,showInfinityMarkers=false,showFastMinus=false,showFastPlus=false,visibleFastArcs={},showKsDs=false,showCurveArrows=false,showRarefactionJoin=true,showCompositeForwardArc=true,showMiddlePoint=false,showSlowMiddlePoint=true,showMiddleFibre=true,hiddenReflectedArcs={},showReflectedMinus=false,showReflectedPlus=false,showReflectedFastWave=false,showIntermediateSurface=false,slowConstruction,showSlowRarefactionCoincidence=false,showForwardShockArc=true,seededCurvesData=null,rightJunctionsData,sharedLoci=[],tauMin,tauMax,YMin=-2,YMax=2,p,point,setPoint,compositeGeometry={minus:[],plus:[]},riemannStates=null,onChangeRiemannState,showFastInflectionJunction,showReflectedInflectionJunction,showBackwardMinusJunction,showInflectionJunction,forwardPlusReport,forwardPlusPointVisibility,sonicConstructionSeed,sonicConstructionGeometry,sonicConstructionVisibility,forwardSonicReport,forwardSonicPointVisibility,showNonlocalShock,showSlowNonlocalEnd=false,slowNonlocalEndTex,showSeededKs=false,showFullPsRarefaction=true,showLeftSeededRarefaction=false,showRightSeededRarefaction=true,showForwardCharacteristicPoint=true,showBackwardCharacteristicPoint=true,showForwardFastCharacteristicPoint=false,showBackwardSlowCharacteristicPoint=false,showLeftRiemannFibre=true,showRightRiemannFibre=true,showSMinus=true,showSPlus=true,sonicMeshMode='original',btCurveMode='continuation',sonicRenderMode='transparent',showDS=true,showJ=true,showKMinus=false,showKPlus=false,showRarefaction=true,showRareCurves=true,showCharacteristicSlow=true,showCharacteristicFast=true,showCoincidence=true,showFiniteStable=true,showFiniteUnstable=true,showInfinityStable=true,showInfinityUnstable=true,showBTMinus=true,showBTPlus=true,showHysteresisMinus=false,showHysteresisPlus=false,showHopfMinus=true,showHopfPlus=true,selectedSingularity=null,setSelectedSingularity,onSelectCurve,liftedInspection=null,xiWavePoint=null,axisScale={tau:1,Y:1,zc:1}}){
+function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTool,intersectionPoints,chainFitRequest,previewWaveStage,showFullSlowComposite,showFullFastComposite,showFullReflectedComposite,showReflectedLeftFibre,showReflectedRightFibre,loadReflectedComposite,fullReflectedCompositeAvailable,middleFibreConnected,lightTheme,secondaryBifurcations,inspectionCurveId,onClearInspection,inspectionPicking,inspectionPoint,onInspectCurve,onOpenInspection,ssLocalShock,hasSSSlowSegment,ssReflectedNonlocal,reflectedSonicReports,reflectedSonicVisibility,reflectedWaveJunctions,middleCandidate,showForwardNonlocalLead,ksConnection,ksArcVisibility={},ksCompositeEndTex,ksCompositeEndAtNonlocal,checkIntermediateAvailability,onTrimmedWaveNotation,compositeSeparatrices=[],compositeEquilibria=[],compositeFolds=[],compositeEvents=[],showKMinusArrows=false,showInfinityMarkers=false,showFastMinus=false,showFastPlus=false,visibleFastArcs={},showKsDs=false,showCurveArrows=false,showRarefactionJoin=true,showCompositeForwardArc=true,showMiddlePoint=false,showSlowMiddlePoint=true,showMiddleFibre=true,hiddenReflectedArcs={},showReflectedMinus=false,showReflectedPlus=false,showReflectedFastWave=false,showIntermediateSurface=false,slowConstruction,showSlowRarefactionCoincidence=false,showForwardShockArc=true,seededCurvesData=null,rightJunctionsData,sharedLoci=[],tauMin,tauMax,YMin=-2,YMax=2,p,point,setPoint,compositeGeometry={minus:[],plus:[]},riemannStates=null,onChangeRiemannState,showFastInflectionJunction,showReflectedInflectionJunction,showBackwardMinusJunction,showInflectionJunction,forwardPlusReport,forwardPlusPointVisibility,sonicConstructionSeed,sonicConstructionGeometry,sonicConstructionVisibility,forwardSonicReport,forwardSonicPointVisibility,showNonlocalShock,showSlowNonlocalEnd=false,slowNonlocalEndTex,showSeededKs=false,showFullPsRarefaction=true,showLeftSeededRarefaction=false,showRightSeededRarefaction=true,showForwardCharacteristicPoint=true,showBackwardCharacteristicPoint=true,showForwardFastCharacteristicPoint=false,showBackwardSlowCharacteristicPoint=false,showLeftRiemannFibre=true,showRightRiemannFibre=true,showSMinus=true,showSPlus=true,sonicMeshMode='original',btCurveMode='continuation',sonicRenderMode='transparent',showDS=true,showJ=true,showKMinus=false,showKPlus=false,showRarefaction=true,showRareCurves=true,showCharacteristicSlow=true,showCharacteristicFast=true,showCoincidence=true,showFiniteStable=true,showFiniteUnstable=true,showInfinityStable=true,showInfinityUnstable=true,showBTMinus=true,showBTPlus=true,showHysteresisMinus=false,showHysteresisPlus=false,showHopfMinus=true,showHopfPlus=true,showCoincidenceSaturationForward=false,showCoincidenceSaturationBackward=false,showHysteresisSaturationForward=false,showHysteresisSaturationBackward=false,showHysteresisPlusSaturationForward=false,showHysteresisPlusSaturationBackward=false,selectedSingularity=null,setSelectedSingularity,onSelectCurve,liftedInspection=null,xiWavePoint=null,axisScale={tau:1,Y:1,zc:1}}){
   const cameraRef=useRef()
   const screenLabelsRef=useRef(null)
   const [showAxes,setShowAxes]=useWorkspacePreference('scene.showAxes',true)
@@ -1195,7 +1239,10 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
   const allowsSonicPlus=surfaceIsolation==='all'||surfaceIsolation==='sonic-plus'
   const sonicVisible=showSMinus&&allowsSonicMinus||showSPlus&&allowsSonicPlus
   const sonicStatus=sonicSurfaceStatus(sonicLoadStatus,sonicKey,sonicVisible)
-  const [showInspectionHugoniot,setShowInspectionHugoniot]=useState(false)
+  // The Hugoniot fibres of the inspected point, one toggle per state:
+  // through U₋ (orange) and through U₊ (green).
+  const [showInspectionHugoniotMinus,setShowInspectionHugoniotMinus]=useState(false)
+  const [showInspectionHugoniotPlus,setShowInspectionHugoniotPlus]=useState(false)
   const [showFiberInspection,setShowFiberInspection]=useState(false)
   const [inspectInfinity,setInspectInfinity]=useState(false)
   const [selectedExceptional,setSelectedExceptional]=useState(null)
@@ -1213,6 +1260,23 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
     [showHysteresis,p,tauMin,tauMax,YMin,YMax])
   const visibleHysteresisMinus=showHysteresisMinus?hysteresis.minus:[]
   const visibleHysteresisPlus=showHysteresisPlus?hysteresis.plus:[]
+  // Saturations of Hys⁻: the forward (π₋) Hugoniot fibres through U₋(P), or the
+  // backward (π₊) ones through U₊(P), for every P of each Hys⁻ branch.
+  // Saturate the whole hysteresis curve, not the part inside the window: a
+  // point of Hys outside the window can have a fibre that crosses it. Its two
+  // branches meet through z = ∞, so sample them up to zc = ±0.99999 to close
+  // that seam (closer still, the fixed-state solve loses precision).
+  const showHysteresisSaturation=showHysteresisSaturationForward||showHysteresisSaturationBackward||
+    showHysteresisPlusSaturationForward||showHysteresisPlusSaturationBackward
+  const fullHysteresis=useMemo(()=>showHysteresisSaturation?hysteresisPaths(p,{zcLimit:.99999}):null,[showHysteresisSaturation,p])
+  const hysteresisSaturationForward=useMemo(()=>showHysteresisSaturationForward?curveSaturation(fullHysteresis?.minus,p,'minus',{tauMin,tauMax,YMin,YMax}):[],
+    [showHysteresisSaturationForward,fullHysteresis,p,tauMin,tauMax,YMin,YMax])
+  const hysteresisSaturationBackward=useMemo(()=>showHysteresisSaturationBackward?curveSaturation(fullHysteresis?.minus,p,'plus',{tauMin,tauMax,YMin,YMax}):[],
+    [showHysteresisSaturationBackward,fullHysteresis,p,tauMin,tauMax,YMin,YMax])
+  const hysteresisPlusSaturationForward=useMemo(()=>showHysteresisPlusSaturationForward?curveSaturation(fullHysteresis?.plus,p,'minus',{tauMin,tauMax,YMin,YMax}):[],
+    [showHysteresisPlusSaturationForward,fullHysteresis,p,tauMin,tauMax,YMin,YMax])
+  const hysteresisPlusSaturationBackward=useMemo(()=>showHysteresisPlusSaturationBackward?curveSaturation(fullHysteresis?.plus,p,'plus',{tauMin,tauMax,YMin,YMax}):[],
+    [showHysteresisPlusSaturationBackward,fullHysteresis,p,tauMin,tauMax,YMin,YMax])
   const fmt=n=>Number.isFinite(n)?Number(n.toPrecision(6)).toString():String(n)
   const slowArc=seededCurves.find(q=>q.family==='slow'&&!q.kind)
   const slowRarefactionCoincidence=showSlowRarefactionCoincidence?slowArc?.coincidence:null
@@ -1281,8 +1345,10 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
       <label className="surfaceOpacityControl" title="Opacidade das superfícies"><TablerNavIcon name="opacity"/><input type="range" min="0" max="1" step="0.01" value={surfaceOpacity} onChange={e=>setSurfaceOpacity(Number(e.target.value))} aria-label="Opacidade das superfícies"/><output>{Math.round(surfaceOpacity*100)}%</output></label></div>
       </ToolbarCollapsible>
       <button type="button" title="Inspeção" aria-label="Inspeção" aria-controls="three-d-inspection" aria-pressed={inspectionPicking} onClick={onOpenInspection}>◎</button>
-      <button type="button" title="Fibras Hugoniot do ponto inspecionado" aria-label="Fibras Hugoniot do ponto inspecionado"
-        aria-pressed={showInspectionHugoniot} onClick={()=>setShowInspectionHugoniot(visible=>!visible)}><TablerNavIcon name="arcs"/></button>
+      <button type="button" className="inspectionHugoniotToggle" title="Hugoniot forward de U₋ (fibra de π₋)" aria-label="Hugoniot forward de U₋ (fibra de π₋)"
+        aria-pressed={showInspectionHugoniotMinus} onClick={()=>setShowInspectionHugoniotMinus(visible=>!visible)}><TablerNavIcon name="arcs"/><span className="inspectionHugoniotSide" style={{color:'#ff9f0a'}} aria-hidden="true">−</span></button>
+      <button type="button" className="inspectionHugoniotToggle" title="Hugoniot backward de U₊ (fibra de π₊)" aria-label="Hugoniot backward de U₊ (fibra de π₊)"
+        aria-pressed={showInspectionHugoniotPlus} onClick={()=>setShowInspectionHugoniotPlus(visible=>!visible)}><TablerNavIcon name="arcs"/><span className="inspectionHugoniotSide" style={{color:'#30d158'}} aria-hidden="true">+</span></button>
       {physicalTool}
       {experimentSaveTool}
     </div></WorkspaceToolbar>
@@ -1327,6 +1393,12 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
       {id:'sonic-minus',tex:String.raw`\mathcal S^-`,color:sonicSideColors.minus,shape:'line',visible:showSMinus&&allowsSonicMinus},
       {id:'sonic-plus',tex:String.raw`\mathcal S^+`,color:sonicSideColors.plus,shape:'line',visible:showSPlus&&allowsSonicPlus},
       {id:'coincidence',tex:String.raw`\mathcal E`,color:'#bd95b0',shape:'line',visible:showCoincidence},
+      {id:'coincidence-saturation-forward',tex:String.raw`\mathrm{sat}_{\mathrm{forw}}(\mathcal E)`,color:waveColors.saturatedCoincidence,shape:'line',visible:showCoincidenceSaturationForward},
+      {id:'hysteresis-saturation-forward',tex:String.raw`\mathrm{sat}_{\mathrm{forw}}(\mathcal{H}\mathrm{ys}^-)`,color:waveColors.saturatedHysteresisMinusForward,shape:'line',visible:showHysteresisSaturationForward},
+      {id:'hysteresis-saturation-backward',tex:String.raw`\mathrm{sat}_{\mathrm{back}}(\mathcal{H}\mathrm{ys}^-)`,color:waveColors.saturatedHysteresisMinusBackward,shape:'line',visible:showHysteresisSaturationBackward},
+      {id:'hysteresis-plus-saturation-forward',tex:String.raw`\mathrm{sat}_{\mathrm{forw}}(\mathcal{H}\mathrm{ys}^+)`,color:waveColors.saturatedHysteresisPlusForward,shape:'line',visible:showHysteresisPlusSaturationForward},
+      {id:'hysteresis-plus-saturation-backward',tex:String.raw`\mathrm{sat}_{\mathrm{back}}(\mathcal{H}\mathrm{ys}^+)`,color:waveColors.saturatedHysteresisPlusBackward,shape:'line',visible:showHysteresisPlusSaturationBackward},
+      {id:'coincidence-saturation-backward',tex:String.raw`\mathrm{sat}_{\mathrm{back}}(\mathcal E)`,color:waveColors.saturatedCoincidencePlus,shape:'line',visible:showCoincidenceSaturationBackward},
       {id:'ds',tex:String.raw`\mathcal{DS}`,color:'#8da5b5',shape:'line',visible:showDS},
       {id:'inflection',tex:String.raw`\mathcal J`,color:'#8da5b5',shape:'line',visible:showJ},
       {id:'bt-minus',tex:String.raw`\mathcal{BT}^-`,color:'#8da5b5',shape:'line',visible:showBTMinus&&allowsSonicMinus},
@@ -1337,7 +1409,7 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
       {id:'hysteresis-plus',tex:String.raw`\mathcal{H}\mathrm{ys}^+`,color:waveColors.hysteresisRight,shape:'line',visible:visibleHysteresisPlus.length>0},
     ]}/>
     <Canvas onPointerMissed={inspectionPicking?onClearInspection:undefined} dpr={portraitDpr(showKMinus,showKPlus,compositeGeometry)??regularSceneDpr} gl={{powerPreference:'high-performance',antialias:true,alpha:false}} camera={{position:[3,3,3],fov:45}}
-      frameloop="demand"><CurveArrowVisibility.Provider value={showCurveArrows}><SceneContent showAxes={showAxes} chainFitRequest={chainFitRequest} intersectionPoints={intersectionPoints} previewWaveStage={previewWaveStage} lightTheme={lightTheme} {...{showFullSlowComposite,showFullFastComposite,showFullReflectedComposite,showReflectedLeftFibre,showReflectedRightFibre,loadReflectedComposite}} secondaryBifurcations={secondaryBifurcations} inspectionCurveId={inspectionCurveId} onClearInspection={onClearInspection} inspectionPicking={inspectionPicking} inspectionPoint={inspectionPoint} showInspectionHugoniot={showInspectionHugoniot} onInspectCurve={inspectionPicking?onInspectCurve:null} onSonicStatusChange={setSonicLoadStatus} middleCandidate={middleCandidate} ssLocalShockArcs={ssLocalShockArcs} ssNativeSlowArcs={ssNativeSlowArcs} hasSSSlowSegment={hasSSSlowSegment} ssReflectedNonlocal={ssReflectedNonlocal} {...{reflectedSonicReports,reflectedSonicVisibility,reflectedWaveJunctions}} forwardNonlocalLead={forwardNonlocalLead} showForwardNonlocalLead={showForwardNonlocalLead??showNonlocalShock} ksConnection={ksConnection} ksArcVisibility={ksArcVisibility} ksCompositeEndTex={ksCompositeEndTex} ksCompositeEndAtNonlocal={ksCompositeEndAtNonlocal} checkIntermediateAvailability={checkIntermediateAvailability} onTrimmedWaveNotation={onTrimmedWaveNotation} {...{compositeSeparatrices,compositeEquilibria,compositeFolds,compositeEvents}} showKMinusArrows={showKMinusArrows} showInfinityMarkers={showInfinityMarkers} showFastMinus={showFastMinus} showFastPlus={showFastPlus} visibleFastArcs={visibleFastArcs} showKsDs={showKsDs} showRarefactionJoin={showRarefactionJoin} showCompositeForwardArc={showCompositeForwardArc} showMiddlePoint={showMiddlePoint} showSlowMiddlePoint={showSlowMiddlePoint} showMiddleFibre={showMiddleFibre} hiddenReflectedArcs={hiddenReflectedArcs} showReflectedMinus={showReflectedMinus} showReflectedPlus={showReflectedPlus} showReflectedFastWave={showReflectedFastWave} showIntermediateSurface={showIntermediateSurface} showForwardShockArc={showForwardShockArc} slowConstruction={slowConstruction} slowRarefactionCoincidence={slowRarefactionCoincidence} seededCurves={seededCurves} rightJunctionsData={rightJunctionsData} sharedLoci={sharedLoci} {...{tauMin,tauMax,p,point,setPoint,cameraRef,compositeGeometry,riemannStates,onChangeRiemannState,showFastInflectionJunction,showReflectedInflectionJunction,showBackwardMinusJunction,showInflectionJunction,forwardPlusReport,forwardPlusPointVisibility,sonicConstructionSeed,sonicConstructionGeometry,sonicConstructionVisibility,forwardSonicReport,forwardSonicPointVisibility,showNonlocalShock,showSlowNonlocalEnd,slowNonlocalEndTex,showSeededKs,showFullPsRarefaction,showLeftSeededRarefaction,showRightSeededRarefaction,showForwardCharacteristicPoint,showBackwardCharacteristicPoint,showForwardFastCharacteristicPoint,showBackwardSlowCharacteristicPoint,showLeftRiemannFibre,showRightRiemannFibre,showSMinus,showSPlus,showDS,showJ,showKMinus,showKPlus,showRarefaction,showRareCurves,showCharacteristicSlow,showCharacteristicFast,showCoincidence,showFiniteStable,showFiniteUnstable,showInfinityStable,showInfinityUnstable,selectedSingularity,setSelectedSingularity,onSelectCurve,YMin,YMax,axisScale,sonicMeshMode,btCurveMode,sonicRenderMode,surfaceOpacity,surfaceIsolation,showBTMinus,showBTPlus,visibleHysteresisMinus,visibleHysteresisPlus,showHopfMinus,showHopfPlus,onSelectExceptional,selectedExceptional:showFiberInspection?selectedExceptional:null,onInspectPoint:()=>setInspectedSonic(null),onInspectSonic:selected=>{if(inspectionPicking){const {side,...sample}=selected;onInspectCurve(sample,side==='minus'?'Sônica à esquerda':'Sônica à direita')}else setInspectedSonic(selected)},liftedInspection,xiWavePoint,onAxisPositions,onPointLabelPositions}}/></CurveArrowVisibility.Provider></Canvas>
+      frameloop="demand"><CurveArrowVisibility.Provider value={showCurveArrows}><SceneContent showAxes={showAxes} chainFitRequest={chainFitRequest} intersectionPoints={intersectionPoints} previewWaveStage={previewWaveStage} lightTheme={lightTheme} {...{showFullSlowComposite,showFullFastComposite,showFullReflectedComposite,showReflectedLeftFibre,showReflectedRightFibre,loadReflectedComposite}} secondaryBifurcations={secondaryBifurcations} inspectionCurveId={inspectionCurveId} onClearInspection={onClearInspection} inspectionPicking={inspectionPicking} inspectionPoint={inspectionPoint} showInspectionHugoniotMinus={showInspectionHugoniotMinus} showInspectionHugoniotPlus={showInspectionHugoniotPlus} onInspectCurve={inspectionPicking?onInspectCurve:null} onSonicStatusChange={setSonicLoadStatus} middleCandidate={middleCandidate} ssLocalShockArcs={ssLocalShockArcs} ssNativeSlowArcs={ssNativeSlowArcs} hasSSSlowSegment={hasSSSlowSegment} ssReflectedNonlocal={ssReflectedNonlocal} {...{reflectedSonicReports,reflectedSonicVisibility,reflectedWaveJunctions}} forwardNonlocalLead={forwardNonlocalLead} showForwardNonlocalLead={showForwardNonlocalLead??showNonlocalShock} ksConnection={ksConnection} ksArcVisibility={ksArcVisibility} ksCompositeEndTex={ksCompositeEndTex} ksCompositeEndAtNonlocal={ksCompositeEndAtNonlocal} checkIntermediateAvailability={checkIntermediateAvailability} onTrimmedWaveNotation={onTrimmedWaveNotation} {...{compositeSeparatrices,compositeEquilibria,compositeFolds,compositeEvents}} showKMinusArrows={showKMinusArrows} showInfinityMarkers={showInfinityMarkers} showFastMinus={showFastMinus} showFastPlus={showFastPlus} visibleFastArcs={visibleFastArcs} showKsDs={showKsDs} showRarefactionJoin={showRarefactionJoin} showCompositeForwardArc={showCompositeForwardArc} showMiddlePoint={showMiddlePoint} showSlowMiddlePoint={showSlowMiddlePoint} showMiddleFibre={showMiddleFibre} hiddenReflectedArcs={hiddenReflectedArcs} showReflectedMinus={showReflectedMinus} showReflectedPlus={showReflectedPlus} showReflectedFastWave={showReflectedFastWave} showIntermediateSurface={showIntermediateSurface} showForwardShockArc={showForwardShockArc} slowConstruction={slowConstruction} slowRarefactionCoincidence={slowRarefactionCoincidence} seededCurves={seededCurves} rightJunctionsData={rightJunctionsData} sharedLoci={sharedLoci} {...{tauMin,tauMax,p,point,setPoint,cameraRef,compositeGeometry,riemannStates,onChangeRiemannState,showFastInflectionJunction,showReflectedInflectionJunction,showBackwardMinusJunction,showInflectionJunction,forwardPlusReport,forwardPlusPointVisibility,sonicConstructionSeed,sonicConstructionGeometry,sonicConstructionVisibility,forwardSonicReport,forwardSonicPointVisibility,showNonlocalShock,showSlowNonlocalEnd,slowNonlocalEndTex,showSeededKs,showFullPsRarefaction,showLeftSeededRarefaction,showRightSeededRarefaction,showForwardCharacteristicPoint,showBackwardCharacteristicPoint,showForwardFastCharacteristicPoint,showBackwardSlowCharacteristicPoint,showLeftRiemannFibre,showRightRiemannFibre,showSMinus,showSPlus,showDS,showJ,showKMinus,showKPlus,showRarefaction,showRareCurves,showCharacteristicSlow,showCharacteristicFast,showCoincidence,showFiniteStable,showFiniteUnstable,showInfinityStable,showInfinityUnstable,selectedSingularity,setSelectedSingularity,onSelectCurve,YMin,YMax,axisScale,sonicMeshMode,btCurveMode,sonicRenderMode,surfaceOpacity,surfaceIsolation,showBTMinus,showBTPlus,visibleHysteresisMinus,visibleHysteresisPlus,showHopfMinus,showHopfPlus,showCoincidenceSaturationForward,showCoincidenceSaturationBackward,hysteresisSaturationForward,hysteresisSaturationBackward,hysteresisPlusSaturationForward,hysteresisPlusSaturationBackward,onSelectExceptional,selectedExceptional:showFiberInspection?selectedExceptional:null,onInspectPoint:()=>setInspectedSonic(null),onInspectSonic:selected=>{if(inspectionPicking){const {side,...sample}=selected;onInspectCurve(sample,side==='minus'?'Sônica à esquerda':'Sônica à direita')}else setInspectedSonic(selected)},liftedInspection,xiWavePoint,onAxisPositions,onPointLabelPositions}}/></CurveArrowVisibility.Provider></Canvas>
     <SceneScreenLabels ref={screenLabelsRef} showAxes={showAxes}/>
     {['loading','error'].includes(sonicStatus)&&<div className="sonicLoadingStatus" role="status" aria-live="polite">
       {sonicStatus==='error'?'Não foi possível calcular as superfícies sônicas.':
