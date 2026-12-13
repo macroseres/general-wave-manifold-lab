@@ -121,3 +121,78 @@ test('a composite that folds ends on the double sonic and has no nonlocal shock'
   }
   for(const U of [state.Um,state.Up])assert.ok(Math.abs(slowSpeed(U)-state.s)<1e-4)
 })
+
+test('the complete composite is the closed curve through J_{1,s} and its double-sonic folds',()=>{
+  const left=[.20130130700897753,-.82026561792346]
+  const curves=seededRarefactionCurves({left},defaultCoefficients,-1,1)
+  const ks=curves.find(curve=>curve.kind==='composite'),arc=curves.find(curve=>curve.family==='slow'&&!curve.kind)
+  assert.equal(ks.status,'source-start-reached')
+  assert.equal(ks.fullStatus,'closed')
+  // It starts and ends at J_{1,s} and turns back at two folds.
+  const J=arc.points.at(-1)
+  for(const end of [ks.fullPoints[0],ks.fullPoints.at(-1)])assert.deepEqual([end.tau,end.Y,end.zc],[J.tau,0,J.zc])
+  const folds=ks.fullPoints.filter(q=>q.fold)
+  assert.equal(folds.length,2)
+  const slowSpeed=U=>{
+    const M=jacobian(U,defaultCoefficients),[[a,b],[c,d]]=Array.isArray(M[0])?M:[[M[0],M[1]],[M[2],M[3]]]
+    const tr=a+d,det=a*d-b*c
+    return tr/2-Math.sqrt(tr*tr/4-det)
+  }
+  for(const q of folds){
+    const state=waveState(q.tau,q.Y,zFromZc(q.zc),defaultCoefficients)
+    for(const U of [state.Um,state.Up])assert.ok(Math.abs(slowSpeed(U)-state.s)<1e-3)
+  }
+  // No gaps along the curve.
+  for(let k=1;k<ks.fullPoints.length;k++){
+    const a=ks.fullPoints[k-1],b=ks.fullPoints[k]
+    assert.ok(Math.hypot(a.tau-b.tau,a.Y-b.Y,a.zc-b.zc)<.06)
+  }
+})
+
+test('the complete composite never jumps to another branch of roots',()=>{
+  const left=[.3111534086931077,-.6611496949073349]
+  const ks=seededRarefactionCurves({left},defaultCoefficients,-1,1).find(curve=>curve.kind==='composite')
+  const points=ks.fullPoints
+  for(let k=1;k<points.length;k++){
+    const a=points[k-1],b=points[k]
+    assert.ok(Math.hypot(a.tau-b.tau,a.Y-b.Y,a.zc-b.zc)<.1)
+  }
+  // Each fold is double sonic: s = λ_s(U₋) and s equals an eigenvalue of U₊.
+  const eigenvalues=U=>{
+    const M=jacobian(U,defaultCoefficients),[[a,b],[c,d]]=Array.isArray(M[0])?M:[[M[0],M[1]],[M[2],M[3]]]
+    const tr=a+d,root=Math.sqrt(Math.max(0,tr*tr/4-(a*d-b*c)))
+    return [tr/2-root,tr/2+root]
+  }
+  const folds=points.filter(q=>q.fold)
+  assert.ok(folds.length>=1)
+  for(const q of folds){
+    const state=waveState(q.tau,q.Y,zFromZc(q.zc),defaultCoefficients)
+    assert.ok(Math.abs(eigenvalues(state.Um)[0]-state.s)<1e-3)
+    assert.ok(Math.min(...eigenvalues(state.Up).map(value=>Math.abs(value-state.s)))<1e-3)
+  }
+})
+
+test('the complete composite closes through the coincidence, where its slow and fast roots meet',()=>{
+  const eigenvalues=U=>{
+    const M=jacobian(U,defaultCoefficients),[[a,b],[c,d]]=Array.isArray(M[0])?M:[[M[0],M[1]],[M[2],M[3]]]
+    const tr=a+d,root=Math.sqrt(Math.max(0,tr*tr/4-(a*d-b*c)))
+    return [tr/2-root,tr/2+root]
+  }
+  for(const left of [[.15418832343921318,-.8975365680197012],[.22785760336139266,-.8013652172316403]]){
+    const ks=seededRarefactionCurves({left},defaultCoefficients,-1,1).find(curve=>curve.kind==='composite')
+    assert.equal(ks.fullStatus,'closed')
+    let slow=0,fast=0
+    for(const q of ks.fullPoints){
+      const state=waveState(q.tau,q.Y,zFromZc(q.zc),defaultCoefficients),[ls,lf]=eigenvalues(state.Um)
+      // Every point is a composite point of its source, of one family or the other.
+      assert.ok(Math.min(Math.abs(ls-state.s),Math.abs(lf-state.s))<1e-3)
+      if(Math.abs(ls-state.s)<1e-3)slow++;else fast++
+    }
+    // The closing arc, past the coincidence of the source, is the fast one.
+    assert.ok(slow>0&&fast>0)
+    for(let k=1;k<ks.fullPoints.length;k++){
+      const a=ks.fullPoints[k-1],b=ks.fullPoints[k]
+      assert.ok(Math.hypot(a.tau-b.tau,a.Y-b.Y,a.zc-b.zc)<.1)
+    }
+  }
+})

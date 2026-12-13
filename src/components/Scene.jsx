@@ -360,7 +360,9 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
   const fullReflectedArcs=useMemo(()=>needReflection?fastArcs.map(arc=>({
     ...arc,points:arc.points.map(q=>({...q,Y:-(q.Y??0)})),
   })):[],[fastArcs,needReflection])
-  const fullSlowComposite=seededCurves.find(arc=>arc.family==='slow'&&arc.kind==='composite'&&arc.points.length>1)
+  // The complete composite 𝒦_s(J_{1,s}), beyond the stretch the wave uses.
+  const seededSlowComposite=seededCurves.find(arc=>arc.family==='slow'&&arc.kind==='composite'&&arc.points.length>1)
+  const fullSlowComposite=seededSlowComposite&&{...seededSlowComposite,points:seededSlowComposite.fullPoints??seededSlowComposite.points}
   const fullReflectedComposite=fullReflectedArcs.find(arc=>arc.kind==='composite')
   const hasFullReflectedComposite=Boolean(fullReflectedComposite)
   const ksReflectedArcs=useMemo(()=>{

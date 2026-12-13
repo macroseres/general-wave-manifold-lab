@@ -32,7 +32,7 @@ function doubleSonicCrossing(a,b,base,p,side){
 }
 
 /** Composite roots of a rarefaction source interpolated between two samples. */
-function compositeRoots(a,b,t,p,side){
+export function compositeRoots(a,b,t,p,side){
   const source={tau:a.tau+t*(b.tau-a.tau),zc:a.zc+t*(b.zc-a.zc)}
   const P=waveState(source.tau,0,zFromZc(source.zc),p)
   return compositeLeafIntersections(P,p,side).flatMap(Q=>{
@@ -51,10 +51,12 @@ function compositeFold(a,b,previous,p,side){
   let lo=0,hi=1,tracked=previous,pair=null
   for(let i=0;i<60;i++){
     const t=(lo+hi)/2,roots=compositeRoots(a,b,t,p,side),hit=near(roots,tracked)
-    if(hit&&hit.d<.3*(1+Math.hypot(tracked.tau,tracked.Y))){
+    // Small steps keep the bisection on the same branch of roots.
+    if(hit&&hit.d<.05*(1+Math.hypot(tracked.tau,tracked.Y))){
       lo=t;tracked=hit.q
-      const partner=near(roots.filter(q=>q!==hit.q),tracked)?.q
-      if(partner)pair=[tracked,partner]
+      // Only a nearby second root is the other half of the merging pair.
+      const partner=near(roots.filter(q=>q!==hit.q),tracked)
+      if(partner&&partner.d<.02*(1+Math.hypot(tracked.tau,tracked.Y)))pair=[tracked,partner.q]
     }
     else hi=t
   }
@@ -69,7 +71,7 @@ function compositeFold(a,b,previous,p,side){
 /** Follow the corresponding saturation on its sonic sheet backwards from the first inflection.
  * Missing or discontinuous roots stop continuation; unrelated roots are not joined.
  */
-export function seededCompositeKs(arc,p,{side="minus",speedSign=-1,family="slow"}={}){
+export function seededCompositeKs(arc,p,{side="minus",speedSign=-1,family="slow",monotone=true}={}){
   if(!arc?.complete||arc.points.length<2)return null
   const source=[...arc.points].reverse(),end=source[0]
   const points=[{...end,Y:0,speed:arc.speeds.at(-1),source:end}],stride=Math.max(1,Math.ceil((source.length-1)/512))
@@ -93,7 +95,8 @@ export function seededCompositeKs(arc,p,{side="minus",speedSign=-1,family="slow"
       break
     }
     if(distance(next)>.3*(1+Math.hypot(previous.tau,previous.Y))||Math.abs(next.zc-previous.zc)>1){status='continuation-stopped';break}
-    if(!(speedSign*(next.speed-previous.speed)>0)){status='speed-order-unverified';break}
+    // The wave needs monotone speeds; the geometric curve does not.
+    if(monotone&&!(speedSign*(next.speed-previous.speed)>0)){status='speed-order-unverified';break}
     points.push(next)
     lastSource=i
     if(i===source.length-1)break

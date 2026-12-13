@@ -243,6 +243,11 @@ export default function App({initialLoad=null,onRestart=null}){
    ...forwardPlusPointVisibility,
    [terminalForwardPlusPoint.id]:sonicConstructionVisibility.terminalNonlocalShockEnd??forwardPlusPointVisibility[terminalForwardPlusPoint.id],
  }:forwardPlusPointVisibility
+ // Where the slow local shock S_s ends on S^+ (Bethe–Wendroff): Q_k^{forw,+}. It needs only U_L.
+ const slowShockSonicEndIds=useMemo(()=>{
+   const seed=riemannStates.left?selectedHugoniotCharacteristicMarkers(riemannStates,p).forward.find(q=>q.branch==='slow'):null
+   return seed?sonicEndIds(decreasingForwardShockArcs(riemannStates.left,seed,p),forwardPlusReport?.points):[]
+ },[riemannStates,p,forwardPlusReport])
  const changeForwardPlusPoint=(id,visible)=>{
    setForwardPlusPointVisibility(old=>({...old,[id]:visible}))
    if(id===terminalForwardPlusPoint?.id)
@@ -418,10 +423,8 @@ export default function App({initialLoad=null,onRestart=null}){
        setShowSeededKs,setShowForwardCharacteristicPoint,setShowInflectionJunction,setShowSlowRarefactionCoincidence,
        setShowKsDs,setShowSlowNonlocalEnd])show(true)
      // Sonic points of the slow wave: where S_s ends and where the nonlocal shock starts.
-     const seed=riemannStates.left&&riemannStates.right?selectedHugoniotCharacteristicMarkers(riemannStates,p).forward.find(q=>q.branch==='slow'):null
-     const ends=seed?decreasingForwardShockArcs(riemannStates.left,seed,p):[]
      const visible=ids=>old=>({...old,...Object.fromEntries(ids.map(id=>[id,true]))})
-     const plusEnds=sonicEndIds(ends,forwardPlusReport?.points)
+     const plusEnds=slowShockSonicEndIds
      setForwardPlusPointVisibility(visible(plusEnds))
      // Slow wave built from a sonic point Q_k^+: start it at the end of S_s and show every piece.
      if(slowConstruction==='sonic-shock'){
@@ -440,6 +443,19 @@ export default function App({initialLoad=null,onRestart=null}){
    if(mode==='fast')setVisibleFastArcs({'local-shock':true,rarefaction:true,composite:true,'nonlocal-shock':true})
    if(mode==='reflected'){setHiddenReflectedArcs({});setShowReflectedFastWave(true)}
  }
+ // Points of the slow wave, listed in its panel: P_s, where S_s ends on S^+ and where the
+ // nonlocal shock starts on S^-.
+ const slowWavePointRows=slowArc3D||selectedSS||showShockConstruction?[
+   ['Ps','P_s','Início da onda lenta','#ff9f0a',showForwardCharacteristicPoint,setShowForwardCharacteristicPoint],
+   ...slowShockSonicEndIds.flatMap(id=>{
+     const point=forwardPlusReport?.points.find(q=>q.id===id)
+     return point?[[id,sonicIntersectionTex(point,forwardPlusReport.sonicSide,forwardPlusReport.kind),'Fim do choque local lento',
+       sonicFibreKinds.forward.color,Boolean(visibleForwardPlusPoints[id]),visible=>changeForwardPlusPoint(id,visible)]]:[]
+   }),
+   ...(slowNonlocalSonicStart?[[slowNonlocalSonicStart.id,sonicIntersectionTex(slowNonlocalSonicStart,forwardSonicReport.sonicSide,forwardSonicReport.kind),
+     'Início do choque não local lento',sonicFibreKinds.forward.color,Boolean(forwardSonicPointVisibility[slowNonlocalSonicStart.id]),
+     visible=>setForwardSonicPointVisibility(old=>({...old,[slowNonlocalSonicStart.id]:visible}))]]:[]),
+ ]:[]
  // The isolated wave is turned on again whenever the data or its construction change.
  const [waveIsolation,setWaveIsolation]=useWorkspacePreference('scene.waveIsolation','all')
  // Físico beside the scene, as beside the (u,v) plane in Estados.
@@ -1267,7 +1283,7 @@ export default function App({initialLoad=null,onRestart=null}){
   nonlocalShock={slowNonlocalShock} nonlocalSonicStart={slowNonlocalSonicStart}
   {...{showNonlocalShock,setShowNonlocalShock,showIntermediateSurface,setShowIntermediateSurface}}
   junctionVisibility={waveJunctionVisibility}/>:<>
-<NativeConstructionSection ready={Boolean(riemannStates.left&&riemannStates.right)} construction={nativeConstruction} selectedHit={nativeHitIndex} onSelectHit={setNativeHitIndex} onBuild={()=>{setNativeInputs(profileInputs);setComparisonInputs(null);setNativeHitIndex(0)}} showHits={showNativeHits} onShowHits={setShowNativeHits}/><NativeComparisonSection nativeDone={nativeConstruction.status==='done'} solutionReady={Boolean(stateSolution)} comparison={nativeComparison} requested={comparisonInputs===profileInputs} onCompare={()=>setComparisonInputs(profileInputs)}/>{(selectedSS||slowArc3D||showShockConstruction)&&<details id="wave3d-slow" className="inspectorSection" data-panel-category="waves" open><summary>Onda lenta</summary><div className="inspectorSectionBody"><SeededRarefactionVisibility selectedSS={selectedSS} hasSSSlowSegment={trimSSSlowShock} trimmedNotation={trimmedWaveNotation.slow} {...{showForwardNonlocalLead,setShowForwardNonlocalLead}} slowNonlocalShock={slowNonlocalShock} slowNonlocalSonicStart={slowNonlocalSonicStart} slowNonlocalEndTex={slowNonlocalEndTex} {...{showSlowNonlocalEnd,setShowSlowNonlocalEnd,showSlowRarefactionCoincidence,setShowSlowRarefactionCoincidence}} showForwardShockArc={showForwardShockArc} setShowForwardShockArc={setShowForwardShockArc} slowArc={slowArc3D} slowConstruction={slowConstruction} {...{showNonlocalShock,setShowNonlocalShock,showSeededKs,setShowSeededKs,showFullPsRarefaction,setShowFullPsRarefaction,showLeftSeededRarefaction,setShowLeftSeededRarefaction,showRightSeededRarefaction,setShowRightSeededRarefaction}}/>{showInflectionConstruction&&<WaveJunctionPointVisibility section="slow" {...waveJunctionVisibility}/>}
+<NativeConstructionSection ready={Boolean(riemannStates.left&&riemannStates.right)} construction={nativeConstruction} selectedHit={nativeHitIndex} onSelectHit={setNativeHitIndex} onBuild={()=>{setNativeInputs(profileInputs);setComparisonInputs(null);setNativeHitIndex(0)}} showHits={showNativeHits} onShowHits={setShowNativeHits}/><NativeComparisonSection nativeDone={nativeConstruction.status==='done'} solutionReady={Boolean(stateSolution)} comparison={nativeComparison} requested={comparisonInputs===profileInputs} onCompare={()=>setComparisonInputs(profileInputs)}/>{(selectedSS||slowArc3D||showShockConstruction)&&<details id="wave3d-slow" className="inspectorSection" data-panel-category="waves" open><summary>Onda lenta</summary><div className="inspectorSectionBody"><SeededRarefactionVisibility selectedSS={selectedSS} hasSSSlowSegment={trimSSSlowShock} trimmedNotation={trimmedWaveNotation.slow} {...{showForwardNonlocalLead,setShowForwardNonlocalLead}} slowNonlocalShock={slowNonlocalShock} slowNonlocalSonicStart={slowNonlocalSonicStart} slowNonlocalEndTex={slowNonlocalEndTex} {...{showSlowNonlocalEnd,setShowSlowNonlocalEnd,showSlowRarefactionCoincidence,setShowSlowRarefactionCoincidence}} showForwardShockArc={showForwardShockArc} setShowForwardShockArc={setShowForwardShockArc} slowArc={slowArc3D} slowConstruction={slowConstruction} {...{showNonlocalShock,setShowNonlocalShock,showSeededKs,setShowSeededKs,showFullPsRarefaction,setShowFullPsRarefaction,showLeftSeededRarefaction,setShowLeftSeededRarefaction,showRightSeededRarefaction,setShowRightSeededRarefaction}}/>{showInflectionConstruction&&<WaveJunctionPointVisibility section="slow" {...waveJunctionVisibility}/>}{slowWavePointRows.length>0&&<fieldset className="workspaceControlGroup"><legend>Pontos da onda lenta</legend>{slowWavePointRows.map(([id,tex,label,color,checked,setChecked])=><SceneVisibilityRow key={id} {...{tex,label,color,checked}} onChange={event=>setChecked(event.target.checked)}/>)}</fieldset>}
 </div></details>}
 {showShockConstruction&&<SonicConstructionVisibility nonlocalShock={sonicConstructionGeometry?.nonlocalShock} slowConstruction={slowConstruction} points={forwardPlusReport.points} seed={sonicConstructionSeed}
   onSelect={setSonicConstructionSeedId} visibility={sonicConstructionVisibility}

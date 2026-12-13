@@ -1,5 +1,6 @@
 import {seededNonlocalShock} from './seededNonlocalShock.js'
 import {seededCompositeKs} from './seededCompositeKs.js'
+import {completeCompositeCurve} from './completeCompositeCurve.js'
 import {increasingInflectionArc} from '../../math/rarefaction/increasingInflectionArc.js'
 import {selectedHugoniotCharacteristicMarkers} from './fibreCharacteristicMarkers.js'
 import {projectRarefactionOrbitToState,rarefactionOrbitThrough,refineCoincidenceCrossing} from '../../math/rarefaction/orbits.js'
@@ -42,6 +43,42 @@ export function slowChainConstruction(slowArc){
   return 'inconclusive'
 }
 
+/** The whole composite curve 𝒦_s(J_{1,s}): composite points over the entire
+ * integral curve through the inflection, on both sides of J_{1,s} and through
+ * every fold (double sonic), where the curve turns back. Unlike the wave
+ * K_s[J_{1,s}], the source speed need not be monotone. */
+function fullCompositeKs(arc,orbit,seed,p){
+  if(!arc?.complete||arc.points.length<2||orbit.length<2)return null
+  const i=orbit.findIndex(q=>q.tau===seed.tau&&q.zc===seed.zc)
+  if(i<0)return null
+  const J=arc.points.at(-1),toward=arc.points[1]
+  const near=(q,r)=>q?Math.hypot(q.tau-r.tau,q.zc-r.zc):Infinity
+  const forward=near(orbit[i+1],toward)<near(orbit[i-1],toward)
+  // One source path along the integral curve: far end past P_s, P_s, J_{1,s}, far end past J_{1,s}.
+  const pastPs=forward?orbit.slice(0,i):orbit.slice(i+1).reverse()
+  const along=forward?orbit.slice(i+1):orbit.slice(0,i).reverse()
+  const d=[J.tau-toward.tau,J.zc-toward.zc]
+  const pastJ=along.filter(q=>(q.tau-J.tau)*d[0]+(q.zc-J.zc)*d[1]>0)
+  const whole=[...pastPs,...arc.points,...pastJ].map(({tau,zc})=>({tau,zc}))
+  // The slow integral curve ends on the coincidence: past it the orbit is of
+  // the fast family, and its composite points are not on 𝒦_s(J_{1,s}).
+  const projected=projectRarefactionOrbitToState(whole,p),jIndex=pastPs.length+arc.points.length-1
+  const crossing=(from,step)=>{
+    for(let k=from;k+step>=0&&k+step<whole.length;k+=step){
+      const a=projected[k],b=projected[k+step]
+      if(a.gap*b.gap<0){
+        const point=refineCoincidenceCrossing(a,b,p)
+        return {index:k,point:point&&{tau:point.tau,zc:point.zc}}
+      }
+    }
+    return null
+  }
+  const before=crossing(jIndex,-1),after=crossing(jIndex,1)
+  const start=before?before.index:0,end=after?after.index:whole.length-1
+  const path=[...(before?.point?[before.point]:[]),...whole.slice(start,end+1),...(after?.point?[after.point]:[])]
+  return completeCompositeCurve(path,jIndex-start+(before?.point?1:0),p,{turnAtEnds:[Boolean(before?.point),Boolean(after?.point)]})
+}
+
 export function seededRarefactionCurves(states,p,tauMin,tauMax,{clipTau=false}={}){
   // Surface sampling bounds do not truncate the mathematical wave construction.
   const min=clipTau?tauMin:-Infinity,max=clipTau?tauMax:Infinity
@@ -55,7 +92,8 @@ export function seededRarefactionCurves(states,p,tauMin,tauMax,{clipTau=false}={
       const points=rarefactionOrbitThrough(seed,p,min,max)
       const composite=seededCompositeKs(arc,p)
       const nonlocal=seededNonlocalShock(arc,composite,p,{tauMin:min,tauMax:max})
-      return [...(arc.points.length>1||arc.status==='seed-on-inflection'?[{family,seed,...arc}]:[]),...(composite?.points.length>1?[composite]:[]),...(nonlocal?[nonlocal]:[]),...(points.length>1?[{family,kind:'full',seed,points}]:[])]
+      const full=composite&&fullCompositeKs(arc,points,seed,p)
+      return [...(arc.points.length>1||arc.status==='seed-on-inflection'?[{family,seed,...arc}]:[]),...(composite?.points.length>1?[{...composite,fullPoints:full?.points??composite.points,fullStatus:full?.status??composite.status}]:[]),...(nonlocal?[nonlocal]:[]),...(points.length>1?[{family,kind:'full',seed,points}]:[])]
     }
     const points=rarefactionOrbitThrough(seed,p,min,max)
     return points.length>1?[{family,seed,points}]:[]

@@ -1,6 +1,6 @@
 import {useRef,useState} from 'react'
 import {useFrame} from '@react-three/fiber'
-import {Billboard,useCursor} from '@react-three/drei'
+import {useCursor} from '@react-three/drei'
 import {BackSide,Vector3} from 'three'
 
 /** Screen radius (pixels) of the Riemann characteristic points P_s and P_f. */
@@ -56,23 +56,22 @@ export default function ScientificPoint3D({
   const userData={inspectionPriority:inspectionPriority||Boolean(onSelect)}
   // Shapes: sphere = point of one side or of a curve, diamond = right side
   // (backward of U_R), square = junction or crossing of two loci. An
-  // octahedron or a cube of the sphere's radius looks smaller, so enlarge it;
-  // the cube faces the camera so it always reads as a square.
+  // octahedron or a cube of the sphere's radius looks smaller, so enlarge it.
+  // The cube is a solid in the scene: it turns with the axes and its lit
+  // faces show it is a cube, not a flat square.
   const geometry=shape==='diamond'?<octahedronGeometry args={[radius*1.3]}/>
     :shape==='square'?<boxGeometry args={[radius*1.7,radius*1.7,radius*1.7]}/>
     :<sphereGeometry args={[radius,widthSegments,heightSegments]}/>
-  const Body=shape==='square'?Billboard:'group'
   return <ScreenPoint radius={radius} pixelRadius={pixelRadius} ringColor={color} interactive showCursor={Boolean(onSelect)}>
     {select&&hitRadiusScale>1&&<mesh userData={userData} onClick={select}>
       <sphereGeometry args={[radius*hitRadiusScale,12,8]}/>
       <meshBasicMaterial visible={false}/>
     </mesh>}
-    <Body>
     <mesh scale={1.14} renderOrder={overlay?61:0} raycast={()=>null}>{geometry}
       <meshBasicMaterial color={POINT_MATERIAL.outline} side={BackSide} depthTest={depthTest} depthWrite={false} transparent={overlay}/></mesh>
     <mesh userData={userData} renderOrder={overlay?62:0} onClick={select}>{geometry}
       <meshStandardMaterial color={color} metalness={POINT_MATERIAL.metalness}
         roughness={POINT_MATERIAL.roughness} depthTest={depthTest} depthWrite={!overlay} transparent={overlay}
         emissive={color} emissiveIntensity={POINT_MATERIAL.emissiveIntensity}/>
-  </mesh></Body></ScreenPoint>
+  </mesh></ScreenPoint>
 }

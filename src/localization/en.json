@@ -2380,5 +2380,9 @@
   "U_R na curva de rarefação de U_L": "U_R on the rarefaction curve of U_L",
   "Estados iguais": "Equal states",
   "Lax fraco no extremo sônico": "Weak Lax at the sonic endpoint",
-  "Uma só onda": "Single wave"
+  "Uma só onda": "Single wave",
+  "Pontos da onda lenta": "Slow wave points",
+  "Início da onda lenta": "Start of the slow wave",
+  "Fim do choque local lento": "End of the slow local shock",
+  "Início do choque não local lento": "Start of the slow nonlocal shock"
 }
