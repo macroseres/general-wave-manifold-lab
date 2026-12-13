@@ -16,7 +16,7 @@ export const WAVE_ISOLATION_MODES=[
 const SLOW=['showForwardShockArc','showLeftSeededRarefaction','showNonlocalShock','showForwardNonlocalLead',
   'showSlowNonlocalEnd','showSlowRarefactionCoincidence','showSeededKs','showFullPsRarefaction','showFullSlowComposite',
   'showInflectionJunction','showSlowMiddlePoint','showForwardCharacteristicPoint','showKsDs','showRarefactionJoin']
-const SLOW_MAPS=['sonicConstructionVisibility','forwardSonicPointVisibility','forwardPlusPointVisibility']
+const SLOW_MAPS=['forwardSonicPointVisibility','forwardPlusPointVisibility']
 const FAST=['showFastMinus','showFastPlus','showFullFastComposite','showFastInflectionJunction',
   'showRightSeededRarefaction','showBackwardMinusJunction']
 const REFLECTED=['showReflectedFastWave','showReflectedMinus','showReflectedPlus','showFullReflectedComposite',
@@ -43,6 +43,8 @@ export function waveIsolationProps(props,mode){
   const off=keys=>{for(const key of keys)hidden[key]=false}
   off(MIDDLE)
   off(AUXILIARY)
+  // The construction from a sonic point Q_k^{forw,+} is not one of the waves.
+  hidden.sonicConstructionVisibility={}
   // Whole waves: nothing is cut at P_{M,s} or P_M, which belong to the intermediate
   // connection, so the selected solution does not reach the isolated scene.
   Object.assign(hidden,{middleCandidate:null,ksConnection:null,ssLocalShock:null,hasSSSlowSegment:false,

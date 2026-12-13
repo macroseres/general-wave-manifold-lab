@@ -427,14 +427,8 @@ export default function App({initialLoad=null,onRestart=null}){
      // The sonic points are kept by index, which a new U_L reuses: show exactly the ones of this wave.
      const only=ids=>Object.fromEntries(ids.map(id=>[id,true]))
      setForwardPlusPointVisibility(only(plusEnds))
-     // Slow wave built from a sonic point Q_k^+: start it at the end of S_s and show every piece.
-     if(slowConstruction==='sonic-shock'){
-       const seedId=plusEnds[0]??forwardPlusReport?.points?.[0]?.id
-       if(!sonicConstructionSeed&&seedId)setSonicConstructionSeedId(seedId)
-       setSonicConstructionVisibility(old=>({...old,backwardArc:true,characteristicPoint:true,rarefaction:true,inflectionPoint:true,
-         composite:true,compositeIntersection:true,forwardArc:true,backwardFromComposite:true,
-         backwardFromCompositeEnd:true,terminalNonlocalShock:true,terminalNonlocalShockEnd:true}))
-     }
+     // The construction from a sonic point Q_k^{forw,+} (H^back to Q_{k,C}^+, R_s^nl, K_s, ...)
+     // is not part of the slow wave: Onda lenta leaves it off.
      // S_s ends on S^+ (Bethe–Wendroff). The composite K_s ends on S^- at Q_k^-, where its speed reaches
      // lambda_s(U_L), and the nonlocal shock starts there: Q_k^- is the junction K_s -> S_s^nl and is shown.
      // The forward Hugoniot from P_s to that Q_k^- is an auxiliary arc, not a wave: its speed rises and falls.
@@ -1304,7 +1298,7 @@ export default function App({initialLoad=null,onRestart=null}){
   junctionVisibility={waveJunctionVisibility}/>:<>
 <NativeConstructionSection ready={Boolean(riemannStates.left&&riemannStates.right)} construction={nativeConstruction} selectedHit={nativeHitIndex} onSelectHit={setNativeHitIndex} onBuild={()=>{setNativeInputs(profileInputs);setComparisonInputs(null);setNativeHitIndex(0)}} showHits={showNativeHits} onShowHits={setShowNativeHits}/><NativeComparisonSection nativeDone={nativeConstruction.status==='done'} solutionReady={Boolean(stateSolution)} comparison={nativeComparison} requested={comparisonInputs===profileInputs} onCompare={()=>setComparisonInputs(profileInputs)}/>{(selectedSS||slowArc3D||showShockConstruction)&&<details id="wave3d-slow" className="inspectorSection" data-panel-category="waves" open><summary>Onda lenta</summary><div className="inspectorSectionBody"><SeededRarefactionVisibility selectedSS={selectedSS} hasSSSlowSegment={trimSSSlowShock} trimmedNotation={trimmedWaveNotation.slow} {...{showForwardNonlocalLead,setShowForwardNonlocalLead}} slowNonlocalShock={slowNonlocalShock} slowNonlocalSonicStart={slowNonlocalSonicStart} slowNonlocalEndTex={slowNonlocalEndTex} {...{showSlowNonlocalEnd,setShowSlowNonlocalEnd,showSlowRarefactionCoincidence,setShowSlowRarefactionCoincidence}} showForwardShockArc={showForwardShockArc} setShowForwardShockArc={setShowForwardShockArc} slowArc={slowArc3D} slowConstruction={slowConstruction} {...{showNonlocalShock,setShowNonlocalShock,showSeededKs,setShowSeededKs,showFullPsRarefaction,setShowFullPsRarefaction,showLeftSeededRarefaction,setShowLeftSeededRarefaction,showRightSeededRarefaction,setShowRightSeededRarefaction}}/>{showInflectionConstruction&&<WaveJunctionPointVisibility section="slow" {...waveJunctionVisibility}/>}{slowWavePointRows.length>0&&<fieldset className="workspaceControlGroup"><legend>Pontos da onda lenta</legend>{slowWavePointRows.map(([id,tex,label,color,checked,setChecked])=><SceneVisibilityRow key={id} {...{tex,label,color,checked}} onChange={event=>setChecked(event.target.checked)}/>)}</fieldset>}
 </div></details>}
-{showShockConstruction&&<SonicConstructionVisibility nonlocalShock={sonicConstructionGeometry?.nonlocalShock} slowConstruction={slowConstruction} points={forwardPlusReport.points} seed={sonicConstructionSeed}
+{showShockConstruction&&waveIsolation==='all'&&<SonicConstructionVisibility nonlocalShock={sonicConstructionGeometry?.nonlocalShock} slowConstruction={slowConstruction} points={forwardPlusReport.points} seed={sonicConstructionSeed}
   onSelect={setSonicConstructionSeedId} visibility={sonicConstructionVisibility}
   onChange={changeSonicConstructionVisibility} initiallyOpen={!selectedSceneCandidate}/>}
 <details id="wave3d-reflected" className="inspectorSection" data-panel-category="waves"><summary>Onda rápida refletida</summary><div className="inspectorSectionBody"><SceneVisibilityRow label="Onda rápida refletida" checked={showReflectedFastWave} onChange={e=>{const visible=e.target.checked;if(visible&&Object.values(hiddenReflectedArcs).every(Boolean))setHiddenReflectedArcs({});setShowReflectedFastWave(visible)}}/><fieldset className="workspaceControlGroup"><legend>{trimmedWaveNotation.reflected?.sonic?<><MathLabel>{String.raw`K_f^\dagger`}</MathLabel> · Composta rápida refletida</>:<>Arcos da onda rápida refletida</>}</legend>{[
