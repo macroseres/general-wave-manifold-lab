@@ -65,7 +65,7 @@ function SingularityMarker({position,selected=false,onSelect,axisScale={tau:1,Y:
   return <group position={position} scale={inv} onClick={e=>{e.stopPropagation();onSelect?.()}}>
     <group renderOrder={22}>
       <ScientificPoint3D radius={0.033} widthSegments={28} heightSegments={20}
-        color={selected?'#49baff':'#f5f7fb'} metalness={0.15} roughness={0.3} onSelect={onSelect}/>
+        color={selected?'#49baff':'#f5f7fb'} onSelect={onSelect}/>
     </group>
     <mesh visible={false}>
       <sphereGeometry args={[0.11,12,10]}/>

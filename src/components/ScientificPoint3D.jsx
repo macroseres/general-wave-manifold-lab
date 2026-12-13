@@ -1,9 +1,14 @@
 import {useRef,useState} from 'react'
 import {useFrame} from '@react-three/fiber'
 import {useCursor} from '@react-three/drei'
-import {Vector3} from 'three'
+import {BackSide,Vector3} from 'three'
 
-export const WAVE_POINT_PIXEL_RADIUS=3.2
+/** Screen radius (pixels) of the Riemann characteristic points P_s and P_f. */
+export const PRIMARY_POINT_PIXEL_RADIUS=6.4
+/** Every other point of the 3D scene: the same glyph, a little smaller. */
+export const WAVE_POINT_PIXEL_RADIUS=5.4
+/** One look for every 3D point, taken from P_s and P_f. */
+export const POINT_MATERIAL=Object.freeze({roughness:.32,metalness:.08,emissiveIntensity:.2,outline:'#18222f'})
 
 export function ScreenPoint({radius,ringColor,pixelRadius=4.5,interactive=false,showCursor=true,children}){
   const marker=useRef(null)
@@ -30,13 +35,16 @@ export function ScreenPoint({radius,ringColor,pixelRadius=4.5,interactive=false,
 }
 
 /**
- * Shared Three.js point glyph. Shape is presentation only: no projection,
- * selection or mathematical class is inferred from this component.
+ * Shared Three.js point glyph, with the look of P_s and P_f: dark outline,
+ * ring in the point's colour and a lightly lit body. Shape is presentation
+ * only: no projection, selection or mathematical class is inferred here.
+ * Only colour, shape and size vary between points. Every glyph grows on
+ * hover, selectable or not (the inspection marker covers the point it
+ * inspects); only selectable glyphs show the pointer cursor.
  */
 export default function ScientificPoint3D({
-  radius, color, material='standard', depthTest=false, shape='circle',
-  pixelRadius,
-  metalness=0, roughness=0.35, emissive=color, emissiveIntensity=0.25,
+  radius, color, depthTest=false, shape='circle',
+  pixelRadius=WAVE_POINT_PIXEL_RADIUS,
   widthSegments=28, heightSegments=20, onSelect, inspectionPriority=false, hitRadiusScale=1,
 }) {
   // Draw fully opaque glyphs in the same pass as the scene overlays.
@@ -46,17 +54,19 @@ export default function ScientificPoint3D({
     onSelect(event)
   })
   const userData={inspectionPriority:inspectionPriority||Boolean(onSelect)}
-  return <ScreenPoint radius={radius} pixelRadius={pixelRadius} ringColor={shape==='circle'?color:undefined} interactive={Boolean(onSelect)}>
+  // An octahedron of the sphere's radius looks smaller, so enlarge it.
+  const geometry=shape==='diamond'?<octahedronGeometry args={[radius*1.3]}/>
+    :<sphereGeometry args={[radius,widthSegments,heightSegments]}/>
+  return <ScreenPoint radius={radius} pixelRadius={pixelRadius} ringColor={color} interactive showCursor={Boolean(onSelect)}>
     {select&&hitRadiusScale>1&&<mesh userData={userData} onClick={select}>
       <sphereGeometry args={[radius*hitRadiusScale,12,8]}/>
       <meshBasicMaterial visible={false}/>
     </mesh>}
-    <mesh userData={userData} renderOrder={overlay?62:0} onClick={select}>
-    {shape==='diamond'?<octahedronGeometry args={[radius]}/>:<sphereGeometry args={[radius,widthSegments,heightSegments]}/>}
-    {material==='basic'
-      ? <meshBasicMaterial color={color} depthTest={depthTest} depthWrite={!overlay} transparent={overlay}/>
-      : <meshStandardMaterial color={color} metalness={metalness}
-          roughness={roughness} depthTest={depthTest} depthWrite={!overlay} transparent={overlay}
-          emissive={emissive} emissiveIntensity={emissiveIntensity}/>}
+    <mesh scale={1.14} renderOrder={overlay?61:0} raycast={()=>null}>{geometry}
+      <meshBasicMaterial color={POINT_MATERIAL.outline} side={BackSide} depthTest={depthTest} depthWrite={false} transparent={overlay}/></mesh>
+    <mesh userData={userData} renderOrder={overlay?62:0} onClick={select}>{geometry}
+      <meshStandardMaterial color={color} metalness={POINT_MATERIAL.metalness}
+        roughness={POINT_MATERIAL.roughness} depthTest={depthTest} depthWrite={!overlay} transparent={overlay}
+        emissive={color} emissiveIntensity={POINT_MATERIAL.emissiveIntensity}/>
   </mesh></ScreenPoint>
 }

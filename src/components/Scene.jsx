@@ -966,7 +966,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     })}
     {previewReflectedInflection&&<group position={[previewReflectedInflection.tau,0,previewReflectedInflection.zc]}
       scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.03} pixelRadius={WAVE_POINT_PIXEL_RADIUS} shape="diamond" color={reflectedFastArcColors.rarefaction} material="basic" inspectionPriority={reflectedSourcePinned}
+      <ScientificPoint3D radius={.03} pixelRadius={WAVE_POINT_PIXEL_RADIUS} shape="diamond" color={reflectedFastArcColors.rarefaction} inspectionPriority={reflectedSourcePinned}
         onSelect={reflectedSourcePinned?event=>inspectIntersection({...previewReflectedInflection,Y:0,inspectionLabel:'Inflexão da rarefação rápida refletida'},event):undefined}/>
     </group>}
     {reflectedPK&&<group position={[reflectedPK.tau,0,reflectedPK.zc]}
@@ -987,19 +987,19 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
       </group>
     })}
     {fastEndpoints.map((q,index)=><group key={index} position={[q.tau,q.Y,q.zc]} scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.033} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#45ef81" emissiveIntensity={.3} onSelect={event=>inspectIntersection(q,event)}/>
+      <ScientificPoint3D radius={.033} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#45ef81" onSelect={event=>inspectIntersection(q,event)}/>
     </group>)}
     {showMiddlePoint&&middlePositions.map((position,i)=><group key={i} position={position} scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.043} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#ffffff" emissiveIntensity={.25} onSelect={event=>inspectMarker(position,event)}/>
+      <ScientificPoint3D radius={.043} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#ffffff" onSelect={event=>inspectMarker(position,event)}/>
     </group>)}
     {slowMiddlePosition&&<group position={slowMiddlePosition} scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.043} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#ffffff" emissiveIntensity={.25} onSelect={event=>inspectMarker(slowMiddlePosition,event)}/>
+      <ScientificPoint3D radius={.043} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#ffffff" onSelect={event=>inspectMarker(slowMiddlePosition,event)}/>
     </group>}
     {ksDs.map(q=><group key={q.zc} position={[q.tau,q.Y,q.zc]} scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
       <ScientificPoint3D radius={.032} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={slowWaveArcColors.composite} onSelect={event=>inspectMarker([q.tau,q.Y,q.zc],event)}/>
     </group>)}
     {rarefactionJoin&&<group position={rarefactionJoin} scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.038} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#ffcf70" emissiveIntensity={.3} onSelect={event=>inspectMarker(rarefactionJoin,event)}/>
+      <ScientificPoint3D radius={.038} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#ffcf70" onSelect={event=>inspectMarker(rarefactionJoin,event)}/>
     </group>}
     {showSlowCompositeConnection&&<>
       <DashDotLine points={compositeForwardArc} color={intermediateHugoniotColor(lightTheme)} lineWidth={2.2} renderOrder={53}/>
@@ -1010,7 +1010,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     {showSonicBackward&&sonicBackwardArc.length>1&&<Line {...pickCurve('Hugoniot backward da junção sônica')} points={sonicBackwardArc}
       color="#f472b6" {...backwardArcDashPattern(sonicBackwardArc)} lineWidth={3} depthTest={false} renderOrder={54}/>}
     {showSonicCharacteristic&&sonicCharacteristicPoint&&<group position={sonicCharacteristicPoint} scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#f472b6" emissiveIntensity={.3} onSelect={event=>inspectMarker(sonicCharacteristicPoint,event)}/>
+      <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#f472b6" onSelect={event=>inspectMarker(sonicCharacteristicPoint,event)}/>
     </group>}
     {showSonicRarefaction&&sonicRarefaction?.points.length>1&&<Line {...pickCurve('Rarefação da junção sônica')}
       points={sonicRarefaction.points.map(({tau,zc})=>[tau,0,zc])}
@@ -1018,7 +1018,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     {sonicRarefactionArrow&&<ArrowOnCurve points={sonicRarefaction.points} p={p} color={sonicRarefactionColor}
       axisScale={axisScale} {...sonicRarefactionArrow}/>}
     {showSonicInflection&&sonicInflection&&<group position={[sonicInflection.tau,0,sonicInflection.zc]} scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={sonicRarefactionColor} emissiveIntensity={.3}
+      <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={sonicRarefactionColor}
         onSelect={event=>inspectIntersection({...sonicInflection,Y:0},event)}/>
     </group>}
     {showSonicComposite&&sonicComposite?.points.length>1&&<WaveLine kind="composite" {...pickCurve('Composta da junção sônica')}
@@ -1042,17 +1042,17 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     </group>}
     {terminalShockEnd&&<group position={[terminalShockEnd.tau,terminalShockEnd.Y,terminalShockEnd.zc]}
       scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={slowWaveArcColors.nonlocalShock} emissiveIntensity={.3}
+      <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={slowWaveArcColors.nonlocalShock}
         onSelect={event=>inspectMarker([terminalShockEnd.tau,terminalShockEnd.Y,terminalShockEnd.zc],event)}/>
     </group>}
     {compositeBackwardEnd&&<group position={[compositeBackwardEnd.tau,compositeBackwardEnd.Y,compositeBackwardEnd.zc]}
       scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={compositeBackwardColor} emissiveIntensity={.3}
+      <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={compositeBackwardColor}
         onSelect={event=>inspectMarker([compositeBackwardEnd.tau,compositeBackwardEnd.Y,compositeBackwardEnd.zc],event)}/>
     </group>}
     {showSonicIntersection&&sonicCompositeEnd&&<group position={[sonicCompositeEnd.tau,sonicCompositeEnd.Y,sonicCompositeEnd.zc]}
       scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={sonicCompositeColor} emissiveIntensity={.3}
+      <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={sonicCompositeColor}
         onSelect={event=>inspectMarker([sonicCompositeEnd.tau,sonicCompositeEnd.Y,sonicCompositeEnd.zc],event)}/>
     </group>}
     <StateFibres pickCurve={pickCurve} U={riemannStates?.left} p={p} showMinus={showLeftRiemannFibre} showPlus={showReflectedLeftFibre} plusLabel="Hugoniot forward refletida de U L" colorOverride="#ff9f0a"/><StateFibres pickCurve={pickCurve} U={riemannStates?.right} p={p} showMinus={showReflectedRightFibre} showPlus={showRightRiemannFibre} minusLabel="Hugoniot backward refletida de U R" colorOverride="#30d158"/>
@@ -1079,7 +1079,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     })}
     {previewInflection&&<group position={[previewInflection.tau,0,previewInflection.zc]}
       scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.03} pixelRadius={WAVE_POINT_PIXEL_RADIUS} shape="diamond" color={slowWaveArcColors.rarefaction} material="basic" inspectionPriority={forwardSourcePinned}
+      <ScientificPoint3D radius={.03} pixelRadius={WAVE_POINT_PIXEL_RADIUS} shape="diamond" color={slowWaveArcColors.rarefaction} inspectionPriority={forwardSourcePinned}
         onSelect={forwardSourcePinned?event=>inspectIntersection({...previewInflection,Y:0,inspectionLabel:'Inflexão da rarefação lenta'},event):undefined}/>
     </group>}
     {(ksConnection?seededCurves:drawnSeededCurves).filter(q=>q.kind==='composite'?!ksConnection&&showSeededKs:q.kind==='nonlocal'&&showNonlocalShock).filter(q=>q.points.length>1).map((curve,i)=>{
@@ -1092,9 +1092,9 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
       scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
       <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={slowWaveArcColors.localShock} onSelect={event=>inspectIntersection(slowShockMinimum,event)}/>
     </group>}
-    {visibleJunctionMarkers.map((q,i)=><group renderOrder={61} key={`wave-junction-${i}`} position={[q.tau,q.Y,q.zc]} scale={[axisScale.tau,axisScale.Y,axisScale.zc].map(v=>1/Math.max(Math.abs(v||1),1e-8))}><ScientificPoint3D radius={.03} pixelRadius={WAVE_POINT_PIXEL_RADIUS} hitRadiusScale={inspectionPicking&&q.kind==='inflectionCoincidence'?3:1} shape={q.shape} color={q.color} emissiveIntensity={.3} onSelect={event=>inspectIntersection(q,event)}/></group>)}
+    {visibleJunctionMarkers.map((q,i)=><group renderOrder={61} key={`wave-junction-${i}`} position={[q.tau,q.Y,q.zc]} scale={[axisScale.tau,axisScale.Y,axisScale.zc].map(v=>1/Math.max(Math.abs(v||1),1e-8))}><ScientificPoint3D radius={.03} pixelRadius={WAVE_POINT_PIXEL_RADIUS} hitRadiusScale={inspectionPicking&&q.kind==='inflectionCoincidence'?3:1} shape={q.shape} color={q.color} onSelect={event=>inspectIntersection(q,event)}/></group>)}
     {slowRarefactionCoincidence&&<group position={[slowRarefactionCoincidence.tau,0,slowRarefactionCoincidence.zc]} scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={slowWaveArcColors.rarefaction} emissiveIntensity={.3}
+      <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={slowWaveArcColors.rarefaction}
         onSelect={event=>inspectMarker([slowRarefactionCoincidence.tau,0,slowRarefactionCoincidence.zc],event)}/>
     </group>}
     </group>
@@ -1134,7 +1134,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
       {showInspectionHugoniotMinus&&<StateFibres U={inspectedWaveState.Um} p={p} showPlus={false} colorOverride="#ff9f0a"/>}
       {showInspectionHugoniotPlus&&<StateFibres U={inspectedWaveState.Up} p={p} showMinus={false} colorOverride="#30d158"/>}
       {showInspectionHugoniotPlus&&<CharacteristicHugoniotPoints states={{right:inspectedWaveState.Up}} p={p} axisScale={axisScale}
-        showBackward showBackwardSlow onSelect={inspectIntersection} inspectionPicking={inspectionPicking}/>}
+        showBackward showBackwardSlow onSelect={inspectIntersection} inspectionPicking={inspectionPicking} primary={false}/>}
     </>}
     {selectedDragCurve&&<CurveInspectionMarker point={inspectionPoint} curve={selectedDragCurve} anchored={inspectionPoint===selectedDragCurve.anchor}
       onMove={(point,route)=>{
@@ -1144,7 +1144,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     {inspectionPoint&&!selectedDragCurve&&inspectionPoint!==nativeInspectionPoint.current&&<group
       position={[inspectionPoint.tau,inspectionPoint.Y,inspectionPoint.zc]}
       scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
-      <ScientificPoint3D radius={.02} pixelRadius={3} color={lightTheme?"#263c52":"#fff"} material="basic"/>
+      <ScientificPoint3D radius={.032} color={lightTheme?"#263c52":"#fff"}/>
     </group>}
     <ExceptionalDirectionHandles p={p} tauMin={tauMin} tauMax={tauMax} onSelect={onSelectExceptional} selectedDirection={selectedExceptional} axisScale={axisScale}/>
     </group>

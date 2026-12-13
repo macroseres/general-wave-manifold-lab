@@ -611,6 +611,14 @@
   white-space:nowrap;
 }
 .waveChainOverviewActions {display:flex;flex-wrap:wrap;gap:5px}
+/* Waves panel (3D): the sections line up at the same inset, and each
+   section's action spans it, centred, at one height and type size. */
+.workspacePanelDrawer[data-activity="waves"] .stateConstructionActions {padding-inline:0}
+.workspacePanelDrawer[data-activity="waves"] :is(.stateConstructionActions,.waveChainOverviewActions) > button,
+.workspacePanelDrawer[data-activity="waves"] .inspectorSectionBody > button.gwmlPrimaryAction {
+  flex:1 1 100%;width:100%;min-height:var(--gwml-control-height);padding:5px 8px;
+  justify-content:center;text-align:center;font-size:var(--gwml-fs-sm);
+}
 .workspacePanelDrawer :is(.waveChainOverviewActions,.stateViewportActions,.chainPanelNavigation,.scaleActions,.riemannStateActions,.riemannNudgePair) > button {
   flex:1 1 auto;
   min-width:0;

@@ -1,8 +1,9 @@
 import {ArrowOnCurve} from './Rarefaction.jsx'
 import {regularMinusCompositeDirection} from '../../math/state/composite.js'
-import {ScreenPoint,WAVE_POINT_PIXEL_RADIUS} from '../ScientificPoint3D.jsx'
+import {POINT_MATERIAL,PRIMARY_POINT_PIXEL_RADIUS,ScreenPoint,WAVE_POINT_PIXEL_RADIUS} from '../ScientificPoint3D.jsx'
 import {dragCharacteristicState} from '../../geometry/state/dragCharacteristicState.js'
 import {waveColors} from '../../config/waveColors.js'
+import {STATE_MARKER_SHAPES_3D} from '../../config/scientificMarkerRules.js'
 import {phasePortraitStyle,scientificCurveStyle} from '../../config/scientificCurveRules.js'
 import {useThree} from '@react-three/fiber'
 import {startTransition, useEffect, useMemo, useRef} from 'react'
@@ -47,7 +48,7 @@ function setMarkerDragInteraction(controls,canvas,enabled,cursor){
   canvas.style.cursor=cursor
 }
 
-export function CharacteristicHugoniotPoints({states,p,showForward,showBackward,showForwardFast,showBackwardSlow,axisScale,onSelect,onChangeRiemannState,inspectionPicking}){
+export function CharacteristicHugoniotPoints({states,p,showForward,showBackward,showForwardFast,showBackwardSlow,axisScale,onSelect,onChangeRiemannState,inspectionPicking,primary=true}){
   const {controls,gl,get,setEvents,invalidate}=useThree()
   const drag=useRef(null)
   const suppressDragClick=useRef(false)
@@ -81,7 +82,10 @@ export function CharacteristicHugoniotPoints({states,p,showForward,showBackward,
   const points=useMemo(()=>selectedHugoniotCharacteristicMarkers(states,p,{includeForwardFast:true,includeBackwardSlow:true}),[states,p])
   const selected=[...points.forward.filter(q=>q.branch==='slow'?showForward:showForwardFast).map(q=>({...q,side:'left',color:'#ff9f0a'})),
     ...points.backward.filter(q=>q.branch==='fast'?showBackward:showBackwardSlow).map(q=>({...q,side:'right',color:'#30d158'}))]
-  const shape=()=> <sphereGeometry args={[.032,28,20]}/>
+  // Same convention as the Riemann states: left side (forward of U_L) is a
+  // sphere, right side (backward of U_R, e.g. P_f) a diamond.
+  const shape=side=>STATE_MARKER_SHAPES_3D[side==='right'?'right':'left']==='octahedron'
+    ?<octahedronGeometry args={[.042]}/>:<sphereGeometry args={[.032,28,20]}/>
   return <group>
     {selected.map(q=><group key={`${q.side}-${q.branch}`} position={q.position}
     scale={[axisScale.tau,axisScale.Y,axisScale.zc].map(v=>1/Math.max(Math.abs(v||1),1e-8))}
@@ -121,10 +125,10 @@ export function CharacteristicHugoniotPoints({states,p,showForward,showBackward,
     onPointerOut={()=>{if(!drag.current)setMarkerDragInteraction(null,gl.domElement,undefined,'')}}
     onClick={event=>{event.stopPropagation();onSelect?.({tau:q.tau,Y:0,zc:q.zc},event)}}>
     <ScreenPoint radius={.032} ringColor={q.color}
-      pixelRadius={WAVE_POINT_PIXEL_RADIUS*(q.side==='left'&&q.branch==='slow'||q.side==='right'&&q.branch==='fast'?2:1)}
+      pixelRadius={primary&&(q.side==='left'&&q.branch==='slow'||q.side==='right'&&q.branch==='fast')?PRIMARY_POINT_PIXEL_RADIUS:WAVE_POINT_PIXEL_RADIUS}
       interactive showCursor={false}>
-    <mesh scale={1.14} renderOrder={65}>{shape(q.side)}<meshBasicMaterial color="#18222f" side={THREE.BackSide} transparent opacity={1} depthWrite={false} depthTest={false}/></mesh>
-    <mesh renderOrder={66} userData={{inspectionPriority:true}}>{shape(q.side)}<meshStandardMaterial color={q.color} roughness={.32} metalness={.08} emissive={q.color} emissiveIntensity={.2}
+    <mesh scale={1.14} renderOrder={65}>{shape(q.side)}<meshBasicMaterial color={POINT_MATERIAL.outline} side={THREE.BackSide} transparent opacity={1} depthWrite={false} depthTest={false}/></mesh>
+    <mesh renderOrder={66} userData={{inspectionPriority:true}}>{shape(q.side)}<meshStandardMaterial color={q.color} roughness={POINT_MATERIAL.roughness} metalness={POINT_MATERIAL.metalness} emissive={q.color} emissiveIntensity={POINT_MATERIAL.emissiveIntensity}
       transparent opacity={1} depthWrite={false} depthTest={false}/></mesh>
     </ScreenPoint>
   </group>)}</group>
