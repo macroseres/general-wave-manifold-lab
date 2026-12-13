@@ -58,7 +58,7 @@ export function mergeCoincidentLabels(labels){
     // the one that also names the intersection when there is one.
     const items=group.filter(item=>{
       const same=group.filter(other=>other.tex===item.tex)
-      return item===(same.find(other=>other.fullTex)??same[0])
+      return item===(same.find(other=>other.fullTex&&other.fullTex!==other.tex)??same[0])
     })
     if(items.length===1)return items[0]
     const [first]=items

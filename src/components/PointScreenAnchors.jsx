@@ -4,11 +4,22 @@ import {Vector3} from 'three'
 import {intersectionTex} from '../config/scientificNotation.js'
 import {estimateLabelSize,mergeCoincidentLabels,separateLabels} from './scene/labelLayout.js'
 
-/** Symbol = intersection for the hover card, when the label names an intersection point. */
+/** Points named by their symbol alone, with the intersection they lie on. */
+const namedIntersections={
+  'J_{1,s}':intersectionTex('inflection','s'),
+  'E_{1,s}':intersectionTex('coincidence','s'),
+  'J_f':intersectionTex('inflection','f'),
+  [String.raw`(J_f)^\dagger`]:String.raw`(\mathcal R_f(P_f))^\dagger\cap\mathcal J`,
+}
+
+/**
+ * Symbol = intersection for the hover card. Every point has the card: a point
+ * that is not a known intersection shows its symbol (and its description).
+ */
 function fullLabelTex(q){
   if(q.fullTex)return q.fullTex
-  const intersection=intersectionTex(q.kind,q.family)
-  return intersection&&q.tex?`${q.tex}=${intersection}`:null
+  const intersection=intersectionTex(q.kind,q.family)??namedIntersections[q.tex]
+  return intersection&&q.tex?`${q.tex}=${intersection}`:q.tex??null
 }
 
 /** Intersections of two loci are landmarks; points of the wave construction come first. */

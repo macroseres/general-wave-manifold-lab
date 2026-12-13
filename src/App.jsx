@@ -447,7 +447,14 @@ export default function App({initialLoad=null,onRestart=null}){
      for(const show of [setShowBackwardCharacteristicPoint,setShowFastInflectionJunction,setShowFastMinus,
        setShowFastPlus,setShowBackwardMinusJunction])show(true)
    }
-   if(mode==='reflected'){setHiddenReflectedArcs({});setShowReflectedFastWave(true)}
+   if(mode==='reflected'){
+     setHiddenReflectedArcs({});setShowReflectedFastWave(true)
+     // Its points: P_f, the inflection (J_f)^† and its sonic junctions. Other sonic
+     // points left on by an earlier U_R (kept by index) are turned off.
+     setReflectedSonicVisibility({})
+     for(const show of [setShowBackwardCharacteristicPoint,setShowReflectedInflectionJunction,setShowReflectedMinus,
+       setShowReflectedPlus])show(true)
+   }
  }
  // Points of the slow wave, listed in its panel: P_s, where S_s ends on S^+ and where the
  // nonlocal shock starts on S^-.
@@ -1324,7 +1331,7 @@ export default function App({initialLoad=null,onRestart=null}){
     if(visible)setShowReflectedFastWave(true)
   }}/>}
 {trimmedWaveNotation.reflected?.sonic&&<small>Na Inspeção, passe o mouse sobre o choque sônico para ver os arcos de construção. Use Ctrl+clique para mantê-los visíveis.</small>}
-</fieldset><WaveJunctionPointVisibility section="reflected" {...waveJunctionVisibility}/></div></details>
+</fieldset><WaveJunctionPointVisibility section="reflected" {...waveJunctionVisibility}/>{riemannStates.right&&<fieldset className="workspaceControlGroup"><legend>Pontos da onda rápida refletida</legend><SceneVisibilityRow tex="P_f" label="Início da onda rápida refletida" color="#30d158" checked={showBackwardCharacteristicPoint} onChange={e=>setShowBackwardCharacteristicPoint(e.target.checked)}/></fieldset>}</div></details>
 <details id="wave3d-middle" className="inspectorSection" data-panel-category="waves"><summary>Conexão intermediária</summary><div className="inspectorSectionBody">{!riemannStates.left||!riemannStates.right?<p className="workspaceSectionStatus">Defina os dois estados de Riemann para procurar a conexão intermediária.</p>:!trimmedWaveNotation.middle&&<p className="workspaceSectionStatus">Nenhuma conexão intermediária encontrada.</p>}{(trimmedWaveNotation.connected||trimmedWaveNotation.hasIntermediateSurface||trimmedWaveNotation.hasForwardConnection)&&riemannStates.left&&<fieldset className="workspaceControlGroup"><legend>Arcos e superfície</legend>{riemannStates.right&&trimmedWaveNotation.connected&&<SceneVisibilityRow tex={autoNativeConnection?String.raw`\mathcal H^{\mathrm{back}}(U_M)[P_{M,s},P_M]`:String.raw`\mathcal H^{\mathrm{back}}(U_M)[P_M,P_{M,s}]`} label="Trecho da Hugoniot backward" color={intermediateHugoniotColor(resolvedTheme==='light')} description={middleFibreSeparated?'Os extremos pertencem a ramos separados.':selectedSS&&!ssHasMiddleArc?'Ligação indisponível nesta carta.':undefined} disabled={middleFibreSeparated||(selectedSS&&!ssHasMiddleArc)} checked={showMiddleFibre&&!middleFibreSeparated&&(!selectedSS||ssHasMiddleArc)} onChange={e=>changeMiddleFibreVisibility(e.target.checked)}/>}
 {trimmedWaveNotation.hasIntermediateSurface&&<SceneVisibilityRow tex={String.raw`\mathcal M_{\mathrm{int}}`} label="Superfície intermediária" checked={showIntermediateSurface} onChange={e=>setShowIntermediateSurface(e.target.checked)}/>}
 {riemannStates.right&&showInflectionConstruction&&trimmedWaveNotation.hasForwardConnection&&<SceneVisibilityRow tex={String.raw`\mathcal H^{\mathrm{forw}}(P_s)[P_{M,s},P_{r,K}]`} label="Arco de Hugoniot forward" disabled={!showInflectionConstruction} checked={showInflectionConstruction&&showCompositeForwardArc} onChange={e=>setShowCompositeForwardArc(e.target.checked)}/>}</fieldset>}<WaveJunctionPointVisibility section="connection" {...waveJunctionVisibility}/>
