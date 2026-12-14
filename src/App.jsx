@@ -290,6 +290,13 @@ export default function App({initialLoad=null,onRestart=null}){
    }
  },[activeWorkspace,riemannStates,p,rightJunctions.backwardMinus,reflectedSonicReports])
  const [forwardSonicPointPreference,setForwardSonicPointVisibility]=useState({})
+ // The points Q_k^{forw,±} are kept by index k, which a new U_L gives to other points:
+ // the choices made for the old U_L are dropped, so no stale Q_k stays on.
+ const sonicPointsLeftKey=riemannStates.left?.join(',')??''
+ const [sonicPointsLeft,setSonicPointsLeft]=useState(sonicPointsLeftKey)
+ if(sonicPointsLeft!==sonicPointsLeftKey){
+   setSonicPointsLeft(sonicPointsLeftKey);setForwardSonicPointVisibility({});setForwardPlusPointVisibility({})
+ }
  const [showKsDs,setShowKsDs]=useState(false)
  const [showFullSlowComposite,setShowFullSlowComposite]=useState(false)
  const [showFullReflectedComposite,setShowFullReflectedComposite]=useState(false)
