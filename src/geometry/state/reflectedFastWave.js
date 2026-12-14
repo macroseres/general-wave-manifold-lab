@@ -592,7 +592,10 @@ export function sonicShockConstruction(seed,left,p){
   const compositeBackward=composite?.intersection==='forward-hugoniot'
     ?backwardArcFromComposite(composite.points.at(-1),slowSeed,p):null
   const nonlocalShock=nonlocalShockFromBackwardIntersection(compositeBackward,left,p)
-  return {backward,characteristic,rarefaction,composite,compositeBackward,nonlocalShock}
+  // Auxiliary arc of H^forw(U_L) from Q_k^{forw,+} to where the nonlocal shock starts:
+  // both points lie on the forward fibre of U_L.
+  const forwardLead=nonlocalShock&&left?sampleFibreArc(left,seed.zc,compositeBackward.end.zc,p,'minus'):[]
+  return {backward,characteristic,rarefaction,composite,compositeBackward,nonlocalShock,forwardLead}
 }
 
 function sampleFibreArc(U,startZc,endZc,p,side){

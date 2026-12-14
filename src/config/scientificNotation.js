@@ -47,18 +47,43 @@ export function intersectionTex(kind,family){
   return intersectionKinds[kind]??null
 }
 
-export function sonicConstructionNotation(index){
-  const q=String.raw`Q_{${index}}^{\mathrm{forw},+}`,qc=String.raw`Q_{${index},\mathcal C}^+`
+/**
+ * Names of the slow wave continued from a sonic point Q_k^{forw,+} (see NOTACAO.html).
+ * The superscript nl marks the nonlocal continuation:
+ * R_s^nl starts the nonlocal rarefaction on C_s, J_{1,s}^nl is its inflection, P_K^nl
+ * (or DS_s^nl) ends the composite, and P_s^nl (or DS^back) is where the backward Hugoniot
+ * of the composite end meets H^forw(U_L): the start of the nonlocal shock.
+ * `ends` gives where the composite and its backward Hugoniot end ('double-sonic' or
+ * 'forward-hugoniot'); `definitions` gives symbol = intersection for each point.
+ */
+export function sonicConstructionNotation(index,{compositeEnd,backwardEnd}={}){
+  const q=String.raw`Q_{${index}}^{\mathrm{forw},+}`
+  const P=String.raw`R_s^{\mathrm{nl}}`,J=String.raw`J_{1,s}^{\mathrm{nl}}`
+  // P_s^nl is not a sonic point (Q is kept for S^±): it pairs with P_K^nl, same state π_+.
+  const PK=String.raw`P_K^{\mathrm{nl}}`,PS=String.raw`P_s^{\mathrm{nl}}`
+  const K=compositeEnd==='double-sonic'?String.raw`\mathrm{DS}_s^{\mathrm{nl}}`:PK
+  const B=backwardEnd==='double-sonic'?String.raw`\mathrm{DS}^{\mathrm{back}}`:PS
   return {
-    seed:q,characteristicPoint:qc,inflectionPoint:`J_{${index},s}^+`,
-    backwardArc:String.raw`\mathcal H^{\mathrm{back}}[${q},${qc}]`,
-    rarefaction:String.raw`R_s^{\mathrm{nl}}[${qc},J_{${index},s}^+]`,
-    composite:`K_s[J_{${index},s}^+]`,
-    compositeIntersection:String.raw`K_s\cap(\mathcal{DS}\cup\mathcal H^{\mathrm{forw}}(${qc}))`,
-    forwardArc:String.raw`\mathcal H^{\mathrm{forw}}(${qc})`,
-    backwardFromComposite:String.raw`\mathcal H^{\mathrm{back}}`,
-    backwardFromCompositeEnd:String.raw`\mathcal H^{\mathrm{back}}\cap(\mathcal{DS}\cup\mathcal H^{\mathrm{forw}}(P_s))`,
-    terminalNonlocalShock:notation.slowNonlocalShock,
+    seed:q,characteristicPoint:P,inflectionPoint:J,compositeIntersection:K,backwardFromCompositeEnd:B,
+    backwardArc:String.raw`\mathcal H^{\mathrm{back}}[${q},${P}]`,
+    rarefaction:String.raw`R_s^{\mathrm{nl}}[${P},${J}]`,
+    composite:compositeEnd?`K_s[${J},${K}]`:`K_s[${J}]`,
+    forwardArc:String.raw`\mathcal H^{\mathrm{forw}}(${P})[${P},${PK}]`,
+    backwardFromComposite:String.raw`\mathcal H^{\mathrm{back}}[${PK},${B}]`,
+    terminalNonlocalShock:String.raw`S_s^{\mathrm{nl}}[${PS}]`,
+    forwardLead:String.raw`\mathcal H^{\mathrm{forw}}(U_L)[${q},${PS}]`,
     terminalNonlocalShockEnd:'Q^+',
+    definitions:{
+      [P]:String.raw`\mathcal H^{\mathrm{back}}(${q})\cap\mathcal C_s`,
+      [J]:String.raw`\mathcal R_s(${P})\cap\mathcal J`,
+      [PK]:String.raw`K_s\cap\mathcal H^{\mathrm{forw}}(${P})`,
+      [String.raw`\mathrm{DS}_s^{\mathrm{nl}}`]:String.raw`K_s\cap\mathcal{DS}`,
+      [PS]:String.raw`\mathcal H^{\mathrm{back}}(${PK})\cap\mathcal H^{\mathrm{forw}}(U_L)`,
+      [String.raw`\mathrm{DS}^{\mathrm{back}}`]:String.raw`\mathcal H^{\mathrm{back}}(${PK})\cap\mathcal{DS}`,
+    },
   }
 }
+
+/** Where the composite of a sonic construction and its backward Hugoniot end. */
+export const sonicConstructionEnds=geometry=>({compositeEnd:geometry?.composite?.intersection,
+  backwardEnd:geometry?.compositeBackward?.end?.intersection})

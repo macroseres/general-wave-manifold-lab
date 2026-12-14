@@ -5,13 +5,21 @@ import {notation,sonicConstructionNotation} from '../src/config/scientificNotati
 import {scientificCurveStyle} from '../src/config/scientificCurveRules.js'
 
 test('construction notation follows the selected sonic index and renders as mathematics',()=>{
-  for(const index of [2,4]){
-    const labels=sonicConstructionNotation(index)
+  for(const index of [2,4])for(const ends of [{},{compositeEnd:'forward-hugoniot',backwardEnd:'forward-hugoniot'},
+    {compositeEnd:'double-sonic',backwardEnd:'double-sonic'}]){
+    const {definitions,...labels}=sonicConstructionNotation(index,ends)
     assert.equal(labels.seed,String.raw`Q_{${index}}^{\mathrm{forw},+}`)
-    assert.equal(labels.inflectionPoint,`J_{${index},s}^+`)
+    assert.ok(labels.backwardArc.includes(labels.seed))
+    assert.equal(labels.characteristicPoint,String.raw`R_s^{\mathrm{nl}}`)
+    assert.equal(labels.inflectionPoint,String.raw`J_{1,s}^{\mathrm{nl}}`)
     assert.ok(labels.rarefaction.includes(labels.characteristicPoint))
     assert.ok(labels.rarefaction.includes(labels.inflectionPoint))
-    for(const tex of [...Object.values(labels),...Object.values(notation)])
+    assert.equal(labels.compositeIntersection,ends.compositeEnd==='double-sonic'
+      ?String.raw`\mathrm{DS}_s^{\mathrm{nl}}`:String.raw`P_K^{\mathrm{nl}}`)
+    // Every point of the construction has its intersection for the hover card.
+    for(const point of ['characteristicPoint','inflectionPoint','compositeIntersection','backwardFromCompositeEnd'])
+      assert.ok(definitions[labels[point]],point)
+    for(const tex of [...Object.values(labels),...Object.values(definitions),...Object.values(notation)])
       assert.doesNotThrow(()=>katex.renderToString(tex,{throwOnError:true,strict:'error'}))
   }
 })

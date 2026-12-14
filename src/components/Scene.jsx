@@ -1,7 +1,7 @@
 import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import {secondaryBifurcationColors} from '../geometry/state/secondaryBifurcation.js'
 import {hysteresisPaths} from '../geometry/sonic/hysteresis.js'
-import {characteristicIntersectionNotation,notation,sonicConstructionNotation} from '../config/scientificNotation.js'
+import {characteristicIntersectionNotation,notation,sonicConstructionEnds,sonicConstructionNotation} from '../config/scientificNotation.js'
 import {trimShockAtLift} from '../geometry/state/seededNonlocalShock.js'
 import {intermediateHugoniotColor,reflectedFastArcColors,slowWaveArcColors,sonicSideColors,waveColors} from '../config/waveColors.js'
 import {fastWave,nativeMiddleConnections,sampledIntermediateIntersections,twoShockMiddleLift,twoShockFibreArc,middleBackwardArc,slowCompositeForwardArc,trimReflectedLocalShock,trimReflectedNonlocalShock,trimReflectedAfterMiddle,sampleIndexAtZc,nonlocalShockRarefactionHits,trimSlowNonlocalShockAtMiddle,trimSlowWaveCurvesAtMiddle,reflectedFastSonicConnection,slowCompositeSonicConnection} from '../geometry/state/reflectedFastWave.js'
@@ -227,16 +227,6 @@ const CameraRig=forwardRef(function CameraRig({fixedDpr,fitRequest,axisScale},re
   </>
 })
 
-function backwardArcDashPattern(points,{dashCount=3,gap=.065}={}){
-  const length=points.slice(1).reduce((sum,[tau,Y,zc],index)=>{
-    const [previousTau,previousY,previousZc]=points[index]
-    return sum+Math.hypot(tau-previousTau,Y-previousY,zc-previousZc)
-  },0)
-  // Line uses local geometry distances and multiplies the dash scale by 2.4.
-  const scale=Math.min(1,2.4*length/(dashCount*.10+(dashCount-1)*gap))
-  return {dashed:true,dashSize:.10*scale,gapSize:gap*scale}
-}
-
 function insertIntersectionSamples(arcs,hits,arcKey,sampleKey,positionKey){
   return arcs.map((points,index)=>{
     const matches=hits.filter(hit=>hit.refined&&hit[arcKey]===index)
@@ -286,16 +276,17 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     inflectionPoint:showSonicInflection,composite:showSonicComposite,compositeIntersection:showSonicIntersection,
     forwardArc:showSonicForward,backwardFromComposite:showCompositeBackward,
     backwardFromCompositeEnd:showCompositeBackwardEnd,terminalNonlocalShock:showTerminalNonlocalShock,
-    terminalNonlocalShockEnd:showTerminalNonlocalShockEnd}=sonicConstructionVisibility??{}
+    terminalNonlocalShockEnd:showTerminalNonlocalShockEnd,forwardLead:showSonicForwardLead}=sonicConstructionVisibility??{}
   const {backward:sonicBackwardArc=[],characteristic:sonicCharacteristicPoint,
     rarefaction:sonicRarefaction,composite:sonicComposite,compositeBackward:compositeBackwardArc,
-    nonlocalShock:terminalNonlocalShock}=sonicConstructionGeometry??{}
+    nonlocalShock:terminalNonlocalShock,forwardLead:sonicForwardLead=[]}=sonicConstructionGeometry??{}
   const sonicRarefactionArrow=showSonicRarefaction&&sonicRarefaction&&waveArcArrow(sonicRarefaction.points,true,axisScale)
   const sonicInflection=sonicRarefaction?.complete?sonicRarefaction.points.at(-1):null
   const sonicRarefactionColor=slowWaveArcColors.rarefaction
   const sonicCompositeEnd=sonicComposite?.intersection?sonicComposite.points.at(-1):null
   const sonicCompositeColor=slowWaveArcColors.composite
-  const sonicLabels=sonicConstructionNotation(sonicConstructionSeed?.index??'n')
+  const sonicLabels=sonicConstructionNotation(sonicConstructionSeed?.index??'n',sonicConstructionEnds(sonicConstructionGeometry))
+  const sonicPoint=tex=>({tex,fullTex:`${tex}=${sonicLabels.definitions[tex]}`})
   const reflectedSonicMarkers=(reflectedSonicReports??[]).flatMap(report=>report.points
     .filter(q=>reflectedSonicVisibility?.[q.id]===true)
     .map(q=>({...q,color:'#45ef81',label:sonicIntersectionTex(q,report.sonicSide,true),
@@ -334,9 +325,6 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
   }),[characteristicMarkers])
   const compositeBackwardEnd=showCompositeBackwardEnd?compositeBackwardArc?.end:null
   const compositeBackwardColor='#86efac'
-  const compositeBackwardDash=showCompositeBackward&&compositeBackwardArc
-    ?backwardArcDashPattern(compositeBackwardArc.points):null
-  const shortCompositeBackward=compositeBackwardDash&&compositeBackwardDash.dashSize<.015
   const shockEndpoints=useMemo(()=>twoShockMiddleLift(middleCandidate,p),[middleCandidate,p])
   const needMiddleHits=showReflectedFastWave||(!shockEndpoints&&(showMiddlePoint||showMiddleFibre||showSlowMiddlePoint))||
     showRarefactionJoin||showCompositeForwardArc||showIntermediateSurface||checkIntermediateAvailability
@@ -719,16 +707,11 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     ...(showMiddlePoint?middlePositions:[]).map(([tau,Y,zc],i)=>({tau,Y,zc,color:"#ffffff",tex:middlePositions.length>1?`P_{M,${i+1}}`:'P_M'})),
     ...visibleJunctionMarkers.filter(q=>q.label||q.index).map(q=>({...q,tex:q.label??`Q_{${q.index}}`,offsetY:q.offsetY??(q.label==='J_{1,s}'?8:-20)})),
     ...(showSonicCharacteristic&&sonicCharacteristicPoint?[{tau:sonicCharacteristicPoint[0],Y:sonicCharacteristicPoint[1],zc:sonicCharacteristicPoint[2],
-      tex:String.raw`Q_{${sonicConstructionSeed.index},\mathcal C}^{+}`,color:'#f472b6',callout:true,offsetX:22,offsetY:22}]:[]),
-    ...(showSonicInflection&&sonicInflection?[{...sonicInflection,Y:0,tex:sonicLabels.inflectionPoint,color:sonicRarefactionColor,callout:true,offsetX:-24,offsetY:-28}]:[]),
-    ...(showSonicIntersection&&sonicCompositeEnd?[{...sonicCompositeEnd,fullTex:sonicComposite.intersection==='double-sonic'?String.raw`\mathrm{DS}_s=K_s\cap\mathcal{DS}`:null,
-      tex:sonicComposite.intersection==='double-sonic'?
-      String.raw`\mathrm{DS}_s`:String.raw`K_s\cap\mathcal H^{\mathrm{forw}}(Q_{${sonicConstructionSeed.index},\mathcal C}^{+})`,
+      ...sonicPoint(sonicLabels.characteristicPoint),color:'#f472b6',callout:true,offsetX:22,offsetY:22}]:[]),
+    ...(showSonicInflection&&sonicInflection?[{...sonicInflection,Y:0,...sonicPoint(sonicLabels.inflectionPoint),color:sonicRarefactionColor,callout:true,offsetX:-24,offsetY:-28}]:[]),
+    ...(showSonicIntersection&&sonicCompositeEnd?[{...sonicCompositeEnd,...sonicPoint(sonicLabels.compositeIntersection),
       color:sonicCompositeColor,callout:true,offsetX:25,offsetY:-25}]:[]),
-    ...(compositeBackwardEnd?[{...compositeBackwardEnd,
-      fullTex:compositeBackwardEnd.intersection==='double-sonic'?String.raw`\mathrm{DS}^{\mathrm{back}}=\mathcal H^{\mathrm{back}}\cap\mathcal{DS}`:null,
-      tex:compositeBackwardEnd.intersection==='double-sonic'?String.raw`\mathrm{DS}^{\mathrm{back}}`:
-        String.raw`\mathcal H^{\mathrm{back}}\cap\mathcal H^{\mathrm{forw}}(P_s)`,
+    ...(compositeBackwardEnd?[{...compositeBackwardEnd,...sonicPoint(sonicLabels.backwardFromCompositeEnd),
       color:compositeBackwardColor,callout:true,offsetX:25,offsetY:25}]:[]),
     ...(terminalShockEnd?[{...terminalShockEnd,tex:terminalShockLabel,
       color:slowWaveArcColors.nonlocalShock,callout:true,offsetX:20,offsetY:-22}]:[]),
@@ -1010,8 +993,8 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     </>}
     {backwardArc.length>1&&<WaveLine kind="intermediateHugoniot" emphasis="solution" {...pickCurve('Hugoniot backward intermediária')} points={backwardArc}
       color={intermediateHugoniotColor(lightTheme)} depthTest={false} renderOrder={56}/>}
-    {showSonicBackward&&sonicBackwardArc.length>1&&<Line {...pickCurve('Hugoniot backward da junção sônica')} points={sonicBackwardArc}
-      color="#f472b6" {...backwardArcDashPattern(sonicBackwardArc)} lineWidth={3} depthTest={false} renderOrder={54}/>}
+    {showSonicBackward&&sonicBackwardArc.length>1&&<AuxiliaryArc pick={pickCurve('Arco auxiliar: Hugoniot backward da junção sônica')}
+      points={sonicBackwardArc} color="#f472b6"/>}
     {showSonicCharacteristic&&sonicCharacteristicPoint&&<group position={sonicCharacteristicPoint} scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
       <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#f472b6" onSelect={event=>inspectMarker(sonicCharacteristicPoint,event)}/>
     </group>}
@@ -1027,12 +1010,12 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     {showSonicComposite&&sonicComposite?.points.length>1&&<WaveLine kind="composite" {...pickCurve('Composta da junção sônica')}
       points={sonicComposite.points.map(({tau,Y,zc})=>[tau,Y,zc])}
       color={sonicCompositeColor} depthTest={false} renderOrder={56}/>}
-    {showSonicForward&&sonicComposite?.forwardArc.length>1&&<DashDotLine {...pickCurve('Hugoniot forward da composta')} points={sonicComposite.forwardArc}
-      color="#ffcf70" lineWidth={4} renderOrder={56}/>}
-    {showCompositeBackward&&compositeBackwardArc&&<Line {...pickCurve('Hugoniot backward da composta')} points={compositeBackwardArc.points}
-      color={compositeBackwardColor} {...(shortCompositeBackward
-        ?backwardArcDashPattern(compositeBackwardArc.points,{dashCount:2,gap:.13}):compositeBackwardDash)}
-      lineWidth={shortCompositeBackward?4:3} depthTest={false} renderOrder={shortCompositeBackward?63:57}/>}
+    {showSonicForward&&sonicComposite?.forwardArc.length>1&&<AuxiliaryArc pick={pickCurve('Arco auxiliar: Hugoniot forward da composta')}
+      points={sonicComposite.forwardArc} color="#ffcf70"/>}
+    {showSonicForwardLead&&sonicForwardLead.length>1&&<AuxiliaryArc pick={pickCurve('Arco auxiliar: Hugoniot forward de Q⁺ ao choque não local')}
+      points={sonicForwardLead} color={slowWaveArcColors.localShock}/>}
+    {showCompositeBackward&&compositeBackwardArc&&<AuxiliaryArc pick={pickCurve('Arco auxiliar: Hugoniot backward da composta')}
+      points={compositeBackwardArc.points} color={compositeBackwardColor}/>}
     {showTerminalNonlocalShock&&terminalShockPoints.length>1&&<WaveLine kind="shock" {...pickCurve('Choque não local')}
       points={terminalShockPoints.map(({tau,Y,zc})=>[tau,Y,zc])}
       color={slowWaveArcColors.nonlocalShock} emphasis="solution" depthTest={false} renderOrder={58}/>}
@@ -1158,6 +1141,18 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     </group>
     {showAxes&&<Axes {...{tauMin,tauMax,YMin,YMax,axisScale,lightTheme}} onAxisPositions={onAxisPositions}/>}
     <CameraRig ref={cameraRef} fitRequest={chainFitRequest} axisScale={axisScale} fixedDpr={portraitDpr(showKMinus,showKPlus,compositeGeometry)}/>
+  </>
+}
+
+/**
+ * An auxiliary arc (not a wave): small round dots of fixed screen size, over the
+ * surfaces, with an invisible line under them that keeps hover and inspection.
+ */
+function AuxiliaryArc({pick,points,color}){
+  const coordinates=points.map(q=>Array.isArray(q)?q:[q.tau,q.Y??0,q.zc])
+  return <>
+    <Line {...pick} points={coordinates} lineWidth={6} color={color} transparent opacity={0} depthTest={false}/>
+    <DottedLine points={coordinates} color={color} size={4.5} spacing={9} opacity={.8} depthTest={false} renderOrder={70}/>
   </>
 }
 
@@ -1296,13 +1291,14 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
     ?forwardArcToNonlocalStart(riemannStates?.left,intersectionCounts.forward.find(q=>q.branch==='slow'),
       seededCurves.find(curve=>curve.kind==='nonlocal'),forwardSonicReport?.points,p):null,
   [slowConstruction,riemannStates?.left,intersectionCounts,seededCurves,forwardSonicReport,p])
-  const sonicLabels=sonicConstructionNotation(sonicConstructionSeed?.index??'n')
+  const sonicLabels=sonicConstructionNotation(sonicConstructionSeed?.index??'n',sonicConstructionEnds(sonicConstructionGeometry))
   const constructionLegend=[
-    ['backwardArc','backward','auxiliary','#f472b6'],
+    ['backwardArc','backward','hugoniotLocus','#f472b6'],
     ['rarefaction','rarefaction','rarefaction',slowWaveArcColors.rarefaction],
     ['composite','composite','composite',slowWaveArcColors.composite],
-    ['forwardArc','forwardArc','forwardHugoniot','#ffcf70'],
-    ['backwardFromComposite','compositeBackward','auxiliary','#86efac'],
+    ['forwardArc','forwardArc','hugoniotLocus','#ffcf70'],
+    ['backwardFromComposite','compositeBackward','hugoniotLocus','#86efac'],
+    ['forwardLead','forwardLead','hugoniotLocus',slowWaveArcColors.localShock],
     ['terminalNonlocalShock','nonlocalShock','shock',slowWaveArcColors.nonlocalShock],
   ].map(([id,geometryId,kind,color])=>{
     const geometry=geometryId==='forwardArc'?sonicConstructionGeometry?.composite?.forwardArc:sonicConstructionGeometry?.[geometryId]

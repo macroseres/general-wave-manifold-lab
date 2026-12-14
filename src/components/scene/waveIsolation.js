@@ -43,8 +43,9 @@ export function waveIsolationProps(props,mode){
   const off=keys=>{for(const key of keys)hidden[key]=false}
   off(MIDDLE)
   off(AUXILIARY)
-  // The construction from a sonic point Q_k^{forw,+} is not one of the waves.
-  hidden.sonicConstructionVisibility={}
+  // The construction from a sonic point Q_k^{forw,+} belongs to the slow wave only when
+  // S_s ends at that point; otherwise it is not one of the waves.
+  if(mode!=='slow'||!props.slowSonicContinuation)hidden.sonicConstructionVisibility={}
   // Whole waves: nothing is cut at P_{M,s} or P_M, which belong to the intermediate
   // connection, so the selected solution does not reach the isolated scene.
   Object.assign(hidden,{middleCandidate:null,ksConnection:null,ssLocalShock:null,hasSSSlowSegment:false,

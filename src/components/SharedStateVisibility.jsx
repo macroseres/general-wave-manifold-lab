@@ -165,7 +165,7 @@ export function KSWaveSections({connection,reflectedArcs,visibility,onToggle,com
   </>
 }
 
-export function SeededRarefactionVisibility({section='waves',selectedSS=false,hasSSSlowSegment,trimmedNotation={},showForwardNonlocalLead,setShowForwardNonlocalLead,slowConstruction,slowNonlocalShock,slowNonlocalSonicStart,slowNonlocalEndTex,showSlowNonlocalEnd,setShowSlowNonlocalEnd,showSlowRarefactionCoincidence,setShowSlowRarefactionCoincidence,showForwardShockArc,setShowForwardShockArc,slowArc,showNonlocalShock,setShowNonlocalShock,showSeededKs,setShowSeededKs,showFullPsRarefaction,setShowFullPsRarefaction,showLeftSeededRarefaction,setShowLeftSeededRarefaction,showRightSeededRarefaction,setShowRightSeededRarefaction}){
+export function SeededRarefactionVisibility({continuationArcs=[],section='waves',selectedSS=false,hasSSSlowSegment,trimmedNotation={},showForwardNonlocalLead,setShowForwardNonlocalLead,slowConstruction,slowNonlocalShock,slowNonlocalSonicStart,slowNonlocalEndTex,showSlowNonlocalEnd,setShowSlowNonlocalEnd,showSlowRarefactionCoincidence,setShowSlowRarefactionCoincidence,showForwardShockArc,setShowForwardShockArc,slowArc,showNonlocalShock,setShowNonlocalShock,showSeededKs,setShowSeededKs,showFullPsRarefaction,setShowFullPsRarefaction,showLeftSeededRarefaction,setShowLeftSeededRarefaction,showRightSeededRarefaction,setShowRightSeededRarefaction}){
   const slowRarefactionLabel=slowConstruction==='inflection'?'Rarefação lenta até a inflexão':'Rarefação lenta crescente'
   const slowRarefactionTex=slowConstruction==='inflection'
     ?String.raw`R_s[P_s,J_{1,s}]`:String.raw`R_s[P_s],\ \lambda_s\uparrow`
@@ -186,6 +186,8 @@ export function SeededRarefactionVisibility({section='waves',selectedSS=false,ha
       [trimmedNotation.nonlocal??'S_s^{\\mathrm{nl}}['+nonlocalStartTex+']','Choque não local',slowWaveArcColors.nonlocalShock,showNonlocalShock,setShowNonlocalShock],
       [String.raw`\mathcal R_f(P_f)=(\mathcal R_f(P_f))^\dagger`,'Rarefação rápida','#30d158',showRightSeededRarefaction,setShowRightSeededRarefaction]].filter(([,label])=>section==='curves'?['Curva integral','Rarefação rápida'].includes(label):waveLabels.includes(label)||label==='Rarefação lenta').map(([tex,label,color,checked,setChecked])=>
       <SceneVisibilityRow key={label} tex={tex} label={label} color={color} checked={checked} onChange={event=>setChecked(event.target.checked)}/>)}
+    {section==='waves'&&continuationArcs.map(({id,tex,label,color,checked,onChange})=>
+      <SceneVisibilityRow key={id} {...{tex,label,color,checked,onChange}}/>)}
     {section==='waves'&&trimmedNotation.forward&&<SceneVisibilityRow tex={trimmedNotation.forward}
       label="Arco auxiliar: Hugoniot forward até a junção sônica" color={slowWaveArcColors.localShock}
       checked={showForwardNonlocalLead} onChange={event=>setShowForwardNonlocalLead(event.target.checked)}/>}
@@ -275,22 +277,23 @@ export function SonicIntersectionVisibility({report,visibility,onChange,junction
   </PointDisclosure>
 }
 
-const sonicConstructionRows=[
-  ['backwardArc', 'Arco da Hugoniot backward', '#f472b6'],
+export const sonicConstructionRows=[
+  ['backwardArc', 'Arco auxiliar: Hugoniot backward até a característica', '#f472b6'],
   ['characteristicPoint', 'Interseção com a característica', '#f472b6'],
   ['rarefaction', 'Arco de rarefação não local', slowWaveArcColors.rarefaction],
   ['inflectionPoint', 'Ponto de inflexão', slowWaveArcColors.rarefaction],
   ['composite', 'Arco da curva composta', slowWaveArcColors.composite],
   ['compositeIntersection', 'Ponto final da composta na dupla sônica ou na Hugoniot forward', slowWaveArcColors.composite],
-  ['forwardArc', 'Arco da Hugoniot forward até a composta', '#ffcf70'],
-  ['backwardFromComposite', 'Arco da Hugoniot backward a partir da composta', '#86efac'],
+  ['forwardArc', 'Arco auxiliar: Hugoniot forward até a composta', '#ffcf70'],
+  ['backwardFromComposite', 'Arco auxiliar: Hugoniot backward a partir da composta', '#86efac'],
   ['backwardFromCompositeEnd', 'Interseção final da Hugoniot backward da composta', '#86efac'],
+  ['forwardLead', 'Arco auxiliar: Hugoniot forward de Q⁺ ao início do choque não local', slowWaveArcColors.localShock],
   ['terminalNonlocalShock', 'Choque não local após a interseção das Hugoniot', slowWaveArcColors.nonlocalShock],
   ['terminalNonlocalShockEnd', 'Ponto final finito do choque não local', slowWaveArcColors.nonlocalShock],
 ]
 
-export function SonicConstructionVisibility({points,seed,onSelect,visibility,onChange,slowConstruction,nonlocalShock,initiallyOpen=true}){
-  const labels=seed?sonicConstructionNotation(seed.index):{}
+export function SonicConstructionVisibility({points,seed,onSelect,visibility,onChange,slowConstruction,nonlocalShock,ends,initiallyOpen=true}){
+  const labels=seed?sonicConstructionNotation(seed.index,ends):{}
   const end=nonlocalShock?.endpoint
   const terminalPoint=end&&points.find(q=>Math.hypot(q.tau-end.tau,q.Y-end.Y,q.zc-end.zc)<1e-7)
   if(terminalPoint)labels.terminalNonlocalShockEnd=String.raw`Q_{${terminalPoint.index}}^{\mathrm{forw},+}`
