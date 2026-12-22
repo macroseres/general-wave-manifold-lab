@@ -1,53 +1,109 @@
 # General Wave Manifold Lab
 
-Scientific laboratory for the study and visualization of wave manifolds, sonic loci, rarefaction fields and related constructions for systems of conservation laws.
+An interactive laboratory for the 2×2 Riemann problem with quadratic flux. It solves the problem in state space, builds the same solution on the three-dimensional **wave manifold**, and shows it in physical space, so the three views can be read side by side.
 
-Current package version: **v0.13.0**.
+Current package version: **v0.13.0** · [Releases](https://github.com/macroseres/general-wave-manifold-lab/releases) · [Changelog](docs/translations/en/CHANGELOG.html) · [MIT License](LICENSE)
 
-Versions use `MAJOR.MINOR.PATCH`: increment PATCH for corrections, MINOR for new functionality, and MAJOR for incompatible changes. The former `dev.24.47.*` sequence is retired.
+| State space | Wave manifold |
+| --- | --- |
+| ![A slow shock followed by a fast composite wave from U_L to U_R in the state plane](.github/images/states.jpg) | ![The same solution drawn as arcs on the wave manifold](.github/images/manifold.jpg) |
 
-The central research goal is to construct and visualize Riemann solutions on the wave manifold, linked to state-space constructions and physical-space realizations, and study their classification by flux parameters. The implemented model is the general ten-coefficient quadratic flux. Complete solution coverage and a general validated Riemann solver remain research objectives. See [scientific objectives and scope](docs/OBJETIVOS_E_ESCOPO.html).
+*The same solution in both spaces: a slow shock from U_L to U_M, then a fast composite wave (shock and rarefaction) to U_R.*
 
-## Development
+## The problem
+
+For the system of conservation laws
+
+```math
+U_t + F(U)_x = 0,\qquad U=(u,v),\qquad F=(f,g),
+```
+
+with initial data $U_L$ for $x<0$ and $U_R$ for $x>0$, and the general quadratic flux with ten real coefficients
+
+```math
+\begin{aligned} f(u,v)&=a_{20}u^2+a_{11}uv+a_{02}v^2+a_{10}u+a_{01}v,\\
+g(u,v)&=b_{20}u^2+b_{11}uv+b_{02}v^2+b_{10}u+b_{01}v. \end{aligned}
+```
+
+## What it does
+
+The app has four workspaces, all sharing the same flux and Riemann states:
+
+- **States.** Place $U_L$ and $U_R$, then search for the wave chains that connect them. The plane shows the Hugoniot curves, rarefactions, composites and wave curves. The $(x,t)$ diagram and the profiles open beside it, linked by $\xi=x/t$.
+- **Manifold.** A 3D scene with the characteristic, sonic and Hopf surfaces, the coincidence, inflection and double-sonic curves, and the slow, fast and reflected fast waves. The intermediate state can be built here independently and then compared with States.
+- **Parameters.** Edit the ten coefficients, change variables, and explore maps of the flux: normal forms, the Palmeiras and Schaeffer–Shearer families, and the regions bounded by the curves of the wave manifold.
+- **Documentation.** The mathematical chapters and the user manual, inside the app.
+
+Solutions are selected by a declared admissibility criterion: Liu (the default), Lax, an entropy pair, a viscous profile with $B=I$, or no selection. The **Experiment** menu includes an example of each of the 16 two-wave chains made of shocks (S), rarefactions (R), composites (K) and contacts (C), along with cases from the literature.
+
+The interface is available in Portuguese and English and follows the browser's language by default.
+
+## Getting started
+
+You need [Node.js](https://nodejs.org) 20.19 or later in the 20 series, or 22.12 or later.
 
 ```bash
+git clone https://github.com/macroseres/general-wave-manifold-lab.git
+cd general-wave-manifold-lab
 npm ci
 npm run dev
 ```
 
-Before committing:
+Open the address that Vite prints. To see a complete solution, open the **Experiment** menu (the flask icon) in States, choose **SK**, keep the active layers, and then switch to **Manifold**.
 
-```bash
-npm run check
-```
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the development server |
+| `npm test` | Runs the test suite |
+| `npm run lint` | Runs ESLint |
+| `npm run build` | Builds for production into `dist/` |
+| `npm run check` | Runs lint, tests and build; use it before every commit |
 
-`npm run check` executes lint, mathematical tests and the production build.
+To serve the build from a sub-path, set `VITE_BASE` when building, for example `VITE_BASE=/lab/`. The `audit:*` scripts in [package.json](package.json) are numerical checks for specific surfaces and curves.
 
-## Scientific architecture
+## Scope and limits
 
-The project follows one dependency direction:
+This is research software. Finding and validating a chain is numerical evidence under the chosen criterion; it is not a proof that the solution exists globally, is unique, or that every solution was found.
 
-**mathematics → numerics → geometry → visualization → UI**
+- Only quadratic fluxes with two states are supported.
+- Contacts are available only for families with a constant characteristic direction.
+- On the manifold, arcs that cross $z=\infty$ stop there, and points at $z=\infty$ are not drawn.
 
-Mathematical definitions must remain independent of React and Three.js. New scientific objects should be documented and testable before their visual representation becomes authoritative.
+The [objectives and scope](docs/translations/en/OBJETIVOS_E_ESCOPO.html) page states what counts as a candidate, a validated solution and an open question.
 
 ## Documentation
 
-The state-space implementation status records the current chain coverage: RR candidates now complement the existing RS, SR and SS constructions, with strict endpoint classification and shared physical profiles. RC, SC, CR, CS and CC are now available for constant-direction contact families; this is a restricted contact model, not complete coverage of linearly degenerate fields.
+The documents are HTML files. The easiest way to read them is the **Documentation** workspace of the app; GitHub shows their source instead of the formatted page. They are written in Portuguese, with English versions in [docs/translations/en](docs/translations/en).
 
-The current scientific writing priority is the independent [traditional construction](docs/traditional/README.md): conservation laws, classical and nonclassical admissibility, state-space waves and physical Riemann profiles. The topological construction on the wave manifold is the second layer; existing material is preserved for that later consolidation.
+| Where | Contents |
+| --- | --- |
+| [docs/user-manual](docs/translations/en/user-manual) | How to use the workspaces, chains and experiments |
+| [docs/mathematics](docs/translations/en/mathematics) | The mathematical reference, in 30 chapters |
+| [docs/traditional](docs/translations/en/traditional) | The construction in state space: chains, composites and admissibility |
+| [docs/architecture](docs/translations/en/architecture) | Software and numerical design notes |
+| [Notation](docs/translations/en/NOTACAO.html) | Symbols, and the names of points and arcs |
+| [Bibliography](docs/translations/en/BIBLIOGRAPHY.html) | Sources and how each one is used |
 
-Start with the [reference guide](docs/mathematics/README.md), [coverage of all 26 chapters](docs/DOCUMENTATION_COVERAGE.html), [bibliography and provenance](docs/BIBLIOGRAPHY.html), and [reproducible examples](docs/examples/README.md). The application and Help share the HTML chapters; canonical core formulas also retain their LaTeX reference.
+## Project structure
 
-The [notation guide](docs/NOTACAO.html) distinguishes state roles, chart coordinates and symbols that have different meanings across sources.
+```text
+src/math/          flux, charts, shocks, rarefactions, admissibility, solver
+src/geometry/      curves, surfaces and waves computed from the mathematics
+src/rendering/     conversion of the geometry to three.js
+src/components/    React interface
+src/experiment/    examples and the experiment file format
+src/localization/  English catalog
+tests/             automated tests
+docs/              documentation
+```
 
-- `docs/mathematics/` — canonical LaTeX mathematical reference for the validated pre-Hugoniot core.
-- `docs/architecture/` — software and numerical architecture.
-- [Roadmap](docs/ROADMAP.md) — planned milestones.
-- [Version history](docs/CHANGELOG.html) and [development changelog](docs/CHANGELOG.md).
-- `CONTRIBUTING.html` — Git and contribution workflow.
+Dependencies point one way: **mathematics → geometry → rendering → interface**. The mathematics does not depend on React or three.js, so every object can be tested without the interface.
 
-The existing `docs/MATHEMATICS.html` is retained as legacy/reference material only; canonical pre-Hugoniot formulas live in `docs/mathematics/`.
+## Contributing
+
+Run `npm run check` before committing. The [contribution guide](docs/translations/en/CONTRIBUTING.html) covers the steps for scientific changes, starting with the mathematical documentation.
+
+Versions follow `MAJOR.MINOR.PATCH`: PATCH for corrections, MINOR for new features and MAJOR for incompatible changes.
 
 ## License
 
