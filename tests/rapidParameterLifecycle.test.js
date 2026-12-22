@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {isCurrentSonicResponse,disposeSonicWorker} from '../src/rendering/sonicWorkerLifecycle.js'
-import {disposeGeometry,disposeAxesHelper} from '../src/rendering/graphicsLifecycle.js'
+import {disposeGeometry} from '../src/rendering/graphicsLifecycle.js'
 
 test('rapid parameter changes accept only latest request and parameter key',()=>{
   let currentId=0
@@ -19,10 +19,9 @@ test('rapid parameter changes accept only latest request and parameter key',()=>
 
 test('repeated replacement releases each owned graphic and terminates each worker',()=>{
   const N=500
-  let geometries=0,materials=0,terminations=0
+  let geometries=0,terminations=0
   for(let i=0;i<N;i++){
     disposeGeometry({dispose(){geometries++}})
-    disposeAxesHelper({geometry:{dispose(){geometries++}},material:[{dispose(){materials++}},{dispose(){materials++}}]})
     const worker={onmessage(){},onerror(){},onmessageerror(){},terminate(){
       assert.equal(this.onmessage,null)
       assert.equal(this.onerror,null)
@@ -31,7 +30,6 @@ test('repeated replacement releases each owned graphic and terminates each worke
     }}
     disposeSonicWorker(worker)
   }
-  assert.equal(geometries,N*2)
-  assert.equal(materials,N*2)
+  assert.equal(geometries,N)
   assert.equal(terminations,N)
 })

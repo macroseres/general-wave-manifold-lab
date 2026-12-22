@@ -13,8 +13,6 @@ import {transformQuadraticFlux} from './affineClassification.js'
  * coincidence locus moves with the states, Delta'(V) = k^2 Delta(A V + U0),
  * so its conic type is invariant.
  */
-export const identityChange=Object.freeze({A:[[1,0],[0,1]],t:[0,0],speed:0,scale:1})
-
 export function changeFlux(p,{A,t=[0,0],speed=0,scale=1}){
   if(!Number.isFinite(scale)||scale===0)throw new Error('A escala k precisa ser finita e não nula')
   if(!Number.isFinite(speed))throw new Error('A velocidade d precisa ser finita')

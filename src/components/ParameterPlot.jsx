@@ -66,7 +66,7 @@ export function useParameterPlot(body,{table=false,square=false,maxAspect=2,minH
 }
 
 /** Round values for the ticks of [min, max], about `count` of them. */
-export function niceTicks(min,max,count=5){
+function niceTicks(min,max,count=5){
   if(!(max>min)||!Number.isFinite(min)||!Number.isFinite(max))return []
   const raw=(max-min)/Math.max(1,count),power=10**Math.floor(Math.log10(raw)),unit=raw/power
   const step=(unit<1.5?1:unit<3?2:unit<7?5:10)*power
@@ -75,7 +75,7 @@ export function niceTicks(min,max,count=5){
   return ticks
 }
 
-export const tickText=value=>String(Number(value.toPrecision(10)))
+const tickText=value=>String(Number(value.toPrecision(10)))
 
 /**
  * Frame, grid, ticks and axis labels of a map, drawn in plot coordinates

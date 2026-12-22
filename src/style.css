@@ -75,13 +75,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .scientificDisclosure>summary:focus-visible{outline:2px solid var(--gwml-focus);outline-offset:-3px}
 .scientificDisclosure[open]>summary{border-bottom:1px solid var(--gwml-border-subtle)}
 .scientificDisclosureBody{padding:12px;min-width:0}
-.scientificTableRegion{min-width:0;overflow-x:auto}
-.scientificTableRegion table,.scientificDisclosureBody table{border-collapse:collapse;min-width:0}
-.scientificTableRegion th,.scientificTableRegion td,.scientificDisclosureBody th,.scientificDisclosureBody td{padding:7px 9px;border-bottom:1px solid var(--gwml-border-subtle);vertical-align:top}
-.scientificTableRegion thead th,.scientificDisclosureBody thead th{color:var(--gwml-text-primary);font-weight:650;text-align:left}
-.scientificTableRegion tbody tr:hover,.scientificDisclosureBody tbody tr:hover{background:var(--gwml-chart-background)}
+.scientificDisclosureBody table{border-collapse:collapse;min-width:0}
+.scientificDisclosureBody th,.scientificDisclosureBody td{padding:7px 9px;border-bottom:1px solid var(--gwml-border-subtle);vertical-align:top}
+.scientificDisclosureBody thead th{color:var(--gwml-text-primary);font-weight:650;text-align:left}
+.scientificDisclosureBody tbody tr:hover{background:var(--gwml-chart-background)}
 .localChartDialog:has(#physical-title)>header,.localChartDialog:has(#state-space-title)>header{border-bottom:1px solid var(--gwml-border-subtle)}
-@media(max-width:640px){.scientificDisclosure>summary{padding:10px;min-height:44px}.scientificDisclosureBody{padding:9px}.scientificTableRegion th,.scientificTableRegion td,.scientificDisclosureBody th,.scientificDisclosureBody td{padding:6px}}
+@media(max-width:640px){.scientificDisclosure>summary{padding:10px;min-height:44px}.scientificDisclosureBody{padding:9px}.scientificDisclosureBody th,.scientificDisclosureBody td{padding:6px}}
 @media(prefers-reduced-motion:reduce){.scientificDisclosure>summary{transition:none}}
 
 /* Scientific workspaces replace the 3D viewport instead of opening modal windows. */
@@ -120,14 +119,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .workspaceView .physicalProfileGrid{min-width:0}
 .workspaceView .physicalProfileGrid>*{min-width:0}
 /* Horizontal scrolling belongs to the table region, never to the entire workspace. */
-.workspaceView .scientificTableRegion{max-width:100%;min-width:0;overflow-x:auto}
-.workspaceView .scientificTableRegion table{max-width:none}
 .documentationWorkspace{overscroll-behavior:contain}
 @media(max-width:760px){
   .app>main.workspaceMain{flex:1 1 auto;min-height:0}
   .app>main.workspaceMain>.workspaceView{min-height:0;height:100%}
   .inlineWorkspaceDialog .localChartBody{padding-inline:clamp(8px,2.5vw,16px)}
-  .workspaceView .scientificTableRegion{scrollbar-gutter:stable}
 }
 @media(max-width:440px){
   .inlineWorkspaceDialog .localChartBody{padding-inline:8px}

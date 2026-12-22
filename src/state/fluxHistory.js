@@ -16,7 +16,7 @@ import {coefficientKeys} from '../math/flux/affineClassification.js'
  */
 export const HISTORY_LIMIT=60
 
-export const sameFlux=(a,b)=>coefficientKeys.every(key=>a?.[key]===b?.[key])
+const sameFlux=(a,b)=>coefficientKeys.every(key=>a?.[key]===b?.[key])
 
 export function createFluxState(p){
   return {p,history:{entries:[{id:0,flux:p,origin:'Fluxo inicial'}],index:0,nextId:1}}

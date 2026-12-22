@@ -1,6 +1,6 @@
 import {jacobian} from './quadraticFlux.js'
 
-export const normalizedQuadraticKeys = ['a20','a11','a02','b20','b11','b02']
+const normalizedQuadraticKeys = ['a20','a11','a02','b20','b11','b02']
 
 /** Chart f_v = f_u - g_v = 0, with a common change of reference speed. */
 export function normalizeQuadraticLinearPart(p){

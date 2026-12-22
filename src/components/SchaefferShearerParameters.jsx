@@ -32,7 +32,7 @@ const regionLabel = region => ({
 }[region] ?? 'Caso '+region)
 
 /** Window of the a × b map: a centre on the a axis and two radii; b stays symmetric. */
-export function schaefferShearerWindow(diagnosis,selected,view) {
+function schaefferShearerWindow(diagnosis,selected,view) {
   if (view?.span) return {center:view.center??[3.5,0],span:view.span}
   const current = diagnosis?.status === 'ready' ? diagnosis : null
   const points = [current,selected].filter(Boolean)

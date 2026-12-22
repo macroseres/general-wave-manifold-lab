@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {exceptionalHugoniotSegments,figure3a,figure3aComparison,figure3aReference,figure3AxisCase,figure3AxisWindow,isFigure3a} from '../src/experiment/isaacsonFigure3a.js'
+import {exceptionalHugoniotSegments,figure3a,figure3aComparison,figure3aReference,figure3AxisCase,figure3AxisWindow} from '../src/experiment/isaacsonFigure3a.js'
 import {riemannHugoniotCurve} from '../src/geometry/state/riemannHugoniot.js'
 import {directShockDiagnostic} from '../src/math/solution/directShockDiagnostic.js'
 import {isSectorStudy,sectorPosition,sectorShockArcs,sectorSpectralData,sectorState} from '../src/experiment/isaacsonFigure3Sectors.js'
@@ -9,7 +9,7 @@ const {left,coefficients:p,window}=figure3a
 const jump=right=>directShockDiagnostic(left,right,p)
 
 test('the numerical circle and the exceptional axial component match the analytic Hugoniot',()=>{
-  assert.ok(isFigure3a(left,p))
+  assert.equal(figure3AxisCase(left,p),'a')
   const circle=riemannHugoniotCurve(left,p,'forward')
   const axis=exceptionalHugoniotSegments(left,p,window)
   assert.equal(axis.length,1)

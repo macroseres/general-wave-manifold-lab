@@ -21,10 +21,6 @@ export function isIsaacsonFigure3Flux(p){
   return Object.entries(figure3a.coefficients).every(([key,value])=>p[key]===value)
 }
 
-export function isFigure3a(left,p){
-  return figure3AxisCase(left,p)==='a'
-}
-
 export function figure3AxisCase(left,p){
   if(left?.[1]!==0||!isIsaacsonFigure3Flux(p))return null
   return left[0]===1?'a':left[0]===-1?'e':left[0]===0?'f':null

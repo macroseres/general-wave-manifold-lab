@@ -28,7 +28,7 @@ const formNames={elliptic:'Elíptica',hyperbolic:'Hiperbólica',parabolic:'Parab
 const sub={a20:'a₂₀',b02:'b₀₂',a10:'a₁₀',a01:'a₀₁',b10:'b₁₀',b01:'b₀₁'}
 const short=value=>Number(Number(value).toPrecision(4)).toString()
 /** Option text of a representative: its form and the parameters that are not fixed by the form. */
-export const representativeOption=(rep,index)=>`${formNames[rep.kind]} · ${index+1}: ${Object.entries(rep.parameters).filter(([key])=>key in sub).map(([key,value])=>`${sub[key]} = ${short(value)}`).join(', ')}`
+const representativeOption=(rep,index)=>`${formNames[rep.kind]} · ${index+1}: ${Object.entries(rep.parameters).filter(([key])=>key in sub).map(([key,value])=>`${sub[key]} = ${short(value)}`).join(', ')}`
 
 export default function TransformControls({A,setA,t,setT,frameSpeed,setFrameSpeed,timeScale,setTimeScale,preview,canNormalize,onNormalize,representatives=[],onRepresentative,onApply,onReset,error,carryStates,setCarryStates,riemannStates}){
   const setMatrix=(i,j,v)=>setA(old=>old.map((row,k)=>k===i?row.map((x,l)=>l===j?v:x):row))

@@ -117,7 +117,7 @@ export function PalmeirasEditor({p,draft,onEdit,setP}){
 }
 
 /** Window of the b1 × b2 map: a centre on the b1 axis and two radii; b2 stays symmetric about its mirror b2 = 0. */
-export function palmeirasWindow(p,view){
+function palmeirasWindow(p,view){
   const current=readPalmeirasParameters(p)
   return {center:[view?.center?.[0]??0,0],span:view?.span??[Math.max(10,Math.abs(current?.B1??0)*1.15),Math.max(4,Math.abs(current?.B2??0)*1.15)]}
 }

@@ -45,7 +45,7 @@ const formTex={
  * where the quadratic type degenerates, and wide enough for the current flux
  * and the preview.
  */
-export function coincidenceFormWindow(kind,p,draft,view){
+function coincidenceFormWindow(kind,p,draft,view){
   const current=readCoincidenceForm(kind,p)
   const values=coincidenceFormValues(kind,p,draft)
   const preview=draft&&finite(kind,values)?numbers(kind,values):null
@@ -54,7 +54,7 @@ export function coincidenceFormWindow(kind,p,draft,view){
   return {center:view?.center??[.5,0],span:view?.span??[X,Y],current,preview,values}
 }
 
-export function coincidenceFormValues(kind,p,draft){
+function coincidenceFormValues(kind,p,draft){
   const values={...(readCoincidenceForm(kind,p)??defaultsOf(kind)),...draft}
   // b10 is a choice: any b10 != 0 is b10 = 1 up to the scale U = lambda V.
   const bit=value=>Number(value)===0?0:1

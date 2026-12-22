@@ -38,10 +38,3 @@ export function scientificPointStyle({referenceState = null, pointType, verifica
     verificationStatus,
   })
 }
-
-/** Corresponding 3D primitives, preserving the same semantic shape. */
-export function scientificPointShape3D(referenceState = null) {
-  if (referenceState === null) return 'sphere'
-  if (!Object.hasOwn(STATE_MARKER_SHAPES_3D, referenceState)) throw new Error('Estado de referência desconhecido')
-  return STATE_MARKER_SHAPES_3D[referenceState]
-}

@@ -76,7 +76,7 @@ const sourceLevel=source=>Math.max(...source.split(':')[0].split('×').map(lette
 // Within a level: a collision within one family first, then the contact at ∞, then two families.
 const sourceRank=source=>source.includes('×')?2:source.endsWith(':∞')?1:0
 /** What an equation bounds, from its first (lowest) source in the hierarchy. */
-export function equationRole(equation){
+function equationRole(equation){
   const sources=[...equation.sources].sort((p,q)=>sourceLevel(p)-sourceLevel(q)||sourceRank(p)-sourceRank(q))
   return {level:sourceLevel(sources[0]),source:sources[0],sources}
 }

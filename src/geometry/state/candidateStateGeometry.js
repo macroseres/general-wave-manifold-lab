@@ -16,7 +16,7 @@ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
  * the drawn curve is tangent to the field at every sample and has no corners.
  * The samples themselves are unchanged and stay on the path.
  */
-export function rarefactionDrawingPath(states,p,family,pieces=12){
+function rarefactionDrawingPath(states,p,family,pieces=12){
   if(!Array.isArray(states)||states.length<2||!states.every(valid))return states
   const path=[[...states[0]]]
   for(let i=1;i<states.length;i++){

@@ -5,7 +5,7 @@ const same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=1e-10*(1+Math.hypot(...a))
 const lerp=(a,b,s)=>[a[0]+(b[0]-a[0])*s,a[1]+(b[1]-a[1])*s]
 
 /** Time given to each step of the sweep, in units of the dwell at a constant state. */
-export const SWEEP_WEIGHTS={state:1,fan:3,jump:.5}
+const SWEEP_WEIGHTS={state:1,fan:3,jump:.5}
 
 const finiteSpeeds=segment=>segment.type==='rarefaction'
   ?(segment.speeds??[]).filter(Number.isFinite):Number.isFinite(segment.speed)?[segment.speed]:[]

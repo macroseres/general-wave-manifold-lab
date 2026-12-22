@@ -90,7 +90,7 @@ export function schaefferShearerEntry(example){
     SCHAEFFER_HYSTERESIS.includes(example.id)?['B-','B+','Hys-','Hys+',...MANIFOLD_LAYERS]:MANIFOLD_LAYERS)
 }
 
-export const figure3Ids=['a','3bd','e','f','6a','6b']
+const figure3Ids=['a','3bd','e','f','6a','6b']
 
 /** Every entry of the menu, for converting edited copies and for tests. */
 export function catalogEntries(){

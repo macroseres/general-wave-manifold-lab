@@ -91,12 +91,12 @@ function projectiveRoots(poly,degree){
 }
 
 /** Rational curve of E or J with its homogeneous degree; null when it degenerates. */
-export function rationalCurve(p,condition){
+function rationalCurve(p,condition){
   return rationalFromPolynomials(characteristicRationalCurve(p,condition))
 }
 
 /** Rational curve (U/D, V/D) of z from its polynomials; null when it degenerates. */
-export function rationalFromPolynomials(polys){
+function rationalFromPolynomials(polys){
   if(!polys)return null
   const degree=Math.max(...polys.map(degreeOf))
   if(degree<0)return null

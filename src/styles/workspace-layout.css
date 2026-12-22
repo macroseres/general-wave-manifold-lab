@@ -142,16 +142,6 @@
   padding:var(--workspace-pad);overflow:hidden;
   border:0;background:var(--workspace-bg);
 }
-
-.workspaceLayout--physical.physicalLayoutBody {
-  display: grid;
-  grid-template-columns: var(--workspace-rail) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  gap: var(--workspace-gap);
-  padding: var(--workspace-pad);
-  height: 100%;
-  overflow: hidden;
-}
 /* Same frame as the 2D plot: inset by the workspace padding beside the sidebar. */
 .workspaceLayout--3d > .view {
   grid-column:2;grid-row:1;position:relative;min-width:0;min-height:0;width:auto;height:auto;

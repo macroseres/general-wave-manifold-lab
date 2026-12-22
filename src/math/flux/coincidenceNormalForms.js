@@ -62,7 +62,7 @@ export function readCoincidenceForm(kind,p) {
  * Translation V0 and frame speed d that normalize the linear part of a flux
  * already in quadratic normal form (a11=b20=0, b11=1). Null on a20=1/2.
  */
-export function linearNormalizationOf(q,kind,tolerance=1e-9) {
+function linearNormalizationOf(q,kind,tolerance=1e-9) {
   const L=2*q.a20-1
   if(Math.abs(L)<=tolerance*Math.max(1,Math.abs(q.a20)))return null
   const v0=kind==='parabolic'?-q.b10:-q.a01/(2*q.a02)
@@ -71,7 +71,7 @@ export function linearNormalizationOf(q,kind,tolerance=1e-9) {
 }
 
 /** F(U0+V)-F(U0)-dV: the flux seen from states shifted by U0 in the frame x'=x-dt. */
-export function movingFrameFlux(p,speed){
+function movingFrameFlux(p,speed){
   return {...p,a10:p.a10-speed,b01:p.b01-speed}
 }
 

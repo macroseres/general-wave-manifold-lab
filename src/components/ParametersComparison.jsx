@@ -1,7 +1,6 @@
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
 import {ParameterMapToolbar} from './ParameterMapControls.jsx'
 import {coefficientKeys} from '../math/flux/affineClassification.js'
-import {classifyFluxConic} from '../math/flux/conicClassification.js'
 import {invariantDirections,quadraticTypeOf} from '../math/flux/coincidenceNormalForms.js'
 import {schaefferShearerPoints} from '../math/flux/schaefferShearerNormalization.js'
 import {transportRiemannStates} from '../math/flux/changeOfVariables.js'
@@ -12,10 +11,6 @@ const coefficientLatex=key=>key.replace(/^([ab])(\d)(\d)$/,(_,letter,i,j)=>`${le
 const typeNames={elliptic:'elíptica',hyperbolic:'hiperbólica',parabolic:'parabólica'}
 const show=value=>Number.isFinite(value)?Number(value.toPrecision(6)).toString():'—'
 const texNumber=value=>Number(Number(value).toPrecision(5)).toString().replace(/e([+-]?\d+)/,(_,e)=>String.raw`\times10^{${Number(e)}}`)
-
-export function fluxSummary(p){
-  return {type:quadraticTypeOf(p,1e-8),conic:classifyFluxConic(p).type}
-}
 
 function FluxComparisonTable({before,after,beforeLabel,afterLabel}){
   // Numerical transforms leave rounding residue; compare with a relative tolerance.

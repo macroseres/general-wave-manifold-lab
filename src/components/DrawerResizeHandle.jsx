@@ -1,11 +1,11 @@
 import {useEffect,useRef,useState} from 'react'
 
 // One width for the side panel of every workspace, kept between visits.
-export const DRAWER_WIDTH={min:220,max:440,default:272,step:16}
+const DRAWER_WIDTH={min:220,max:440,default:272,step:16}
 const storageKey='gwml.drawerWidth'
 const property='--gwml-drawer-width'
 
-export const clampDrawerWidth=width=>Math.round(Math.min(DRAWER_WIDTH.max,Math.max(DRAWER_WIDTH.min,width)))
+const clampDrawerWidth=width=>Math.round(Math.min(DRAWER_WIDTH.max,Math.max(DRAWER_WIDTH.min,width)))
 
 function storedWidth(){
   try{

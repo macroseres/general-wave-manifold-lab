@@ -2,7 +2,7 @@ import {lazy,Suspense,useEffect,useRef} from 'react'
 import {drawerWidth,fitDrawerWidth} from './DrawerResizeHandle.jsx'
 
 const PhysicalSpaceDialog=lazy(()=>import('./PhysicalSpaceDialog.jsx'))
-export const PHYSICAL_MIN_WIDTH=320
+const PHYSICAL_MIN_WIDTH=320
 // Narrowest plot or scene the Físico column leaves when it opens.
 const MIN_STAGE_WIDTH=560
 
