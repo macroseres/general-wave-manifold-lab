@@ -126,11 +126,18 @@ export function monotoneShockArcs(U, seed, p, side, speedSign) {
   if (start.kind !== 'regular') return []
   const {s} = waveState(seed.tau, 0, start.z, p)
   if (!finite(s)) return []
+  // Near z=∞ (|zc|=1) the jump grows like a power of 1/(1-|zc|): the step
+  // shrinks with that distance, and a seed close to it gets a limit closer still.
+  const limit = Math.max(0.999, 1 - (1 - Math.abs(seed.zc)) / 30)
   return [-1, 1].flatMap(direction => {
     const points = [{...start, tau:seed.tau, Y:0, zc:seed.zc, s}]
-    for (let i = 1; i <= 2000; i++) {
-      const zc = seed.zc + direction * i * 0.001
-      if (Math.abs(zc) >= 0.999) break
+    let regular = 0, zc = seed.zc
+    for (let i = 1; i <= 4000; i++) {
+      const margin = 0.1 * (1 - Math.abs(zc))
+      zc = margin < 0.001 || regular < 0 ? zc + direction * Math.min(margin, 0.001)
+        : seed.zc + direction * ++regular * 0.001
+      if (margin < 0.001) regular = -1
+      if (Math.abs(zc) >= limit) break
       const z = zFromZc(zc)
       const next = stateFiberPoint(U, z, p, side)
       const previous = points.at(-1)

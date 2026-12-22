@@ -109,7 +109,8 @@ export function forwardSonicIntersections(U,p,sonicSide='minus',preparedPolynomi
 // coordinates the backward fibre of U_R therefore fixes pi-minus.
 export function reflectedBackwardSonicIntersections(U,p,side){
   const report=forwardSonicIntersections(U,p,side)
-  return {...report,points:report.points.map(point=>({...point,id:`reflected-${point.id}`}))}
+  // Not `reflected-forward-…`: those ids belong to (H^forw(U_L))^†, below.
+  return {...report,points:report.points.map(point=>({...point,id:`reflected-backward-${side}-sonic-${point.index}`}))}
 }
 
 const otherSide=side=>side==='plus'?'minus':'plus'

@@ -290,12 +290,18 @@ export default function App({initialLoad=null,onRestart=null}){
    }
  },[activeWorkspace,riemannStates,p,rightJunctions.backwardMinus,reflectedSonicReports])
  const [forwardSonicPointPreference,setForwardSonicPointVisibility]=useState({})
- // The points Q_k^{forw,±} are kept by index k, which a new U_L gives to other points:
- // the choices made for the old U_L are dropped, so no stale Q_k stays on.
- const sonicPointsLeftKey=riemannStates.left?.join(',')??''
- const [sonicPointsLeft,setSonicPointsLeft]=useState(sonicPointsLeftKey)
- if(sonicPointsLeft!==sonicPointsLeftKey){
-   setSonicPointsLeft(sonicPointsLeftKey);setForwardSonicPointVisibility({});setForwardPlusPointVisibility({})
+ // The sonic points Q_k are kept by index k, which a new state or flux gives to other
+ // points: the choices made for the old data are dropped, so no stale Q_k stays on.
+ // Q^forw and its reflection belong to U_L; Q^back and its reflection to U_R.
+ const sonicPointsKey={left:JSON.stringify([riemannStates.left,p]),right:JSON.stringify([riemannStates.right,p])}
+ const [sonicPointsData,setSonicPointsData]=useState(sonicPointsKey)
+ const leftChanged=sonicPointsData.left!==sonicPointsKey.left,rightChanged=sonicPointsData.right!==sonicPointsKey.right
+ if(leftChanged||rightChanged){
+   setSonicPointsData(sonicPointsKey)
+   if(leftChanged){setForwardSonicPointVisibility({});setForwardPlusPointVisibility({})}
+   if(rightChanged)setReflectedSonicVisibility({})
+   setFibreSonicVisibility(old=>Object.fromEntries(Object.entries(old).filter(([id])=>
+     id.startsWith('backward-')?!rightChanged:!leftChanged)))
  }
  const [showKsDs,setShowKsDs]=useState(false)
  const [showFullSlowComposite,setShowFullSlowComposite]=useState(false)
@@ -519,7 +525,7 @@ export default function App({initialLoad=null,onRestart=null}){
  const [show3dPhysical,setShow3dPhysical]=useWorkspacePreference('3d.showPhysical',false)
  const [physical3dWidth,setPhysical3dWidth]=useWorkspacePreference('3d.physicalWidth',520)
  const physical3dVisible=activeWorkspace==='3d'&&show3dPhysical&&!exploration3d
- const isolationKey=JSON.stringify([waveIsolation,riemannStates.left,riemannStates.right,slowConstruction,seededWavesPending,
+ const isolationKey=JSON.stringify([waveIsolation,p,riemannStates.left,riemannStates.right,slowConstruction,seededWavesPending,
    forwardPlusReport?.points?.map(q=>q.id),sonicConstructionSeed?.id??null,slowNonlocalSonicStart?.id??null])
  const revealRef=useRef(revealIsolatedWave)
  revealRef.current=revealIsolatedWave

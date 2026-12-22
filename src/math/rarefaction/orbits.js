@@ -2,6 +2,7 @@ import { zFromZc, zcFromZ } from '../charts/zChart.js'
 import { characteristicSpectrum } from '../characteristic/spectrum.js'
 import { adaptiveRK4Step, locateBracketedEvent, normalized2 } from '../numerics/integration.js'
 import { NUMERICAL_POLICY } from '../numerics/policy.js'
+import { rarefactionCharts } from './chartedField.js'
 import { rarefactionField, rarefactionFieldZ } from './field.js'
 
 const N = NUMERICAL_POLICY.rarefaction
@@ -82,8 +83,38 @@ export function rarefactionOrbits(p, tauMin, tauMax, {
   return result
 }
 
+/** Both time directions from a seed beyond orbitZcLimit, where the finite chart
+ * loses the orbit: the chart Z=1/z is used there (chartedField.js). It stops
+ * before crossing z=∞ and, back from it, at the usual limit on the other side. */
+function orbitFromNearInfinity(seed,p,tauMin,tauMax){
+  const chartAt=rarefactionCharts(p),start=chartAt(seed).to(seed)
+  const inside=q=>[q.tau,q.zc].every(Number.isFinite)&&q.tau>=tauMin&&q.tau<=tauMax&&Math.abs(q.zc)<1
+  const integrate=sign=>{
+    let chart=chartAt(seed),q=start,along=sign*chart.orientation(q),h=N.orbitStep,left=false
+    const points=[]
+    for(let k=0;k<N.orbitMaxSteps;k++){
+      const {field,add,norm,distance,id}=chart
+      const a=adaptiveRK4Step(q,h,x=>{const v=field(x);return v&&v.map(w=>along*w)},add,{
+        absoluteTolerance:N.adaptiveAbsoluteTolerance,relativeTolerance:N.adaptiveRelativeTolerance,
+        minStep:N.adaptiveMinStep,maxStep:N.orbitStep,maxReject:N.adaptiveMaxReject,safety:N.adaptiveSafety,norm,distance})
+      if(a.kind!=='accepted'||(id==='Z'&&a.state.Z*q.Z<=0))break
+      const point=chart.from(a.state)
+      left||=Math.abs(point.zc)<N.orbitZcLimit
+      if(!inside(point)||(left&&Math.abs(point.zc)>=N.orbitZcLimit)||distance(a.state,q)<N.orbitStagnationTolerance)break
+      points.push(point);q=a.state;h=Math.abs(a.nextStep)
+      const next=chartAt(point)
+      if(next.id!==id){along=sign*next.orientation(next.to(point));chart=next;q=chart.to(point);h=N.orbitStep}
+    }
+    return points
+  }
+  const joined=[...integrate(-1).reverse(),{tau:seed.tau,zc:seed.zc},...integrate(1)]
+  return joined.length>4?joined:[]
+}
+
 /** Both time directions of the existing field, retaining the exact seed once. */
 export function rarefactionOrbitThrough(seed,p,tauMin,tauMax,options={}){
+  if(Number.isFinite(seed?.tau)&&Math.abs(seed.zc)>=N.orbitZcLimit&&Math.abs(seed.zc)<1&&options.zcLimit===undefined)
+    return orbitFromNearInfinity(seed,p,...(options.clipTau===false?[-Infinity,Infinity]:[tauMin,tauMax]))
   return rarefactionOrbits(p,tauMin,tauMax,{...options,seeds:[seed]})[0]??[]
 }
 

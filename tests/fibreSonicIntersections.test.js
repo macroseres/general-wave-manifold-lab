@@ -51,3 +51,13 @@ test('every fibre ∩ sonic name says which point a reflection comes from',()=>{
     assert.equal(sonicIntersectionTex(r,'plus',true),`(${sonicIntersectionTex(source,'minus','backward')})^\\dagger`)
   }
 })
+
+test('no two families of sonic points share an id',async()=>{
+  const {defaultCoefficients:p}=await import('../src/math/flux/quadraticFlux.js')
+  const m=await import('../src/geometry/state/forwardSonicIntersections.js')
+  const U=[.3649,-1.113]
+  const ids=['plus','minus'].flatMap(side=>[m.forwardSonicIntersections,m.backwardSonicIntersections,
+    m.reflectedForwardSonicIntersections,m.reflectedBackwardSonicIntersections].flatMap(f=>f(U,p,side).points.map(q=>q.id)))
+  assert.ok(ids.length>=8)
+  assert.equal(new Set(ids).size,ids.length)
+})

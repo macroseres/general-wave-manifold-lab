@@ -85,17 +85,18 @@ export function seededRarefactionCurves(states,p,tauMin,tauMax,{clipTau=false}={
   const selected=selectedHugoniotCharacteristicMarkers(states,p)
   return [['slow',selected.forward[0]],['fast',selected.backward[0]]].flatMap(([family,point])=>{
     if(!point)return []
-    const seed={tau:point.tau,zc:point.zc}
+    // z itself is passed to the integrators: near z=∞, zc no longer resolves it.
+    const seed={tau:point.tau,zc:point.zc},source={...seed,z:point.z}
     if(family==='slow'){
       const {orbitStep,orbitMaxSteps}=NUMERICAL_POLICY.rarefaction
-      const arc=increasingInflectionArc(seed,p,min,max,{step:orbitStep/4,maxSteps:orbitMaxSteps*4})
-      const points=rarefactionOrbitThrough(seed,p,min,max)
+      const arc=increasingInflectionArc(source,p,min,max,{step:orbitStep/4,maxSteps:orbitMaxSteps*4,zcLimit:1})
+      const points=rarefactionOrbitThrough(source,p,min,max)
       const composite=seededCompositeKs(arc,p)
       const nonlocal=seededNonlocalShock(arc,composite,p,{tauMin:min,tauMax:max})
       const full=composite&&fullCompositeKs(arc,points,seed,p)
       return [...(arc.points.length>1||arc.status==='seed-on-inflection'?[{family,seed,...arc}]:[]),...(composite?.points.length>1?[{...composite,fullPoints:full?.points??composite.points,fullStatus:full?.status??composite.status}]:[]),...(nonlocal?[nonlocal]:[]),...(points.length>1?[{family,kind:'full',seed,points}]:[])]
     }
-    const points=rarefactionOrbitThrough(seed,p,min,max)
+    const points=rarefactionOrbitThrough(source,p,min,max)
     return points.length>1?[{family,seed,points}]:[]
   })
 }

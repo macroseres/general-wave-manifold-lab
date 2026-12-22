@@ -1,14 +1,13 @@
-import {adaptiveRK4Step,rk4Step,normalized2} from '../numerics/integration.js'
+import {adaptiveRK4Step,rk4Step} from '../numerics/integration.js'
 import {NUMERICAL_POLICY} from '../numerics/policy.js'
-import {zFromZc} from '../charts/zChart.js'
-import {characteristicSpectrum} from '../characteristic/spectrum.js'
-import {sonicData} from '../sonic/sonic.js'
-import {rarefactionField} from './field.js'
+import {rarefactionCharts} from './chartedField.js'
 
 const N=NUMERICAL_POLICY.rarefaction
 
 /** Prefix from the exact seed to the first inflection or coincidence.
  * Events are refined by re-integrating fractional steps, not chord interpolation.
+ * Near z=∞ the integration runs in the chart Z=1/z (chartedField.js); an arc
+ * that would cross z=∞ stops there with status 'window-limit'.
  */
 export function increasingInflectionArc(seed,p,tauMin,tauMax,{step=N.orbitStep,maxSteps=N.orbitMaxSteps,eventTolerance=1e-9,family="slow",speedSign=1,zcLimit=N.orbitZcLimit}={}){
   const points=[],speeds=[]
@@ -16,34 +15,44 @@ export function increasingInflectionArc(seed,p,tauMin,tauMax,{step=N.orbitStep,m
   let coincidence=null
   const finish=status=>({points,speeds,status,coincidence,timeDirection:direction,complete:status==='inflection-reached'})
   const inside=q=>[q?.tau,q?.zc].every(Number.isFinite)&&q.tau>=tauMin&&q.tau<=tauMax&&Math.abs(q.zc)<Math.min(zcLimit,1)
-  const spectrum=q=>characteristicSpectrum(q.tau,zFromZc(q.zc),p)
-  const event=q=>sonicData(q.tau,zFromZc(q.zc),p).K
-  const base=q=>{const f=rarefactionField(q.tau,zFromZc(q.zc),p);return f.kind==='regular'?normalized2([f.tauDot,f.zcDot],N.normalizedFieldFloor):null}
-  const add=(q,v,h)=>({tau:q.tau+h*v[0],zc:q.zc+h*v[1]})
   if(!inside(seed))return finish('invalid-seed')
-  const initial=spectrum(seed),v=base(seed),k0=event(seed)
+  const chartAt=rarefactionCharts(p)
+  // `current`, `next` and the samples are in the coordinates of `chart`.
+  let chart=chartAt(seed),current=chart.to(seed)
+  const {spectrum,add}=chart
+  const initial=spectrum(current),v=chart.field(current),k0=chart.K(current)
   if(initial.kind!=='regular'||initial.branch!==family||!v||!Number.isFinite(k0))return finish('unverified-seed')
   points.push({tau:seed.tau,zc:seed.zc});speeds.push(initial.s)
   if(Math.abs(k0)<=eventTolerance)return finish('seed-on-inflection')
-  const delta=1e-5*(1+Math.hypot(seed.tau,seed.zc))
-  const derivative=(spectrum(add(seed,v,delta)).s-spectrum(add(seed,v,-delta)).s)/(2*delta)
+  const delta=1e-5*(1+chart.norm(current))
+  const derivative=(spectrum(add(current,v,delta)).s-spectrum(add(current,v,-delta)).s)/(2*delta)
   if(!Number.isFinite(derivative)||Math.abs(derivative)<1e-10)return finish('speed-direction-unresolved')
-  direction=speedSign*Math.sign(derivative)
-  const field=q=>{const w=base(q);return w&&w.map(x=>direction*x)}
+  // `along` orients the field of the current chart, `direction` the finite one.
+  let along=speedSign*Math.sign(derivative)
+  direction=along*chart.orientation(current)
+  const field=q=>{const w=chart.field(q);return w&&w.map(x=>along*x)}
   const atStep=(q,h)=>{
-    const half=rk4Step(q,h/2,field,add)
-    return half&&rk4Step(half,h/2,field,add)
+    const half=rk4Step(q,h/2,field,chart.add)
+    return half&&rk4Step(half,h/2,field,chart.add)
   }
   const familySign=family==='slow'?-1:1
-  const advance=(q,h)=>adaptiveRK4Step(q,h,field,add,{
+  const advance=(q,h)=>adaptiveRK4Step(q,h,field,chart.add,{
     absoluteTolerance:N.adaptiveAbsoluteTolerance,relativeTolerance:N.adaptiveRelativeTolerance,
     minStep:N.adaptiveMinStep,maxStep:step,maxReject:N.adaptiveMaxReject,safety:N.adaptiveSafety,
-    norm:x=>Math.hypot(x.tau,x.zc),distance:(a,b)=>Math.hypot(a.tau-b.tau,a.zc-b.zc)})
-  let current={...seed},k=k0,h=step
+    norm:chart.norm,distance:chart.distance})
+  // A step in the chart Z that changes the sign of Z has crossed z=∞.
+  const insideStep=(from,q)=>Boolean(q)&&!(chart.id==='Z'&&from.Z*q.Z<=0)&&inside(chart.from(q))
+  let k=k0,h=step
   for(let index=0;index<maxSteps;index++){
+    const position=chart.from(current),nextChart=chartAt(position)
+    if(nextChart.id!==chart.id){
+      along=direction*nextChart.orientation(nextChart.to(position))
+      chart=nextChart;current=chart.to(position);k=chart.K(current);h=step
+    }
     const result=advance(current,h)
     if(result.kind!=='accepted')return finish('integration-stopped')
-    let next=result.state,nextK=event(next)
+    let next=result.state,nextK=chart.K(next)
+    if(!insideStep(current,next))return finish('window-limit')
     if(!Number.isFinite(nextK))return finish('inflection-unverified')
     let reached=false,eventStep=0
     if(k*nextK<=0||Math.abs(nextK)<=eventTolerance){
@@ -51,7 +60,7 @@ export function increasingInflectionArc(seed,p,tauMin,tauMax,{step=N.orbitStep,m
       for(let iteration=0;iteration<60;iteration++){
         const mid=(lo+hi)/2,trial=atStep(current,mid)
         if(!trial)return finish('event-refinement-unresolved')
-        const value=event(trial)
+        const value=chart.K(trial)
         if(!Number.isFinite(value))return finish('event-refinement-unresolved')
         next=trial;nextK=value
         if(Math.abs(value)<=eventTolerance){reached=true;eventStep=mid;break}
@@ -64,16 +73,16 @@ export function increasingInflectionArc(seed,p,tauMin,tauMax,{step=N.orbitStep,m
     let previousStep=0
     for(const sampleStep of sampleSteps){
       const sample=reached?atStep(current,sampleStep):next
-      if(!inside(sample))return finish('window-limit')
-      const data=spectrum(sample),last=speeds.at(-1)
+      if(!insideStep(current,sample))return finish('window-limit')
+      const data=chart.spectrum(sample),last=speeds.at(-1),point=chart.from(sample)
       if(data.kind!=='regular')return finish('characteristic-unverified')
       if(familySign*data.gap<=0){
         let lo=previousStep,hi=sampleStep
-        let endpoint=points.at(-1),endpointData=spectrum(endpoint)
+        let endpoint=null,endpointData=chart.spectrum(chart.to(points.at(-1)))
         for(let iteration=0;iteration<60&&hi-lo>1e-14;iteration++){
           const mid=(lo+hi)/2,trial=atStep(current,mid)
-          if(!inside(trial))return finish('event-refinement-unresolved')
-          const value=spectrum(trial)
+          if(!insideStep(current,trial))return finish('event-refinement-unresolved')
+          const value=chart.spectrum(trial)
           if(value.kind!=='regular')return finish('event-refinement-unresolved')
           if(familySign*value.gap>0){lo=mid;endpoint=trial;endpointData=value}
           else hi=mid
@@ -81,13 +90,25 @@ export function increasingInflectionArc(seed,p,tauMin,tauMax,{step=N.orbitStep,m
         if(Math.abs(endpointData.gap)>eventTolerance*(1+Math.abs(endpointData.s)+Math.abs(endpointData.other)))
           return finish('event-refinement-unresolved')
         if(speedSign*(endpointData.s-last)<-1e-12*(1+Math.abs(last)))return finish('speed-stopped')
-        if(endpoint!==points.at(-1)){points.push(endpoint);speeds.push(endpointData.s)}
-        coincidence=endpoint
+        if(endpoint){points.push(chart.from(endpoint));speeds.push(endpointData.s)}
+        coincidence=points.at(-1)
         return finish('characteristic-boundary')
       }
-      if(!(speedSign*(data.s-last)>1e-12*(1+Math.abs(last))))return finish('speed-stopped')
-      if(Math.hypot(sample.tau-points.at(-1).tau,sample.zc-points.at(-1).zc)<1e-12)return finish('stagnation')
-      points.push(sample);speeds.push(data.s)
+      const flat=1e-12*(1+Math.abs(last)),rise=speedSign*(data.s-last)
+      // The speed is stationary at the inflection: when the step before it ended
+      // very close, the last fractional steps raise the speed by less than
+      // roundoff. The event is bracketed, so the arc does end there.
+      if(reached&&Math.abs(rise)<=flat){
+        if(sampleStep===eventStep){
+          if(points.length>1){points[points.length-1]=point;speeds[speeds.length-1]=data.s}
+          else{points.push(point);speeds.push(data.s)}
+        }
+        previousStep=sampleStep
+        continue
+      }
+      if(!(rise>flat))return finish('speed-stopped')
+      if(chart.distance(sample,chart.to(points.at(-1)))<1e-12)return finish('stagnation')
+      points.push(point);speeds.push(data.s)
       previousStep=sampleStep
     }
     if(reached)return finish('inflection-reached')
