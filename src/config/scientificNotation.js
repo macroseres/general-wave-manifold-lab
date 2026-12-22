@@ -85,5 +85,21 @@ export function sonicConstructionNotation(index,{compositeEnd,backwardEnd}={}){
 }
 
 /** Where the composite of a sonic construction and its backward Hugoniot end. */
+/** Which arcs and points of the construction exist: only these are listed in the panels. */
+export const sonicConstructionPresence=g=>({
+  backwardArc:g?.backward?.length>1,
+  characteristicPoint:Boolean(g?.characteristic),
+  rarefaction:g?.rarefaction?.points?.length>1,
+  inflectionPoint:Boolean(g?.rarefaction?.complete),
+  composite:g?.composite?.points?.length>1,
+  compositeIntersection:Boolean(g?.composite?.intersection),
+  forwardArc:g?.composite?.forwardArc?.length>1,
+  backwardFromComposite:g?.compositeBackward?.points?.length>1,
+  backwardFromCompositeEnd:Boolean(g?.compositeBackward?.end),
+  forwardLead:g?.forwardLead?.length>1,
+  terminalNonlocalShock:g?.nonlocalShock?.points?.length>1,
+  terminalNonlocalShockEnd:Boolean(g?.nonlocalShock?.endpoint),
+})
+
 export const sonicConstructionEnds=geometry=>({compositeEnd:geometry?.composite?.intersection,
   backwardEnd:geometry?.compositeBackward?.end?.intersection})

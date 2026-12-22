@@ -429,7 +429,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
   const terminalSonicPoint=terminalShockEnd&&forwardPlusReport?.points.find(point=>
     Math.hypot(point.tau-terminalShockEnd.tau,point.Y-terminalShockEnd.Y,point.zc-terminalShockEnd.zc)<1e-7)
   const terminalShockLabel=terminalSonicPoint?sonicIntersectionTex(terminalSonicPoint,'plus'):
-    `P_{${sonicConstructionSeed?.index},\\mathrm{fim}}^{\\mathrm{nl}}`
+    String.raw`Q^{\mathrm{forw},+}`
   const visibleJunctionMarkers=terminalSonicPoint
     ?junctionMarkers.filter(point=>point.id!==terminalSonicPoint.id):junctionMarkers
   const clipAtMiddle=!shockEndpoints&&(backwardArc.length>1||showMiddlePoint)?middleHits[0]:null
@@ -672,7 +672,10 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     tex:`D_{-,${i+1}}`,color:'#67e8f9'}))
   const compositeMarkers=[...equilibriumMarkers,...eventMarkers.filter(q=>
     !compositeFolds.some(f=>Math.hypot(f.tau-q.tau,f.Y-q.Y,f.z-q.z)<1e-7)),...foldMarkers]
-  const slowNonlocalEnd=showSlowNonlocalEnd?drawnSeededCurves.find(curve=>curve.kind==='nonlocal')?.endpoint:null
+  // Its Q_k^{forw,+} may already be on as a sonic point: one point, one marker.
+  const slowNonlocalEndpoint=showSlowNonlocalEnd?drawnSeededCurves.find(curve=>curve.kind==='nonlocal')?.endpoint:null
+  const slowNonlocalEnd=slowNonlocalEndpoint&&!visibleJunctionMarkers.some(({tau,Y,zc})=>
+    Math.hypot(tau-slowNonlocalEndpoint.tau,Y-slowNonlocalEndpoint.Y,zc-slowNonlocalEndpoint.zc)<1e-6)?slowNonlocalEndpoint:null
   const referencePointLabels=[
     ...(showForwardCharacteristicPoint?referenceMarkers.forward.filter(q=>q.branch==='slow').map(q=>({...q,tex:'P_s',fullTex:`${characteristicIntersectionNotation.forwardSlow.point}=${characteristicIntersectionNotation.forwardSlow.fibre}\\cap ${characteristicIntersectionNotation.forwardSlow.family}`,color:'#ff9f0a',callout:true,offsetX:20,offsetY:-30})):[]),
     ...(showBackwardCharacteristicPoint?referenceMarkers.backward.filter(q=>q.branch==='fast').map(q=>({...q,tex:'P_f',fullTex:`${characteristicIntersectionNotation.backwardFast.point}=${characteristicIntersectionNotation.backwardFast.fibre}\\cap ${characteristicIntersectionNotation.backwardFast.family}`,color:'#30d158',callout:true,offsetX:20,offsetY:-30})):[]),

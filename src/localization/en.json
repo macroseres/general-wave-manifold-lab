@@ -274,7 +274,6 @@
   "Choque sônico lento da KS": "KS slow sonic shock",
   "Choque sônico rápido refletido": "Reflected fast sonic shock",
   "Inflexão da rarefação rápida refletida": "Reflected fast rarefaction inflection",
-  "A rarefação atual não alcança uma inflexão.": "The current rarefaction does not reach an inflection point.",
   "— mova o mouse sobre o plano, clique para fixar ou pressione Esc para cancelar.": "— move the mouse over the plane, click to place or press Esc to cancel.",
   "— resíduo relativo RH": "— relative RH residual",
   ", não a hiperbolicidade de um estado. Mapa amostrado em": ", not the hyperbolicity of a state. Map sampled at",
@@ -1309,7 +1308,6 @@
   "Nenhuma curva próxima": "No nearby curve",
   "nenhuma detectada na amostragem": "none detected in the sampling",
   "Nenhuma direção característica real.": "No real characteristic direction.",
-  "Nenhuma interseção encontrada na composta atual.": "No intersection found on the current composite.",
   "Nenhuma interseção nas curvas amostradas.": "No intersection on the sampled curves.",
   "Nenhuma interseção nos segmentos amostrados": "No intersection on the sampled segments",
   "Nenhuma janela guardada neste navegador.": "No window saved in this browser.",
@@ -1334,7 +1332,6 @@
   "Nove cadeias · fluxo quadrático fixo": "Nine chains · fixed quadratic flux",
   "O cálculo cobre SS, RS e SR.": "The computation covers SS, RS and SR.",
   "O choque comum satisfaz Lax estrito e Liu em todo o segmento de Hugoniot na fibra": "The ordinary shock satisfies strict Lax and Liu along the whole Hugoniot segment on the fiber",
-  "O choque não local segue em direção ao infinito projetivo.": "The nonlocal shock continues toward projective infinity.",
   "O choque sônico lento foi validado na fibra forward e o rápido na fibra backward.": "The slow sonic shock was validated on the forward fiber and the fast one on the backward fiber.",
   "O choque sônico rápido tem velocidade menor que a do lento.": "The fast sonic shock is slower than the slow one.",
   "O círculo azul marca a projeção ativa.": "The blue circle marks the active projection.",
@@ -1419,7 +1416,6 @@
   "Política numérica ausente": "Absent numerical policy",
   "Ponto de inflexão": "Inflection point",
   "Ponto final da composta na dupla sônica ou na Hugoniot forward": "End point of the composite on the double sonic locus or the forward Hugoniot",
-  "Ponto final do choque não local lento": "End point of the slow nonlocal shock",
   "Ponto final finito do choque não local": "Finite end point of the nonlocal shock",
   "Ponto final na coincidência": "End point at the coincidence",
   "Ponto inspecionado no mapa": "Point inspected on the map",
@@ -3264,5 +3260,6 @@
   "Interseções das curvas da variedade": "Intersections of the manifold curves",
   "Os mesmos pontos da Variedade 3D, projetados por": "The same points as in the 3D Manifold, projected by",
   ". Cada ponto aparece quando as duas curvas estão visíveis.": ". Each point appears when both curves are visible.",
-  "Interseção da inflexão com a coincidência": "Intersection of the inflection with the coincidence"
+  "Interseção da inflexão com a coincidência": "Intersection of the inflection with the coincidence",
+  "Fim do choque não local lento": "End of the slow nonlocal shock"
 }

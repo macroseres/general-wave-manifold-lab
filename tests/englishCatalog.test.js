@@ -46,8 +46,6 @@ const allowed=new Set([
   'Português',
   // Proper names in English results.
   'Disco de Poincaré centrado em','Sim (Péclet de célula ≤ 2)',
-  // LaTeX.
-  String.raw`P_{{},\mathrm{fim}}^{\mathrm{nl}}`,
 ])
 
 // Names and symbols that are the same in both languages.

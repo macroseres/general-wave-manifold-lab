@@ -129,16 +129,16 @@ export function KSWaveSections({connection,reflectedArcs,visibility,onToggle,com
         </fieldset>
       </div>
     </details>
-    <details className="inspectorSection" data-panel-category="waves" open>
+    {(connection.compositeRemainder.length>1||hasNonlocal)&&<details className="inspectorSection" data-panel-category="waves" open>
       <summary>Continuações da onda lenta</summary>
       <div className="inspectorSectionBody">
         {connection.compositeRemainder.length>1&&row(['compositeRemainder',`K_s[P_{M,s},${compositeEndTex}]`,
           'Continuação da composta lenta',slowWaveArcColors.composite],false)}
-        <SceneVisibilityRow tex={String.raw`S_s^{\mathrm{nl}}[${nonlocalStart}]`} label="Choque não local lento"
-          color={slowWaveArcColors.nonlocalShock} checked={hasNonlocal&&showNonlocalShock} disabled={!hasNonlocal}
-          onChange={event=>setShowNonlocalShock(event.target.checked)}/>
+        {hasNonlocal&&<SceneVisibilityRow tex={String.raw`S_s^{\mathrm{nl}}[${nonlocalStart}]`} label="Choque não local lento"
+          color={slowWaveArcColors.nonlocalShock} checked={showNonlocalShock}
+          onChange={event=>setShowNonlocalShock(event.target.checked)}/>}
       </div>
-    </details>
+    </details>}
     {reflectedArcs.length>0&&<details className="inspectorSection" data-panel-category="waves">
       <summary>Continuações e arcos refletidos</summary>
       <div className="inspectorSectionBody">
@@ -165,7 +165,7 @@ export function KSWaveSections({connection,reflectedArcs,visibility,onToggle,com
   </>
 }
 
-export function SeededRarefactionVisibility({continuationArcs=[],section='waves',selectedSS=false,hasSSSlowSegment,trimmedNotation={},showForwardNonlocalLead,setShowForwardNonlocalLead,slowConstruction,slowNonlocalShock,slowNonlocalSonicStart,slowNonlocalEndTex,showSlowNonlocalEnd,setShowSlowNonlocalEnd,showSlowRarefactionCoincidence,setShowSlowRarefactionCoincidence,showForwardShockArc,setShowForwardShockArc,slowArc,showNonlocalShock,setShowNonlocalShock,showSeededKs,setShowSeededKs,showFullPsRarefaction,setShowFullPsRarefaction,showLeftSeededRarefaction,setShowLeftSeededRarefaction,showRightSeededRarefaction,setShowRightSeededRarefaction}){
+export function SeededRarefactionVisibility({continuationArcs=[],section='waves',selectedSS=false,hasSSSlowSegment,trimmedNotation={},showForwardNonlocalLead,setShowForwardNonlocalLead,slowConstruction,slowNonlocalShock,slowNonlocalSonicStart,showForwardShockArc,setShowForwardShockArc,slowArc,showNonlocalShock,setShowNonlocalShock,showSeededKs,setShowSeededKs,showFullPsRarefaction,setShowFullPsRarefaction,showLeftSeededRarefaction,setShowLeftSeededRarefaction,showRightSeededRarefaction,setShowRightSeededRarefaction}){
   const slowRarefactionLabel=slowConstruction==='inflection'?'Rarefação lenta até a inflexão':'Rarefação lenta crescente'
   const slowRarefactionTex=slowConstruction==='inflection'
     ?String.raw`R_s[P_s,J_{1,s}]`:String.raw`R_s[P_s],\ \lambda_s\uparrow`
@@ -191,8 +191,6 @@ export function SeededRarefactionVisibility({continuationArcs=[],section='waves'
     {section==='waves'&&trimmedNotation.forward&&<SceneVisibilityRow tex={trimmedNotation.forward}
       label="Arco auxiliar: Hugoniot forward até a junção sônica" color={slowWaveArcColors.localShock}
       checked={showForwardNonlocalLead} onChange={event=>setShowForwardNonlocalLead(event.target.checked)}/>}
-    {section==='waves'&&slowConstruction==='inflection'&&slowNonlocalShock&&<SceneVisibilityRow tex={slowNonlocalEndTex} label="Ponto final do choque não local lento" color={slowWaveArcColors.nonlocalShock} checked={Boolean(slowNonlocalShock.endpoint)&&showSlowNonlocalEnd} disabled={!slowNonlocalShock.endpoint} onChange={event=>setShowSlowNonlocalEnd(event.target.checked)}/>}
-    {section==='waves'&&showRisingArc&&<SceneVisibilityRow tex={String.raw`E_{1,s}`} label="Ponto final na coincidência" color={slowWaveArcColors.rarefaction} checked={Boolean(slowArc.coincidence)&&showSlowRarefactionCoincidence} disabled={!slowArc.coincidence} onChange={event=>setShowSlowRarefactionCoincidence(event.target.checked)}/>}
   </fieldset>
 }
 
@@ -203,7 +201,7 @@ export function WaveJunctionPointVisibility({
   middleConnectionAvailability,showMiddlePoint,setShowMiddlePoint,showSlowMiddlePoint,setShowSlowMiddlePoint,
   showRarefactionJoin,setShowRarefactionJoin,showInflectionJunction,setShowInflectionJunction,
   showKsDs,setShowKsDs,hasKsDs,showFastInflectionJunction,setShowFastInflectionJunction,
-  showReflectedInflectionJunction,setShowReflectedInflectionJunction,hasFastInflectionEnd,
+  showReflectedInflectionJunction,setShowReflectedInflectionJunction,hasFastInflection,hasFastInflectionEnd,hasBackwardMinus,
   showBackwardMinusJunction,setShowBackwardMinusJunction,showFastMinus,setShowFastMinus,
   showFastPlus,setShowFastPlus,showReflectedMinus,setShowReflectedMinus,showReflectedPlus,setShowReflectedPlus,
 }){
@@ -215,32 +213,31 @@ export function WaveJunctionPointVisibility({
     ]],
     ['slow','Junções da onda lenta',[
       ['J_{1,s}','Rarefação na inflexão','#ffffff',showInflectionJunction,setShowInflectionJunction],
-      [String.raw`\mathrm{DS}_s=K_s\cap\mathcal{DS}`,'Composta lenta na dupla sônica',slowWaveArcColors.composite,showKsDs,setShowKsDs,
-        hasKsDs?undefined:'Nenhuma interseção encontrada na composta atual.'],
+      hasKsDs&&[String.raw`\mathrm{DS}_s=K_s\cap\mathcal{DS}`,'Composta lenta na dupla sônica',slowWaveArcColors.composite,showKsDs,setShowKsDs],
     ]],
     ['fast','Junções da onda rápida',[
-      ['J_f','Rarefação na inflexão','#30d158',showFastInflectionJunction,setShowFastInflectionJunction],
-      ['Q^-','Choque local na sônica negativa','#45ef81',showFastMinus,setShowFastMinus],
-      ['Q^+','Composta com o choque não local','#45ef81',showFastPlus,setShowFastPlus],
-      [String.raw`\mathcal H^{\mathrm{back}}(U_R)\cap\mathcal S^-`,'Hugoniot backward na sônica negativa','#64d2ff',showBackwardMinusJunction,setShowBackwardMinusJunction],
+      hasFastInflection&&['J_f','Rarefação na inflexão','#30d158',showFastInflectionJunction,setShowFastInflectionJunction],
+      reflectedWaveJunctions.hasLocal&&['Q^-','Choque local na sônica negativa','#45ef81',showFastMinus,setShowFastMinus],
+      reflectedWaveJunctions.hasNonlocal&&['Q^+','Composta com o choque não local','#45ef81',showFastPlus,setShowFastPlus],
+      hasBackwardMinus&&[String.raw`\mathcal H^{\mathrm{back}}(U_R)\cap\mathcal S^-`,'Hugoniot backward na sônica negativa','#64d2ff',showBackwardMinusJunction,setShowBackwardMinusJunction],
     ]],
     ['reflected','Junções da onda rápida refletida',[
-      [String.raw`(J_f)^\dagger`,'Inflexão da rarefação rápida refletida','#30d158',showReflectedInflectionJunction,setShowReflectedInflectionJunction,
-        hasFastInflectionEnd?undefined:'A rarefação atual não alcança uma inflexão.'],
-      [reflectedWaveJunctions.local??String.raw`(J_{f,S})^\dagger`,'Interseção sônica do choque local','#45ef81',showReflectedMinus,setShowReflectedMinus],
-      [reflectedWaveJunctions.nonlocal??String.raw`(J_{f,K})^\dagger`,'Composta com o choque não local','#45ef81',showReflectedPlus,setShowReflectedPlus],
+      hasFastInflectionEnd&&[String.raw`(J_f)^\dagger`,'Inflexão da rarefação rápida refletida','#30d158',showReflectedInflectionJunction,setShowReflectedInflectionJunction],
+      reflectedWaveJunctions.hasLocal&&[reflectedWaveJunctions.local??String.raw`(J_{f,S})^\dagger`,'Interseção sônica do choque local','#45ef81',showReflectedMinus,setShowReflectedMinus],
+      reflectedWaveJunctions.hasNonlocal&&[reflectedWaveJunctions.nonlocal??String.raw`(J_{f,K})^\dagger`,'Composta com o choque não local','#45ef81',showReflectedPlus,setShowReflectedPlus],
     ]],
   ]
-  const [,title,groupRows]=groups.find(([id])=>id===section)
+  // Only points that exist for the current data are listed, as in the other wave panels.
+  const [,title,allRows]=groups.find(([id])=>id===section)
+  const groupRows=allRows.filter(Boolean)
   const rows=section==='connection'&&middleConnectionAvailability
     ?groupRows.filter(([tex])=>tex==='P_{r,K}'?middleConnectionAvailability.forward:middleConnectionAvailability.middle)
     :groupRows
   if(!rows.length)return null
   return <fieldset className="workspaceControlGroup"><legend>{title}</legend>
-    {rows.map(([tex,label,color,checked,setChecked,unavailableReason])=>
+    {rows.map(([tex,label,color,checked,setChecked])=>
       <SceneVisibilityRow key={tex} tex={tex} label={label} color={color}
-        checked={!unavailableReason&&checked} disabled={Boolean(unavailableReason)}
-        description={unavailableReason} onChange={event=>setChecked(event.target.checked)}/>)}
+        checked={checked} onChange={event=>setChecked(event.target.checked)}/>)}
   </fieldset>
 }
 
@@ -292,7 +289,7 @@ export const sonicConstructionRows=[
   ['terminalNonlocalShockEnd', 'Ponto final finito do choque não local', slowWaveArcColors.nonlocalShock],
 ]
 
-export function SonicConstructionVisibility({points,seed,onSelect,visibility,onChange,slowConstruction,nonlocalShock,ends,initiallyOpen=true}){
+export function SonicConstructionVisibility({points,seed,onSelect,visibility,onChange,slowConstruction,nonlocalShock,ends,present={},initiallyOpen=true}){
   const labels=seed?sonicConstructionNotation(seed.index,ends):{}
   const end=nonlocalShock?.endpoint
   const terminalPoint=end&&points.find(q=>Math.hypot(q.tau-end.tau,q.Y-end.Y,q.zc-end.zc)<1e-7)
@@ -309,13 +306,9 @@ export function SonicConstructionVisibility({points,seed,onSelect,visibility,onC
           {points.map(point=><option key={point.id} value={point.id}>{`Q${point.index}⁺`}</option>)}
         </select>
       </label>
-      {sonicConstructionRows.map(([id,label,color])=>{
-        const enabled=Boolean(seed)&&(id!=='terminalNonlocalShockEnd'||Boolean(nonlocalShock?.endpoint))
-        return <SceneVisibilityRow key={id} {...{label,color}} tex={labels[id]}
-          disabled={!enabled} checked={enabled&&visibility[id]===true}
-          onChange={event=>onChange(id,event.target.checked)}/>
-      })}
-      {nonlocalShock?.status==='projective-cutoff'&&<small>O choque não local segue em direção ao infinito projetivo.</small>}
+      {seed&&sonicConstructionRows.filter(([id])=>present[id]).map(([id,label,color])=>
+        <SceneVisibilityRow key={id} {...{label,color}} tex={labels[id]} checked={visibility[id]===true}
+          onChange={event=>onChange(id,event.target.checked)}/>)}
       </>}
     </div>
   </details>
