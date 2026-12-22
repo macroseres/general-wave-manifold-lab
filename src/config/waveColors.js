@@ -89,3 +89,10 @@ export const slowWaveArcColors = Object.freeze({
   composite: '#d6b7ff',
   nonlocalShock: '#9db2ff',
 })
+
+/** Points where two manifold curves meet, by kind; DS∩J uses the text color of the theme. */
+export const lociIntersectionColors=Object.freeze({
+  doubleSonicBtMinus:'#7bc8f6',doubleSonicBtPlus:'#ed9ede',
+  hysteresisBtMinus:waveColors.hysteresisLeft,hysteresisBtPlus:waveColors.hysteresisRight,
+  hysteresisSecondaryMinus:waveColors.hysteresisLeft,hysteresisSecondaryPlus:waveColors.hysteresisRight,
+})

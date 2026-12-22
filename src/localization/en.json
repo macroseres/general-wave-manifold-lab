@@ -3260,5 +3260,9 @@
   "Possível perda de não linearidade genuína · {} · {} · {} · ({}, {}) · diagnóstico infinitesimal, não certifica contato sônico finito": "Possible loss of genuine nonlinearity · {} · {} · {} · ({}, {}) · infinitesimal diagnostic, does not certify a finite sonic contact",
   "cruzam 𝒥 {} vezes{}": "cross 𝒥 {} times{}",
   "Junção {}: estados descontínuos": "Junction {}: discontinuous states",
-  "Junção {}: velocidades fora de ordem": "Junction {}: speeds out of order"
+  "Junção {}: velocidades fora de ordem": "Junction {}: speeds out of order",
+  "Interseções das curvas da variedade": "Intersections of the manifold curves",
+  "Os mesmos pontos da Variedade 3D, projetados por": "The same points as in the 3D Manifold, projected by",
+  ". Cada ponto aparece quando as duas curvas estão visíveis.": ". Each point appears when both curves are visible.",
+  "Interseção da inflexão com a coincidência": "Intersection of the inflection with the coincidence"
 }

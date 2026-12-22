@@ -1,4 +1,4 @@
-import {hysteresisPaths} from './geometry/sonic/hysteresis.js'
+import {lociIntersections} from './geometry/lociIntersections.js'
 import {figure7Cases} from './experiment/isaacsonFigure7.js'
 import InfoIcon from './components/InfoIcon.jsx'
 import {isaacsonCompositeFigures} from './experiment/isaacsonCompositeFigures.js'
@@ -29,7 +29,7 @@ import CurrentFluxChainExamplesMenu from './components/CurrentFluxChainExamplesM
 import {useCurrentFluxChainExamples} from './hooks/useCurrentFluxChainExamples.js'
 import {schaefferShearerExamples,symmetricSchaefferShearerExamples} from './experiment/schaefferShearerExamples.js'
 import SceneVisibilityRow from './components/SceneVisibilityRow.jsx'
-import {characteristicSurfaceColors,intermediateHugoniotColor,reflectedFastArcColors,slowWaveArcColors,waveColors} from './config/waveColors.js'
+import {characteristicSurfaceColors,intermediateHugoniotColor,reflectedFastArcColors,slowWaveArcColors,lociIntersectionColors,waveColors} from './config/waveColors.js'
 import {notation,sonicConstructionEnds,sonicConstructionNotation} from './config/scientificNotation.js'
 import WorkspaceDrawer from './components/WorkspaceDrawer.jsx'
 import {integralOrbitIntersections,slowChainConstruction} from './geometry/state/seededRarefactionCurves.js'
@@ -62,7 +62,6 @@ import {sonicData} from './math/sonic/sonic.js';
 import TablerNavIcon from './components/TablerNavIcon.jsx'
 import NumberField from './components/NumberField.jsx'
 import {readStored,writeStored} from './state/safeStorage.js'
-import {doubleSonicBtIntersection} from './math/sonic/intersections.js'
 import {inflectionCoincidenceStatePoints,isBtRealPolesFlow} from './geometry/sonic/btDiskProjection.js'
 import {hugoniotSpectralDiagnostic} from './math/state/hugoniotSpectrum.js';import {createExperiment,parseExperiment,serializeExperiment} from './experiment/schema';import {LAYER_IDS} from './experiment/layers.js';import {btRealPolesEntry,chainEntry,compositeEntry,currentFluxChainExperiment,figure3Entry,figure7Entry,schaefferShearerEntry,sonicShockEntry} from './experiment/catalog.js';import {convertStoredExperiments,curatedExperimentMap,savedMenuExperiments,storedExperiment,storedExperimentKey} from './experiment/storedExperiments.js';import {DEFAULT_STATE_WINDOW} from './geometry/state/stateSpaceView.js';import ExperimentLoadDialog from './components/ExperimentLoadDialog.jsx';import './styles/tokens.css';import './style.css';import './styles/scientific-ui.css';import './styles/workspace-layout.css';import './styles/workspace-toolbar.css';import './styles/workspace-panel-content.css'
 
@@ -848,55 +847,13 @@ export default function App({initialLoad=null,onRestart=null}){
  const stateLocusWindow=useMemo(()=>({tauMin,tauMax,YMin,YMax}),[tauMin,tauMax,YMin,YMax]);
  const inflectionCoincidence=useMemo(()=>YMin<=0&&YMax>=0
    ?inflectionCoincidenceStatePoints(p).filter(({tau})=>tau>=tauMin&&tau<=tauMax):[],[p,tauMin,tauMax,YMin,YMax])
- const hysteresisIntersections=useMemo(()=>activeWorkspace==='3d'
-   ?hysteresisPaths(p,{tauMin,tauMax,YMin,YMax,includeBt:true}):null,
-   [activeWorkspace,p,tauMin,tauMax,YMin,YMax])
+ // On the whole manifold: the plane projects all of them, the scene shows those in its window.
+ const curveIntersections=useMemo(()=>lociIntersections(p).map(point=>({...point,
+   color:lociIntersectionColors[point.kind]??(resolvedTheme==='light'?'#253748':'#f1f5f9')})),[p,resolvedTheme])
  const intersectionPoints=useMemo(()=>{
-   const doubleSonic=(sharedLoci.find(locus=>locus.id==='DS')?.paths??[])
-     .map(([point])=>({...point,Y:0})).sort((a,b)=>a.zc-b.zc||a.tau-b.tau)
    return [
-     ...(YMin<=0&&YMax>=0?doubleSonic:[]).map((point,index)=>({...point,id:`ds-j-${index}`,kind:'doubleSonic',
-       shape:'square',color:resolvedTheme==='light'?'#253748':'#f1f5f9',
-       label:String.raw`J_{${index+1},\mathrm{DS}}`,
-       inspectionLabel:'Interseção da dupla sônica com a inflexão'})),
-     ...doubleSonic.flatMap((base,index)=>['minus','plus'].flatMap(side=>{
-       const point=doubleSonicBtIntersection(base,p,side)
-       if(!point||point.Y<YMin||point.Y>YMax)return []
-       const minus=side==='minus'
-       return [{...point,id:`ds-bt-${side}-${index}`,kind:minus?'doubleSonicBtMinus':'doubleSonicBtPlus',
-         shape:'square',color:minus?'#7bc8f6':'#ed9ede',
-         label:String.raw`\mathrm{BT}_{${index+1},\mathrm{DS}}^{${minus?'-':'+'}}`,
-         inspectionLabel:minus?'Interseção da dupla sônica com Bogdanov–Takens à esquerda':
-           'Interseção da dupla sônica com Bogdanov–Takens à direita'}]
-     })),
-     ...Object.entries(hysteresisIntersections?.bt??{}).flatMap(([side,points])=>points.map((point,index)=>{
-       const minus=side==='minus'
-       return {...point,id:`hys-bt-${side}-${index}`,kind:minus?'hysteresisBtMinus':'hysteresisBtPlus',
-         shape:'square',color:minus?waveColors.hysteresisLeft:waveColors.hysteresisRight,
-         label:String.raw`\mathrm{BT}_{${index+1},\mathrm{Hys}}^{${minus?'-':'+'}}`,
-         inspectionLabel:minus?'Interseção da histerese com Bogdanov–Takens à esquerda':
-           'Interseção da histerese com Bogdanov–Takens à direita'}
-     })),
-     ...['left','right'].flatMap(side=>{
-       const left=side==='left'
-       const points=(hysteresisIntersections?.secondaryCandidates??[]).flatMap(point=>{
-         const {tau,zc}=point
-         const Y=left?-point.Y:point.Y
-         if(Y<YMin||Y>YMax)return []
-         const onBranch=secondaryBifurcations[side].some(([a,b])=>{
-           if(Math.abs(zc-a[2])>1e-9||tau<a[0]-1e-8||tau>b[0]+1e-8)return false
-           const branchY=a[1]+(b[1]-a[1])*(tau-a[0])/(b[0]-a[0])
-           return Math.abs(Y-branchY)<1e-6
-         })
-         return onBranch?[{tau,Y,zc}]:[]
-       })
-       return points.map((point,index)=>({...point,id:`hys-b-${side}-${index}`,
-         kind:left?'hysteresisSecondaryMinus':'hysteresisSecondaryPlus',
-         shape:'square',color:left?waveColors.hysteresisLeft:waveColors.hysteresisRight,
-         label:String.raw`\mathcal B_{${index+1},\mathrm{Hys}}^{${left?'-':'+'}}`,
-         inspectionLabel:left?'Interseção da histerese com a bifurcação secundária à esquerda':
-           'Interseção da histerese com a bifurcação secundária à direita'}))
-     }),
+     ...curveIntersections.filter(({tau,Y})=>tau>=tauMin&&tau<=tauMax&&Y>=YMin&&Y<=YMax)
+       .map(point=>({...point,shape:'square'})),
      ...inflectionCoincidence.map(({tau,Y,zc,index,tex})=>({tau,Y,zc,id:`j-e-${index-1}`,kind:'inflectionCoincidence',
        shape:'square',color:'#bd95b0',inspectionLabel:'Cruzamento da inflexão com a coincidência, onde chegam as bifurcações secundárias. Em Y=0, o traço e o determinante se anulam dos dois lados (condições de Bogdanov–Takens).',
        inspectionNote:index===1&&isBtRealPolesFlow(p)
@@ -915,24 +872,20 @@ export default function App({initialLoad=null,onRestart=null}){
        ]
      }),
    ]
- },[YMin,YMax,sharedLoci,hysteresisIntersections,secondaryBifurcations,inflectionCoincidence,seededCurves3D,p,resolvedTheme])
+ },[tauMin,tauMax,YMin,YMax,curveIntersections,inflectionCoincidence,seededCurves3D,p])
+ const stateLocusVisibility={E:[showCoincidence,setShowCoincidence],DS:[showDS,setShowDS],J:[showJ,setShowJ],'BT-':[showBTMinus,setShowBTMinus],'BT+':[showBTPlus,setShowBTPlus],'B-':[showSecondaryLeft,setShowSecondaryLeft],'B+':[showSecondaryRight,setShowSecondaryRight],'Hys-':[showHysteresisMinus,setShowHysteresisMinus],'Hys+':[showHysteresisPlus,setShowHysteresisPlus]};
  // E_{1,s} where the slow rarefaction ends on the coincidence is also the end point of the
  // slow wave: one point, one switch. Its marker is the wave's, so it is not drawn twice.
  const slowEnd=slowArc3D?.coincidence
  const slowEndIntersectionId=slowEnd&&intersectionPoints.find(q=>q.kind==='coincidence'&&q.family==='s'&&
    Math.hypot(q.tau-slowEnd.tau,q.zc-slowEnd.zc)<1e-4)?.id
- const isIntersectionVisible=point=>point.id===slowEndIntersectionId?showSlowRarefactionCoincidence:intersectionPointVisibility[point.id]??(point.kind==='doubleSonic'?showDS&&showJ:
-   point.kind==='doubleSonicBtMinus'?showDS&&showBTMinus:
-   point.kind==='doubleSonicBtPlus'?showDS&&showBTPlus:
-   point.kind==='hysteresisBtMinus'?showHysteresisMinus&&showBTMinus:
-   point.kind==='hysteresisBtPlus'?showHysteresisPlus&&showBTPlus:
-   point.kind==='hysteresisSecondaryMinus'?showHysteresisMinus&&showSecondaryLeft:
-   point.kind==='hysteresisSecondaryPlus'?showHysteresisPlus&&showSecondaryRight:
+ const isIntersectionVisible=point=>point.id===slowEndIntersectionId?showSlowRarefactionCoincidence:intersectionPointVisibility[point.id]??(point.loci?point.loci.every(id=>stateLocusVisibility[id][0]):
    point.kind==='inflectionCoincidence'?false:
    (point.family==='s'?showFullPsRarefaction:showRightSeededRarefaction)&&(point.kind==='inflection'?showJ:showCoincidence))
  const sceneIntersectionPoints=intersectionPoints.filter(point=>point.id!==slowEndIntersectionId)
    .map(point=>({...point,visible:isIntersectionVisible(point),explicitlyHidden:intersectionPointVisibility[point.id]===false}))
- const stateLocusVisibility={E:[showCoincidence,setShowCoincidence],DS:[showDS,setShowDS],J:[showJ,setShowJ],'BT-':[showBTMinus,setShowBTMinus],'BT+':[showBTPlus,setShowBTPlus],'B-':[showSecondaryLeft,setShowSecondaryLeft],'B+':[showSecondaryRight,setShowSecondaryRight],'Hys-':[showHysteresisMinus,setShowHysteresisMinus],'Hys+':[showHysteresisPlus,setShowHysteresisPlus]};
+ const planeIntersections=curveIntersections.map(point=>({...point,visible:isIntersectionVisible(point)}))
+ const setIntersectionVisible=(id,checked)=>setIntersectionPointVisibility(previous=>({...previous,[id]:checked}))
  const visibleSharedLoci=useMemo(()=>sharedLoci.filter(item=>item.id==='E'?showCoincidence:item.id==='DS'?showDS:showJ),[sharedLoci,showCoincidence,showDS,showJ]);
  const [showKMinusArrows,setShowKMinusArrows]=useState(false)
  const [showKMinusEquilibria,setShowKMinusEquilibria]=useState(false)
@@ -1015,7 +968,7 @@ export default function App({initialLoad=null,onRestart=null}){
    solution:solutionSnapshot?.candidates===profileCandidates?solutionSnapshot:null,riemannStates,candidatesStale,
    candidateIndex:displayedCandidateIndex,onSelectCandidate:selectRiemannCandidate}
  const stateSpacePanel=stateSpaceActive?(
-   <StateSpaceDialog sharedXiState={sharedXi} onSharedXiChange={setSharedXi} physical={physicalPanel} statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={setRestoredStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGeneratorProjection?.candidate===stateCandidate&&nativeGeneratorProjection?.p===p?nativeGeneratorProjection.source:null} ksConnection={ksStateConnection} showJ={showJ} sharedLoci={visibleSharedLoci} locusVisibility={stateLocusVisibility} locusWindow={activeWorkspace==='states'?stateLocusWindow:null} sonicMeshMode={sonicMeshMode} chainExample={chainExample} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={buildCandidates} inline open onClose={()=>setActiveWorkspace('3d')} statePanelRequest={statePanelRequest} state={state} projectionRequest={projectionRequest} onInspectWavePoint3D={inspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={togglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p} tauMin={tauMin} tauMax={tauMax} showRarefaction={showRareCurves} riemannStates={riemannStates} onChangeRiemannState={figure7Active?(side,coords)=>{if(side==='right')changeRiemannState(side,coords)}:changeRiemannState} onProfileCandidates={updateProfileCandidates} onSolutionSelection={setSolutionSnapshot} selectedCandidateIndex={displayedCandidateIndex} onSelectCandidate={selectRiemannCandidate}/>
+   <StateSpaceDialog sharedXiState={sharedXi} onSharedXiChange={setSharedXi} physical={physicalPanel} statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={setRestoredStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGeneratorProjection?.candidate===stateCandidate&&nativeGeneratorProjection?.p===p?nativeGeneratorProjection.source:null} ksConnection={ksStateConnection} showJ={showJ} curveIntersections={planeIntersections} onCurveIntersectionVisibility={setIntersectionVisible} sharedLoci={visibleSharedLoci} locusVisibility={stateLocusVisibility} locusWindow={activeWorkspace==='states'?stateLocusWindow:null} sonicMeshMode={sonicMeshMode} chainExample={chainExample} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={buildCandidates} inline open onClose={()=>setActiveWorkspace('3d')} statePanelRequest={statePanelRequest} state={state} projectionRequest={projectionRequest} onInspectWavePoint3D={inspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={togglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p} tauMin={tauMin} tauMax={tauMax} showRarefaction={showRareCurves} riemannStates={riemannStates} onChangeRiemannState={figure7Active?(side,coords)=>{if(side==='right')changeRiemannState(side,coords)}:changeRiemannState} onProfileCandidates={updateProfileCandidates} onSolutionSelection={setSolutionSnapshot} selectedCandidateIndex={displayedCandidateIndex} onSelectCandidate={selectRiemannCandidate}/>
  ):lastStateSpacePanel.current
  // The panel element is new on every render, so this runs after every render while active.
  useLayoutEffect(()=>{
@@ -1272,7 +1225,7 @@ export default function App({initialLoad=null,onRestart=null}){
   </div>
 </details><HugoniotCharacteristicPointVisibility {...{showForwardFastCharacteristicPoint,setShowForwardFastCharacteristicPoint,showBackwardSlowCharacteristicPoint,setShowBackwardSlowCharacteristicPoint,showForwardCharacteristicPoint,setShowForwardCharacteristicPoint,showBackwardCharacteristicPoint,setShowBackwardCharacteristicPoint}}/>
 <IntegralIntersectionVisibility points={intersectionPoints} states={riemannStates} pending={seededWavesPending} isVisible={isIntersectionVisible}
-  onChange={(id,checked)=>id===slowEndIntersectionId?setShowSlowRarefactionCoincidence(checked):setIntersectionPointVisibility(previous=>({...previous,[id]:checked}))}/>
+  onChange={(id,checked)=>id===slowEndIntersectionId?setShowSlowRarefactionCoincidence(checked):setIntersectionVisible(id,checked)}/>
 <SonicIntersectionVisibility pending={seededWavesPending&&Boolean(riemannStates.left)} report={forwardSonicReport} visibility={forwardSonicPointVisibility} defaultVisible={false} onChange={(id,visible)=>setForwardSonicPointVisibility(old=>({...old,[id]:visible}))} junction={seededCurves3D.find(q=>q.kind==='nonlocal')?.junction}/><SonicIntersectionVisibility pending={seededWavesPending&&Boolean(riemannStates.left)} report={forwardPlusReport} visibility={visibleForwardPlusPoints} defaultVisible={false} onChange={changeForwardPlusPoint}/>{reflectedSonicReports.toReversed().map(report=><SonicIntersectionVisibility key={report.sonicSide} reflected report={report}
   defaultVisible={false} visibility={visibleReflectedSonicPoints}
   onChange={changeReflectedSonicPoint}/>)}

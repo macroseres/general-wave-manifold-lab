@@ -15,6 +15,7 @@ import {forwardSonicIntersections,reflectedBackwardSonicIntersections,sonicInter
 import {rarefactionFieldSvgColor,sonicSideColors,waveFamilyColors} from '../config/waveColors.js'
 import {waveState} from '../math/manifold/waveState.js'
 import {inflectionCoincidenceStatePoints} from '../geometry/sonic/btDiskProjection.js'
+import {groupProjectedPoints,projectManifoldPoint} from '../geometry/lociIntersections.js'
 import SceneVisibilityRow from './SceneVisibilityRow.jsx'
 import {locusGroups,locusPresentation,projectBtPaths,projectedBtDiskLoci,projectedBtLoci,projectedCoincidenceLocus,projectedDoubleSonicLocus,projectedHysteresisLoci,projectedSecondaryBifurcationLoci,stateInflectionProjection} from '../geometry/sharedProjectedLoci.js'
 import {stateRarefactionGeometry} from '../geometry/state/stateRarefactionGeometry.js'
@@ -311,7 +312,7 @@ function useInflectionProjection(p,visible,uMin,uMax,vMin,vMax,radial){
 
 const PhysicalSpaceDialog=lazy(()=>import('./PhysicalSpaceDialog.jsx'))
 
-export default function StateSpaceDialog({sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,onRestoreStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},locusWindow,btCurveMode,sonicMeshMode,open,onClose,inline=false,state,p,tauMin,tauMax,riemannStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,selectedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
+export default function StateSpaceDialog({sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,onRestoreStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},curveIntersections=[],onCurveIntersectionVisibility,locusWindow,btCurveMode,sonicMeshMode,open,onClose,inline=false,state,p,tauMin,tauMax,riemannStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,selectedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   useEffect(()=>{if(!open||inline)return undefined;const key=e=>{if(e.key==='Escape'&&!e.defaultPrevented)onClose()};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[open,onClose,inline])
   const [showRarefactionField,setShowRarefactionField]=useWorkspacePreference('states.showRarefactionField', false)
   const data=useMemo(()=>{
@@ -326,7 +327,7 @@ export default function StateSpaceDialog({sharedXiState,onSharedXiChange,physica
   const rightHugoniot=useMemo(()=>riemannHugoniotCurve(rightState,p,'backward'),[rightState,p])
   const riemannHugoniot=useMemo(()=>({left:leftHugoniot,right:rightHugoniot}),[leftHugoniot,rightHugoniot])
   if(!open)return null
-  return <div className={inline?"inlineWorkspaceBackdrop":"localChartBackdrop"} onPointerDown={inline?undefined:onClose}><section className={inline?"localChartDialog inlineWorkspaceDialog":"localChartDialog"} onPointerDown={e=>e.stopPropagation()} aria-modal={inline?undefined:"true"} role="dialog" aria-label="Espaço de estados (u, v)">{!inline&&<header><h2 id="state-space-title">Espaço de estados (u, v)</h2><button onClick={onClose}>Fechar</button></header>}{!data?<div className="localChartBody"><p>O ponto atual não possui uma fibra regular para definir a janela do espaço de estados.</p></div>:<StatePlot sharedXiState={sharedXiState} onSharedXiChange={onSharedXiChange} physical={physical} statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={onRestoreStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGenerators} ksConnection={ksConnection} tauMin={tauMin} tauMax={tauMax} showRarefactionField={showRarefactionField} setShowRarefactionField={setShowRarefactionField} chainExample={chainExample} statePanelRequest={statePanelRequest} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={onBuildCandidates} showJ={showJ} sharedLoci={sharedLoci} locusVisibility={locusVisibility} locusWindow={locusWindow} btCurveMode={btCurveMode} sonicMeshMode={sonicMeshMode} geometry={data} riemannHugoniot={riemannHugoniot} riemannStates={riemannStates} onChangeRiemannState={onChangeRiemannState} onProfileCandidates={onProfileCandidates} onSolutionSelection={onSolutionSelection} selectedCandidateIndex={selectedCandidateIndex} onSelectCandidate={onSelectCandidate} projectionRequest={projectionRequest} onInspectWavePoint3D={onInspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={onTogglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p}/>}</section></div>
+  return <div className={inline?"inlineWorkspaceBackdrop":"localChartBackdrop"} onPointerDown={inline?undefined:onClose}><section className={inline?"localChartDialog inlineWorkspaceDialog":"localChartDialog"} onPointerDown={e=>e.stopPropagation()} aria-modal={inline?undefined:"true"} role="dialog" aria-label="Espaço de estados (u, v)">{!inline&&<header><h2 id="state-space-title">Espaço de estados (u, v)</h2><button onClick={onClose}>Fechar</button></header>}{!data?<div className="localChartBody"><p>O ponto atual não possui uma fibra regular para definir a janela do espaço de estados.</p></div>:<StatePlot sharedXiState={sharedXiState} onSharedXiChange={onSharedXiChange} physical={physical} statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={onRestoreStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGenerators} ksConnection={ksConnection} tauMin={tauMin} tauMax={tauMax} showRarefactionField={showRarefactionField} setShowRarefactionField={setShowRarefactionField} chainExample={chainExample} statePanelRequest={statePanelRequest} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={onBuildCandidates} showJ={showJ} sharedLoci={sharedLoci} locusVisibility={locusVisibility} curveIntersections={curveIntersections} onCurveIntersectionVisibility={onCurveIntersectionVisibility} locusWindow={locusWindow} btCurveMode={btCurveMode} sonicMeshMode={sonicMeshMode} geometry={data} riemannHugoniot={riemannHugoniot} riemannStates={riemannStates} onChangeRiemannState={onChangeRiemannState} onProfileCandidates={onProfileCandidates} onSolutionSelection={onSolutionSelection} selectedCandidateIndex={selectedCandidateIndex} onSelectCandidate={onSelectCandidate} projectionRequest={projectionRequest} onInspectWavePoint3D={onInspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={onTogglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p}/>}</section></div>
 }
 
 // Distinct from the family colors of wave curves (Plohr, visualization note).
@@ -354,7 +355,7 @@ function selectionMessage(selection,profiles,model){
   return prefix+'todas as cadeias encontradas violam o critério.'
 }
 
-function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,tauMin,tauMax,showRarefactionField,setShowRarefactionField,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},locusWindow,btCurveMode,sonicMeshMode,geometry:g,riemannHugoniot,riemannStates:initialStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,p,selectedCandidateIndex:requestedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
+function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,tauMin,tauMax,showRarefactionField,setShowRarefactionField,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},curveIntersections=[],onCurveIntersectionVisibility,locusWindow,btCurveMode,sonicMeshMode,geometry:g,riemannHugoniot,riemannStates:initialStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,p,selectedCandidateIndex:requestedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   const riemannStates=initialStates??EMPTY_RIEMANN_STATES
   const [admissibilityModelPreference,setAdmissibilityModelId]=useWorkspacePreference('states.admissibilityModel',defaultAdmissibilityModel)
   const admissibilityModelId=admissibilityModel(admissibilityModelPreference).id
@@ -608,9 +609,18 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   const [windowHistory,setWindowHistory]=useWorkspacePreference('states.windowHistory', [])
   const [inspectCurves,setInspectCurves]=useState(false)
   const [tangencyVisibility,setTangencyVisibility]=useWorkspacePreference('states.tangencies',{})
-  const [selectedTangency,setSelectedTangency]=useState(null)
+  const [selectedCurvePointId,setSelectedCurvePointId]=useState(null)
   const tangencies=useMemo(()=>inflectionCoincidenceStatePoints(p),[p])
-  const activeTangency=inspectCurves&&tangencies.includes(selectedTangency)&&tangencyVisibility[selectedTangency.index]===true?selectedTangency:null
+  // The points where the curves of the manifold meet, projected with the labels of the 3D view.
+  const curvePoints=useMemo(()=>groupProjectedPoints([
+    ...tangencies.filter(({index})=>tangencyVisibility[index]===true).map(({index,tex,point})=>({
+      id:`j-e-${index-1}`,label:tex,point,color:'#bd95b0',inspectionLabel:'Interseção da inflexão com a coincidência'})),
+    ...curveIntersections.flatMap(item=>{
+      const point=item.visible?projectManifoldPoint(item,p,stateProjection):null
+      return point?[{...item,point}]:[]
+    }),
+  ]),[tangencies,tangencyVisibility,curveIntersections,p,stateProjection])
+  const activeCurvePoint=inspectCurves&&selectedCurvePointId?curvePoints.find(({members})=>members.some(({id})=>id===selectedCurvePointId)):null
   const [inspectedSonicContact,setInspectedSonicContact]=useState(null)
   const [showCoordinates,setShowCoordinates]=useWorkspacePreference('states.showCoordinates', true)
   const [showAxes,setShowAxes]=useWorkspacePreference('states.showAxes',true)
@@ -882,7 +892,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   const restorePointView=useEffectEvent(({view})=>{
     if(view)applyWindow(view.window)
     setTangencyVisibility(view?.tangencyVisibility??{})
-    setSelectedTangency(null)
+    setSelectedCurvePointId(null)
   })
   useEffect(()=>{
     if(!restoredStatePointView||appliedPointView.current===restoredStatePointView)return
@@ -1066,7 +1076,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     if(e.button!==0)return
     if(inspectCurves&&!placement){
       setInspectedSonicContact(null)
-      setSelectedTangency(null)
+      setSelectedCurvePointId(null)
       const pixel=plotPixel(e)
       if(pixel&&selectedCurvePoint&&Math.hypot(pixel.x-selectedCurvePoint.x,pixel.y-selectedCurvePoint.y)<=10){
         inspectionDrag.current={pointerId:e.pointerId,key:selectedProjectedCurve.key,x:e.clientX,y:e.clientY,moved:false}
@@ -1351,10 +1361,10 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
 
   // Posicionamento somente visual: preserva as coordenadas dos marcadores.
   const inLabelView=({u,v})=>radial||u>=view.uMin&&u<=view.uMax&&v>=view.vMin&&v<=view.vMax
-  const plottedContacts=tangencies.filter(({index,point})=>tangencyVisibility[index]===true&&inLabelView(point))
+  const plottedCurvePoints=curvePoints.filter(({point})=>inLabelView(point))
   const labelPoints=[...Object.values(riemannStates).filter(Array.isArray).map(([u,v])=>({u,v})),
     ...(showChain?[...activeStates.filter(Array.isArray),...chainGeometry.junctions.filter((_,i)=>isChainJunctionVisible(i))].map(([u,v])=>({u,v})):[]),
-    ...plottedContacts.map(({point})=>point),...(requestedProjectionVisible?[requestedProjectionPoint]:[])].filter(inLabelView)
+    ...plottedCurvePoints.map(({point})=>point),...(requestedProjectionVisible?[requestedProjectionPoint]:[])].filter(inLabelView)
   const labelChainPaths=useMemo(()=>showChain?chainGeometry.segments.map(segment=>
     (segment.type==='shock'?segment.arc.points:segment.path??segment.states??[segment.from,segment.to]).map(([u,v])=>({u,v}))):[],[showChain,chainGeometry])
   const curveLabelObstacles=useMemo(()=>labelCurveSegments([...locusLabelLayers.flatMap(layer=>layer.data),...labelChainPaths],view),[locusLabelLayers,labelChainPaths,view])
@@ -1388,7 +1398,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   const middleTex=i=>middleStates.length>1?`U_${i+1}`:'U_M'
   const middleLabels=middleStates.map(U=>showChainLabels&&(pointVisibility.middle||!showChain||plotIsolated)?reserveLabel(U,2,26):null)
   const junctionLabels=showChainLabels?chainGeometry.junctions.map((point,i)=>isChainJunctionVisible(i)?reserveLabel(point,4+i%2,32):null):[]
-  const tangencyLabels=Object.fromEntries(plottedContacts.map(({index,point:{u,v}})=>[index,reserveLabel([u,v],0,42)]))
+  const curvePointLabels=plottedCurvePoints.map(({point:{u,v},members})=>reserveLabel([u,v],0,44*members.length))
   const projectionLabel=requestedProjectionVisible?reserveLabel([requestedProjectionPoint.u,requestedProjectionPoint.v],6,48):null
   const labelReservations=JSON.stringify([...arrowObstacles,...occupiedLabels])
   const graphLabels=useMemo(()=>placeGraphLabels([...visibleRarefactionLayers,...locusLabelLayers],
@@ -1689,6 +1699,15 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
           <small className="statePanelHint">Este controle também afeta os candidatos a estado intermediário encontrados pela busca de dois choques.</small>}
       </div>
     </details>
+    {curveIntersections.length>0&&<details className="statePanelSection workspaceDisclosure" data-activity-section="points" open>
+      <summary>Interseções das curvas da variedade</summary>
+      <div className="statePanelSectionBody">
+        <small className="statePanelHint">Os mesmos pontos da Variedade 3D, projetados por <MathLabel>{stateProjection==='minus'?String.raw`\pi_-`:String.raw`\pi_+`}</MathLabel>. Cada ponto aparece quando as duas curvas estão visíveis.</small>
+        {curveIntersections.map(({id,label,inspectionLabel,color,visible})=><SceneVisibilityRow key={id} tex={label}
+          label={inspectionLabel} color={color} checked={visible}
+          onChange={event=>onCurveIntersectionVisibility?.(id,event.target.checked)}/>)}
+      </div>
+    </details>}
     {tangencies.length>0&&<details className="statePanelSection workspaceDisclosure" data-activity-section="points" open>
       <summary>Inflexão e coincidência</summary>
       <div className="statePanelSectionBody">{tangencies.map(({index,tex})=><SceneVisibilityRow key={index} tex={tex}
@@ -1696,7 +1715,6 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
         onChange={event=>{
           const checked=event.target.checked
           setTangencyVisibility(previous=>({...previous,[index]:checked}))
-          if(!checked&&selectedTangency?.index===index)setSelectedTangency(null)
         }}/>)}</div>
     </details>}
     {chainGeometry.junctions.length>0&&<details className="statePanelSection workspaceDisclosure" data-activity-section="points" open>
@@ -1953,11 +1971,11 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
         diagnostic={sampledShockDiagnostic} onPosition={updateSectorPosition}/>}
       {figureVisible&&<Figure3aInspection figure={axisFigure} present={showClassifiedHugoniot?new Set(visibleClassifiedArcs.map(({key})=>key)):undefined} comparison={studyComparison} diagnostic={sampledShockDiagnostic}
         showReference={showFigureReference} onToggleReference={e=>setShowFigureReference(e.target.checked)}/>}
-      {activeTangency&&<div className="stateInspectionSummary" role="status">
-        <strong><MathLabel>{activeTangency.tex}</MathLabel> · Interseção da inflexão com a coincidência</strong>
-        <dl>{['u','v'].map(key=><div key={key}><dt><MathLabel>{key}</MathLabel></dt><dd>{activeTangency.point[key].toFixed(6)}</dd></div>)}</dl>
+      {activeCurvePoint&&<div className="stateInspectionSummary" role="status">
+        {activeCurvePoint.members.map(({id,label,inspectionLabel})=><strong key={id}><MathLabel>{label}</MathLabel> · {inspectionLabel}</strong>)}
+        <dl>{['u','v'].map(key=><div key={key}><dt><MathLabel>{key}</MathLabel></dt><dd>{activeCurvePoint.point[key].toFixed(6)}</dd></div>)}</dl>
       </div>}
-      {!activeTangency&&activeSonicContact&&<div className="stateInspectionSummary" role="status">
+      {!activeCurvePoint&&activeSonicContact&&<div className="stateInspectionSummary" role="status">
         <strong>{activeSonicContact.tex?'Contato sônico':'Contato sônico candidato'} · {activeSonicContact.event.family==='slow'?'família lenta':'família rápida'}</strong>
         {activeSonicContact.tex&&<span><MathLabel>{activeSonicContact.tex}</MathLabel></span>}
         <dl className="stateConstructionMetrics">
@@ -1969,12 +1987,12 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
         </dl>
         {!activeSonicContact.tex&&<small>Correspondência com a Variedade 3D ainda em aberto.</small>}
       </div>}
-      {!activeTangency&&!activeSonicContact&&!selectedProjectedCurve&&<div className="stateInspectionEmpty" role="status">
+      {!activeCurvePoint&&!activeSonicContact&&!selectedProjectedCurve&&<div className="stateInspectionEmpty" role="status">
         <strong>{lastInspectedPoint?'Nenhuma curva próxima':'Selecione uma curva'}</strong>
         <small>{inspectCurves?'Clique sobre um traço no gráfico para ver as coordenadas do ponto mais próximo.':
           'Ative a ferramenta abaixo e clique em uma curva do gráfico.'}</small>
       </div>}
-      {!activeTangency&&!activeSonicContact&&selectedProjectedCurve&&<>
+      {!activeCurvePoint&&!activeSonicContact&&selectedProjectedCurve&&<>
         <div className="stateInspectionSummary" role="status">
           <strong>{selectedProjectedCurve.title}</strong>
           {selectedProjectedCurve.sourceSide!=='—'&&<span>Projeção <MathLabel>{selectedProjectedCurve.sourceSide==='minus'?String.raw`\pi_-`:String.raw`\pi_+`}</MathLabel></span>}
@@ -2458,23 +2476,25 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
         project={([u,v])=>[sx({u,v},view),sy({u,v},view)]}/></g>}
 
       {selectedCurvePoint&&<circle cx={selectedCurvePoint.x} cy={selectedCurvePoint.y} r="4.5" fill="#fff" stroke="#111820" strokeWidth="1.5" vectorEffect="non-scaling-stroke" style={{cursor:inspectCurves?'grab':undefined}} pointerEvents={inspectCurves?'all':'none'} aria-label="Ponto selecionado no traçado da curva"/>}
-      <g>{plottedContacts.map(contact=>{
-        const {index,point,tex}=contact
+      <g>{plottedCurvePoints.map(({key,point,color,tex,members},i)=>{
         const x=sx(point,view),y=sy(point,view)
         const inspect=()=>{
-          setSelectedTangency(contact)
+          setSelectedCurvePointId(key)
           setInspectedSonicContact(null)
           setSelectedCurveKey(null)
           setActivity('inspection')
           setActivityPanelOpen(true)
         }
-        return <g key={index} aria-label={`Ponto J ${index} da coincidência`} role={inspectCurves?'button':'img'} tabIndex={inspectCurves?0:undefined}
-          pointerEvents={inspectCurves?'all':'none'} style={inspectCurves?{cursor:'pointer'}:undefined}
+        const name=[...new Set(members.map(({inspectionLabel})=>inspectionLabel))].join(' · ')
+        const r=STATE_MARKER_SIZE_2D.intersection
+        return <g key={key} className="stateCurveIntersection" data-curve-intersection={members.map(({id})=>id).join(' ')} aria-label={name} role={inspectCurves?'button':'img'} tabIndex={inspectCurves?0:undefined}
+          pointerEvents="all" style={{'--point-color':color,cursor:inspectCurves?'pointer':undefined}}
           onPointerDown={inspectCurves?event=>{if(event.button===0){event.stopPropagation();inspect()}}:undefined}
           onKeyDown={inspectCurves?event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();inspect()}}:undefined}>
+          <title>{`${name} · (${point.u.toPrecision(6)}, ${point.v.toPrecision(6)})`}</title>
           <circle cx={x} cy={y} r="8" fill="transparent"/>
-          <circle cx={x} cy={y} r={STATE_MARKER_SIZE_2D.intersection} fill={activeTangency===contact?'#fff':'#bd95b0'} stroke="var(--gwml-chart-background)" strokeWidth="1"/>
-          <StateMathAnnotation {...tangencyLabels[index]} tex={tex}/>
+          <rect x={x-r} y={y-r} width={2*r} height={2*r} fill={activeCurvePoint?.key===key?'#fff':color} stroke="var(--gwml-chart-background)" strokeWidth="1"/>
+          <StateMathAnnotation {...curvePointLabels[i]} tex={tex}/>
         </g>
       })}</g>
       {selectedProjectedCurve&&<path d={pathData(selectedProjectedCurve.points,view)} fill="none" style={{stroke:'var(--gwml-text-primary)'}} strokeWidth={scientificCurveStyle('selected').strokeWidth} strokeDasharray={selectedProjectedCurve.dash??scientificCurveStyle(selectedProjectedCurve.curveKind??'locus').strokeDasharray} strokeLinecap="round" opacity="0.95" pointerEvents="none" className="stateInspectedCurve" aria-label="Curva projetada selecionada"/>}
@@ -2495,7 +2515,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
           const event=finiteContacts[side].find(candidate=>candidate.refinement?.status==='converged'&&
             Math.hypot(candidate.refinement.point[0]-u,candidate.refinement.point[1]-v)<=1e-6*(1+Math.hypot(u,v)))
           const inspect=()=>{
-            setSelectedTangency(null)
+            setSelectedCurvePointId(null)
             setInspectedSonicContact({event,point,side,tex})
             setActivity('inspection')
             setActivityPanelOpen(true)
@@ -2519,7 +2539,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
           if(refined&&projectedSonicRoots[side].some(root=>
             Math.hypot(root.state[0]-point[0],root.state[1]-point[1])<=1e-6*(1+Math.hypot(...point))))return null
           const inspectContact=()=>{
-            setSelectedTangency(null)
+            setSelectedCurvePointId(null)
             setInspectedSonicContact({event,point,side})
             setActivity('inspection')
             setActivityPanelOpen(true)

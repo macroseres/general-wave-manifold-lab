@@ -635,6 +635,14 @@
   transform-origin: left center;
 }
 
+/* Points where two manifold curves meet: colored as in the 3D view, and lighter
+   than the Riemann states because several of them can sit close together. */
+.stateSelectablePlot .stateCurveIntersection .stateMathAnnotation {
+  color: light-dark(color-mix(in srgb, var(--point-color) 55%, #000), var(--point-color));
+  font-size: .86em;
+  text-shadow: 0 0 2px var(--gwml-chart-background), 0 0 4px var(--gwml-chart-background);
+}
+
 .stateSelectablePlot .stateMathAnnotation[data-anchor="end"] {
   transform-origin: right center;
   transform: translateX(-100%) scale(var(--state-label-scale-x, 1), var(--state-label-scale-y, 1));
