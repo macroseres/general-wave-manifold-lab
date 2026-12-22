@@ -17,21 +17,38 @@ function browserLanguage(languages=navigator.languages?.length?navigator.languag
   return 'en'
 }
 
-function makeEnglishTranslator(messages){
-  const catalog=Object.fromEntries(Object.entries(messages).map(([key,value])=>[normalize(key),value.trim()]))
+const escapePattern=text=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+const hole='{}'
+
+/** Catalog lookup in three steps: the whole text; a sentence template, where
+ * each {} stands for a value that is translated in turn; known fragments. */
+export function makeEnglishTranslator(messages){
+  const entries=Object.entries(messages).map(([key,value])=>[normalize(key),value.trim()])
+  const catalog=Object.fromEntries(entries.filter(([key])=>!key.includes(hole)))
+  // Most specific template first: the one with more fixed text.
+  const templates=entries.filter(([key])=>key.includes(hole)).sort(([a],[b])=>b.length-a.length)
+    .map(([key,value])=>({pattern:new RegExp('^'+key.split(hole).map(escapePattern).join('(.*?)')+'$','u'),parts:value.split(hole)}))
   const fragments=Object.keys(catalog).filter(key=>key.length>=4&&/\p{L}/u.test(key))
-    .sort((a,b)=>b.length-a.length).map(key=>key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))
+    .sort((a,b)=>b.length-a.length).map(escapePattern)
   const pattern=fragments.length?new RegExp('(?<![\\p{L}\\p{N}_])(?:'+fragments.join('|')+')(?![\\p{L}\\p{N}_])','gu'):null
+  const fillTemplate=text=>{
+    for(const {pattern,parts} of templates){
+      const values=text.match(pattern)?.slice(1)
+      if(values)return parts.map((part,i)=>part+(i<values.length?lookup(values[i]):'')).join('')
+    }
+    return null
+  }
+  const lookup=text=>Object.hasOwn(catalog,text)?catalog[text]:
+    fillTemplate(text)??(pattern?text.replace(pattern,match=>catalog[match]):text)
   return text=>{
     const normalized=normalize(text)
     if(!/\p{L}/u.test(normalized))return text
-    const translated=Object.hasOwn(catalog,normalized)?catalog[normalized]:
-      pattern?normalized.replace(pattern,match=>catalog[match]):normalized
+    const translated=lookup(normalized)
     return translated===normalized?text:text.replace(/\S[\s\S]*\S|\S/u,()=>translated)
   }
 }
 
-const english=makeEnglishTranslator(englishCatalog)
+export const english=makeEnglishTranslator(englishCatalog)
 
 // Translate the rendered labels, including messages supplied by numerical
 // reports. Keep IDs, input values, links, data attributes and KaTeX intact.

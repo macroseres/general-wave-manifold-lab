@@ -1802,7 +1802,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       <summary>Janela guardada</summary>
       <div className="statePanelSectionBody">
         <small className="statePanelHint">{savedWindow
-          ?<>Janela neste navegador. <MathLabel>u</MathLabel> de {Number(savedWindow.uMin.toPrecision(5))} a {Number(savedWindow.uMax.toPrecision(5))}, <MathLabel>v</MathLabel> de {Number(savedWindow.vMin.toPrecision(5))} a {Number(savedWindow.vMax.toPrecision(5))}.</>
+          ?<>Janela neste navegador. <MathLabel>u</MathLabel>{` de ${Number(savedWindow.uMin.toPrecision(5))} a ${Number(savedWindow.uMax.toPrecision(5))}, `}<MathLabel>v</MathLabel>{` de ${Number(savedWindow.vMin.toPrecision(5))} a ${Number(savedWindow.vMax.toPrecision(5))}.`}</>
           :'Nenhuma janela guardada neste navegador.'}</small>
         <div className="stateViewportActions">
           <button type="button" onClick={saveCurrentWindow}>{savedWindow?'Substituir pela janela atual':'Guardar janela atual'}</button>

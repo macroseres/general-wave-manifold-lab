@@ -492,7 +492,7 @@ function describeLines(B,name,{short=false}={},where=' fora do contato'){
   if(!B)return `${name}: —`
   if(!B.lines)return `${name}: nenhuma reta real`
   const lines=plural(B.lines,'reta','retas')
-  const tangent=B.tangent===B.lines?(B.lines===1?'tangente a ℰ':'tangentes a ℰ'):`${B.tangent} tangente${B.tangent===1?'':'s'} a ℰ`
+  const tangent=B.tangent===B.lines?(B.lines===1?'tangente a ℰ':'tangentes a ℰ'):`${B.tangent} ${B.tangent===1?'tangente a ℰ':'tangentes a ℰ'}`
   if(short)return `${name}: ${lines} ${tangent}`
   if(!B.crossings.length)return `${name}: ${lines} ${tangent}`
   const counts=[...new Set(B.crossings)]

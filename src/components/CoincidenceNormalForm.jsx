@@ -79,7 +79,7 @@ export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
   </label>
   const zeroLinear=linearKeys.filter(key=>key!==linearKey).map(texName).join('=')
   return <><details className="workspaceDisclosure" open>
-    <summary>Parâmetros da forma {kindNames[kind]}</summary>
+    <summary>{`Parâmetros da forma ${kindNames[kind]}`}</summary>
     <div className="statePanelSectionBody">
       {!current&&<p>O fluxo atual não está escrito nesta forma. O formulário começa com valores de exemplo; o painel principal mostra como reduzir o fluxo atual.</p>}
       {outside&&<p>O fluxo atual está nesta forma, mas fora do domínio normalizado <MathLabel>{elliptic?String.raw`b_{02}\ge0,\ b_{10}\in\{0,1\}`:String.raw`a_{20}\notin(0,1),\ b_{02},a_{01}\in\{0,1\}`}</MathLabel>. O painel principal mostra o representante.</p>}
@@ -106,7 +106,7 @@ export function CoincidenceFormEditor({kind,p,draft,onEdit,setP,view,onView}){
         {elliptic
           ?<p className="parametersFormNote">A escala <MathLabel>{String.raw`U=\lambda V`}</MathLabel>, <MathLabel>{String.raw`t'=t/\lambda`}</MathLabel> divide a parte linear por <MathLabel>{String.raw`\lambda`}</MathLabel>, então todo <MathLabel>{String.raw`b_{10}\ne0`}</MathLabel> equivale a <MathLabel>{String.raw`b_{10}=1`}</MathLabel>; o espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel> identifica <MathLabel>{'b_{02}'}</MathLabel> com <MathLabel>{'-b_{02}'}</MathLabel>.</p>
           :<p className="parametersFormNote">A escala em <MathLabel>v</MathLabel> leva <MathLabel>{String.raw`b_{02}\ne0`}</MathLabel> a 1, e <MathLabel>{String.raw`U=\lambda V`}</MathLabel>, <MathLabel>{String.raw`t'=t/\lambda`}</MathLabel> leva <MathLabel>{String.raw`a_{01}\ne0`}</MathLabel> a 1. Os dois representantes trocam por <MathLabel>{String.raw`a_{20}\mapsto a_{20}/(2a_{20}-1)`}</MathLabel>.</p>}
-        <button type="submit" className="parametersPrimaryAction gwmlPrimaryAction" disabled={!ready}>Aplicar forma {kindNames[kind]}</button>
+        <button type="submit" className="parametersPrimaryAction gwmlPrimaryAction" disabled={!ready}>{`Aplicar forma ${kindNames[kind]}`}</button>
         <small className="parametersFormNote">{form.label}: <MathLabel>{deltaTex[kind]}</MathLabel></small>
       </form>
     </div>
@@ -246,7 +246,7 @@ export function CoincidenceFormStage({kind,p,draft,view,onView,onPick}){
   </div>
   return <section className="parametersStage" aria-label={'Mapa da forma '+kindNames[kind]}>
     <ParameterMapToolbar label="mapa da forma normal" onZoom={zoom} onCenter={recentre} tools={tableTool}
-      title={<>Forma {kindNames[kind]} · <MathLabel>{elliptic?'a_{20}\\times b_{02}':'a_{20}'}</MathLabel></>}/>
+      title={<>{`Forma ${kindNames[kind]} · `}<MathLabel>{elliptic?'a_{20}\\times b_{02}':'a_{20}'}</MathLabel></>}/>
     <div className="parametersStageBody">
       {elliptic
         ?<CoincidenceFormMap kind={kind} showTable={showTable} disk={disk} lens={disk?lens:noLens} onLens={setLens} onWindowZoom={windowZoom} onWindow={onView} b10={b10} current={current} representatives={representatives} preview={preview} center={center} span={span} onPick={onPick}/>
@@ -655,7 +655,7 @@ export function FluxInvariants({p,onOpenForm,onOpenUmbilic}){
       <ul className="parametersRepresentativeList">{available.map(item=>{
         const linearKey=coincidenceLinearKey(item.kind)
         return <li key={item.index}>
-          <span><strong>{item.index}</strong> · forma {kindNames[item.kind]}</span>
+          <span><strong>{item.index}</strong>{` · forma ${kindNames[item.kind]}`}</span>
           <MathLabel>{item.kind==='parabolic'
             ?String.raw`a_{20}=${texNumber(item.parameters.a20)}`
             :String.raw`a_{20}=${texNumber(item.parameters.a20)},\ b_{02}=${texNumber(item.parameters.b02)},\ ${texName(linearKey)}=${texNumber(item.parameters[linearKey])}`}</MathLabel>
@@ -665,7 +665,7 @@ export function FluxInvariants({p,onOpenForm,onOpenUmbilic}){
     {hyperbolicUmbilicOf(rep)&&<HyperbolicUmbilicNote/>}
     {umbilic&&<p>Umbílico isolado, {umbilicText(umbilic)} de Schaeffer–Shearer, <MathLabel>{String.raw`(a,b)=(${texNumber(umbilic.a)},\ ${texNumber(umbilic.b)})`}</MathLabel>.</p>}
     <div className="parametersButtonRow">
-      {!available.length&&<button type="button" onClick={()=>onOpenForm(type)}>Abrir na forma {kindNames[type]}</button>}
+      {!available.length&&<button type="button" onClick={()=>onOpenForm(type)}>{`Abrir na forma ${kindNames[type]}`}</button>}
       {umbilic&&<button type="button" onClick={onOpenUmbilic}>Abrir Schaeffer–Shearer</button>}
     </div>
   </section>
@@ -678,12 +678,12 @@ function CurrentFluxReduction({kind,p,onApply,onPreview,onSelectKind,onOpenUmbil
   const umbilic=useMemo(()=>kind==='elliptic'?umbilicOf(representatives.find(item=>item.available)):null,[kind,representatives])
   return <section className="parametersPanel">
     <span className="parametersEyebrow">Fluxo atual</span>
-    <h2>Redução à forma {kindNames[kind]}</h2>
+    <h2>{`Redução à forma ${kindNames[kind]}`}</h2>
     {type!==kind?<>
       <p>A parte quadrática do fluxo atual tem coincidência <strong>{kindNames[type]}</strong>. A troca de estados preserva o tipo de <MathLabel>{String.raw`\Delta=0`}</MathLabel>, então ele não se reduz a esta forma.</p>
-      <button type="button" onClick={()=>onSelectKind(type)}>Abrir a forma {kindNames[type]}</button>
+      <button type="button" onClick={()=>onSelectKind(type)}>{`Abrir a forma ${kindNames[type]}`}</button>
     </>:<>
-      <p>Um representante por direção invariante real da parte quadrática. A troca de estados <MathLabel>{String.raw`U=AV+U_0`}</MathLabel> no referencial <MathLabel>{String.raw`x'=x-dt`}</MathLabel> leva <MathLabel>F</MathLabel> a <MathLabel>{String.raw`A^{-1}F(AV+U_0)-dV`}</MathLabel>, a menos de constante.</p>
+      <p>Um representante por direção invariante real da parte quadrática. A troca de estados <MathLabel>{String.raw`U=AV+U_0`}</MathLabel> no referencial <MathLabel>{String.raw`x'=x-dt`}</MathLabel> leva <MathLabel>F</MathLabel> em <MathLabel>{String.raw`A^{-1}F(AV+U_0)-dV`}</MathLabel>, a menos de constante.</p>
       {hyperbolicUmbilicOf(representatives.find(item=>item.available))&&<div className="parametersUmbilicNote" role="note"><HyperbolicUmbilicNote/></div>}
       {umbilic&&<div className="parametersUmbilicNote" role="note">
         <p>Com <MathLabel>{String.raw`b_{10}=0`}</MathLabel> a elipse <MathLabel>{String.raw`\Delta=0`}</MathLabel> se reduz a um ponto: o fluxo tem um umbílico isolado, {umbilicText(umbilic)} de Schaeffer–Shearer, <MathLabel>{String.raw`(a,b)=(${texNumber(umbilic.a)},\ ${texNumber(umbilic.b)})`}</MathLabel>.</p>
@@ -750,7 +750,7 @@ export default function CoincidenceFormAnalysis({kind,p,onApply,onPreview,onSele
           {kind==='parabolic'
             ?<p>Parte linear: a translação <MathLabel>{String.raw`U=U_0+V`}</MathLabel> e o referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> somam três parâmetros e anulam <MathLabel>{String.raw`a_{10},b_{10},b_{01}`}</MathLabel>. O termo <MathLabel>{String.raw`a_{01}v`}</MathLabel> não muda com a translação, porque <MathLabel>{String.raw`\partial_vF_1`}</MathLabel> não depende do estado, mas a escala <MathLabel>{String.raw`U=\lambda V`}</MathLabel>, <MathLabel>{String.raw`t'=t/\lambda`}</MathLabel> o divide por <MathLabel>{String.raw`\lambda`}</MathLabel>: <MathLabel>{String.raw`a_{01}\in\{0,1\}`}</MathLabel>, e a escala em <MathLabel>v</MathLabel> dá <MathLabel>{String.raw`b_{02}\in\{0,1\}`}</MathLabel>. Sobra um parâmetro, <MathLabel>{'a_{20}'}</MathLabel>.</p>
             :<p>Parte linear: a translação <MathLabel>{String.raw`U=U_0+V`}</MathLabel> e o referencial móvel <MathLabel>{String.raw`x'=x-dt`}</MathLabel> somam três parâmetros e anulam <MathLabel>{String.raw`a_{10},a_{01},b_{01}`}</MathLabel>; resta <MathLabel>{String.raw`b_{10}`}</MathLabel>, o <MathLabel>{String.raw`\rho`}</MathLabel> do referencial móvel. Como <MathLabel>{String.raw`\Delta`}</MathLabel> não depende de <MathLabel>d</MathLabel> e a translação só desloca a cônica, restam <MathLabel>{String.raw`(a_{20},b_{02},b_{10})`}</MathLabel>.</p>}
-          {isFolded(kind)&&<p>A escala <MathLabel>{String.raw`U=\lambda V`}</MathLabel> com <MathLabel>{String.raw`t'=t/\lambda`}</MathLabel> mantém a parte quadrática e divide a linear por <MathLabel>{String.raw`\lambda`}</MathLabel>; com <MathLabel>{String.raw`\lambda=b_{10}`}</MathLabel>, fica <MathLabel>{String.raw`b_{10}=1`}</MathLabel>. O espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel> dá <MathLabel>{String.raw`b_{02}\ge0`}</MathLabel>. A forma {kindNames[kind]} tem então dois parâmetros, <MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel>, e uma escolha: genérico (<MathLabel>{String.raw`b_{10}=1`}</MathLabel>) ou umbílico (<MathLabel>{String.raw`b_{10}=0`}</MathLabel>, <MathLabel>{String.raw`J(0)=0`}</MathLabel>{kind==='elliptic'?', Schaeffer–Shearer':', no cruzamento das retas'}).{kind==='elliptic'&&<> É a família de Palmeiras normalizada: <MathLabel>{String.raw`b_1=2a_{20}-1`}</MathLabel>, <MathLabel>{String.raw`b_2=-2b_{02}`}</MathLabel>, <MathLabel>{String.raw`c=b_{10}`}</MathLabel>, e <MathLabel>{String.raw`\delta=-16b_1^2`}</MathLabel>.</>}</p>}
+          {isFolded(kind)&&<p>A escala <MathLabel>{String.raw`U=\lambda V`}</MathLabel> com <MathLabel>{String.raw`t'=t/\lambda`}</MathLabel> mantém a parte quadrática e divide a linear por <MathLabel>{String.raw`\lambda`}</MathLabel>; com <MathLabel>{String.raw`\lambda=b_{10}`}</MathLabel>, fica <MathLabel>{String.raw`b_{10}=1`}</MathLabel>. O espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel> dá <MathLabel>{String.raw`b_{02}\ge0`}</MathLabel>{`. A forma ${kindNames[kind]} tem então dois parâmetros, `}<MathLabel>{String.raw`(a_{20},b_{02})`}</MathLabel>, e uma escolha: genérico (<MathLabel>{String.raw`b_{10}=1`}</MathLabel>) ou umbílico (<MathLabel>{String.raw`b_{10}=0`}</MathLabel>, <MathLabel>{String.raw`J(0)=0`}</MathLabel>{kind==='elliptic'?', Schaeffer–Shearer':', no cruzamento das retas'}).{kind==='elliptic'&&<> É a família de Palmeiras normalizada: <MathLabel>{String.raw`b_1=2a_{20}-1`}</MathLabel>, <MathLabel>{String.raw`b_2=-2b_{02}`}</MathLabel>, <MathLabel>{String.raw`c=b_{10}`}</MathLabel>, e <MathLabel>{String.raw`\delta=-16b_1^2`}</MathLabel>.</>}</p>}
         </div></details>
       </section>
       <CurrentFluxReduction kind={kind} p={p} onApply={onApply} onPreview={onPreview} onSelectKind={onSelectKind} onOpenUmbilic={onOpenUmbilic}/>

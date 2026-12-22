@@ -1071,7 +1071,7 @@ export default function App({initialLoad=null,onRestart=null}){
             <legend>Exemplos de cadeias</legend>
             {chainExamples.map(example=>{
               const label=example.label??example.pattern
-              return <button key={label} type="button"
+              return <button key={label} type="button" className={label.length>4?'chainExampleWide':undefined}
                 aria-label={`Exemplo ${label}`} onClick={()=>openEntry(chainEntry(example,'examples'))}>
                 {label}
               </button>

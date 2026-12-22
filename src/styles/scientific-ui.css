@@ -689,6 +689,10 @@
   padding: 6px 4px;
   text-align: center;
 }
+/* A label longer than the two letters of the chain takes half of the row. */
+.gwmlHoverMenuSurface .chainExampleMenu .chainExampleWide {
+  grid-column: span 2;
+}
 .gwmlHoverMenuSurface .negativeKkMenu {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
