@@ -1,5 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {fastWave} from '../src/geometry/state/reflectedFastWave.js'
+import {backwardSonicIntersections,sonicJunctionTex} from '../src/geometry/state/forwardSonicIntersections.js'
+import {selectedHugoniotCharacteristicMarkers} from '../src/geometry/state/fibreCharacteristicMarkers.js'
 import {rightWaveJunctions} from '../src/geometry/state/rightWaveJunctions.js'
 import {seededRarefactionCurves} from '../src/geometry/state/seededRarefactionCurves.js'
 import {defaultCoefficients as p} from '../src/math/flux/quadraticFlux.js'
@@ -27,4 +30,18 @@ test('right markers satisfy fast inflection and backward S-minus membership inde
 })
 test('missing right state and curve do not fabricate junctions',()=>{
   assert.deepEqual(rightWaveJunctions(null,null,p),{fastInflection:[],backwardMinus:[],fastInflectionEnd:null})
+})
+
+test('the sonic junctions of the fast wave are named by their index on the backward fibre',()=>{
+  let locals=0,nonlocals=0
+  for(const U of [[-.4,-1.2],[-.6,.2],[.3,-1.4],[.9,.3],[-1,1],[-.2,.9],[.6,-1],[-1.2,-.6]]){
+    const seed=selectedHugoniotCharacteristicMarkers({right:U},p).backward.find(q=>q.branch==='fast')
+    if(!seed)continue
+    const {backwardMinus}=rightWaveJunctions(null,U,p),arcs=fastWave(U,seed,p,backwardMinus)
+    const [minus,plus]=['minus','plus'].map(side=>backwardSonicIntersections(U,p,side))
+    const local=arcs.find(arc=>arc.junction)?.junction,nonlocal=arcs.find(arc=>arc.kind==='nonlocal-shock')?.points[0]
+    if(local){locals++;assert.match(sonicJunctionTex(local,minus,'missing','backward'),/^Q_\{\d\}\^\{\\mathrm\{back\},\\boldsymbol\{-\}\}$/)}
+    if(nonlocal){nonlocals++;assert.match(sonicJunctionTex(nonlocal,plus,'missing','backward'),/^Q_\{\d\}\^\{\\mathrm\{back\},\\boldsymbol\{\+\}\}$/)}
+  }
+  assert.ok(locals&&nonlocals)
 })

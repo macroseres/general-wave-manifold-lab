@@ -185,14 +185,14 @@ export function fastWave(right,seed,p,sonicIntersections=[]){
         if(direction*(q.zc-start)<=0||direction*(q.zc-end)>step+1e-12)return false
         if(direction*(q.zc-end)<=0)return true
         return regularFibreInterval(zFromZc(end),zFromZc(q.zc),p)&&
-          waveState(q.tau,q.Y,zFromZc(q.zc),p).s>=points.at(-1).s
+          waveState(q.tau,q.Y,zFromZc(q.zc),p).s>=points.at(-1).s-1e-9*(1+Math.abs(points.at(-1).s))
       })
         .sort((a,b)=>direction*(a.zc-b.zc))[0]
-      const localPoints=junction?[...points.filter(q=>direction*(junction.zc-q.zc)>0),junction]:points
+      const localPoints=junction?[...points.filter(q=>direction*(junction.zc-q.zc)>1e-9),junction]:points
       return {kind:'local-shock',points:localPoints,junction}
     }),
     {kind:'rarefaction',points:fan.points},
-    {kind:'composite',points:composite?.points},
+    {kind:'composite',points:composite?.points,doubleSonicPoints:composite?.doubleSonicPoints},
     {kind:'nonlocal-shock',points:nonlocal?.points,sourceState:nonlocal?.sourceState},
   ].filter(arc=>arc.points?.length>1)
 

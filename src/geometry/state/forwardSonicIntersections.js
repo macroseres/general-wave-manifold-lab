@@ -150,7 +150,7 @@ export function sonicIntersectionTex(point,side,kind='forward'){
   return `Q_{${i}}^{\\mathrm{forw},${sign(side)}}`
 }
 
-export function reflectedSonicJunctionTex(point,report,fallback){
+export function sonicJunctionTex(point,report,fallback,kind='reflected-backward'){
   const match=point&&report?.points.find(q=>Math.hypot(q.tau-point.tau,q.Y-point.Y,q.zc-point.zc)<1e-6)
-  return match?sonicIntersectionTex(match,report.sonicSide,true):fallback
+  return match?sonicIntersectionTex(match,report.sonicSide,kind):fallback
 }

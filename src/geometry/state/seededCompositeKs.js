@@ -42,13 +42,45 @@ export function compositeRoots(a,b,t,p,side){
   })
 }
 
+/** Solve h=∂h/∂z=0 for h(t,z)=s−λ(source(t)) along the fibre of the source
+ * state: the double root where two composite roots merge, by Newton from the
+ * midpoint `start` of the last pair, at the fraction `t0` of the source step. */
+function doubleRoot(a,b,t0,start,p,side){
+  const sourceAt=t=>({tau:a.tau+t*(b.tau-a.tau),zc:a.zc+t*(b.zc-a.zc)})
+  const at=(t,z)=>{
+    const source=sourceAt(t),P=waveState(source.tau,0,zFromZc(source.zc),p)
+    const U=localEndpointStates(P)?.[side],Q=U&&stateFiberPoint(U,z,p,side)
+    if(Q?.kind!=='regular')return null
+    return {P,Q,source,h:waveState(Q.tau,Q.Y,z,p).s-P.s}
+  }
+  const z0=zFromZc(start.zc),dz=1e-4*(1+Math.abs(z0)),dt=1e-3
+  let t=t0,z=z0
+  for(let i=0;i<30;i++){
+    const values=[[0,0],[0,-1],[0,1],[1,0],[-1,0],[1,-1],[1,1],[-1,-1],[-1,1]].map(([m,n])=>at(t+m*dt,z+n*dz)?.h)
+    if(!values.every(Number.isFinite))return null
+    const [h,down,up,after,before,ad,au,bd,bu]=values
+    const hz=(up-down)/(2*dz),hzz=(up-2*h+down)/dz**2,ht=(after-before)/(2*dt),hzt=(au-ad-bu+bd)/(4*dt*dz)
+    const determinant=ht*hzz-hz*hzt
+    if(!determinant)return null
+    const stepT=(h*hzz-hz*hz)/determinant,stepZ=(ht*hz-hzt*h)/determinant
+    t-=stepT;z-=stepZ
+    // The pair merges further along the source, not behind the last one resolved.
+    if(!(t>=t0-1e-3&&t<=t0+1&&Math.abs(z-z0)<=.3*(1+Math.abs(z0))))return null
+    if(Math.abs(stepT)<1e-8&&Math.abs(stepZ)<1e-7*(1+Math.abs(z))){
+      const root=at(t,z)
+      return root&&Math.abs(root.Q.Y)>1e-8?{tau:root.Q.tau,Y:root.Q.Y,zc:zcFromZ(z),speed:root.P.s,source:root.source,fold:true}:null
+    }
+  }
+  return null
+}
+
 /** The tracked root vanishes where it meets a second root: a fold of the
  * composite, where s = λ(U₋) = λ(U₊), i.e. the double-sonic locus. Bisect the
  * source between the last sample with the root and the first without it. */
 function compositeFold(a,b,previous,p,side){
   const near=(roots,from)=>roots.map(q=>({q,d:Math.hypot(q.tau-from.tau,q.Y-from.Y,q.zc-from.zc)}))
     .sort((x,y)=>x.d-y.d)[0]
-  let lo=0,hi=1,tracked=previous,pair=null
+  let lo=0,hi=1,tracked=previous,pair=null,pairAt=0
   for(let i=0;i<60;i++){
     const t=(lo+hi)/2,roots=compositeRoots(a,b,t,p,side),hit=near(roots,tracked)
     // Small steps keep the bisection on the same branch of roots.
@@ -56,7 +88,7 @@ function compositeFold(a,b,previous,p,side){
       lo=t;tracked=hit.q
       // Only a nearby second root is the other half of the merging pair.
       const partner=near(roots.filter(q=>q!==hit.q),tracked)
-      if(partner&&partner.d<.02*(1+Math.hypot(tracked.tau,tracked.Y)))pair=[tracked,partner.q]
+      if(partner&&partner.d<.2*(1+Math.hypot(tracked.tau,tracked.Y))){pair=[tracked,partner.q];pairAt=t}
     }
     else hi=t
   }
@@ -64,7 +96,9 @@ function compositeFold(a,b,previous,p,side){
   // The root solver loses the pair just before it merges: the double root is
   // close to the midpoint of the last pair it still resolved.
   if(!pair)return {...tracked,fold:true}
-  const [q,r]=pair
+  const [q,r]=pair,root=doubleRoot(a,b,pairAt,{zc:(q.zc+r.zc)/2},p,side)
+  if(root)return root
+  if(Math.hypot(q.tau-r.tau,q.Y-r.Y,q.zc-r.zc)>.02*(1+Math.hypot(q.tau,q.Y)))return {...tracked,fold:true}
   return {...q,tau:(q.tau+r.tau)/2,Y:(q.Y+r.Y)/2,zc:(q.zc+r.zc)/2,fold:true}
 }
 
@@ -89,7 +123,7 @@ export function seededCompositeKs(arc,p,{side="minus",speedSign=-1,family="slow"
     const next=candidates[0]
     if(!next){
       // The branch ends where it folds onto a second root: the double sonic.
-      const fold=side==='minus'&&family==='slow'&&compositeFold(source[lastSource],source[i],previous,p,side)
+      const fold=compositeFold(source[lastSource],source[i],previous,p,side)
       if(fold){points.push(fold);status='double-sonic-fold'}
       else status='continuation-stopped'
       break
@@ -102,7 +136,7 @@ export function seededCompositeKs(arc,p,{side="minus",speedSign=-1,family="slow"
     if(i===source.length-1)break
   }
   const tauValues=points.map(q=>q.tau)
-  const bases=family==='slow'?doubleSonicBasePoints(p,{tauMin:Math.min(...tauValues),tauMax:Math.max(...tauValues)}):[]
+  const bases=doubleSonicBasePoints(p,{tauMin:Math.min(...tauValues),tauMax:Math.max(...tauValues)})
   const doubleSonicPoints=points.at(-1)?.fold?[points.at(-1)]:[]
   for(let i=points.length-1;i>0;i--){
     const a=points[i-1],b=points[i]

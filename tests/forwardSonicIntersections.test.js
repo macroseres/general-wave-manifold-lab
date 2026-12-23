@@ -122,7 +122,7 @@ test('the slow forward shock from Ps stops exactly at the selected Q4+ root',()=
   const seed=fibreCharacteristicMarkers(U,p).find(point=>point.branch==='slow')
   const q=forwardSonicIntersections(U,p,'plus').points.find(point=>point.index===4)
   const arcs=decreasingForwardShockArcs(U,seed,p)
-  assert.ok(arcs[0].at(-1).zc<q.zc)
+  assert.ok(Math.abs(arcs[0].at(-1).zc-q.zc)<1e-9)
   const points=trimForwardShockAtSonicPoint(arcs,q)
   assert.deepEqual([points[0].tau,points[0].Y,points[0].zc],seed.position)
   assert.equal(points.at(-1),q)

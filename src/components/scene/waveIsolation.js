@@ -17,9 +17,9 @@ const SLOW=['showForwardShockArc','showLeftSeededRarefaction','showNonlocalShock
   'showSlowNonlocalEnd','showSlowRarefactionCoincidence','showSeededKs','showFullPsRarefaction','showFullSlowComposite',
   'showInflectionJunction','showSlowMiddlePoint','showForwardCharacteristicPoint','showKsDs','showRarefactionJoin']
 const SLOW_MAPS=['forwardSonicPointVisibility','forwardPlusPointVisibility']
-const FAST=['showFastMinus','showFastPlus','showFullFastComposite','showFastInflectionJunction',
+const FAST=['showFastMinus','showFastPlus','showFastDs','showFullFastComposite','showFastInflectionJunction',
   'showRightSeededRarefaction','showBackwardMinusJunction']
-const REFLECTED=['showReflectedFastWave','showReflectedMinus','showReflectedPlus','showFullReflectedComposite',
+const REFLECTED=['showReflectedFastWave','showReflectedMinus','showReflectedPlus','showReflectedDs','showFullReflectedComposite',
   'showReflectedLeftFibre','showReflectedRightFibre','showReflectedInflectionJunction','showBackwardCharacteristicPoint',
   'showMiddlePoint']
 const MIDDLE=['showMiddleFibre','showIntermediateSurface','showCompositeForwardArc']

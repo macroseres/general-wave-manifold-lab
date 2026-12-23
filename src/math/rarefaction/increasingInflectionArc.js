@@ -14,6 +14,7 @@ export function increasingInflectionArc(seed,p,tauMin,tauMax,{step=N.orbitStep,m
   let direction=0
   let coincidence=null
   const finish=status=>({points,speeds,status,coincidence,timeDirection:direction,complete:status==='inflection-reached'})
+  const zcEnd=1-NUMERICAL_POLICY.charts.zcClampMargin
   const inside=q=>[q?.tau,q?.zc].every(Number.isFinite)&&q.tau>=tauMin&&q.tau<=tauMax&&Math.abs(q.zc)<Math.min(zcLimit,1)
   if(!inside(seed))return finish('invalid-seed')
   const chartAt=rarefactionCharts(p)
@@ -41,7 +42,11 @@ export function increasingInflectionArc(seed,p,tauMin,tauMax,{step=N.orbitStep,m
     minStep:N.adaptiveMinStep,maxStep:step,maxReject:N.adaptiveMaxReject,safety:N.adaptiveSafety,
     norm:chart.norm,distance:chart.distance})
   // A step in the chart Z that changes the sign of Z has crossed z=∞.
-  const insideStep=(from,q)=>Boolean(q)&&!(chart.id==='Z'&&from.Z*q.Z<=0)&&inside(chart.from(q))
+  // zFromZc clamps zc next to ±1, where a sample would be read as another
+  // state: an arc may start there and come back, but not leave through there.
+  const leaves=(from,q)=>Math.abs(q.zc)>=zcEnd&&Math.abs(q.zc)>=Math.abs(from.zc)
+  const insideStep=(from,q)=>Boolean(q)&&!(chart.id==='Z'&&from.Z*q.Z<=0)&&inside(chart.from(q))&&
+    !leaves(chart.from(from),chart.from(q))
   let k=k0,h=step
   for(let index=0;index<maxSteps;index++){
     const position=chart.from(current),nextChart=chartAt(position)

@@ -71,14 +71,9 @@ export function localSlowShockToMiddle(U,seed,position,p){
   return null
 }
 
-/** Extend the displayed SS shock along its descending forward fibre. */
-export function extendSlowShock(U,seed,chainEndpoint,p){
-  if(!chainEndpoint||!seed)return null
-  const direction=Math.sign(chainEndpoint[2]-seed.zc)
-  const points=decreasingForwardShockArcs(U,seed,p).find(arc=>Math.sign(arc[1].zc-seed.zc)===direction)
-  if(!points)return null
-
-  // s(z)=numerator(z)/denominator(z); the sign of s' is the sign of N'D−ND'.
+/** Coefficients, in increasing degree, of N'D−ND' for the shock speed
+ * s(z)=N(z)/D(z) along the fibres of a fixed state U: it has the sign of s'. */
+function shockSpeedSlope(U,p){
   const [[A,B],[C,D]]=jacobian(U,p)
   const numerator=[B*p.b02-D*p.a02,A*p.b02+B*p.b11-C*p.a02-D*p.a11,
     A*p.b11+B*p.b20-C*p.a11-D*p.a20,A*p.b20-C*p.a20]
@@ -87,7 +82,18 @@ export function extendSlowShock(U,seed,chainEndpoint,p){
   numerator.forEach((n,i)=>denominator.forEach((d,j)=>{
     if(i!==j)slope[i+j-1]+=(i-j)*n*d
   }))
-  const slopeAt=z=>slope.reduceRight((sum,a)=>sum*z+a,0)
+  return slope
+}
+const evaluatePolynomial=(coefficients,z)=>coefficients.reduceRight((sum,a)=>sum*z+a,0)
+
+/** Extend the displayed SS shock along its descending forward fibre. */
+export function extendSlowShock(U,seed,chainEndpoint,p){
+  if(!chainEndpoint||!seed)return null
+  const direction=Math.sign(chainEndpoint[2]-seed.zc)
+  const points=decreasingForwardShockArcs(U,seed,p).find(arc=>Math.sign(arc[1].zc-seed.zc)===direction)
+  if(!points)return null
+
+  const slope=shockSpeedSlope(U,p),slopeAt=z=>evaluatePolynomial(slope,z)
   const roots=[...boundedPolynomialRoots(slope),
     ...boundedPolynomialRoots([...slope].reverse()).filter(Z=>Z!==0).map(Z=>1/Z)]
     .filter(Number.isFinite).sort((a,b)=>direction*(a-b))
@@ -102,7 +108,8 @@ export function extendSlowShock(U,seed,chainEndpoint,p){
   const zc=zcFromZ(z),q=stateFiberPoint(U,z,p,'minus')
   if(q.kind!=='regular'||direction*(zc-chainEndpoint[2])<=0)return null
   const minimum={...q,zc,s:waveState(q.tau,q.Y,z,p).s}
-  const prefix=points.filter(point=>direction*(point.zc-zc)<0)
+  // The arc may already end on the minimum: keep only the samples before it.
+  const prefix=points.filter(point=>direction*(point.zc-zc)<-1e-9)
   const last=prefix.at(-1)
   if(!last||Math.abs(last.zc-zc)>.002||!(minimum.s<last.s))return null
   return {points:[...prefix,minimum],minimum}
@@ -113,11 +120,28 @@ export function trimForwardShockAtSonicPoint(arcs,point) {
   if (!point) return null
   for (const arc of arcs) {
     const direction=Math.sign(arc.at(-1).zc-arc[0].zc)
-    if (direction*(point.zc-arc[0].zc)<=0 || direction*(point.zc-arc.at(-1).zc)>0) continue
-    const prefix=arc.filter(sample=>direction*(point.zc-sample.zc)>0)
+    if (direction*(point.zc-arc[0].zc)<=0 || direction*(point.zc-arc.at(-1).zc)>1e-9) continue
+    const prefix=arc.filter(sample=>direction*(point.zc-sample.zc)>1e-9)
     return [...prefix,point]
   }
   return null
+}
+
+/** End a sampled arc on the extremum of the speed, the sonic point, which lies
+ * between its last but one sample and the first rejected one, at `beyond`. */
+function endAtSpeedExtremum(points,beyond,slope,U,p,side,ascent){
+  if(points.length<2)return
+  const from=points.at(-2)
+  const rises=zc=>ascent*evaluatePolynomial(slope,zFromZc(zc))>0
+  let lo=from.zc,hi=beyond
+  if(!rises(lo)||rises(hi))return
+  for(let i=0;i<60;i++){const mid=(lo+hi)/2;if(rises(mid))lo=mid;else hi=mid}
+  const zc=(lo+hi)/2,end=stateFiberPoint(U,zFromZc(zc),p,side)
+  if(end.kind!=='regular')return
+  // Replace the last sample when it lies beyond the extremum or almost on it.
+  const last=points.at(-1),direction=Math.sign(beyond-from.zc)
+  if(direction*(zc-last.zc)<Math.abs(last.zc-from.zc)/4)points.pop()
+  points.push({...end,zc,s:waveState(end.tau,end.Y,end.z,p).s})
 }
 
 export function monotoneShockArcs(U, seed, p, side, speedSign) {
@@ -129,7 +153,11 @@ export function monotoneShockArcs(U, seed, p, side, speedSign) {
   // Near z=∞ (|zc|=1) the jump grows like a power of 1/(1-|zc|): the step
   // shrinks with that distance, and a seed close to it gets a limit closer still.
   const limit = Math.max(0.999, 1 - (1 - Math.abs(seed.zc)) / 30)
+  const slope = shockSpeedSlope(U, p)
   return [-1, 1].flatMap(direction => {
+    // Close to the inflection the first step can jump over an extremum of the
+    // speed: the speed must already move the right way next to the seed.
+    if (!(speedSign * direction * evaluatePolynomial(slope, zFromZc(seed.zc + direction * 1e-7)) > 0)) return []
     const points = [{...start, tau:seed.tau, Y:0, zc:seed.zc, s}]
     let regular = 0, zc = seed.zc
     for (let i = 1; i <= 4000; i++) {
@@ -144,7 +172,11 @@ export function monotoneShockArcs(U, seed, p, side, speedSign) {
       if (next.kind !== 'regular' || next.denominator * previous.denominator <= 0 ||
           Math.max(Math.abs(next.tau), Math.abs(next.Y)) > 1e6) break
       const {s} = waveState(next.tau, next.Y, z, p)
-      if (!finite(s) || !(speedSign*(s-previous.s)>0)) break
+      if (!finite(s)) break
+      if (!(speedSign*(s-previous.s)>0)) {
+        endAtSpeedExtremum(points, zc, slope, U, p, side, speedSign * direction)
+        break
+      }
       points.push({...next, zc, s})
     }
     return points.length > 1 ? [points] : []

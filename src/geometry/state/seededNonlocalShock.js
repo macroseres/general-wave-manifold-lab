@@ -62,15 +62,20 @@ export function continueNonlocalShock(U,start,before,p,{tauMin=-Infinity,tauMax=
   }
   const publicPoint=({tau,Y,zc,speed})=>({tau,Y,zc,speed})
   let previous={...exact,...start},endpoint=null,status='step-limit'
-  for(let i=1;i<=2000;i++){
-    const nextZc=start.zc+direction*step*i
-    if(Math.abs(nextZc)>=.996){status='projective-cutoff';break}
-    const next=evaluate(nextZc)
+  // Offsets count fractions of a step: near a pole of the fibre the step is
+  // halved, so that the shock follows its way to infinity up to the last sample.
+  const fractions=4096
+  let offset=0,stride=fractions
+  while(offset<2000*fractions){
+    const nextZc=start.zc+direction*step*((offset+stride)/fractions)
+    const next=Math.abs(nextZc)>=.996?null:evaluate(nextZc)
     if(!next||!regularFibreInterval(previous.z,next.z,p)||
       distance(next,previous)>.2*(1+Math.hypot(previous.tau,previous.Y))){
-      status='continuation-limit'
+      if(stride>1&&Math.abs(nextZc)<.996){stride/=2;continue}
+      status=Math.abs(nextZc)>=.996?'projective-cutoff':'continuation-limit'
       break
     }
+    offset+=stride
     const nextSlope=orientedSpeedSlope(next)
     if(orientedSpeedSlope(previous)>0&&nextSlope<=0){
       let lo=previous.zc,hi=next.zc
