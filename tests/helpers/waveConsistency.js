@@ -2,8 +2,8 @@ import {seededRarefactionCurves} from '../../src/geometry/state/seededRarefactio
 import {decreasingForwardShockArcs} from '../../src/geometry/state/fibreGeometry.js'
 import {forwardSonicIntersections} from '../../src/geometry/state/forwardSonicIntersections.js'
 import {selectedHugoniotCharacteristicMarkers} from '../../src/geometry/state/fibreCharacteristicMarkers.js'
-import {fastRarefactionToInflection,rightWaveJunctions} from '../../src/geometry/state/rightWaveJunctions.js'
-import {seededCompositeKs} from '../../src/geometry/state/seededCompositeKs.js'
+import {rightWaveJunctions} from '../../src/geometry/state/rightWaveJunctions.js'
+import {waveThroughInfinity} from '../../src/geometry/state/waveThroughInfinity.js'
 import {fastWave} from '../../src/geometry/state/reflectedFastWave.js'
 import {sonicEndIds} from '../../src/components/scene/waveIsolation.js'
 import {waveState} from '../../src/math/manifold/waveState.js'
@@ -20,6 +20,16 @@ function speeds(U,p){
 const at=(q,p)=>waveState(q.tau,q.Y??0,zFromZc(q.zc),p)
 const gap=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))/(1+Math.hypot(...b))
 const apart=(a,b)=>Math.hypot(a.tau-b.tau,(a.Y??0)-(b.Y??0),a.zc-b.zc)/(1+Math.hypot(b.tau,b.Y??0))
+
+/** An arc that crosses z=∞ comes in pieces, one on each side: join them again. */
+const joined=arcs=>arcs.length?{...arcs[0],points:arcs.flatMap(arc=>arc.points)}:undefined
+const crosses=(a,b)=>Math.abs(a.zc-b.zc)>1
+const joinedShocks=arcs=>arcs.reduce((all,points)=>{
+  if(all.length&&crosses(all.at(-1).at(-1),points[0])&&Math.min(Math.abs(points[0].zc),Math.abs(all.at(-1).at(-1).zc))>.98)
+    all.push([...all.pop(),...points])
+  else all.push(points)
+  return all
+},[])
 
 /** Problems of one wave, checked against the equations and not against the way
  * the app builds it. `sign` is +1 for the slow wave of U_L, whose shocks slow
@@ -51,7 +61,8 @@ function checkWave({U,p,family,shocks,rarefaction,composite,nonlocal,sonicEnds,s
     const end=points.at(-1),before=points.at(-2),step=Math.abs(end.zc-before.zc)
     const next=stateFiberPoint(U,zFromZc(end.zc+(end.zc-before.zc)),p,slow?'minus':'plus')
     const sonic=sonicPoints.some(q=>Math.abs(q.zc-end.zc)<=2*step+1e-9&&apart(q,end)<.2)
-    const pole=next.kind!=='regular'||Math.abs(next.Y)>4*(1+Math.abs(end.Y))||next.Y*end.Y<0||Math.abs(end.Y)>40
+    const pole=next.kind!=='regular'||Math.abs(next.Y)>4*(1+Math.abs(end.Y))||next.Y*end.Y<0||Math.abs(end.Y)>40||
+      Math.hypot(...at(end,p)[moving])>40
     if(!sonic&&!pole&&Math.abs(end.zc)<.99)add(`${name}: stops for no reason`)
   }
 
@@ -93,7 +104,7 @@ function checkWave({U,p,family,shocks,rarefaction,composite,nonlocal,sonicEnds,s
         add('composite: shock is not sonic at its source');break
       }
     }
-    if(points.slice(2).some((q,i)=>apart(q,points[i+1])>.35))add('composite: jump between points')
+    if(points.slice(2).some((q,i)=>!crosses(q,points[i+1])&&apart(q,points[i+1])>.35))add('composite: jump between points')
     // Every point named DS is sonic on both sides.
     for(const q of composite.doubleSonicPoints??[]){
       const state=at(q,p),near=U=>{const own=speeds(U,p);return own&&Math.min(Math.abs(state.s-own.slow),Math.abs(state.s-own.fast))<1e-4*(1+Math.abs(state.s))}
@@ -122,10 +133,10 @@ export function slowWaveProblems(U,p){
   const seed=selectedHugoniotCharacteristicMarkers({left:U},p).forward.find(q=>q.branch==='slow')
   if(!seed)return null
   const curves=seededRarefactionCurves({left:U},p,-1.5,1.5).filter(q=>q.family==='slow')
-  const shocks=decreasingForwardShockArcs(U,seed,p),points=forwardSonicIntersections(U,p,'plus').points
+  const shocks=joinedShocks(decreasingForwardShockArcs(U,seed,p)),points=forwardSonicIntersections(U,p,'plus').points
   const ends=sonicEndIds(shocks,points)
-  return checkWave({U,p,family:'slow',shocks,rarefaction:curves.find(q=>!q.kind),composite:curves.find(q=>q.kind==='composite'),
-    nonlocal:curves.find(q=>q.kind==='nonlocal'),sonicPoints:points,sonicEnds:points.filter(q=>ends.includes(q.id)),
+  return checkWave({U,p,family:'slow',shocks,rarefaction:joined(curves.filter(q=>!q.kind||q.kind==='rarefaction')),
+    composite:joined(curves.filter(q=>q.kind==='composite')),nonlocal:joined(curves.filter(q=>q.kind==='nonlocal')),sonicPoints:points,sonicEnds:points.filter(q=>ends.includes(q.id)),
     sonicStarts:forwardSonicIntersections(U,p).points})
 }
 
@@ -134,12 +145,11 @@ export function slowWaveProblems(U,p){
 export function fastWaveProblems(U,p){
   const seed=selectedHugoniotCharacteristicMarkers({right:U},p).backward.find(q=>q.branch==='fast')
   if(!seed)return null
-  const rarefaction=fastRarefactionToInflection(seed,p)
+  const wave=waveThroughInfinity(seed,p,'fast'),rarefaction=joined(wave.fan)
   const {backwardMinus}=rightWaveJunctions({family:'fast',seed,points:rarefaction.points},U,p)
-  const arcs=fastWave(U,seed,p,backwardMinus),of=kind=>arcs.find(arc=>arc.kind===kind)
+  const arcs=fastWave(U,seed,p,backwardMinus)
   const locals=arcs.filter(arc=>arc.kind==='local-shock')
-  const composite=seededCompositeKs(rarefaction,p,{side:'plus',speedSign:1,family:'fast'})
-  return checkWave({U,p,family:'fast',shocks:locals.map(arc=>arc.points),rarefaction,
-    composite,nonlocal:of('nonlocal-shock'),
+  return checkWave({U,p,family:'fast',shocks:joinedShocks(locals.map(arc=>arc.points)),rarefaction,
+    composite:joined(wave.composite),nonlocal:joined(arcs.filter(arc=>arc.kind==='nonlocal-shock')),
     sonicPoints:backwardMinus,sonicEnds:locals.flatMap(arc=>arc.junction??[])})
 }

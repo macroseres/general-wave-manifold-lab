@@ -2,7 +2,8 @@ import {MathLabel} from './math/MathLabel.jsx'
 import InfoHint from './InfoHint.jsx'
 
 const format=U=>U?`(${U.map(x=>x.toPrecision(6)).join(', ')})`:'—'
-const slowKinds={'local-shock':'choque local','nonlocal-shock':'choque não local',rarefaction:'leque',composite:'composta'}
+const slowKinds={'local-shock':'choque local','nonlocal-shock':'choque não local',rarefaction:'leque',composite:'composta',
+  'middle-shock':'choque ligado ao estado intermediário','middle-composite':'composta ligada ao estado intermediário'}
 
 /** Intrinsic construction on the wave manifold, independent of the state-space chains. */
 export function NativeConstructionSection({ready,construction,onBuild,showHits,onShowHits,selectedHit=0,onSelectHit}){
@@ -22,7 +23,7 @@ export function NativeConstructionSection({ready,construction,onBuild,showHits,o
             <label className="nativeHit"><input type="radio" name="native-hit" checked={index===(selectedHit<data.hits.length?selectedHit:0)}
               disabled={!hit.pattern} onChange={()=>onSelectHit?.(index)}/>
               <span><b>{index+1}. {hit.pattern??'?'}</b> · <MathLabel>{'U_M'}</MathLabel> = {format(hit.middle)}
-                <span className="workspaceSectionStatus nativeHitDetail">{slowKinds[hit.slowKind]??hit.slowKind} lenta · {slowKinds[hit.fastKind]??hit.fastKind} rápida · {hit.refined?'refinado nos arcos exatos':'amostrado'} · {hit.connected?'ligação na fibra backward':'sem ligação na fibra backward'}</span>
+                <span className="workspaceSectionStatus nativeHitDetail">{slowKinds[hit.slowKind]??hit.slowKind} lenta · {slowKinds[hit.fastKind]??hit.fastKind} rápida · {hit.refined?'refinado nos arcos exatos':'amostrado'} · {hit.connected?'ligação na fibra backward':'sem ligação na fibra backward'}{hit.ordered===false?' · velocidades fora de ordem: não é solução':''}</span>
               </span>
             </label>
           </li>)}</ol>
@@ -47,7 +48,7 @@ export function NativeComparisonSection({nativeDone,solutionReady,comparison,req
             chain.status==='unmatched'?'sem encontro na Variedade':'não é uma cadeia de duas ondas'}
         </li>)}
         {comparison.hits.flatMap((hit,index)=>hit.candidates.length?[]:[<li key={`hit-${index}`}>
-          Encontro {index+1} · <b>{hit.pattern??'?'}</b>: sem cadeia correspondente em Estados</li>])}</ul>
+          Encontro {index+1} · <b>{hit.pattern??'?'}</b>: {hit.ordered===false?'velocidades fora de ordem, não é solução':'sem cadeia correspondente em Estados'}</li>])}</ul>
         {!comparison.chains.length&&<p className="workspaceSectionStatus">Estados não encontrou cadeias para estes dados.</p>}
       </>}
     </div>

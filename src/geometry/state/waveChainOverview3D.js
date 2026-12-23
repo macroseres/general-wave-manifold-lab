@@ -1,4 +1,6 @@
 const coordinates=point=>Array.isArray(point)?point:[point.tau,point.Y??0,point.zc]
+import {facesAcrossInfinity} from './waveThroughInfinity.js'
+
 const near=(a,b)=>a&&b&&Math.hypot(...coordinates(a).map((value,i)=>value-coordinates(b)[i]))<=1e-6
 
 export function waveChainOverview3D({slow=[],connection=[],reflected=[],ends}){
@@ -7,7 +9,8 @@ export function waveChainOverview3D({slow=[],connection=[],reflected=[],ends}){
     if(!start||!end||!arcs.length)return false
     let current=start
     for(const arc of arcs){
-      if(near(current,arc[0]))current=arc.at(-1)
+      if(!arc.length)return false
+      if(near(current,arc[0])||facesAcrossInfinity(...[current,arc[0]].map(q=>({zc:coordinates(q)[2]}))))current=arc.at(-1)
       else if(near(current,arc.at(-1)))current=arc[0]
       else return false
     }

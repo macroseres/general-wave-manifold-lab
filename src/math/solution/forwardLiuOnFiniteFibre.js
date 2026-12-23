@@ -34,7 +34,9 @@ export function regularFibreInterval(start,end,p){
 // On the fixed-left fibre, sigma(z)-sigma(end) is a cubic divided by
 // z Q_2(z)-Q_1(z), where Q_i are the quadratic flux parts along (z,1).
 // Dividing the numerator by (z-end) leaves a quadratic with known extrema.
-export function forwardLiuOnFiniteFibre({from:fixed,to,family},p){
+// At a sonic end that quadratic vanishes at z=end: `tolerance`, relative to its
+// terms, keeps roundoff from deciding there.
+export function forwardLiuOnFiniteFibre({from:fixed,to,family},p,{tolerance=0}={}){
   const lift=liftHugoniotSample(fixed,to,p)
   if(lift.kind!=='regular')return null
   const end=lift.z
@@ -58,6 +60,6 @@ export function forwardLiuOnFiniteFibre({from:fixed,to,family},p){
   const vertex=-q1/(2*cubic)
   const probes=vertex>lo&&vertex<hi?[lo,vertex,hi]:[lo,hi]
   const sign=Math.sign(start-end)*Math.sign(target.denominator)
-  const compatible=probes.every(z=>sign*((cubic*z+q1)*z+q0)>=0)
+  const compatible=probes.every(z=>sign*((cubic*z+q1)*z+q0)>=-tolerance*(Math.abs(cubic*z*z)+Math.abs(q1*z)+Math.abs(q0)))
   return {status:compatible?'continuous-liu-compatible':'continuous-liu-violation',speed}
 }

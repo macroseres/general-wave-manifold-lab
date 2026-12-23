@@ -81,6 +81,6 @@ export function compareNativeWithCandidates(construction,candidates,{tolerance=1
 export function nativeRiemannSummary(states,p){
   const construction=nativeRiemannConstruction(states,p)
   return {status:construction.status,construction:construction.construction,
-    hits:construction.hits.map(({middle,position,slowPosition,pattern,slowKind,fastKind,connected,refined})=>
-      ({middle,position,slowPosition,pattern,slowKind,fastKind,connected,refined:Boolean(refined)}))}
+    hits:construction.hits.map(({middle,position,slowPosition,pattern,slowKind,fastKind,slowStretch,fastStretch,connected,refined,ordered,speeds})=>
+      ({middle,position,slowPosition,pattern,slowKind,fastKind,slowStretch,fastStretch,connected,refined:Boolean(refined),ordered,speeds}))}
 }

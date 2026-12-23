@@ -2,6 +2,7 @@ import {seededNonlocalShock} from './seededNonlocalShock.js'
 import {seededCompositeKs} from './seededCompositeKs.js'
 import {completeCompositeCurve} from './completeCompositeCurve.js'
 import {increasingInflectionArc} from '../../math/rarefaction/increasingInflectionArc.js'
+import {waveThroughInfinity} from './waveThroughInfinity.js'
 import {selectedHugoniotCharacteristicMarkers} from './fibreCharacteristicMarkers.js'
 import {projectRarefactionOrbitToState,rarefactionOrbitThrough,refineCoincidenceCrossing} from '../../math/rarefaction/orbits.js'
 import {NUMERICAL_POLICY} from '../../math/numerics/policy.js'
@@ -89,6 +90,12 @@ export function seededRarefactionCurves(states,p,tauMin,tauMax,{clipTau=false}={
     const seed={tau:point.tau,zc:point.zc},source={...seed,z:point.z}
     if(family==='slow'){
       const {orbitStep,orbitMaxSteps}=NUMERICAL_POLICY.rarefaction
+      const wave=clipTau?null:waveThroughInfinity(source,p,'slow')
+      if(wave?.cut){
+        const points=rarefactionOrbitThrough(source,p,min,max),[fan,...beyond]=wave.fan
+        return [{family,seed,...fan},...beyond.map(arc=>({...arc,family,kind:'rarefaction'})),
+          ...wave.composite,...wave.nonlocal,...(points.length>1?[{family,kind:'full',seed,points}]:[])]
+      }
       const arc=increasingInflectionArc(source,p,min,max,{step:orbitStep/4,maxSteps:orbitMaxSteps*4,zcLimit:1})
       const points=rarefactionOrbitThrough(source,p,min,max)
       const composite=seededCompositeKs(arc,p)

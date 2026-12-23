@@ -5,7 +5,7 @@ import {increasingInflectionArc} from '../../math/rarefaction/increasingInflecti
 import {characteristicSpectrum} from '../../math/characteristic/spectrum.js'
 import {doubleSonicDirections,doubleSonicResidual} from '../../math/sonic/intersections.js'
 import {seededCompositeKs} from './seededCompositeKs.js'
-import {seededNonlocalShock,continueNonlocalShock} from './seededNonlocalShock.js'
+import {continueNonlocalShock} from './seededNonlocalShock.js'
 import {intersectWavePolylines} from '../../math/solution/mixedWaveChains.js'
 import {refineRarefactionMiddleJoint} from '../../math/solution/rarefactionJointCorrector.js'
 import {interpolateCharacteristicSegment,stateCharacteristicDirection} from '../../math/rarefaction/stateIntegralCurves.js'
@@ -16,7 +16,7 @@ import {monotoneShockArcs,stateFibreCharacteristicIntersections} from './fibreGe
 import {stateFiberPoint} from '../../math/state/fibers.js'
 import {fibreSingularDirections} from '../../math/state/fibreAnalysis.js'
 import {fibreCharacteristicMarkers} from './fibreCharacteristicMarkers.js'
-import {fastRarefactionToInflection} from './rightWaveJunctions.js'
+import {waveThroughInfinity} from './waveThroughInfinity.js'
 import {sonicShockAdmissibility} from '../../math/solution/sonicShockAdmissibility.js'
 
 /** Cut only the reflected nonlocal shock that meets the intermediate fibre. */
@@ -52,7 +52,10 @@ export function trimReflectedAfterMiddle(arcs,matchedArc,hit){
   if(order<0)return arcs
   const [tau,Y,zc]=hit.position
   const end=Math.max(0,Math.min(Math.ceil(hit.fastSampleIndex),matchedArc.points.length-1))
-  return arcs.filter(arc=>reflectedWaveOrder.indexOf(arc.kind)<=order).map(arc=>
+  // A piece of the matched arc beyond z=∞ comes after the junction too.
+  const before=(arc,index)=>reflectedWaveOrder.indexOf(arc.kind)<order||
+    arc.kind===matchedArc.kind&&(!arc.beyondInfinity||index<=arcs.indexOf(matchedArc))
+  return arcs.filter(before).map(arc=>
     arc===matchedArc?{...arc,points:[...arc.points.slice(0,end),{tau,Y,zc}]}:arc)
 }
 
@@ -168,12 +171,9 @@ export function reflectedSSNonlocalPath(right,seed,hit,p,sonicIntersections){
 
 export function fastWave(right,seed,p,sonicIntersections=[]){
   if(!seed)return []
-  const options={side:'plus',speedSign:1,family:'fast'}
   const shocks=monotoneShockArcs(right,seed,p,'plus',1)
   // The exact finite characteristic seed can lie beyond the portrait's sampling cutoff.
-  const fan=fastRarefactionToInflection(seed,p)
-  const composite=seededCompositeKs(fan,p,options)
-  const nonlocal=seededNonlocalShock(fan,composite,p,options)
+  const {fan,composite,nonlocal}=waveThroughInfinity(seed,p,'fast')
   return [
     ...shocks.map(points=>{
       const start=points[0].zc,end=points.at(-1).zc
@@ -191,9 +191,9 @@ export function fastWave(right,seed,p,sonicIntersections=[]){
       const localPoints=junction?[...points.filter(q=>direction*(junction.zc-q.zc)>1e-9),junction]:points
       return {kind:'local-shock',points:localPoints,junction}
     }),
-    {kind:'rarefaction',points:fan.points},
-    {kind:'composite',points:composite?.points,doubleSonicPoints:composite?.doubleSonicPoints},
-    {kind:'nonlocal-shock',points:nonlocal?.points,sourceState:nonlocal?.sourceState},
+    ...fan.map(({points,beyondInfinity})=>({kind:'rarefaction',points,beyondInfinity})),
+    ...composite.map(({points,status,doubleSonicPoints,beyondInfinity})=>({kind:'composite',points,status,doubleSonicPoints,beyondInfinity})),
+    ...nonlocal.map(({points,sourceState,beyondInfinity})=>({kind:'nonlocal-shock',points,sourceState,beyondInfinity})),
   ].filter(arc=>arc.points?.length>1)
 
 }
@@ -271,14 +271,15 @@ export function trimSlowWaveCurvesAtMiddle(curves,slowArcs,hit){
   if(!hit?.slowPosition||!Number.isFinite(hit.slowSampleIndex))return curves
   const matched=curves.find(curve=>curve.family==='slow'&&curve.points===slowArcs[hit.slowIndex])
   if(!matched)return curves
-  const order=curve=>curve.kind==='nonlocal'?2:curve.kind==='composite'?1:!curve.kind?0:-1
+  const order=curve=>curve.kind==='nonlocal'?2:curve.kind==='composite'?1:!curve.kind||curve.kind==='rarefaction'?0:-1
   const matchedOrder=order(matched)
   if(matchedOrder<0)return curves
   const [tau,Y,zc]=hit.slowPosition
   const end=Math.min(Math.ceil(hit.slowSampleIndex),matched.points.length-1)
   return curves.flatMap(curve=>{
     if(curve.family!=='slow')return [curve]
-    if(order(curve)>matchedOrder)return []
+    // Past the junction: a later wave, or a later piece of the matched one.
+    if(order(curve)>matchedOrder||order(curve)===matchedOrder&&curves.indexOf(curve)>curves.indexOf(matched))return []
     if(curve!==matched)return [curve]
     return [{...curve,points:[...curve.points.slice(0,end),{tau,Y,zc}],endpoint:null,doubleSonicPoints:[]}]
   })
@@ -440,11 +441,21 @@ export function slowCompositeForwardArc(hit,p){
 export function middleBackwardArc(hit,p){
   if(!hit?.slowPosition)return []
   const start=hit.position[2],end=hit.slowPosition[2]
-  if(!regularFibreInterval(zFromZc(start),zFromZc(end),p))return []
-  const points=sampleFibreArc(hit.middle,start,end,p,'plus')
+  const points=regularFibreInterval(zFromZc(start),zFromZc(end),p)
+    ?sampleFibreArc(hit.middle,start,end,p,'plus'):fibreArcThroughInfinity(hit.middle,start,end,p,'plus')
   if(points.length<2)return []
   const matches=(point,expected)=>Math.hypot(...point.map((value,i)=>value-expected[i]))<=1e-7*(1+Math.hypot(...expected))
   return matches(points[0],hit.position)&&matches(points.at(-1),hit.slowPosition)?points:[]
+}
+
+/** The other way round the fibre, through z=∞, which is regular when b20≠0.
+ * A non-finite vertex separates the two sides. */
+function fibreArcThroughInfinity(U,startZc,endZc,p,side){
+  const limit=.9999*(Math.sign(startZc-endZc)||1)
+  if(!p.b20||Math.abs(startZc)>.9999||Math.abs(endZc)>.9999||
+    !regularFibreInterval(zFromZc(startZc),zFromZc(limit),p)||!regularFibreInterval(zFromZc(-limit),zFromZc(endZc),p))return []
+  const before=sampleFibreArc(U,startZc,limit,p,side),after=sampleFibreArc(U,-limit,endZc,p,side)
+  return before.length&&after.length?[...before,[NaN,NaN,NaN],...after]:[]
 }
 
 /** Match a native surface intersection to a selected intermediate state. */
@@ -468,6 +479,27 @@ export function nativeMiddleConnections(slowArcs,reflectedArcs,p,target,extraHit
     })
     .sort((a,b)=>Number(Boolean(a.separated))-Number(Boolean(b.separated))||
       Number(Boolean(b.refined))-Number(Boolean(a.refined))||distance(a)-distance(b))
+}
+
+/** The hit of a native candidate placed on the arcs of the scene. Its two points
+ * are already exact; only the arcs that carry them are looked up. */
+export function hitOnSceneArcs(candidate,slowArcs,reflectedArcs){
+  const {position,slowPosition}=candidate?.native??{}
+  if(!position||!slowPosition)return null
+  const carrier=(arcs,[tau,Y,zc])=>{
+    let best=null
+    for(const [arc,points] of arcs.entries()){
+      const index=sampleIndexAtZc(points,zc,0)
+      if(index===null)continue
+      const i=Math.min(Math.floor(index),points.length-2),t=index-i,[a,b]=[points[i],points[i+1]]
+      const gap=Math.hypot(a.tau+t*(b.tau-a.tau)-tau,(a.Y??0)+t*((b.Y??0)-(a.Y??0))-Y)
+      if(!best||gap<best.gap)best={arc,index,gap}
+    }
+    return best&&best.gap<=1e-2*(1+Math.hypot(tau,Y))?best:null
+  }
+  const slow=carrier(slowArcs,slowPosition),fast=carrier(reflectedArcs.map(arc=>arc.points),position)
+  return slow&&fast?{middle:candidate.middle,position,slowPosition,refined:true,
+    slowIndex:slow.arc,slowSampleIndex:slow.index,fastIndex:fast.arc,fastSampleIndex:fast.index}:null
 }
 
 function separatedFibreLifts(hit,p){

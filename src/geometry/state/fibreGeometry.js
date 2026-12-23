@@ -12,6 +12,8 @@ import { jacobian } from '../../math/flux/quadraticFlux.js'
 import { regularFibreInterval } from '../../math/solution/forwardLiuOnFiniteFibre.js'
 import { boundedPolynomialRoots } from './forwardSonicIntersections.js'
 import {trimShockAtLift} from './seededNonlocalShock.js'
+import {piecesFromFrame} from './waveThroughInfinity.js'
+import {frameAnglesFrom,rotatedFrame} from '../../math/charts/rotatedFrame.js'
 
 const finite = Number.isFinite
 const singularDirections=p=>cubicRealRoots(...fibreDenominatorPolynomial(p)).filter(finite)
@@ -145,27 +147,60 @@ function endAtSpeedExtremum(points,beyond,slope,U,p,side,ascent){
 }
 
 export function monotoneShockArcs(U, seed, p, side, speedSign) {
+  const arcs = shockArcsInChart(U, seed, p, side, speedSign)
+  // With b20≠0 the fibre is regular at z=∞: an arc that reaches it goes on
+  // from the other end of the chart, as another piece.
+  if (!p.b20) return arcs
+  return arcs.flatMap(points => {
+    const end = points.at(-1), limit = shockChartLimit(seed) - 0.0011
+    if (Math.abs(end.zc) < limit) return [points]
+    for (const angle of frameAnglesFrom(seed.zc)) {
+      const frame = rotatedFrame(p, angle), turned = frame.to({tau:seed.tau, Y:0, zc:seed.zc})
+      if (!turned) continue
+      const whole = shockArcsInChart(frame.stateTo(U), {...turned, Y:0}, frame.p, side, speedSign)
+        .map(arc => piecesFromFrame(arc, frame))
+        .find(pieces => pieces[0]?.length > 1 && (pieces[0][1].zc - seed.zc) * (end.zc - seed.zc) > 0)
+      const beyond = whole?.slice(1).filter(piece => piece.length > 1).map(piece => piece.map(({tau, Y, zc, s}) => {
+        const q = stateFiberPoint(U, zFromZc(zc), p, side)
+        return q.kind === 'regular' ? {...q, zc, s} : {tau, Y, zc, s}
+      }))
+      if (beyond?.length) return [points, ...beyond]
+    }
+    return [points]
+  })
+}
+
+// Near z=∞ (|zc|=1) the jump grows like a power of 1/(1-|zc|): the step
+// shrinks with that distance, and a seed close to it gets a limit closer still.
+const shockChartLimit = seed => Math.max(0.999, 1 - (1 - Math.abs(seed.zc)) / 30)
+
+function shockArcsInChart(U, seed, p, side, speedSign) {
   if (!seed) return []
   const start = stateFiberPoint(U, zFromZc(seed.zc), p, side)
   if (start.kind !== 'regular') return []
   const {s} = waveState(seed.tau, 0, start.z, p)
   if (!finite(s)) return []
-  // Near z=∞ (|zc|=1) the jump grows like a power of 1/(1-|zc|): the step
-  // shrinks with that distance, and a seed close to it gets a limit closer still.
-  const limit = Math.max(0.999, 1 - (1 - Math.abs(seed.zc)) / 30)
+  const limit = shockChartLimit(seed)
   const slope = shockSpeedSlope(U, p)
+  // The same shrinking step approaches a pole of the fibre, where the shock
+  // leaves to infinity: a seed next to a pole still gets its arc.
+  const poles = singularDirections(p).map(zcFromZ)
   return [-1, 1].flatMap(direction => {
+    const ahead = poles.filter(pole => direction * (pole - seed.zc) > 0)
     // Close to the inflection the first step can jump over an extremum of the
     // speed: the speed must already move the right way next to the seed.
     if (!(speedSign * direction * evaluatePolynomial(slope, zFromZc(seed.zc + direction * 1e-7)) > 0)) return []
     const points = [{...start, tau:seed.tau, Y:0, zc:seed.zc, s}]
     let regular = 0, zc = seed.zc
     for (let i = 1; i <= 4000; i++) {
-      const margin = 0.1 * (1 - Math.abs(zc))
+      const toPole = Math.min(...ahead.map(pole => Math.abs(pole - zc)))
+      const margin = 0.1 * Math.min(1 - Math.abs(zc), toPole)
       zc = margin < 0.001 || regular < 0 ? zc + direction * Math.min(margin, 0.001)
         : seed.zc + direction * ++regular * 0.001
       if (margin < 0.001) regular = -1
       if (Math.abs(zc) >= limit) break
+      // Close to the pole the arc is already far away: enough once it is drawn and searched.
+      if (margin < 0.001 && toPole < 0.01 && Math.max(Math.abs(points.at(-1).tau), Math.abs(points.at(-1).Y)) > 1e3) break
       const z = zFromZc(zc)
       const next = stateFiberPoint(U, z, p, side)
       const previous = points.at(-1)

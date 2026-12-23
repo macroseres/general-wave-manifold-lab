@@ -28,9 +28,10 @@ export default function WaveChainOverview3D({pattern,geometry,hasStates,onOpenCh
             onPointerEnter={()=>onPreviewStage?.(key)} onPointerLeave={()=>onPreviewStage?.(null)}
             onFocus={()=>onPreviewStage?.(key)} onBlur={()=>onPreviewStage?.(null)}>
             <span>{label}</span>
-            <MathLabel>{geometry.diagnostic[key]?tex:tex.replace('\\to','\\;\\cdots\\;')}</MathLabel>
-            <small className="waveChainStageStatus" data-confirmed={Boolean(geometry.diagnostic[key]&&!geometry.diagnostic.hidden[key])}>{geometry.diagnostic[key]
+            <MathLabel>{geometry.diagnostic[key]||geometry.diagnostic.fromMiddle?.[key]?tex:tex.replace('\\to','\\;\\cdots\\;')}</MathLabel>
+            <small className="waveChainStageStatus" data-confirmed={Boolean(!geometry.diagnostic.fromMiddle?.[key]&&geometry.diagnostic[key]&&!geometry.diagnostic.hidden[key])}>{geometry.diagnostic.fromMiddle?.[key]?'Trecho ligado ao estado intermediário':geometry.diagnostic[key]
               ?geometry.diagnostic.hidden[key]?'Trecho encontrado · visibilidade reduzida':'Trecho encontrado'
+              :key==='middle'&&geometry.diagnostic.apart?'Sem ligação: ramos separados'
               :key==='middle'&&geometry.middle?'Ligação aberta nesta carta':'Trecho ainda não confirmado'}</small>
           </button>
         </li>)}

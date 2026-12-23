@@ -1,8 +1,12 @@
-import {zFromZc} from '../../math/charts/zChart.js'
+import {zFromZc,zcFromZ} from '../../math/charts/zChart.js'
+import {fibreDenominatorPolynomial} from '../../math/state/fibreAnalysis.js'
+import {cubicRealRoots} from '../../math/numerics/polynomialRoots.js'
 import {waveState} from '../../math/manifold/waveState.js'
 import {backwardSaturationSeeds} from '../../math/state/saturation.js'
 import {stateFiberPoint} from '../../math/state/fibers.js'
 import {regularFibreInterval} from '../../math/solution/forwardLiuOnFiniteFibre.js'
+
+const POLE_REACH=.03,POLE_RATIO=1.25
 
 function surfaceRows(arc){
   const maxRows=161
@@ -22,7 +26,14 @@ function fibreDirections(p,intersectionDirections=[],{toInfinity=false}={}){
   // zc = ±0.995.
   const tail=[]
   if(toInfinity)for(let distance=.0025;distance>=1e-6;distance/=2)tail.push(-(1-distance),1-distance)
+  // The fibres grow like 1/distance next to their poles: close in on each one
+  // geometrically, or the sheet is drawn with long chords there.
+  const nearPoles=[]
+  for(const pole of cubicRealRoots(...fibreDenominatorPolynomial(p)).filter(Number.isFinite).map(zcFromZ))
+    for(let distance=POLE_REACH;distance>=1e-5;distance/=POLE_RATIO)
+      nearPoles.push(...[pole-distance,pole+distance].filter(zc=>Math.abs(zc)<.995))
   const directions=[...new Set([
+    ...nearPoles,
     ...Array.from({length:401},(_,i)=>0.995*(i/200-1)),
     ...intersectionDirections,...tail,
   ])].sort((a,b)=>a-b)
@@ -55,6 +66,25 @@ export function intermediateSurface(arcs,p,intersectionDirections=[]){
   })
 }
 
+/** Choose at most `count` states of a sampled curve as mesh rows, spread half by
+ * sample and half by length in the compactified plane U/√(1+|U|²): by sample
+ * alone, a curve with branches to infinity gets few rows where it is visible. */
+function spreadStates(states,count){
+  if(states.length<=count||count<2)return count<2?[]:states
+  const disk=states.map(([u,v])=>{const n=Math.sqrt(1+u*u+v*v);return [u/n,v/n]})
+  const lengths=[0]
+  for(let i=1;i<disk.length;i++)
+    lengths.push(lengths[i-1]+Math.hypot(disk[i][0]-disk[i-1][0],disk[i][1]-disk[i-1][1]))
+  const total=lengths.at(-1)||1,last=states.length-1
+  const position=i=>(i/last+lengths[i]/total)/2
+  const rows=[states[0]]
+  for(let i=1,next=1;i<=last;i++)if(i===last||position(i)>=next/(count-1)){
+    rows.push(states[i])
+    while(next/(count-1)<=position(i))next++
+  }
+  return rows
+}
+
 /**
  * Saturation of a curve of states Γ (for example the coincidence ellipse):
  * the union of the fibres of pi_- (side 'minus', forward Hugoniot) or of
@@ -63,9 +93,7 @@ export function intermediateSurface(arcs,p,intersectionDirections=[]){
 export function stateSaturationSurface(states,p,side,{window=null,maxRows=161}={}){
   const {directions,regularIntervals}=fibreDirections(p,[],{toInfinity:true})
   const valid=(states??[]).filter(U=>Array.isArray(U)&&U.every(Number.isFinite))
-  const count=Math.min(maxRows,valid.length)
-  const picked=count<2?[]:Array.from({length:count},(_,i)=>valid[Math.round(i*(valid.length-1)/(count-1))])
-  return meshRows(picked.map(U=>fibreRow(U,directions,p,side)),directions,regularIntervals,window)
+  return meshRows(spreadStates(valid,Math.min(maxRows,valid.length)).map(U=>fibreRow(U,directions,p,side)),directions,regularIntervals,window)
 }
 
 /** Clip a convex polygon of [tau,Y,zc] vertices to the scene window

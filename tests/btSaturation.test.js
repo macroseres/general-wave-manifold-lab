@@ -66,3 +66,19 @@ test('a pole of the state curve never joins two pieces of BT on the characterist
   for(const curve of [...curves.slow,...curves.fast])
     for(let i=1;i<curve.length;i++)assert.ok(Math.hypot(curve[i].tau-curve[i-1].tau,curve[i].zc-curve[i-1].zc)<.03)
 })
+
+test('the saturation mesh stays on the surface next to a pole of the fibres',()=>{
+  const flux={...p,b20:4} // the fibres have a pole at z=1, zc=.5
+  const exact=btOppositeStates(flux)
+  for(const [side,key] of [['plus','Up'],['minus','Um']])for(const mesh of btSaturationSurfaces(flux,side,window)){
+    let near=0
+    const triangles=mesh.length/9
+    for(let i=0;i<triangles;i++){
+      const [tau,Y,zc]=[0,1,2].map(j=>(mesh[9*i+j]+mesh[9*i+3+j]+mesh[9*i+6+j])/3)
+      if(Math.abs(zc-.5)>.02||near++%40)continue
+      const state=waveState(tau,Y,zFromZc(zc),flux)
+      assert.ok(distance(state[key],exact)<.03,`${side} (${tau},${Y},${zc})`)
+    }
+    assert.ok(near>100)
+  }
+})

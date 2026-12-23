@@ -4,7 +4,8 @@ import {hysteresisPaths} from '../geometry/sonic/hysteresis.js'
 import {characteristicIntersectionNotation,notation,sonicConstructionEnds,sonicConstructionNotation} from '../config/scientificNotation.js'
 import {trimShockAtLift} from '../geometry/state/seededNonlocalShock.js'
 import {intermediateHugoniotColor,reflectedFastArcColors,slowWaveArcColors,sonicSideColors,waveColors} from '../config/waveColors.js'
-import {fastWave,nativeMiddleConnections,sampledIntermediateIntersections,twoShockMiddleLift,twoShockFibreArc,middleBackwardArc,slowCompositeForwardArc,trimReflectedLocalShock,trimReflectedNonlocalShock,trimReflectedAfterMiddle,sampleIndexAtZc,nonlocalShockRarefactionHits,trimSlowNonlocalShockAtMiddle,trimSlowWaveCurvesAtMiddle,reflectedFastSonicConnection,slowCompositeSonicConnection} from '../geometry/state/reflectedFastWave.js'
+import {facesAcrossInfinity,piecesBefore} from '../geometry/state/waveThroughInfinity.js'
+import {fastWave,hitOnSceneArcs,nativeMiddleConnections,sampledIntermediateIntersections,twoShockMiddleLift,twoShockFibreArc,middleBackwardArc,slowCompositeForwardArc,trimReflectedLocalShock,trimReflectedNonlocalShock,trimReflectedAfterMiddle,sampleIndexAtZc,nonlocalShockRarefactionHits,trimSlowNonlocalShockAtMiddle,trimSlowWaveCurvesAtMiddle,reflectedFastSonicConnection,slowCompositeSonicConnection} from '../geometry/state/reflectedFastWave.js'
 import {intermediateSurface,stateSaturationSurface} from '../geometry/state/intermediateSurface.js'
 import {btSaturationSurfaces} from '../geometry/state/btSaturation.js'
 import {coincidenceStatePaths} from '../geometry/sonic/btDiskProjection.js'
@@ -254,7 +255,7 @@ function WaveLine({kind,points,emphasis,...props}) {
   if(type==='composite')return <DashDotLine points={points} {...style} {...props}/>
   if(style.dashed){
     const length=points.slice(1).reduce((sum,point,i)=>
-      sum+Math.hypot(...point.map((value,j)=>value-points[i][j])),0)
+      sum+(Math.hypot(...point.map((value,j)=>value-points[i][j]))||0),0)
     const minimumDashes=type==='shock'?5:3
     const scale=Math.min(1,2.4*length/(minimumDashes*style.dashSize+(minimumDashes-1)*style.gapSize))
     style.dashSize*=scale
@@ -292,7 +293,8 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     .filter(q=>reflectedSonicVisibility?.[q.id]===true)
     .map(q=>({...q,color:'#45ef81',label:sonicIntersectionTex(q,report.sonicSide,true),
       fullTex:`${sonicIntersectionTex(q,report.sonicSide,true)}=${String.raw`(\mathcal H^{\mathrm{back}}(U_R))^\dagger\cap\mathcal S^{${report.sonicSide==='plus'?'+':'-'}}`}`})))
-  const firstSlowInflection=seededCurves.find(q=>q.family==='slow'&&!q.kind&&(q.complete||q.status==='seed-on-inflection'))?.points.at(-1)
+  const firstSlowFan=seededCurves.find(q=>q.family==='slow'&&!q.kind&&(q.complete||q.status==='seed-on-inflection'))
+  const firstSlowInflection=firstSlowFan?.end??firstSlowFan?.points.at(-1)
   const slowArcJunctionShownOnOrbit=firstSlowInflection&&intersectionPoints?.some(q=>
     (q.visible||q.explicitlyHidden)&&q.kind==='inflection'&&q.family==='s'&&Math.hypot(q.tau-firstSlowInflection.tau,q.zc-firstSlowInflection.zc)<.003)
   // The cyan H^back(U_R) ∩ S^- junctions carry the same Q^{back,-} names as the points panel.
@@ -371,22 +373,29 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
   const selectedReflectedShock=useMemo(()=>needReflection?
     twoShockFibreArc(riemannStates?.right,referenceMarkers.backward[0],shockEndpoints?.position,p):[],
   [needReflection,riemannStates?.right,referenceMarkers,shockEndpoints,p])
-  const reflectedArcs=useMemo(()=>selectedReflectedShock.length>1?[
+  const native=middleCandidate?.native
+  const reflectedArcs=useMemo(()=>[...(selectedReflectedShock.length>1?[
       {kind:'local-shock',points:selectedReflectedShock},
       ...fullReflectedArcs.filter(arc=>arc.kind!=='local-shock'),
-    ]:fullReflectedArcs,[fullReflectedArcs,selectedReflectedShock])
+    ]:fullReflectedArcs),...(native?.fastStretch??[]).map(points=>({kind:native.fastKind,points}))],
+  [fullReflectedArcs,selectedReflectedShock,native])
   const risingRarefaction=seededCurves.find(curve=>curve.family==='slow'&&!curve.kind)
   const surfaceSourceArcs=useMemo(()=>[
     ...slowArcs,...localShockAtInflection,
-    ...[risingRarefaction,sonicRarefaction,sonicComposite,terminalNonlocalShock]
+    ...[risingRarefaction,...seededCurves.filter(curve=>curve.kind==='rarefaction'),sonicRarefaction,sonicComposite,terminalNonlocalShock]
       .filter(arc=>arc?.points.length>1&&!slowArcs.includes(arc.points))
       .map(arc=>arc.points),
-  ],[slowArcs,localShockAtInflection,risingRarefaction,sonicRarefaction,sonicComposite,terminalNonlocalShock])
+    ...(native?.slowStretch??[]),
+  ],[slowArcs,localShockAtInflection,native,seededCurves,risingRarefaction,sonicRarefaction,sonicComposite,terminalNonlocalShock])
   const middleHits=useMemo(()=>{
     if(!needMiddleHits)return []
     const reflectedPoints=reflectedArcs.map(arc=>arc.points)
     const target=middleCandidate?.middle??middleCandidate?.states?.[1]
     if(!shockEndpoints&&target){
+      if(native?.slowStretch||native?.fastStretch){
+        const hit=hitOnSceneArcs(middleCandidate,surfaceSourceArcs,reflectedArcs)
+        return hit?[hit]:[]
+      }
       const fibreFanHits=[...forwardShockArcs,...localShockAtInflection].flatMap(points=>
         nonlocalShockRarefactionHits({points,sourceState:riemannStates.left},reflectedArcs,p)
           .map(hit=>({...hit,slowBranch:'local-shock',slowIndex:surfaceSourceArcs.indexOf(points)})))
@@ -417,7 +426,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     const distance=hit=>Math.hypot(hit.middle[0]-middle[0],hit.middle[1]-middle[1])
     const closest=hits.reduce((best,hit)=>!best||distance(hit)<distance(best)?hit:best,null)
     return closest&&distance(closest)<=1e-6*(1+Math.hypot(...middle))?[closest]:[]
-  },[needMiddleHits,slowArcs,surfaceSourceArcs,reflectedArcs,shockEndpoints,middleCandidate,p,showForwardShockArc,forwardShockArcs,localShockAtInflection,riemannStates.left,terminalNonlocalShock])
+  },[needMiddleHits,slowArcs,surfaceSourceArcs,reflectedArcs,shockEndpoints,middleCandidate,native,p,showForwardShockArc,forwardShockArcs,localShockAtInflection,riemannStates.left,terminalNonlocalShock])
   const nativeBackwardArc=useMemo(()=>middleBackwardArc(shockEndpoints??middleHits[0],p),[shockEndpoints,middleHits,p])
   const backwardArc=showMiddleFibre?nativeBackwardArc:[]
   const showSlowConnection=showSlowMiddlePoint||backwardArc.length>1
@@ -498,8 +507,15 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     ?[...reflectedShocks,...remainingReflectedArcs.filter(arc=>arc.kind!=='local-shock')]
     :reflectedThroughMiddle
   const trimSSReflected=Boolean(shockEndpoints&&(showMiddlePoint||showSlowMiddlePoint))
-  const nativeReflectedShocks=fullReflectedArcs.filter(arc=>arc.kind==='local-shock')
-    .map(arc=>trimSSReflected&&!ssReflectedNonlocal?trimReflectedLocalShock(arc,shockEndpoints,riemannStates.right,p):arc)
+  const reflectedLocalShocks=fullReflectedArcs.filter(arc=>arc.kind==='local-shock')
+  const shocksToMiddle=shockEndpoints?reflectedLocalShocks.map(arc=>trimReflectedLocalShock(arc,shockEndpoints,riemannStates.right,p)):[]
+  const shockToMiddle=shocksToMiddle.find(arc=>arc.endsAtMiddle)?.points
+  const reflectedShockChain=selectedReflectedShock.length>1?[selectedReflectedShock]:
+    shockToMiddle?[...piecesBefore(shocksToMiddle.map(arc=>arc.points),shockToMiddle),shockToMiddle]:[]
+  const nativeReflectedShocks=trimSSReflected&&!ssReflectedNonlocal
+    // Beyond z=∞ a piece after the junction no longer belongs to the wave.
+    ?shocksToMiddle.filter((arc,i)=>!(shocksToMiddle[i-1]?.endsAtMiddle&&
+      facesAcrossInfinity(reflectedLocalShocks[i-1].points.at(-1),arc.points[0]))):reflectedLocalShocks
   const drawnReflectedArcs=shockEndpoints
     ?ssReflectedNonlocal&&trimSSReflected
       ?[...nativeReflectedShocks,...Object.values(ssReflectedNonlocal)]
@@ -525,10 +541,10 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
 
   const drawnSeededCurves=nonlocalCut?rarefactionTrimmedCurves.map(curve=>
     curve.kind==='nonlocal'?trimShockAtLift(curve,nonlocalCut,p):curve):
-    trimSlowWaveCurvesAtMiddle(rarefactionTrimmedCurves,slowArcs,slowShockCut)
+    trimSlowWaveCurvesAtMiddle(rarefactionTrimmedCurves,surfaceSourceArcs,slowShockCut)
   const slowNotation=JSON.stringify({
     forward:forwardNonlocalLead?String.raw`\mathcal H^{\mathrm{forw}}(U_L)[P_s,Q_{${forwardNonlocalLead.index}}^{\mathrm{forw},-}]`:undefined,
-    rarefaction:drawnSeededCurves.some(curve=>curve.family==='slow'&&!curve.kind&&curve!==slowRarefaction)
+    rarefaction:drawnSeededCurves.some(curve=>curve.family==='slow'&&(!curve.kind||curve.kind==='rarefaction')&&!seededCurves.includes(curve))
       ?`R_s[P_s,${cutIndex>=0?'P_{r,K}':'P_{M,s}'}]`:undefined,
     composite:drawnSeededCurves.some(curve=>curve.kind==='composite'&&!seededCurves.includes(curve))?'K_s[J_{1,s},P_{M,s}]':undefined,
     nonlocal:drawnSeededCurves.some(curve=>curve.kind==='nonlocal'&&!seededCurves.includes(curve))
@@ -573,12 +589,14 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     }
     const slowShock=[...ssLocalShockArcs,...drawnForwardShocks].find(sameEnd)
     const slowNonlocal=drawnSeededCurves.find(arc=>arc.kind==='nonlocal'&&sameEnd(arc.points))
-    const slowFan=drawnSeededCurves.find(arc=>arc.family==='slow'&&!arc.kind&&sameEnd(arc.points))
+    const slowFans=drawnSeededCurves.filter(arc=>arc.family==='slow'&&(!arc.kind||arc.kind==='rarefaction')).map(arc=>arc.points)
+    const slowFan=slowFans.find(sameEnd)
     const slow=slowSonicConnection?[slowSonicConnection.rarefaction,slowSonicConnection.shock]:
       slowNonlocal&&forwardNonlocalLead?[forwardNonlocalLead.points,slowNonlocal.points]:
-      slowShock?[slowShock]:slowFan?[slowFan.points]:[]
+      slowShock?[...piecesBefore([...ssLocalShockArcs,...drawnForwardShocks],slowShock),slowShock]:
+      slowFan?[...piecesBefore(slowFans,slowFan),slowFan]:[]
     const reflected=ssReflectedNonlocal?Object.values(ssReflectedNonlocal).map(arc=>arc.points):
-      selectedReflectedShock.length>1?[selectedReflectedShock]:
+      reflectedShockChain.length?reflectedShockChain:
       reflectedSonicConnection?[reflectedSonicConnection.rarefaction,reflectedSonicConnection.shock]:
       matchedFastArc?.kind==='rarefaction'?reflectedThroughMiddle.filter(arc=>arc.kind==='rarefaction').map(arc=>arc.points):[]
     diagnostic=waveChainOverview3D({slow,connection:nativeBackwardArc,reflected,
@@ -590,7 +608,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
       middle:!showMiddleFibre&&nativeBackwardArc.length>1,
       fast:!showReflectedFastWave||(ssReflectedNonlocal
         ?Object.values(ssReflectedNonlocal).some(arc=>hiddenReflectedArcs[arc.kind])
-        :selectedReflectedShock.length>1
+        :reflectedShockChain.length
           ?hiddenReflectedArcs['local-shock']
           :reflectedSonicConnection?!showReflectedSonicShock||hiddenReflectedArcs.rarefaction:hiddenReflectedArcs.rarefaction),
     }
@@ -602,6 +620,17 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
       points,ssReflectedNonlocal?Object.values(ssReflectedNonlocal)[index].kind:
         (reflectedSonicConnection&&index===0)||matchedFastArc?.kind==='rarefaction'?'rarefaction':'shock',
     ])
+  }
+  // Arcs of the selected solution that only U_M leads to (see arcsFromMiddle.js).
+  const middleStretches=[
+    ...(native?.slowStretch??[]).map(points=>({wave:'slow',kind:native.slowKind.replace('middle-',''),points})),
+    ...(native?.fastStretch??[]).map(points=>({wave:'fast',kind:native.fastKind.replace('middle-',''),points})),
+  ]
+  if(diagnostic&&middleStretches.length){
+    diagnostic.fromMiddle={slow:Boolean(native.slowStretch),fast:Boolean(native.fastStretch)}
+    diagnostic.apart=!native.connected
+    if(diagnostic.fromMiddle[previewWaveStage])
+      previewArcs=middleStretches.filter(q=>q.wave===previewWaveStage).map(q=>[q.points,q.kind])
   }
   const diagnosticKey=JSON.stringify(diagnostic)
   const reflectedFan=fullReflectedArcs.find(arc=>arc.kind==='rarefaction')
@@ -629,7 +658,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     middle:hasMiddle,connected:hasConnection,hasForwardConnection:compositeForwardArc.length>1,hasIntermediateSurface:surfaceSourceArcs.length>0,ksReflected:JSON.parse(ksReflectedKey),fullReflectedComposite:hasFullReflectedComposite,diagnostic:JSON.parse(diagnosticKey)},JSON.parse(generatorKey)),
     [onTrimmedWaveNotation,compositeForwardArc.length,surfaceSourceArcs.length,slowNotation,reflectedNotation,hasMiddle,hasConnection,ksReflectedKey,hasFullReflectedComposite,diagnosticKey,generatorKey])
 
-  const fastEndpoints=fastArcs.flatMap(({kind,points,junction,doubleSonicPoints=[]})=>{
+  const fastEndpoints=fastArcs.flatMap(({kind,points,junction,beyondInfinity,doubleSonicPoints=[]})=>{
     if(kind==='composite')return doubleSonicPoints.flatMap((q,i)=>{
       const tex=doubleSonicPoints.length>1?String.raw`\mathrm{DS}_{${i+1},f}`:String.raw`\mathrm{DS}_f`
       const color=reflectedFastArcColors.composite,reflectedTex=String.raw`(${tex})^\dagger`
@@ -646,7 +675,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
         ...(showReflectedMinus?[{...junction,Y:-junction.Y,tex:reflectedWaveJunctions?.local??String.raw`(J_{f,S})^\dagger`}]:[]),
       ]
     }
-    if(kind==='nonlocal-shock')return [
+    if(kind==='nonlocal-shock'&&!beyondInfinity)return [
       ...(showFastPlus?[{...points[0],tex:reflectedWaveJunctions?.fastNonlocal??'Q^+'}]:[]),
       ...(showReflectedPlus?[{...points[0],Y:-points[0].Y,tex:reflectedWaveJunctions?.nonlocal??String.raw`(J_{f,K})^\dagger`}]:[]),
     ]
@@ -744,9 +773,10 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     setPinnedForwardLead(null)
   },[inspectionPicking,showForwardNonlocalLead,forwardNonlocalLead])
   const forwardSourceCurves=useMemo(()=>seededCurves.filter(curve=>curve.family==='slow'&&
-    (!curve.kind||curve.kind==='composite')&&curve.points.length>1),[seededCurves])
+    (!curve.kind||['rarefaction','composite'].includes(curve.kind))&&curve.points.length>1),[seededCurves])
+  const forwardSourceFan=forwardSourceCurves.find(curve=>!curve.kind)
   const previewInflection=showForwardSource&&!visibleJunctionMarkers.some(q=>q.label==='J_{1,s}')
-    ?forwardSourceCurves.find(curve=>!curve.kind)?.points.at(-1):null
+    ?forwardSourceFan?.end??forwardSourceFan?.points.at(-1):null
   const [hoveredReflectedShock,setHoveredReflectedShock]=useState(null)
   const [pinnedReflectedShock,setPinnedReflectedShock]=useState(null)
   const reflectedSourcePinned=Boolean(inspectionPicking&&showReflectedSonicShock&&
@@ -877,7 +907,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     <directionalLight position={[5,6,8]} intensity={1.42}/>
     <directionalLight position={[-4,-5,-6]} intensity={.62}/>
     <group scale={[axisScale.tau,axisScale.Y,axisScale.zc]}>
-    {previewWaveStage&&diagnostic?.[previewWaveStage]&&!diagnostic.hidden[previewWaveStage]&&
+    {previewWaveStage&&(diagnostic?.fromMiddle?.[previewWaveStage]||diagnostic?.[previewWaveStage]&&!diagnostic.hidden[previewWaveStage])&&
       previewArcs.filter(([points])=>points.length>1).map(([points,kind],index)=>
         <WaveLine key={index} kind={kind} points={points.map(q=>Array.isArray(q)?q:[q.tau,q.Y??0,q.zc])}
           color={lightTheme?'#ffe78c':'#fff0ac'} lineWidth={6}
@@ -975,6 +1005,15 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
       scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
       <ScientificPoint3D radius={.032} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#ffd60a" onSelect={event=>inspectIntersection(reflectedPK,event)}/>
     </group>}
+    {middleStretches.filter(({wave})=>wave==='slow'?showForwardShockArc||showLeftSeededRarefaction:showReflectedFastWave).map(({wave,kind,points},index)=>{
+      const linePoints=points.map(q=>[q.tau,q.Y,q.zc])
+      const color=wave==='slow'?slowWaveArcColors[kind==='composite'?'composite':'localShock']:
+        reflectedFastArcColors[kind==='composite'?'composite':'local-shock']
+      return <group key={`middle-${index}`} userData={{kind:'middle-stretch',wave}}>
+        <WaveLine kind={kind} points={linePoints} color={color} emphasis="solution" depthTest={false} renderOrder={52}/>
+        <InspectionCurveTarget points={linePoints} {...pickCurve(wave==='slow'?'Onda lenta ligada ao estado intermediário':'Onda rápida refletida ligada ao estado intermediário')}/>
+      </group>
+    })}
     {showReflectedFastWave&&drawnReflectedArcs.filter(({kind})=>!hiddenReflectedArcs[kind]).map(({kind,points,endsAtMiddle},index)=>{
       const decreasing=kind==='rarefaction'
       const arrow=waveArcArrow(points,!decreasing,axisScale)
@@ -1073,10 +1112,10 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
       <DottedLine points={forwardNonlocalLead.points.map(q=>[q.tau,q.Y,q.zc])} color={slowWaveArcColors.localShock}
         size={4.5} spacing={9} opacity={.8} depthTest={false} renderOrder={70}/>
     </group>}
-    {showForwardSource&&forwardSourceCurves.map(curve=>{
+    {showForwardSource&&forwardSourceCurves.map((curve,index)=>{
       const points=curve.points.map(q=>[q.tau,q.Y??0,q.zc])
       const composite=curve.kind==='composite'
-      return <group key={curve.kind??'rarefaction'}>
+      return <group key={index}>
         <WaveLine kind={curve.kind} points={points} raycast={()=>null}
           color={composite?slowWaveArcColors.composite:slowWaveArcColors.rarefaction}
           depthTest={false} renderOrder={62}/>
@@ -1308,8 +1347,9 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
   const fmt=n=>Number.isFinite(n)?Number(n.toPrecision(6)).toString():String(n)
   const slowArc=seededCurves.find(q=>q.family==='slow'&&!q.kind)
   const slowRarefactionCoincidence=showSlowRarefactionCoincidence?slowArc?.coincidence:null
-  const ssLocalShockArcs=useMemo(()=>middleCandidate?.kind==='two-shock'?
-    ssLocalShock?[ssLocalShock]:[]:[],[middleCandidate,ssLocalShock])
+  const ssLocalShockArcs=useMemo(()=>middleCandidate?.kind==='two-shock'&&ssLocalShock?[
+    ...piecesBefore(decreasingForwardShockArcs(riemannStates?.left,intersectionCounts.forward.find(q=>q.branch==='slow'),p),ssLocalShock),
+    ssLocalShock]:[],[middleCandidate,ssLocalShock,riemannStates?.left,intersectionCounts,p])
   const ssNativeSlowArcs=useMemo(()=>showForwardShockArc&&!hasSSSlowSegment&&middleCandidate?.kind==='two-shock'
     ?decreasingForwardShockArcs(riemannStates?.left,intersectionCounts.forward.find(q=>q.branch==='slow'),p):[],
     [showForwardShockArc,hasSSSlowSegment,middleCandidate,riemannStates?.left,intersectionCounts,p])
