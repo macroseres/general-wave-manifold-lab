@@ -1,5 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {schaefferShearerExamples,symmetricSchaefferShearerExamples} from '../src/experiment/schaefferShearerExamples.js'
+import {decreasingForwardShockArcs} from '../src/geometry/state/fibreGeometry.js'
+import {forwardSonicIntersections} from '../src/geometry/state/forwardSonicIntersections.js'
+import {selectedHugoniotCharacteristicMarkers} from '../src/geometry/state/fibreCharacteristicMarkers.js'
 import {WAVE_ISOLATION_MODES,sonicEndIds,waveIsolationProps} from '../src/components/scene/waveIsolation.js'
 
 const props={showForwardShockArc:true,showNonlocalShock:true,showSlowMiddlePoint:true,
@@ -50,6 +54,26 @@ test('sonicEndIds picks the panel points at the sonic end of S_s',()=>{
   const ends=[[{tau:1,Y:2,zc:.299},{tau:1,Y:2,zc:.3}]]
   assert.deepEqual(sonicEndIds(ends,[{id:'q1',tau:1.001,Y:2,zc:.3},{id:'q2',tau:0,Y:0,zc:0}]),['q1'])
   assert.deepEqual(sonicEndIds([],[{id:'q1',tau:1,Y:2,zc:.3}]),[])
+})
+
+test('a slow shock that leaves to infinity has no sonic end',()=>{
+  // Schaeffer–Shearer I, B1=-1.5, B2=0: the last step of S_s is larger than the
+  // distance to both points of S^+, which are not on the shock.
+  const p=symmetricSchaefferShearerExamples[0].coefficients
+  const ends=U=>{
+    const seed=selectedHugoniotCharacteristicMarkers({left:U},p).forward.find(q=>q.branch==='slow')
+    const points=forwardSonicIntersections(U,p,'plus').points
+    assert.ok(points.length)
+    return sonicEndIds(decreasingForwardShockArcs(U,seed,p),points)
+  }
+  assert.deepEqual(ends([-0.4291953410423222,0.12463187569873305]),[])
+})
+
+test('a slow shock that stops on S^+ keeps its sonic end',()=>{
+  const p=schaefferShearerExamples.find(q=>q.id==='iia').coefficients,U=[1.087,-.813]
+  const seed=selectedHugoniotCharacteristicMarkers({left:U},p).forward.find(q=>q.branch==='slow')
+  assert.deepEqual(sonicEndIds(decreasingForwardShockArcs(U,seed,p),forwardSonicIntersections(U,p,'plus').points),
+    ['forward-plus-sonic-1'])
 })
 
 test('fast and reflected modes keep only their own wave',()=>{

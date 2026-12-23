@@ -79,12 +79,16 @@ export function waveIsolationProps(props,mode){
 }
 
 /** Sonic points reached by the ends of the decreasing slow local shock S_s:
- * its speed stops decreasing on the sonic surface (Bethe–Wendroff). */
+ * its speed stops decreasing on the sonic surface (Bethe–Wendroff). The arc is
+ * sampled in zc and stops within one sample of that extremum, so the sonic point
+ * is also next to the end in zc. An arc that leaves to infinity has a huge last
+ * step in (tau,Y) and no sonic end. */
 export function sonicEndIds(shockArcs,points,tolerance=.02){
   const ends=(shockArcs??[]).filter(arc=>arc.length>1).map(arc=>{
     const end=arc.at(-1),before=arc.at(-2)
-    // The arc stops within one sample of the extremum.
-    return {end,reach:Math.max(tolerance,3*Math.hypot(end.tau-before.tau,end.Y-before.Y,end.zc-before.zc))}
+    return {end,zcReach:2*Math.abs(end.zc-before.zc)+1e-9,
+      reach:Math.max(tolerance,3*Math.hypot(end.tau-before.tau,end.Y-before.Y,end.zc-before.zc))}
   })
-  return (points??[]).filter(q=>ends.some(({end,reach})=>Math.hypot(q.tau-end.tau,q.Y-end.Y,q.zc-end.zc)<reach)).map(q=>q.id)
+  return (points??[]).filter(q=>ends.some(({end,reach,zcReach})=>
+    Math.abs(q.zc-end.zc)<=zcReach&&Math.hypot(q.tau-end.tau,q.Y-end.Y,q.zc-end.zc)<reach)).map(q=>q.id)
 }
