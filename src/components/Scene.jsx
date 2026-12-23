@@ -450,8 +450,15 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     Math.hypot(point.tau-terminalShockEnd.tau,point.Y-terminalShockEnd.Y,point.zc-terminalShockEnd.zc)<1e-7)
   const terminalShockLabel=terminalSonicPoint?sonicIntersectionTex(terminalSonicPoint,'plus'):
     String.raw`Q^{\mathrm{forw},+}`
-  const visibleJunctionMarkers=terminalSonicPoint
-    ?junctionMarkers.filter(point=>point.id!==terminalSonicPoint.id):junctionMarkers
+  // The selected encounter is already marked as P_M and P_{M,s} of the solution:
+  // its numbered marker returns only where that point is hidden.
+  const selectedMiddle=shockEndpoints??middleHits[0]
+  const solutionMiddlePoints=(ksConnection
+    ?[ksArcVisibility.PM!==false&&ksConnection.PM,ksArcVisibility.PMs!==false&&ksConnection.PMs]
+    :[showMiddlePoint&&selectedMiddle?.position,showSlowMiddlePoint&&selectedMiddle?.slowPosition]).filter(Boolean)
+  const visibleJunctionMarkers=junctionMarkers.filter(point=>!terminalSonicPoint||point.id!==terminalSonicPoint.id)
+    .filter(point=>point.kind!=='nativeMiddle'||!solutionMiddlePoints.some(([tau,Y,zc])=>
+      Math.hypot(point.tau-tau,point.Y-Y,point.zc-zc)<=1e-5*(1+Math.hypot(tau,Y))))
   const clipAtMiddle=!shockEndpoints&&(backwardArc.length>1||showMiddlePoint)?middleHits[0]:null
   const shockToSonic=useMemo(()=>trimForwardShockAtSonicPoint(forwardShockArcs,sonicConstructionSeed),
     [forwardShockArcs,sonicConstructionSeed])
