@@ -1,3 +1,4 @@
+import {locusPresentation} from '../../geometry/sharedProjectedLoci.js'
 import {createSonicWorkerClient} from '../../rendering/sonicWorkerClient.js'
 import {partitionSonicMesh} from '../../geometry/sonic/spectralPartition.js'
 import {btMinusPaths,reflectBtPaths} from '../../geometry/sonic/btLocusPaths.js'
@@ -162,8 +163,8 @@ export function SonicSurfaces({pickCurve,p,tauMin,tauMax,YMin,YMax,showBTMinus=t
       {showSurfacePlus&&showPlus&&minusSlow&&<mesh raycast={acceleratedRaycast} userData={{inspectionSurface:true}} onClick={event=>pickSonic('plus',event)} geometry={minusSlow} frustumCulled={false} renderOrder={2}><meshStandardMaterial color={waveColors.sonicRight} emissive={waveColors.sonicRight} emissiveIntensity={.23} {...sonicMaterialOptions(sonicRenderMode,surfaceOpacity)}/></mesh>}
       {showSurfacePlus&&showPlus&&minusFast&&<mesh raycast={acceleratedRaycast} userData={{inspectionSurface:true}} onClick={event=>pickSonic('plus',event)} geometry={minusFast} frustumCulled={false} renderOrder={2}><meshStandardMaterial color={waveColors.sonicRightFast} emissive={waveColors.sonicRightFast} emissiveIntensity={.22} {...sonicMaterialOptions(sonicRenderMode,surfaceOpacity)}/></mesh>}
     </group>
-    {showBTMinus&&showMinus&&btPaths.map((seg,i)=><Line key={`bt-minus-${i}`} {...pickCurve?.('Bogdanov–Takens à esquerda')} points={seg} color="#f59e0b" {...scientificCurveStyle('specialLocus','3d')} depthTest={false} renderOrder={11}/>)}
-    {showBTPlus&&showPlus&&btPlusPaths.map((seg,i)=><Line key={`bt-plus-${i}`} {...pickCurve?.('Bogdanov–Takens à direita')} points={seg} color="#e879f9" {...scientificCurveStyle('specialLocus','3d')} depthTest={false} renderOrder={11}/>)}
+    {showBTMinus&&showMinus&&btPaths.map((seg,i)=><Line key={`bt-minus-${i}`} {...pickCurve?.('Bogdanov–Takens à esquerda')} points={seg} color={locusPresentation['BT-'].color} {...scientificCurveStyle('specialLocus','3d')} depthTest={false} renderOrder={11}/>)}
+    {showBTPlus&&showPlus&&btPlusPaths.map((seg,i)=><Line key={`bt-plus-${i}`} {...pickCurve?.('Bogdanov–Takens à direita')} points={seg} color={locusPresentation['BT+'].color} {...scientificCurveStyle('specialLocus','3d')} depthTest={false} renderOrder={11}/>)}
 
   </group>
 }

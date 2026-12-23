@@ -25,10 +25,12 @@ export const locusGroups=[
   {title:'Histerese',ids:['Hys-','Hys+']},
 ]
 // `definition` completes the symbol in the panels only; the curve keeps the short label.
+/** Order of the hierarchy; the colour is the one of the curve in both graphs, their panels and legends. */
+export const locusOrder=['E','J','B-','B+','BT-','BT+','Hys-','Hys+','DS']
 export const locusPresentation = {
   E:{tex:'\\mathcal E',name:'Coincidência',label:'ℰ',color:'#bc9cba'},
-  DS:{tex:'\\mathcal{DS}',name:'Dupla sônica',label:'DS',color:'#8da5b5'},
-  J:{tex:'\\mathcal J',name:'Inflexão',label:'𝒥',color:'#8da5b5'},
+  DS:{tex:'\\mathcal{DS}',name:'Dupla sônica',label:'DS',color:waveColors.doubleSonic},
+  J:{tex:'\\mathcal J',name:'Inflexão',label:'𝒥',color:waveColors.inflection},
   'B-':{tex:'\\mathcal B^{-}',name:'Bifurcação secundária à esquerda',label:'B⁻',color:secondaryBifurcationColors.left},
   'B+':{tex:'\\mathcal B^{+}',name:'Bifurcação secundária à direita',label:'B⁺',color:secondaryBifurcationColors.right},
   'BT-':{tex:'\\mathcal{BT}^-',definition:String.raw`=\mathcal S^-\cap\mathrm{sat}_{\mathrm{forw}}(\mathcal E)`,name:'Bogdanov–Takens à esquerda',label:'BT⁻',color:'#f59e0b'},

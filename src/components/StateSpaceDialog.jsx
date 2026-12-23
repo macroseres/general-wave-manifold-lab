@@ -17,7 +17,7 @@ import {waveState} from '../math/manifold/waveState.js'
 import {inflectionCoincidenceStatePoints} from '../geometry/sonic/btDiskProjection.js'
 import {groupProjectedPoints,projectManifoldPoint} from '../geometry/lociIntersections.js'
 import SceneVisibilityRow from './SceneVisibilityRow.jsx'
-import {locusGroups,locusPresentation,projectBtPaths,projectedBtDiskLoci,projectedBtLoci,projectedCoincidenceLocus,projectedDoubleSonicLocus,projectedHysteresisLoci,projectedSecondaryBifurcationLoci,stateInflectionProjection} from '../geometry/sharedProjectedLoci.js'
+import {locusGroups,locusOrder,locusPresentation,projectBtPaths,projectedBtDiskLoci,projectedBtLoci,projectedCoincidenceLocus,projectedDoubleSonicLocus,projectedHysteresisLoci,projectedSecondaryBifurcationLoci,stateInflectionProjection} from '../geometry/sharedProjectedLoci.js'
 import {stateRarefactionGeometry} from '../geometry/state/stateRarefactionGeometry.js'
 import {stateShockBranches} from '../math/solution/stateShockBranches.js'
 import {stateWaveCurves,waveCurveIntersections} from '../math/solution/stateWaveCurves.js'
@@ -1273,6 +1273,18 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   const visibleStateShocks=useMemo(()=>shockCurves.filter(c=>c.side==='left'?showLeftStateShock:showRightStateShock)
     .flatMap(c=>clipStatePolyline(c.points,view).map((points,i)=>({...c,points,key:`shock:${c.id}:${i}`}))),
     [shockCurves,showLeftStateShock,showRightStateShock,view])
+  // The wave arcs on the plot, for the legend. An isolated plot keeps only the wave curves.
+  const legendArcs=[
+    ...waveCurveBranches.map(({type,family})=>[type,family]),
+    ...(plotIsolated?[]:[
+      ...(showChain?chainGeometry.segments.filter(({transitional})=>!transitional).map(({type,family})=>[type,family]):[]),
+      ...(showGeneratorProjection?generatorProjections.flatMap(({family})=>[['rarefaction',family],['composite',family]]):[]),
+      ...visibleStateShocks.map(({side})=>['shock',side==='left'?'slow':'fast']),
+      ...selectedRarefactions.filter(({side})=>isStateRarefactionVisible(side)).map(({side})=>['rarefaction',side==='left'?'slow':'fast']),
+      ...visibleWaveSegments.map(({kind,family})=>[kind,family]),
+      ...(compositeVisible?[['rarefaction',articleComposite.family],['shock',articleComposite.family]]:[]),
+    ]),
+  ].map(([kind,family])=>({kind,family,color:waveFamilyColors[family]}))
   const inspectableCurves=useMemo(()=>[
     ...visibleWaveSegments.flatMap(({id,kind,family,points})=>
       clipStatePolyline(points.map(([u,v])=>({u,v})),view).map((points,i)=>({
@@ -2585,12 +2597,12 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       {placement&&cursorPoint&&<g data-plot-keep="" aria-label={`Prévia de ${placement==='left'?'U L':'U R'}`} pointerEvents="none" opacity="0.55"><ScientificStateMarker side={placement} x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)} radius={STATE_MARKER_SIZE_2D.preview} fill={placement==='left'?'#ff9f0a':'#30d158'} preview/><StateMathAnnotation x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)+13} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)-13} tex={placement==='left'?String.raw`U_L`:String.raw`U_R`}/></g>}
       </g>
 </svg>
-      <ScientificLegend environment="2d" showCompositePattern={Boolean(waveStudyVisible||waveCurveBranches.some(c=>c.type==='composite'))} showWavePatterns={Boolean(waveCurveBranches.length||waveStudyVisible||compositeVisible||showChain&&chainGeometry.segments.length||visibleStateShocks.length||selectedRarefactions.some(branch=>isStateRarefactionVisible(branch.side)))} items={[
-        ...locusLabelLayers.filter(({id,data})=>(id==='Hys-'||id==='Hys+')&&data.length>0)
-          .map(({id,tex,color})=>({id,tex,color,shape:'line'})),
+      <ScientificLegend environment="2d" waves={legendArcs} items={[
+        ...locusOrder.flatMap(id=>locusLabelLayers.filter(layer=>layer.id===id&&layer.data.length>0))
+          .map(({id,tex,color,name})=>({id,tex,color,description:name,shape:'line'})),
         {id:'left',tex:String.raw`U_L`,color:'#ff9f0a',visible:Boolean(riemannStates.left&&(pointVisibility.left||stateProjection==='minus'&&showLeftRiemannHugoniot))},
         {id:'right',tex:String.raw`U_R`,color:'#30d158',shape:'diamond',visible:Boolean(riemannStates.right&&(pointVisibility.right||stateProjection==='plus'&&showRightRiemannHugoniot))},
-        {id:'middle',tex:String.raw`U_{M_i}`,color:'#bf5af2',shape:'ring',visible:middleStates.length>0&&pointVisibility.middle},
+        {id:'middle',tex:String.raw`${middleStates.length>1?'U_{M_i}':'U_M'}`,color:'#bf5af2',shape:'ring',visible:middleStates.length>0&&pointVisibility.middle},
         ...(figureReference?[{id:'figure3a-reference',tex:axisFigure==='f'?'v=0':axisFigure==='e'?'(u-1)^2+v^2=4,\\ v=0':'(u+1)^2+v^2=4,\\ v=0',color:'var(--figure3a-reference)',kind:'reference'}]:[]),
         ...(figureVisible&&axisFigure==='f'&&visibleClassifiedArcs.length?[{
           id:'origin-hugoniot',tex:String.raw`\mathcal H^{\mathrm{forw}}(U_L)`,

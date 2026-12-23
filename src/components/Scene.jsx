@@ -3,7 +3,8 @@ import {secondaryBifurcationColors} from '../geometry/state/secondaryBifurcation
 import {hysteresisPaths} from '../geometry/sonic/hysteresis.js'
 import {characteristicIntersectionNotation,notation,sonicConstructionEnds,sonicConstructionNotation} from '../config/scientificNotation.js'
 import {trimShockAtLift} from '../geometry/state/seededNonlocalShock.js'
-import {intermediateHugoniotColor,reflectedFastArcColors,slowWaveArcColors,sonicSideColors,waveColors} from '../config/waveColors.js'
+import {locusOrder,locusPresentation} from '../geometry/sharedProjectedLoci.js'
+import {characteristicSurfaceColors,intermediateHugoniotColor,reflectedFastArcColors,slowWaveArcColors,waveColors} from '../config/waveColors.js'
 import {facesAcrossInfinity,piecesBefore} from '../geometry/state/waveThroughInfinity.js'
 import {endsOnSlowSonic,orderedHitsFirst,sonicContinuationHits} from '../geometry/state/nativeRiemannConstruction.js'
 import {fastWave,hitOnSceneArcs,nativeMiddleConnections,sampledIntermediateIntersections,twoShockMiddleLift,twoShockFibreArc,middleBackwardArc,slowCompositeForwardArc,trimReflectedLocalShock,trimReflectedNonlocalShock,trimReflectedAfterMiddle,sampleIndexAtZc,nonlocalShockRarefactionHits,trimSlowNonlocalShockAtMiddle,trimSlowWaveCurvesAtMiddle,reflectedFastSonicConnection,slowCompositeSonicConnection} from '../geometry/state/reflectedFastWave.js'
@@ -48,6 +49,7 @@ import {HopfSurfaces} from './scene/HopfSurfaces.jsx'
 import {sonicSurfaceStatus} from '../rendering/sonicWorkerLifecycle.js'
 import {SonicSurfaces} from './scene/SonicSurfaces.jsx'
 import {SeededRarefactions, RarefactionField, InspectedRarefaction, RarefactionSingularities, ArrowOnCurve, InfinityRarefactionSingularity, CurveArrowVisibility} from './scene/Rarefaction.jsx'
+import {DrawnWaves,createDrawnWaves,useDrawnWave,useDrawnWaves} from './scene/drawnWaves.js'
 import {CharacteristicSurface, ExceptionalDirectionHandles} from './scene/CharacteristicSurface.jsx'
 import {Axes, LiftedSampleMarker, SimilarityXiMarker} from './scene/Annotations.jsx'
 import CurveInspectionMarker from './scene/CurveInspectionMarker.jsx'
@@ -249,6 +251,7 @@ const ksReflectedShockColor=lightTheme=>lightTheme?'#792d16':reflectedFastArcCol
 
 function WaveLine({kind,points,emphasis,...props}) {
   const type=scientificWaveKind(kind)
+  useDrawnWave(type,props.color,points.length>1&&['shock','rarefaction','composite'].includes(type))
   const style=scientificCurveStyle(type,'3d')
   if(emphasis==='auxiliary'){
     style.opacity=type==='composite'?.9:.72
@@ -998,7 +1001,7 @@ function SceneContent({joinAtMiddle=true,showAxes,chainFitRequest,intersectionPo
       </mesh>)}
     {intermediatePatches.map((positions,index)=>positions.length>0&&<mesh key={index} raycast={()=>null}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions,3]}/></bufferGeometry>
-      <meshBasicMaterial color="#31cbb8" side={DoubleSide} transparent opacity={surfaceOpacity} depthWrite={false}/>
+      <meshBasicMaterial color={waveColors.intermediateSurface} side={DoubleSide} transparent opacity={surfaceOpacity} depthWrite={false}/>
     </mesh>)}
     {fastArcs.filter(({kind})=>visibleFastArcs[kind]).map(({kind,points},index)=>{
       const decreasing=kind==='rarefaction'
@@ -1085,7 +1088,7 @@ function SceneContent({joinAtMiddle=true,showAxes,chainFitRequest,intersectionPo
     {showSonicCharacteristic&&sonicCharacteristicPoint&&<group position={sonicCharacteristicPoint} scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
       <ScientificPoint3D radius={.035} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color="#f472b6" onSelect={event=>inspectMarker(sonicCharacteristicPoint,event)}/>
     </group>}
-    {showSonicRarefaction&&sonicRarefaction?.points.length>1&&<Line {...pickCurve('Rarefação da junção sônica')}
+    {showSonicRarefaction&&sonicRarefaction?.points.length>1&&<WaveLine kind="rarefaction" {...pickCurve('Rarefação da junção sônica')}
       points={sonicRarefaction.points.map(({tau,zc})=>[tau,0,zc])}
       color={sonicRarefactionColor} lineWidth={3} depthTest={false} renderOrder={55}/>}
     {sonicRarefactionArrow&&<ArrowOnCurve points={sonicRarefaction.points} p={p} color={sonicRarefactionColor}
@@ -1196,7 +1199,7 @@ function SceneContent({joinAtMiddle=true,showAxes,chainFitRequest,intersectionPo
     <InfinityRarefactionSingularity pickCurve={inspectionPicking?pickCurve:undefined} separatrices={infinityBranches} {...{p,tauMin,tauMax,selectedSingularity,setSelectedSingularity,onSelectCurve,axisScale}} visible={showInfinityMarkers||showInfinityStable||showInfinityUnstable} showMarkers={showInfinityMarkers} showStable={showInfinityStable} showUnstable={showInfinityUnstable}/>
     {<HopfSurfaces {...{p,tauMin,tauMax,YMin,YMax,axisScale}} showMinus={showHopfMinus&&(surfaceIsolation==='all'||surfaceIsolation==='hopf-minus')} showPlus={showHopfPlus&&(surfaceIsolation==='all'||surfaceIsolation==='hopf-plus')} surfaceOpacity={surfaceOpacity}/>}
     {(surfaceIsolation==='all'||surfaceIsolation==='sonic-minus'||surfaceIsolation==='sonic-plus')&&(showSMinus||showSPlus||showBTMinus||showBTPlus)&&<SonicSurfaces pickCurve={pickCurve} onStatusChange={onSonicStatusChange} {...{p,tauMin,tauMax,YMin,YMax,showBTMinus,showBTPlus}} showMinus={(showSMinus||showBTMinus)&&(surfaceIsolation==='all'||surfaceIsolation==='sonic-minus')} showPlus={(showSPlus||showBTPlus)&&(surfaceIsolation==='all'||surfaceIsolation==='sonic-plus')} showSurfaceMinus={showSMinus} showSurfacePlus={showSPlus} sonicMeshMode={sonicMeshMode} btCurveMode={btCurveMode} sonicRenderMode={sonicRenderMode} surfaceOpacity={surfaceOpacity} onInspectSonic={onInspectSonic}/>}
-    <SonicSpecialLoci pickCurve={pickCurve} sharedLoci={sharedLoci} showDS={showDS} showJ={showJ}/>
+    <SonicSpecialLoci pickCurve={pickCurve} sharedLoci={sharedLoci} showDS={showDS} showJ={showJ} lightTheme={lightTheme}/>
     {shownTraces.flatMap(({id,name,color,paths})=>paths.map((points,index)=><Line {...pickCurve(name,0)} key={`trace-${id}-${index}`}
       points={points.map(q=>[q.tau,0,q.zc])} color={color} lineWidth={3} depthTest={false} renderOrder={45}/>))}
     {Object.entries(secondaryBifurcations).flatMap(([side,paths])=>paths.map((points,index)=>
@@ -1204,9 +1207,9 @@ function SceneContent({joinAtMiddle=true,showAxes,chainFitRequest,intersectionPo
         {...pickCurve(side==='left'?'Bifurcação secundária à esquerda':'Bifurcação secundária à direita')}
         lineWidth={3} depthTest={false} renderOrder={46}/>))}
     {visibleHysteresisMinus.map((points,index)=><Line {...pickCurve('Histerese −')} key={`hysteresis-minus-${index}`}
-      points={points} color={waveColors.hysteresisLeft} lineWidth={3} depthTest={false} renderOrder={45}/>)}
+      points={points} color={locusPresentation['Hys-'].color} lineWidth={3} depthTest={false} renderOrder={45}/>)}
     {visibleHysteresisPlus.map((points,index)=><Line {...pickCurve('Histerese +')} key={`hysteresis-plus-${index}`}
-      points={points} color={waveColors.hysteresisRight} lineWidth={3} depthTest={false} renderOrder={45}/>)}
+      points={points} color={locusPresentation['Hys+'].color} lineWidth={3} depthTest={false} renderOrder={45}/>)}
     <LiftedSampleMarker sample={liftedInspection?.point} axisScale={axisScale}/>
     <SimilarityXiMarker wave={xiWavePoint} axisScale={axisScale} lightTheme={lightTheme}/>
     {inspectedWaveState?.kind==='regular'&&<>
@@ -1308,6 +1311,11 @@ const SceneScreenLabels=forwardRef(function SceneScreenLabels({showAxes},ref){
   </>
 })
 
+/** Only the legend is rendered again when the arcs on the screen change. */
+function SceneLegend({drawnWaves,items}){
+  return <ScientificLegend environment="3d" waves={useDrawnWaves(drawnWaves)} items={items}/>
+}
+
 export default function Scene({waveIsolation='all',onWaveIsolationChange,...props}){
   return <SceneView {...waveIsolationProps(props,waveIsolation)} waveIsolation={waveIsolation} setWaveIsolation={mode=>onWaveIsolationChange?.(mode)}/>
 }
@@ -1328,6 +1336,7 @@ function SceneView({joinAtMiddle=true,waveIsolation,setWaveIsolation,experimentS
   const [surfaceIsolation,setSurfaceIsolation]=useState('all')
   const [sonicLoadStatus,setSonicLoadStatus]=useState(null)
   const sonicKey=JSON.stringify([p,tauMin,tauMax,YMin,YMax,sonicMeshMode])
+  const [drawnWaves]=useState(createDrawnWaves)
   const allowsSonicMinus=surfaceIsolation==='all'||surfaceIsolation==='sonic-minus'
   const allowsSonicPlus=surfaceIsolation==='all'||surfaceIsolation==='sonic-plus'
   const sonicVisible=showSMinus&&allowsSonicMinus||showSPlus&&allowsSonicPlus
@@ -1404,6 +1413,11 @@ function SceneView({joinAtMiddle=true,waveIsolation,setWaveIsolation,experimentS
     return {id:`sonic-construction-${id}`,tex:sonicLabels[id],color,kind,
       visible:Boolean(slowConstruction==='sonic-shock'&&sonicConstructionVisibility?.[id]&&points?.length>1)}
   })
+  const hasLocus=id=>Boolean(sharedLoci.find(item=>item.id===id)?.paths?.length)
+  const drawnLoci={E:showCoincidence&&hasLocus('E'),J:showJ&&hasLocus('J'),DS:showDS&&hasLocus('DS'),
+    'BT-':showBTMinus&&allowsSonicMinus,'BT+':showBTPlus&&allowsSonicPlus,
+    'B-':secondaryBifurcations.left.length>0,'B+':secondaryBifurcations.right.length>0,
+    'Hys-':visibleHysteresisMinus.length>0,'Hys+':visibleHysteresisPlus.length>0}
   return <div className="sceneWrap">
     <WorkspaceToolbar className="workspaceToolbar--docked"><div className="workspaceToolbarActions" role="toolbar" aria-label="Ferramentas de navegação 3D">
       <div className="workspaceToolbarGroup" role="group" aria-label="Câmera">
@@ -1457,7 +1471,7 @@ function SceneView({joinAtMiddle=true,waveIsolation,setWaveIsolation,experimentS
     </div></WorkspaceToolbar>
     {/* Canvas, screen labels and floating cards share one coordinate box below the toolbar. */}
     <div className="sceneStage">
-    <ScientificLegend environment="3d" showWavePatterns={showForwardShockArc||showLeftSeededRarefaction||showRightSeededRarefaction||showReflectedFastWave||Boolean(ksConnection)} items={[
+    <SceneLegend drawnWaves={drawnWaves} items={[
       ...constructionLegend,
       ...(ksConnection?[
         {id:'ks-fan',tex:String.raw`R_s[P_s,P_K]`,color:slowWaveArcColors.rarefaction,kind:'rarefaction',visible:ksArcVisibility[0]!==false},
@@ -1466,7 +1480,7 @@ function SceneView({joinAtMiddle=true,waveIsolation,setWaveIsolation,experimentS
         {id:'ks-fast',tex:String.raw`(S_f)^\dagger[P_M,P_f]`,color:reflectedFastArcColors['local-shock'],kind:'shock',visible:ksArcVisibility[3]!==false},
       ]:[]),
       {id:'middle-fibre',tex:String.raw`\mathcal H^{\mathrm{back}}(U_M)[P_{M,s},P_M]`,color:intermediateHugoniotColor(lightTheme),kind:'intermediateHugoniot',visible:!ksConnection&&showMiddleFibre&&middleFibreConnected},
-      {id:'intermediate-surface',tex:notation.intermediateSurface,description:'Superfície intermediária',color:'#b0a6e8',shape:'line',visible:Boolean(showIntermediateSurface&&riemannStates?.left)},
+      {id:'intermediate-surface',tex:notation.intermediateSurface,description:'Superfície intermediária',color:waveColors.intermediateSurface,shape:'surface',visible:Boolean(showIntermediateSurface&&riemannStates?.left)},
       {id:'ss-local-slow-shock',tex:hasSSSlowSegment?'S_s[P_s,P_{M,s}]':'S_s',description:'Choque local com velocidade decrescente',color:slowWaveArcColors.localShock,kind:'shock',visible:showForwardShockArc&&(hasSSSlowSegment?ssLocalShockArcs:ssNativeSlowArcs).length>0},
       ...(showForwardNonlocalLead&&forwardNonlocalLead?[{id:'forward-to-nonlocal-start',kind:'hugoniotLocus',color:slowWaveArcColors.localShock,
         tex:String.raw`\mathcal H^{\mathrm{forw}}(U_L)[P_s,Q_{${forwardNonlocalLead.index}}^{\mathrm{forw},-}]`,
@@ -1476,12 +1490,12 @@ function SceneView({joinAtMiddle=true,waveIsolation,setWaveIsolation,experimentS
       {id:'left-fibre-reflected',tex:notation.reflectedLeftFibre,color:'#ff9f0a',kind:'auxiliary',visible:Boolean(riemannStates?.left&&showReflectedLeftFibre)},
       {id:'right-fibre-reflected',tex:notation.reflectedRightFibre,color:'#30d158',kind:'forwardHugoniot',visible:Boolean(riemannStates?.right&&showReflectedRightFibre)},
       {id:'forward-characteristic-points',tex:'P_s',color:'#ff9f0a',shape:'circle',visible:Boolean(intersectionCounts.forward.some(q=>q.branch==='slow')&&showForwardCharacteristicPoint)},
-      {id:'backward-characteristic-points',tex:'P_f',color:'#30d158',shape:'circle',visible:Boolean(intersectionCounts.backward.some(q=>q.branch==='fast')&&showBackwardCharacteristicPoint)},
+      {id:'backward-characteristic-points',tex:'P_f',color:'#30d158',shape:'diamond',visible:Boolean(intersectionCounts.backward.some(q=>q.branch==='fast')&&showBackwardCharacteristicPoint)},
       {id:'forward-fast-characteristic-point',tex:String.raw`\mathcal C_f\cap\mathcal H^{\mathrm{forw}}(U_L)`,color:'#ff9f0a',shape:'circle',visible:Boolean(intersectionCounts.forward.some(q=>q.branch==='fast')&&showForwardFastCharacteristicPoint)},
-      {id:'backward-slow-characteristic-point',tex:String.raw`\mathcal C_s\cap\mathcal H^{\mathrm{back}}(U_R)`,color:'#30d158',shape:'circle',visible:Boolean(intersectionCounts.backward.some(q=>q.branch==='slow')&&showBackwardSlowCharacteristicPoint)},
+      {id:'backward-slow-characteristic-point',tex:String.raw`\mathcal C_s\cap\mathcal H^{\mathrm{back}}(U_R)`,color:'#30d158',shape:'diamond',visible:Boolean(intersectionCounts.backward.some(q=>q.branch==='slow')&&showBackwardSlowCharacteristicPoint)},
       {id:'seeded-slow-rarefaction',tex:slowConstruction==='inflection'?String.raw`R_s[P_s,J_{1,s}]`:String.raw`R_s[P_s],\ \lambda_s\uparrow`,
         description:slowConstruction==='inflection'?'Primeira inflexão atingida':slowArc?.coincidence?'Rarefação crescente até a coincidência':'Rarefação lenta crescente',
-        color:slowWaveArcColors.rarefaction,shape:'line',visible:showLeftSeededRarefaction&&seededCurves.some(q=>q.family==='slow'&&!q.kind&&q.points.length>1)},
+        color:slowWaveArcColors.rarefaction,kind:'rarefaction',visible:showLeftSeededRarefaction&&seededCurves.some(q=>q.family==='slow'&&!q.kind&&q.points.length>1)},
       {id:'slow-rarefaction-coincidence',tex:String.raw`E_{1,s}`,description:'Ponto final na coincidência',color:slowWaveArcColors.rarefaction,shape:'circle',visible:Boolean(slowRarefactionCoincidence)},
       {id:'nonlocal-shock',tex:String.raw`S_s^{\mathrm{nl}}`,color:slowWaveArcColors.nonlocalShock,kind:'shock',visible:showNonlocalShock&&seededCurves.some(q=>q.kind==='nonlocal')},
       {id:'full-slow-composite',tex:notation.slowCompositeCurve,color:slowWaveArcColors.composite,kind:'composite',
@@ -1492,30 +1506,25 @@ function SceneView({joinAtMiddle=true,waveIsolation,setWaveIsolation,experimentS
         visible:showFullReflectedComposite&&fullReflectedCompositeAvailable},
       {id:'seeded-ks',tex:String.raw`K_s[J_{1,s}]`,color:slowWaveArcColors.composite,kind:'composite',visible:!ksConnection&&showSeededKs&&seededCurves.some(q=>q.kind==='composite')},
       {id:'seeded-full-ps-rarefaction',tex:String.raw`\mathcal R_s(P_s)`,color:slowWaveArcColors.rarefaction,shape:'line',visible:showFullPsRarefaction&&seededCurves.some(q=>q.kind==='full')},
-      {id:'seeded-fast-rarefaction',tex:String.raw`\mathcal R_f(P_f)`,color:reflectedFastArcColors.rarefaction,shape:'line',visible:showRightSeededRarefaction&&seededCurves.some(q=>q.family==='fast')},
-      {id:'sonic-minus',tex:String.raw`\mathcal S^-`,color:sonicSideColors.minus,shape:'line',visible:showSMinus&&allowsSonicMinus},
-      {id:'sonic-plus',tex:String.raw`\mathcal S^+`,color:sonicSideColors.plus,shape:'line',visible:showSPlus&&allowsSonicPlus},
-      {id:'coincidence',tex:String.raw`\mathcal E`,color:'#bd95b0',shape:'line',visible:showCoincidence},
-      {id:'coincidence-saturation-forward',tex:String.raw`\mathrm{sat}_{\mathrm{forw}}(\mathcal E)`,color:waveColors.saturatedCoincidence,shape:'line',visible:showCoincidenceSaturationForward},
-      {id:'hysteresis-saturation-forward',tex:String.raw`\mathrm{sat}_{\mathrm{forw}}(\mathcal{H}\mathrm{ys}^-)`,color:waveColors.saturatedHysteresisMinusForward,shape:'line',visible:showHysteresisSaturationForward},
-      {id:'hysteresis-saturation-backward',tex:String.raw`\mathrm{sat}_{\mathrm{back}}(\mathcal{H}\mathrm{ys}^-)`,color:waveColors.saturatedHysteresisMinusBackward,shape:'line',visible:showHysteresisSaturationBackward},
-      {id:'hysteresis-plus-saturation-forward',tex:String.raw`\mathrm{sat}_{\mathrm{forw}}(\mathcal{H}\mathrm{ys}^+)`,color:waveColors.saturatedHysteresisPlusForward,shape:'line',visible:showHysteresisPlusSaturationForward},
-      {id:'hysteresis-plus-saturation-backward',tex:String.raw`\mathrm{sat}_{\mathrm{back}}(\mathcal{H}\mathrm{ys}^+)`,color:waveColors.saturatedHysteresisPlusBackward,shape:'line',visible:showHysteresisPlusSaturationBackward},
-      {id:'coincidence-saturation-backward',tex:String.raw`\mathrm{sat}_{\mathrm{back}}(\mathcal E)`,color:waveColors.saturatedCoincidencePlus,shape:'line',visible:showCoincidenceSaturationBackward},
+      {id:'seeded-fast-rarefaction',tex:String.raw`\mathcal R_f(P_f)`,color:reflectedFastArcColors.rarefaction,kind:'rarefaction',visible:showRightSeededRarefaction&&seededCurves.some(q=>q.family==='fast')},
+      {id:'characteristic-slow',tex:String.raw`\mathcal C_s`,color:characteristicSurfaceColors.slow,shape:'surface',visible:showCharacteristicSlow&&['all','characteristic'].includes(surfaceIsolation)},
+      {id:'characteristic-fast',tex:String.raw`\mathcal C_f`,color:characteristicSurfaceColors.fast,shape:'surface',visible:showCharacteristicFast&&['all','characteristic'].includes(surfaceIsolation)},
+      {id:'sonic-minus',tex:String.raw`\mathcal S^-`,description:'Parte lenta e parte rápida',color:waveColors.sonicLeftSlow,fastColor:waveColors.sonicLeftFast,shape:'surface',visible:showSMinus&&allowsSonicMinus},
+      {id:'sonic-plus',tex:String.raw`\mathcal S^+`,description:'Parte lenta e parte rápida',color:waveColors.sonicRight,fastColor:waveColors.sonicRightFast,shape:'surface',visible:showSPlus&&allowsSonicPlus},
+      {id:'coincidence-saturation-forward',tex:String.raw`\mathrm{sat}_{\mathrm{forw}}(\mathcal E)`,color:waveColors.saturatedCoincidence,shape:'surface',visible:showCoincidenceSaturationForward},
+      {id:'hysteresis-saturation-forward',tex:String.raw`\mathrm{sat}_{\mathrm{forw}}(\mathcal{H}\mathrm{ys}^-)`,color:waveColors.saturatedHysteresisMinusForward,shape:'surface',visible:showHysteresisSaturationForward},
+      {id:'hysteresis-saturation-backward',tex:String.raw`\mathrm{sat}_{\mathrm{back}}(\mathcal{H}\mathrm{ys}^-)`,color:waveColors.saturatedHysteresisMinusBackward,shape:'surface',visible:showHysteresisSaturationBackward},
+      {id:'hysteresis-plus-saturation-forward',tex:String.raw`\mathrm{sat}_{\mathrm{forw}}(\mathcal{H}\mathrm{ys}^+)`,color:waveColors.saturatedHysteresisPlusForward,shape:'surface',visible:showHysteresisPlusSaturationForward},
+      {id:'hysteresis-plus-saturation-backward',tex:String.raw`\mathrm{sat}_{\mathrm{back}}(\mathcal{H}\mathrm{ys}^+)`,color:waveColors.saturatedHysteresisPlusBackward,shape:'surface',visible:showHysteresisPlusSaturationBackward},
+      {id:'coincidence-saturation-backward',tex:String.raw`\mathrm{sat}_{\mathrm{back}}(\mathcal E)`,color:waveColors.saturatedCoincidencePlus,shape:'surface',visible:showCoincidenceSaturationBackward},
       ...shownTraces.map(({id,tex,color,paths})=>({id:`trace-${id}`,tex,color,shape:'line',visible:paths.length>0})),
-      {id:'bt-minus-saturation',tex:String.raw`\mathrm{sat}_{\mathrm{back}}(\mathcal{BT}^-)`,color:waveColors.saturatedBtMinusBackward,shape:'line',visible:showBtMinusSaturation},
-      {id:'bt-plus-saturation',tex:String.raw`\mathrm{sat}_{\mathrm{forw}}(\mathcal{BT}^+)`,color:waveColors.saturatedBtPlusForward,shape:'line',visible:showBtPlusSaturation},
-      {id:'ds',tex:String.raw`\mathcal{DS}`,color:'#8da5b5',shape:'line',visible:showDS},
-      {id:'inflection',tex:String.raw`\mathcal J`,color:'#8da5b5',shape:'line',visible:showJ},
-      {id:'bt-minus',tex:String.raw`\mathcal{BT}^-`,color:'#8da5b5',shape:'line',visible:showBTMinus&&allowsSonicMinus},
-      {id:'bt-plus',tex:String.raw`\mathcal{BT}^+`,color:'#8da5b5',shape:'line',visible:showBTPlus&&allowsSonicPlus},
-      {id:'secondary-left',tex:'\\mathcal B^{-}',color:secondaryBifurcationColors.left,shape:'line',visible:secondaryBifurcations.left.length>0},
-      {id:'secondary-right',tex:'\\mathcal B^{+}',color:secondaryBifurcationColors.right,shape:'line',visible:secondaryBifurcations.right.length>0},
-      {id:'hysteresis-minus',tex:String.raw`\mathcal{H}\mathrm{ys}^-`,color:waveColors.hysteresisLeft,shape:'line',visible:visibleHysteresisMinus.length>0},
-      {id:'hysteresis-plus',tex:String.raw`\mathcal{H}\mathrm{ys}^+`,color:waveColors.hysteresisRight,shape:'line',visible:visibleHysteresisPlus.length>0},
+      {id:'bt-minus-saturation',tex:String.raw`\mathrm{sat}_{\mathrm{back}}(\mathcal{BT}^-)`,color:waveColors.saturatedBtMinusBackward,shape:'surface',visible:showBtMinusSaturation},
+      {id:'bt-plus-saturation',tex:String.raw`\mathrm{sat}_{\mathrm{forw}}(\mathcal{BT}^+)`,color:waveColors.saturatedBtPlusForward,shape:'surface',visible:showBtPlusSaturation},
+      ...locusOrder.map(id=>({id:`locus-${id}`,tex:locusPresentation[id].tex,color:locusPresentation[id].color,
+        description:locusPresentation[id].name,shape:'line',visible:drawnLoci[id]})),
     ]}/>
     <Canvas onPointerMissed={inspectionPicking?onClearInspection:undefined} dpr={portraitDpr(showKMinus,showKPlus,compositeGeometry)??regularSceneDpr} gl={{powerPreference:'high-performance',antialias:true,alpha:false}} camera={{position:[3,3,3],fov:45}}
-      frameloop="demand"><CurveArrowVisibility.Provider value={showCurveArrows}><SceneContent joinAtMiddle={joinAtMiddle} showAxes={showAxes} chainFitRequest={chainFitRequest} intersectionPoints={intersectionPoints} previewWaveStage={previewWaveStage} lightTheme={lightTheme} {...{showFullSlowComposite,showFullFastComposite,showFullReflectedComposite,showReflectedLeftFibre,showReflectedRightFibre,loadReflectedComposite}} secondaryBifurcations={secondaryBifurcations} inspectionCurveId={inspectionCurveId} onClearInspection={onClearInspection} inspectionPicking={inspectionPicking} inspectionPoint={inspectionPoint} showInspectionHugoniotMinus={showInspectionHugoniotMinus} showInspectionHugoniotPlus={showInspectionHugoniotPlus} showInspectionRarefaction={showInspectionRarefaction} onInspectCurve={inspectionPicking?onInspectCurve:null} onSonicStatusChange={setSonicLoadStatus} middleCandidate={middleCandidate} ssLocalShockArcs={ssLocalShockArcs} ssNativeSlowArcs={ssNativeSlowArcs} hasSSSlowSegment={hasSSSlowSegment} ssReflectedNonlocal={ssReflectedNonlocal} {...{reflectedSonicReports,reflectedSonicVisibility,reflectedWaveJunctions}} forwardNonlocalLead={forwardNonlocalLead} showForwardNonlocalLead={showForwardNonlocalLead??showNonlocalShock} ksConnection={ksConnection} ksArcVisibility={ksArcVisibility} ksCompositeEndTex={ksCompositeEndTex} ksCompositeEndAtNonlocal={ksCompositeEndAtNonlocal} checkIntermediateAvailability={checkIntermediateAvailability} onTrimmedWaveNotation={onTrimmedWaveNotation} {...{compositeSeparatrices,compositeEquilibria,compositeFolds,compositeEvents}} showKMinusArrows={showKMinusArrows} showInfinityMarkers={showInfinityMarkers} showFastMinus={showFastMinus} showFastPlus={showFastPlus} visibleFastArcs={visibleFastArcs} showKsDs={showKsDs} showFastDs={showFastDs} showReflectedDs={showReflectedDs} showRarefactionJoin={showRarefactionJoin} showCompositeForwardArc={showCompositeForwardArc} showMiddlePoint={showMiddlePoint} showSlowMiddlePoint={showSlowMiddlePoint} showMiddleFibre={showMiddleFibre} hiddenReflectedArcs={hiddenReflectedArcs} showReflectedMinus={showReflectedMinus} showReflectedPlus={showReflectedPlus} showReflectedFastWave={showReflectedFastWave} showIntermediateSurface={showIntermediateSurface} showForwardShockArc={showForwardShockArc} slowConstruction={slowConstruction} slowRarefactionCoincidence={slowRarefactionCoincidence} seededCurves={seededCurves} rightJunctionsData={rightJunctionsData} sharedLoci={sharedLoci} {...{tauMin,tauMax,p,point,setPoint,cameraRef,compositeGeometry,riemannStates,onChangeRiemannState,showFastInflectionJunction,showReflectedInflectionJunction,showBackwardMinusJunction,showInflectionJunction,forwardPlusReport,forwardPlusPointVisibility,sonicConstructionSeed,sonicConstructionGeometry,sonicConstructionVisibility,forwardSonicReport,forwardSonicPointVisibility,showNonlocalShock,showSlowNonlocalEnd,slowNonlocalEndTex,showSeededKs,showFullPsRarefaction,showLeftSeededRarefaction,showRightSeededRarefaction,showForwardCharacteristicPoint,showBackwardCharacteristicPoint,showForwardFastCharacteristicPoint,showBackwardSlowCharacteristicPoint,showLeftRiemannFibre,showRightRiemannFibre,showSMinus,showSPlus,showDS,showJ,showKMinus,showKPlus,showRarefaction,showRareCurves,showCharacteristicSlow,showCharacteristicFast,showCoincidence,showFiniteStable,showFiniteUnstable,showInfinityStable,showInfinityUnstable,selectedSingularity,setSelectedSingularity,onSelectCurve,YMin,YMax,axisScale,sonicMeshMode,btCurveMode,sonicRenderMode,surfaceOpacity,surfaceIsolation,showBTMinus,showBTPlus,visibleHysteresisMinus,visibleHysteresisPlus,showHopfMinus,showHopfPlus,showCoincidenceSaturationForward,showCoincidenceSaturationBackward,shownTraces,btMinusSaturation,btPlusSaturation,hysteresisSaturationForward,hysteresisSaturationBackward,hysteresisPlusSaturationForward,hysteresisPlusSaturationBackward,onSelectExceptional,selectedExceptional:showFiberInspection?selectedExceptional:null,onInspectPoint:()=>setInspectedSonic(null),onInspectSonic:selected=>{if(inspectionPicking){const {side,...sample}=selected;onInspectCurve(sample,side==='minus'?'Sônica à esquerda':'Sônica à direita')}else setInspectedSonic(selected)},liftedInspection,xiWavePoint,onAxisPositions,onPointLabelPositions}}/></CurveArrowVisibility.Provider></Canvas>
+      frameloop="demand"><DrawnWaves.Provider value={drawnWaves}><CurveArrowVisibility.Provider value={showCurveArrows}><SceneContent joinAtMiddle={joinAtMiddle} showAxes={showAxes} chainFitRequest={chainFitRequest} intersectionPoints={intersectionPoints} previewWaveStage={previewWaveStage} lightTheme={lightTheme} {...{showFullSlowComposite,showFullFastComposite,showFullReflectedComposite,showReflectedLeftFibre,showReflectedRightFibre,loadReflectedComposite}} secondaryBifurcations={secondaryBifurcations} inspectionCurveId={inspectionCurveId} onClearInspection={onClearInspection} inspectionPicking={inspectionPicking} inspectionPoint={inspectionPoint} showInspectionHugoniotMinus={showInspectionHugoniotMinus} showInspectionHugoniotPlus={showInspectionHugoniotPlus} showInspectionRarefaction={showInspectionRarefaction} onInspectCurve={inspectionPicking?onInspectCurve:null} onSonicStatusChange={setSonicLoadStatus} middleCandidate={middleCandidate} ssLocalShockArcs={ssLocalShockArcs} ssNativeSlowArcs={ssNativeSlowArcs} hasSSSlowSegment={hasSSSlowSegment} ssReflectedNonlocal={ssReflectedNonlocal} {...{reflectedSonicReports,reflectedSonicVisibility,reflectedWaveJunctions}} forwardNonlocalLead={forwardNonlocalLead} showForwardNonlocalLead={showForwardNonlocalLead??showNonlocalShock} ksConnection={ksConnection} ksArcVisibility={ksArcVisibility} ksCompositeEndTex={ksCompositeEndTex} ksCompositeEndAtNonlocal={ksCompositeEndAtNonlocal} checkIntermediateAvailability={checkIntermediateAvailability} onTrimmedWaveNotation={onTrimmedWaveNotation} {...{compositeSeparatrices,compositeEquilibria,compositeFolds,compositeEvents}} showKMinusArrows={showKMinusArrows} showInfinityMarkers={showInfinityMarkers} showFastMinus={showFastMinus} showFastPlus={showFastPlus} visibleFastArcs={visibleFastArcs} showKsDs={showKsDs} showFastDs={showFastDs} showReflectedDs={showReflectedDs} showRarefactionJoin={showRarefactionJoin} showCompositeForwardArc={showCompositeForwardArc} showMiddlePoint={showMiddlePoint} showSlowMiddlePoint={showSlowMiddlePoint} showMiddleFibre={showMiddleFibre} hiddenReflectedArcs={hiddenReflectedArcs} showReflectedMinus={showReflectedMinus} showReflectedPlus={showReflectedPlus} showReflectedFastWave={showReflectedFastWave} showIntermediateSurface={showIntermediateSurface} showForwardShockArc={showForwardShockArc} slowConstruction={slowConstruction} slowRarefactionCoincidence={slowRarefactionCoincidence} seededCurves={seededCurves} rightJunctionsData={rightJunctionsData} sharedLoci={sharedLoci} {...{tauMin,tauMax,p,point,setPoint,cameraRef,compositeGeometry,riemannStates,onChangeRiemannState,showFastInflectionJunction,showReflectedInflectionJunction,showBackwardMinusJunction,showInflectionJunction,forwardPlusReport,forwardPlusPointVisibility,sonicConstructionSeed,sonicConstructionGeometry,sonicConstructionVisibility,forwardSonicReport,forwardSonicPointVisibility,showNonlocalShock,showSlowNonlocalEnd,slowNonlocalEndTex,showSeededKs,showFullPsRarefaction,showLeftSeededRarefaction,showRightSeededRarefaction,showForwardCharacteristicPoint,showBackwardCharacteristicPoint,showForwardFastCharacteristicPoint,showBackwardSlowCharacteristicPoint,showLeftRiemannFibre,showRightRiemannFibre,showSMinus,showSPlus,showDS,showJ,showKMinus,showKPlus,showRarefaction,showRareCurves,showCharacteristicSlow,showCharacteristicFast,showCoincidence,showFiniteStable,showFiniteUnstable,showInfinityStable,showInfinityUnstable,selectedSingularity,setSelectedSingularity,onSelectCurve,YMin,YMax,axisScale,sonicMeshMode,btCurveMode,sonicRenderMode,surfaceOpacity,surfaceIsolation,showBTMinus,showBTPlus,visibleHysteresisMinus,visibleHysteresisPlus,showHopfMinus,showHopfPlus,showCoincidenceSaturationForward,showCoincidenceSaturationBackward,shownTraces,btMinusSaturation,btPlusSaturation,hysteresisSaturationForward,hysteresisSaturationBackward,hysteresisPlusSaturationForward,hysteresisPlusSaturationBackward,onSelectExceptional,selectedExceptional:showFiberInspection?selectedExceptional:null,onInspectPoint:()=>setInspectedSonic(null),onInspectSonic:selected=>{if(inspectionPicking){const {side,...sample}=selected;onInspectCurve(sample,side==='minus'?'Sônica à esquerda':'Sônica à direita')}else setInspectedSonic(selected)},liftedInspection,xiWavePoint,onAxisPositions,onPointLabelPositions}}/></CurveArrowVisibility.Provider></DrawnWaves.Provider></Canvas>
     <SceneScreenLabels ref={screenLabelsRef} showAxes={showAxes}/>
     {['loading','error'].includes(sonicStatus)&&<div className="sonicLoadingStatus" role="status" aria-live="polite">
       {sonicStatus==='error'?'Não foi possível calcular as superfícies sônicas.':

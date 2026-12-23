@@ -1,6 +1,8 @@
 export const sonicSideColors = {minus: '#64a5ff', plus: '#45bc86'}
 export const waveFamilyColors = Object.freeze({slow:'#418fe9',fast:'#e35362',contact:'#a371d2',transitional:'#c77dff'})
 export const characteristicSurfaceColors = Object.freeze({slow:'#54b9ed',fast:'#ed666c'})
+/** 𝒥 is a light line on the dark background and a dark one on the light background. */
+export const inflectionColor = lightTheme => lightTheme ? '#475569' : '#e2e8f0'
 export const intermediateHugoniotColor = lightTheme => lightTheme ? '#334155' : '#cbd5e1'
 
 export const rarefactionFieldColors = Object.freeze({
@@ -60,10 +62,11 @@ export const waveColors = {
   extensionCoincidencePlus: '#e879f9',
   bifurcationLeft: '#f0abfc',
   bifurcationRight: '#a5b4fc',
-  inflection: '#e2e8f0',
+  inflection: `light-dark(${inflectionColor(true)}, ${inflectionColor(false)})`,
   inflectionSlow: '#e2e8f0',
   inflectionFast: '#e2e8f0',
-  doubleSonic: '#f59e0b',
+  doubleSonic: '#ff7a45',
+  intermediateSurface: '#31cbb8',
   composite: '#fda4af',
   compositeSlow: '#fda4af',
   compositeFast: '#bef264',

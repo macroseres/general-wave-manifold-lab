@@ -1,3 +1,4 @@
+import {DrawnWave} from './drawnWaves.js'
 import {createContext,useContext} from 'react'
 import {rarefactionPhaseArrow, rarefactionPhasePoints, waveArcArrow, rarefactionEndpointSpeed} from '../../geometry/state/rarefactionPhaseArrow.js'
 import ScientificPoint3D from '../ScientificPoint3D.jsx'
@@ -19,6 +20,7 @@ export function SeededRarefactions({pickCurve,curves,p,showLeft,showRight,showFu
     const arrow=waveArcArrow(curve.points,lowAtStart,axisScale)
     const speedChange=arrow&&endpointSpeed(curve.points[arrow.index+1])-endpointSpeed(curve.points[arrow.index])
     return <group key={`${curve.family}-${curve.kind??'arc'}`} userData={{kind:'seeded-rarefaction',family:curve.family,seed:curve.seed}}>
+      <DrawnWave kind="rarefaction" color={color}/>
       <Line {...pickCurve?.(curve.family==='slow'?'Rarefação lenta':'Rarefação rápida',0)} points={rarefactionPhasePoints(curve.points)} color={color}
         {...scientificCurveStyle('rarefaction','3d')} transparent opacity={curve.kind==='full'?.65:1} depthWrite={false} depthTest={false} renderOrder={slow?51:25}/>
       {arrow&&Number.isFinite(speedChange)&&speedChange!==0&&<ArrowOnCurve axisScale={axisScale} points={curve.points} {...arrow} color={color} p={p} directionSign={slow?1:-Math.sign(speedChange)}/>}
@@ -30,9 +32,14 @@ export function SeededRarefactions({pickCurve,curves,p,showLeft,showRight,showFu
  * arrow: the sense of the field in the chart is not the sense of increasing speed. */
 export function InspectedRarefaction({point,p,tauMin,tauMax}){
   const curves=useMemo(()=>rarefactionThroughPoint(point,p,tauMin,tauMax),[point,p,tauMin,tauMax])
-  return <group userData={{kind:'inspected-rarefaction'}}>{curves.map(({branch,points},i)=>
-    <Line key={i} points={rarefactionPhasePoints(points)} color={(branch==='slow'?slowWaveArcColors:reflectedFastArcColors).rarefaction}
-      {...scientificCurveStyle('rarefaction','3d')} lineWidth={2.3} transparent depthWrite={false} depthTest={false} renderOrder={7}/>)}</group>
+  return <group userData={{kind:'inspected-rarefaction'}}>{curves.map(({branch,points},i)=>{
+    const color=(branch==='slow'?slowWaveArcColors:reflectedFastArcColors).rarefaction
+    return <group key={i}>
+      <DrawnWave kind="rarefaction" color={color}/>
+      <Line points={rarefactionPhasePoints(points)} color={color}
+        {...scientificCurveStyle('rarefaction','3d')} lineWidth={2.3} transparent depthWrite={false} depthTest={false} renderOrder={7}/>
+    </group>
+  })}</group>
 }
 
 export function RarefactionField({pickCurve,p,tauMin,tauMax,visible=true,axisScale,lightTheme}){

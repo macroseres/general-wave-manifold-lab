@@ -1,3 +1,4 @@
+import {locusPresentation} from '../../geometry/sharedProjectedLoci.js'
 import ScientificPoint3D from '../ScientificPoint3D.jsx'
 import {exceptionalMarkers} from '../../math/characteristic/exceptionalMarkers.js'
 import {scientificCurveStyle} from '../../config/scientificCurveRules.js'
@@ -32,7 +33,7 @@ export function CharacteristicSurface({tauMin,tauMax,p,_point,setPoint,showSlow=
       <meshStandardMaterial color={characteristicSurfaceColors[item.branch]} side={THREE.DoubleSide} transparent forceSinglePass opacity={surfaceOpacity} depthWrite={false} depthTest={true} roughness={0.55} metalness={0.0}/>
     </mesh>)}
     {showCoincidence&&coincidence?.paths.map((path,i)=><Line key={i}
-      points={path} color="#bc9cba" {...scientificCurveStyle('locus','3d')} depthTest={false} renderOrder={5}/>)}
+      points={path} color={locusPresentation.E.color} {...scientificCurveStyle('locus','3d')} depthTest={false} renderOrder={5}/>)}
     {showCoincidence&&coincidencePositions.length>0&&coincidencePick?.onClick&&<lineSegments
       {...coincidencePick} userData={{inspectionScreenTolerance:5,inspectionPaths:coincidenceSegments,inspectionSegmentPairs:true}}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[coincidencePositions,3]}/></bufferGeometry>
