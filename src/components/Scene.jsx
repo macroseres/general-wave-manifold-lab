@@ -22,6 +22,7 @@ import DraggableInspection,{FloatingCardHeader} from './DraggableInspection.jsx'
 import {seededRarefactionCurves} from '../geometry/state/seededRarefactionCurves.js'
 import ScientificLegend from './ScientificLegend.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
+import {PointSymbol} from './scene/PointSymbol.jsx'
 import WorkspaceToolbar,{ToolbarCollapsible} from './WorkspaceToolbar.jsx'
 import TablerNavIcon from './TablerNavIcon.jsx'
 import ScientificPoint3D,{WAVE_POINT_PIXEL_RADIUS} from './ScientificPoint3D.jsx'
@@ -307,7 +308,7 @@ function SceneContent({joinAtMiddle=true,showAxes,chainFitRequest,intersectionPo
     return {...q,color:'#64d2ff',label,fullTex:String.raw`${label}=\mathcal H^{\mathrm{back}}(U_R)\cap\mathcal S^{-}`}
   }
   const junctionMarkers=[
-    ...(intersectionPoints??[]).filter(point=>point.visible).map(point=>({...point,callout:true})),
+    ...(intersectionPoints??[]).filter(point=>point.visible).map(point=>({...point})),
     ...reflectedSonicMarkers,
     ...(firstSlowInflection&&showInflectionJunction&&!slowArcJunctionShownOnOrbit?[
       {...firstSlowInflection,Y:0,color:slowWaveArcColors.rarefaction,shape:'circle',label:'J_{1,s}'},
@@ -316,9 +317,8 @@ function SceneContent({joinAtMiddle=true,showAxes,chainFitRequest,intersectionPo
     ...(forwardSonicReport?.points??[]).filter(q=>forwardSonicPointVisibility?.[q.id]===true).map(q=>({...q,color:'#fbbf24',label:sonicIntersectionTex(q,'minus'),fullTex:`${sonicIntersectionTex(q,'minus')}=${String.raw`\mathcal H^{\mathrm{forw}}(U_L)\cap\mathcal S^{-}`}`})),
     ...(showReflectedInflectionJunction&&rightJunctions.fastInflectionEnd?
       [{...rightJunctions.fastInflectionEnd,id:'fast-inflection-end',color:'#30d158',
-        label:String.raw`(J_f)^\dagger`,shape:'circle',callout:true,keepOffset:true,offsetX:-42,offsetY:18}]:[]),
-    ...(showFastInflectionJunction?rightJunctions.fastInflection.map((q,index)=>({...q,id:`fast-inflection-${index}`,color:reflectedFastArcColors.rarefaction,shape:'circle',label:'J_f',
-      callout:true,keepOffset:true,offsetX:-42,offsetY:18})):[]),
+        label:String.raw`(J_f)^\dagger`,shape:'circle'}]:[]),
+    ...(showFastInflectionJunction?rightJunctions.fastInflection.map((q,index)=>({...q,id:`fast-inflection-${index}`,color:reflectedFastArcColors.rarefaction,shape:'circle',label:'J_f'})):[]),
     ...(showBackwardMinusJunction?rightJunctions.backwardMinus.map(backwardMinusMarker):[]),
   ].filter((q,i,all)=>all.findIndex(r=>Math.hypot(r.tau-q.tau,r.Y-q.Y,r.zc-q.zc)<1e-6)===i)
   const characteristicMarkers=useMemo(()=>selectedHugoniotCharacteristicMarkers(riemannStates,p,
@@ -746,10 +746,10 @@ function SceneContent({joinAtMiddle=true,showAxes,chainFitRequest,intersectionPo
   const slowNonlocalEnd=slowNonlocalEndpoint&&!visibleJunctionMarkers.some(({tau,Y,zc})=>
     Math.hypot(tau-slowNonlocalEndpoint.tau,Y-slowNonlocalEndpoint.Y,zc-slowNonlocalEndpoint.zc)<1e-6)?slowNonlocalEndpoint:null
   const referencePointLabels=[
-    ...(showForwardCharacteristicPoint?referenceMarkers.forward.filter(q=>q.branch==='slow').map(q=>({...q,tex:'P_s',fullTex:`${characteristicIntersectionNotation.forwardSlow.point}=${characteristicIntersectionNotation.forwardSlow.fibre}\\cap ${characteristicIntersectionNotation.forwardSlow.family}`,color:'#ff9f0a',callout:true,offsetX:20,offsetY:-30})):[]),
-    ...(showBackwardCharacteristicPoint?referenceMarkers.backward.filter(q=>q.branch==='fast').map(q=>({...q,tex:'P_f',fullTex:`${characteristicIntersectionNotation.backwardFast.point}=${characteristicIntersectionNotation.backwardFast.fibre}\\cap ${characteristicIntersectionNotation.backwardFast.family}`,color:'#30d158',callout:true,offsetX:20,offsetY:-30})):[]),
-    ...(showForwardFastCharacteristicPoint?characteristicMarkers.forward.filter(q=>q.branch==='fast').map(q=>({...q,tex:characteristicIntersectionNotation.forwardFast.point,fullTex:`${characteristicIntersectionNotation.forwardFast.point}=${characteristicIntersectionNotation.forwardFast.fibre}\\cap ${characteristicIntersectionNotation.forwardFast.family}`,color:'#ff9f0a',callout:true,offsetX:20,offsetY:-30})):[]),
-    ...(showBackwardSlowCharacteristicPoint?characteristicMarkers.backward.filter(q=>q.branch==='slow').map(q=>({...q,tex:characteristicIntersectionNotation.backwardSlow.point,fullTex:`${characteristicIntersectionNotation.backwardSlow.point}=${characteristicIntersectionNotation.backwardSlow.fibre}\\cap ${characteristicIntersectionNotation.backwardSlow.family}`,color:'#30d158',callout:true,offsetX:20,offsetY:-30})):[]),
+    ...(showForwardCharacteristicPoint?referenceMarkers.forward.filter(q=>q.branch==='slow').map(q=>({...q,tex:'P_s',fullTex:`${characteristicIntersectionNotation.forwardSlow.point}=${characteristicIntersectionNotation.forwardSlow.fibre}\\cap ${characteristicIntersectionNotation.forwardSlow.family}`,color:'#ff9f0a'})):[]),
+    ...(showBackwardCharacteristicPoint?referenceMarkers.backward.filter(q=>q.branch==='fast').map(q=>({...q,tex:'P_f',fullTex:`${characteristicIntersectionNotation.backwardFast.point}=${characteristicIntersectionNotation.backwardFast.fibre}\\cap ${characteristicIntersectionNotation.backwardFast.family}`,color:'#30d158'})):[]),
+    ...(showForwardFastCharacteristicPoint?characteristicMarkers.forward.filter(q=>q.branch==='fast').map(q=>({...q,tex:characteristicIntersectionNotation.forwardFast.point,fullTex:`${characteristicIntersectionNotation.forwardFast.point}=${characteristicIntersectionNotation.forwardFast.fibre}\\cap ${characteristicIntersectionNotation.forwardFast.family}`,color:'#ff9f0a'})):[]),
+    ...(showBackwardSlowCharacteristicPoint?characteristicMarkers.backward.filter(q=>q.branch==='slow').map(q=>({...q,tex:characteristicIntersectionNotation.backwardSlow.point,fullTex:`${characteristicIntersectionNotation.backwardSlow.point}=${characteristicIntersectionNotation.backwardSlow.fibre}\\cap ${characteristicIntersectionNotation.backwardSlow.family}`,color:'#30d158'})):[]),
   ]
   const pointLabels=[
     ...(slowRarefactionCoincidence?[{...slowRarefactionCoincidence,Y:0,tex:notation.slowCoincidence,color:slowWaveArcColors.rarefaction}]:[]),
@@ -773,20 +773,20 @@ function SceneContent({joinAtMiddle=true,showAxes,chainFitRequest,intersectionPo
       return {...q,tex,fullTex:tex+String.raw`=K_s\cap\mathcal{DS}`,
         description:'Composta lenta na dupla sônica',color:slowWaveArcColors.composite}
     }),
-    ...(rarefactionJoin?[{tau:rarefactionJoin[0],Y:rarefactionJoin[1],zc:rarefactionJoin[2],tex:"P_{r,K}",color:"#ffcf70",callout:true,offsetX:-46,offsetY:-64}]:[]),
-    ...(slowMiddlePosition?[{tau:slowMiddlePosition[0],Y:slowMiddlePosition[1],zc:slowMiddlePosition[2],tex:"P_{M,s}",color:"#ffffff",callout:true,offsetX:-48,offsetY:18}]:[]),
+    ...(rarefactionJoin?[{tau:rarefactionJoin[0],Y:rarefactionJoin[1],zc:rarefactionJoin[2],tex:"P_{r,K}",color:"#ffcf70"}]:[]),
+    ...(slowMiddlePosition?[{tau:slowMiddlePosition[0],Y:slowMiddlePosition[1],zc:slowMiddlePosition[2],tex:"P_{M,s}",color:"#ffffff"}]:[]),
     ...fastEndpoints.map(q=>({...q,color:q.color??'#45ef81'})),
     ...(showMiddlePoint?middlePositions:[]).map(([tau,Y,zc],i)=>({tau,Y,zc,color:"#ffffff",tex:middlePositions.length>1?`P_{M,${i+1}}`:'P_M'})),
-    ...visibleJunctionMarkers.filter(q=>q.label||q.index).map(q=>({...q,tex:q.label??`Q_{${q.index}}`,offsetY:q.offsetY??(q.label==='J_{1,s}'?8:-20)})),
+    ...visibleJunctionMarkers.filter(q=>q.label||q.index).map(q=>({...q,tex:q.label??`Q_{${q.index}}`})),
     ...(showSonicCharacteristic&&sonicCharacteristicPoint?[{tau:sonicCharacteristicPoint[0],Y:sonicCharacteristicPoint[1],zc:sonicCharacteristicPoint[2],
-      ...sonicPoint(sonicLabels.characteristicPoint),color:'#f472b6',callout:true,offsetX:22,offsetY:22}]:[]),
-    ...(showSonicInflection&&sonicInflection?[{...sonicInflection,Y:0,...sonicPoint(sonicLabels.inflectionPoint),color:sonicRarefactionColor,callout:true,offsetX:-24,offsetY:-28}]:[]),
+      ...sonicPoint(sonicLabels.characteristicPoint),color:'#f472b6'}]:[]),
+    ...(showSonicInflection&&sonicInflection?[{...sonicInflection,Y:0,...sonicPoint(sonicLabels.inflectionPoint),color:sonicRarefactionColor}]:[]),
     ...(showSonicIntersection&&sonicCompositeEnd?[{...sonicCompositeEnd,...sonicPoint(sonicLabels.compositeIntersection),
-      color:sonicCompositeColor,callout:true,offsetX:25,offsetY:-25}]:[]),
+      color:sonicCompositeColor}]:[]),
     ...(compositeBackwardEnd?[{...compositeBackwardEnd,...sonicPoint(sonicLabels.backwardFromCompositeEnd),
-      color:compositeBackwardColor,callout:true,offsetX:25,offsetY:25}]:[]),
+      color:compositeBackwardColor}]:[]),
     ...(terminalShockEnd?[{...terminalShockEnd,tex:terminalShockLabel,
-      color:slowWaveArcColors.nonlocalShock,callout:true,offsetX:20,offsetY:-22}]:[]),
+      color:slowWaveArcColors.nonlocalShock}]:[]),
   ]
   const {get,setEvents,gl}=useThree()
   const [dragCurve,setDragCurve]=useState(null)
@@ -842,7 +842,7 @@ function SceneContent({joinAtMiddle=true,showAxes,chainFitRequest,intersectionPo
     return {...q,tex:String.raw`P_{${family}}^{+}`,
       fullTex:String.raw`P_{${family}}^{+}=\mathcal H^{\mathrm{back}}(U_+)\cap\mathcal C_{${family}}`,
       description:`Interseção da Hugoniot backward de U₊ com a característica ${q.branch==='slow'?'lenta':'rápida'}`,
-      color:'#30d158',offsetY:-16}
+      color:'#30d158'}
   })
   const selectedDragCurve=inspectionPoint&&dragCurve&&dragCurve.id===inspectionCurveId?dragCurve:null
   const nativeInspectionPoint=useRef(null)
@@ -922,14 +922,14 @@ function SceneContent({joinAtMiddle=true,showAxes,chainFitRequest,intersectionPo
     ?ksConnection?.compositeRemainder.at(-1):null
   return <>
     <PointScreenAnchors labels={[...referencePointLabels,...inspectedBackwardCharacteristicLabels,
-      ...ksPoints.map(([,tex,[tau,Y,zc]])=>({tex,tau,Y,zc,color:'#ffffff',offsetY:-16})),
+      ...ksPoints.map(([,tex,[tau,Y,zc]])=>({tex,tau,Y,zc,color:'#ffffff'})),
       ...pointLabels,
       ...(ksCompositeEnd?[{tex:ksCompositeEndTex,tau:ksCompositeEnd[0],Y:ksCompositeEnd[1],zc:ksCompositeEnd[2],
-        color:slowWaveArcColors.composite,offsetY:-16}]:[]),
-      ...(reflectedPK?[{...reflectedPK,tex:'P_K',color:'#ffd60a',offsetY:-16}]:[]),
+        color:slowWaveArcColors.composite}]:[]),
+      ...(reflectedPK?[{...reflectedPK,tex:'P_K',color:'#ffd60a'}]:[]),
       ...(previewReflectedInflection?[{...previewReflectedInflection,tex:String.raw`(J_f)^\dagger`,
-        color:'#30d158',callout:true,keepOffset:true,offsetX:-42,offsetY:18}]:[]),
-      ...(previewInflection?[{...previewInflection,Y:0,tex:'J_{1,s}',color:'#ffffff',offsetY:8}]:[])]}
+        color:'#30d158'}]:[]),
+      ...(previewInflection?[{...previewInflection,Y:0,tex:'J_{1,s}',color:'#ffffff'}]:[])]}
       axisScale={axisScale} onPositions={onPointLabelPositions}/>
     <color attach="background" args={[lightTheme?'#eaf0f4':'#0b1018']}/>
     <ambientLight intensity={.76}/>
@@ -1259,7 +1259,7 @@ function ScenePointLabel({label,hovered,onHover}){
     style={{position:'absolute',left:label.x,top:label.y,pointerEvents:details.length?'auto':'none',cursor:details.length?'help':undefined,
       zIndex:hovered?34:32,fontSize:13,whiteSpace:'nowrap',textShadow:labelTextShadow}}>
     {parts.map((part,i)=><span key={i} style={{color:part.color}}>{i>0&&<span style={{color:'var(--gwml-text-secondary)'}}> · </span>}
-      <SceneMathLabel>{part.tex}</SceneMathLabel></span>)}
+      <PointSymbol tex={part.tex}/></span>)}
     {hovered&&<div className="scenePointLabelCard" role="tooltip">
       {details.map((part,i)=><div key={i}>
         {part.fullTex&&<div style={{color:part.color}}><SceneMathLabel>{part.fullTex}</SceneMathLabel></div>}
@@ -1276,7 +1276,7 @@ const SceneScreenLabels=forwardRef(function SceneScreenLabels({showAxes},ref){
   useImperativeHandle(ref,()=>({setPointPositions,setAxisPositions}),[])
   return <>
     <svg aria-hidden="true" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:31}}>
-      {pointLabelPositions.filter(label=>label.callout).map(label=><line key={label.id} x1={label.anchorX} y1={label.anchorY} x2={label.x+9} y2={label.y+10} stroke={label.color} strokeOpacity=".75"/>)}
+      {pointLabelPositions.filter(label=>label.leader).map(label=><line key={label.id} x1={label.leader[0]} y1={label.leader[1]} x2={label.leader[2]} y2={label.leader[3]} stroke={label.color} strokeOpacity=".75"/>)}
     </svg>
     {pointLabelPositions.map(label=><ScenePointLabel key={label.id} label={label} hovered={hoveredLabel===label.id}
       onHover={hovered=>setHoveredLabel(hovered?label.id:null)}/>)}
