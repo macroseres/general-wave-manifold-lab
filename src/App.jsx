@@ -201,7 +201,8 @@ export default function App({initialLoad=null,onRestart=null}){
  const ksStateConnection=useMemo(()=>activeWorkspace==='states'?nativeKSConnection(riemannStates,stateCandidate,p):null,
    [activeWorkspace,riemannStates,stateCandidate,p])
  const [ksArcPreferences,setKSArcPreferences]=useState(null)
- const ksArcVisibility=ksArcPreferences?.candidate===selectedSceneCandidate?ksArcPreferences?.values??{}:{}
+ // Arc 1, H^forw(U_K)[P_K,P_{M,s}], is auxiliary: hidden until asked for.
+ const ksArcVisibility={1:false,...(ksArcPreferences?.candidate===selectedSceneCandidate?ksArcPreferences?.values:null)}
  const setKSArc=(index,visible)=>setKSArcPreferences(old=>({candidate:selectedSceneCandidate,
    values:{...(old?.candidate===selectedSceneCandidate?old?.values:{}),[index]:visible}}))
  const [trimmedWaveNotation,setTrimmedWaveNotation]=useState({})
@@ -252,8 +253,14 @@ export default function App({initialLoad=null,onRestart=null}){
  // The slow wave continues from Q_k^{forw,+} when S_s ends there and the construction starts at it.
  const slowSonicContinuation=Boolean(sonicConstructionSeed&&slowShockSonicEndIds.includes(sonicConstructionSeed.id)&&
    slowChainConstruction(seededCurves3D.find(curve=>curve.family==='slow'&&!curve.kind))==='sonic-shock')
+ // The selected solution jumps past the sonic end: its slow shock reaches P_{M,s} on the nonlocal arc.
+ const slowShockPastSonicEnd=slowSonicContinuation&&selectedSceneCandidate?.pattern==='SS'&&
+   selectedSceneCandidate.native?.slowKind==='nonlocal-shock'
+ const shownContinuation=useMemo(()=>slowShockPastSonicEnd
+   ?{forwardLead:true,terminalNonlocalShock:true,...continuationVisibility}:continuationVisibility,
+ [slowShockPastSonicEnd,continuationVisibility])
  const [sonicConstructionVisibility,setSonicConstructionVisibility]=slowSonicContinuation
-   ?[continuationVisibility,setContinuationVisibility]:[freeConstructionVisibility,setFreeConstructionVisibility]
+   ?[shownContinuation,setContinuationVisibility]:[freeConstructionVisibility,setFreeConstructionVisibility]
  const visibleForwardPlusPoints={...forwardPlusPointVisibility,
    ...Object.fromEntries(slowShockSonicEndIds.map(id=>[id,showSlowShockEnd])),
    ...(terminalForwardPlusPoint?{[terminalForwardPlusPoint.id]:
@@ -390,7 +397,7 @@ export default function App({initialLoad=null,onRestart=null}){
    return {candidate:selectedSceneCandidate,values:{...values,[key]:value}}
  })
  const hasSSSlowSegment=Boolean(ssLocalShock&&!autoSSSlow)
- const showForwardShockArc=selectedSS||selectedKK?(skOverride.slowShock??(selectedKK||hasSSSlowSegment)):forwardShockArcVisibility??selectedSR
+ const showForwardShockArc=selectedSS||selectedKK?(skOverride.slowShock??(selectedKK||hasSSSlowSegment||slowShockPastSonicEnd)):forwardShockArcVisibility??selectedSR
  const setShowForwardShockArc=selectedSS||selectedKK?value=>setSKControl('slowShock',value):setStoredForwardShockArc
  const showNonlocalShock=ksConnection?(ksArcVisibility.nonlocalShock??false):
    selectedSK?(skOverride.nonlocal??true):nonlocalShockVisibility??Boolean(autoSSSlow)

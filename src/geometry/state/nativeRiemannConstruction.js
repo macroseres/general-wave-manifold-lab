@@ -62,7 +62,7 @@ function nativeWaveArcs(states,p,{tauMin=-Infinity,tauMax=Infinity,waves}={}){
  * A fan continues a local shock only from the state where that shock stops with
  * s = λ_s(U₊). Another point of H^forw(U_L) ∩ S₊ is not reached by the slow wave.
  */
-function endsOnSlowSonic(points,sonic,p){
+export function endsOnSlowSonic(points,sonic,p){
   const end=points.at(-1)
   if(!sonic||!end||Math.hypot(end.tau-sonic.tau,end.Y-sonic.Y,end.zc-sonic.zc)>1e-6*(1+Math.hypot(end.tau,end.Y)))return false
   const {Up,s}=waveState(end.tau,end.Y,zFromZc(end.zc),p)
@@ -164,6 +164,22 @@ function constructionInFrame(states,p,options={}){
   orderedFirst(hits)
   return {status:hits.length?'constructed':'no-intersection',construction,slowArcs,reflectedArcs,hits}
 }
+
+/**
+ * Crossings of the reflected fast wave with the slow arcs that follow a sonic
+ * shock: the nonlocal fan, composite and shock. Only refined hits with
+ * increasing speeds are kept; `slowIndex` refers to `sonicArcs`.
+ */
+export function sonicContinuationHits(sonicArcs,reflectedArcs,p){
+  return sampledIntermediateIntersections(sonicArcs.map(arc=>arc.points),reflectedArcs.map(arc=>arc.points),p)
+    .map(hit=>hit.refined?hit:refineNativeHit(hit,sonicArcs[hit.slowIndex],reflectedArcs[hit.fastIndex],p))
+    .filter(hit=>hit&&speedsAtMiddle(hit,p).ordered)
+    .map(hit=>({...hit,slowBranch:sonicArcs[hit.slowIndex].kind}))
+}
+
+/** Hits whose wave speeds increase through U_M come first: only they solve the problem. */
+export const orderedHitsFirst=(hits,p)=>hits.map(hit=>({hit,ordered:speedsAtMiddle(hit,p).ordered}))
+  .sort((a,b)=>Number(b.ordered)-Number(a.ordered)).map(({hit})=>hit)
 
 /** The arc of a hit read from U_M, for the scene: no other arc leads to it. */
 const stretchOf=arc=>/^middle/.test(arc?.kind)?[arc.points.map(({tau,Y,zc})=>({tau,Y:Y??0,zc}))]:null

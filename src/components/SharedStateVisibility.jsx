@@ -103,7 +103,7 @@ export function KSWaveSections({connection,reflectedArcs,visibility,onToggle,com
         <fieldset id="wave3d-slow" className="workspaceControlGroup" tabIndex={-1}>
           <legend>Onda lenta</legend>
           {row([0,'R_s[P_s,P_K]','Rarefação lenta até o ponto sônico',slowWaveArcColors.rarefaction])}
-          {row([1,String.raw`\mathcal H^{\mathrm{forw}}(U_K)[P_K,P_{M,s}]`,'Choque sônico lento da KS',slowWaveArcColors.localShock])}
+          {row([1,String.raw`\mathcal H^{\mathrm{forw}}(U_K)[P_K,P_{M,s}]`,'Arco auxiliar: Hugoniot forward até a composta',slowWaveArcColors.localShock],false)}
         </fieldset>
         <fieldset id="wave3d-middle" className="workspaceControlGroup" tabIndex={-1}>
           <legend>Conexão intermediária</legend>

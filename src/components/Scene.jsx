@@ -5,6 +5,7 @@ import {characteristicIntersectionNotation,notation,sonicConstructionEnds,sonicC
 import {trimShockAtLift} from '../geometry/state/seededNonlocalShock.js'
 import {intermediateHugoniotColor,reflectedFastArcColors,slowWaveArcColors,sonicSideColors,waveColors} from '../config/waveColors.js'
 import {facesAcrossInfinity,piecesBefore} from '../geometry/state/waveThroughInfinity.js'
+import {endsOnSlowSonic,orderedHitsFirst,sonicContinuationHits} from '../geometry/state/nativeRiemannConstruction.js'
 import {fastWave,hitOnSceneArcs,nativeMiddleConnections,sampledIntermediateIntersections,twoShockMiddleLift,twoShockFibreArc,middleBackwardArc,slowCompositeForwardArc,trimReflectedLocalShock,trimReflectedNonlocalShock,trimReflectedAfterMiddle,sampleIndexAtZc,nonlocalShockRarefactionHits,trimSlowNonlocalShockAtMiddle,trimSlowWaveCurvesAtMiddle,reflectedFastSonicConnection,slowCompositeSonicConnection} from '../geometry/state/reflectedFastWave.js'
 import {intermediateSurface,stateSaturationSurface} from '../geometry/state/intermediateSurface.js'
 import {btSaturationSurfaces} from '../geometry/state/btSaturation.js'
@@ -403,8 +404,17 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
         [...fibreFanHits,...nonlocalShockRarefactionHits(terminalNonlocalShock,reflectedArcs,p)],
         {keepSeparatedComposites:middleCandidate.pattern==='KK'}).slice(0,1)
     }
-    const hits=[...sampledIntermediateIntersections(slowArcs,reflectedPoints,p),
+    // A construction chosen from a point the slow wave does not reach is no part of it.
+    const reached=forwardShockArcs.some(points=>endsOnSlowSonic(points,sonicConstructionSeed,p))
+    const sonicArcs=!reached?[]:[{kind:'rarefaction',...sonicRarefaction},{kind:'composite',...sonicComposite},
+      {...terminalNonlocalShock,kind:'nonlocal-shock'}].filter(arc=>arc.points?.length>1)
+    const found=[...sampledIntermediateIntersections(slowArcs,reflectedPoints,p),
       ...nonlocalShockRarefactionHits(terminalNonlocalShock,reflectedArcs,p)]
+    const beyondSonic=sonicContinuationHits(sonicArcs,reflectedArcs.map(arc=>
+      arc.kind==='local-shock'?{...arc,sourceState:riemannStates.right}:arc),p)
+      .map(hit=>({...hit,slowIndex:surfaceSourceArcs.indexOf(sonicArcs[hit.slowIndex].points)}))
+      .filter(hit=>!found.some(q=>Math.hypot(...q.middle.map((v,i)=>v-hit.middle[i]))<1e-6))
+    const hits=orderedHitsFirst([...found,...beyondSonic],p)
     if(!hits.length&&showForwardShockArc&&localShockAtInflection.length){
       if(shockEndpoints){
         const fastIndex=reflectedPoints.findIndex(points=>points.at(-1)?.selectedShockEndpoint)
@@ -426,7 +436,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     const distance=hit=>Math.hypot(hit.middle[0]-middle[0],hit.middle[1]-middle[1])
     const closest=hits.reduce((best,hit)=>!best||distance(hit)<distance(best)?hit:best,null)
     return closest&&distance(closest)<=1e-6*(1+Math.hypot(...middle))?[closest]:[]
-  },[needMiddleHits,slowArcs,surfaceSourceArcs,reflectedArcs,shockEndpoints,middleCandidate,native,p,showForwardShockArc,forwardShockArcs,localShockAtInflection,riemannStates.left,terminalNonlocalShock])
+  },[needMiddleHits,slowArcs,surfaceSourceArcs,reflectedArcs,shockEndpoints,middleCandidate,native,p,showForwardShockArc,forwardShockArcs,localShockAtInflection,riemannStates.left,riemannStates.right,sonicConstructionSeed,sonicRarefaction,sonicComposite,terminalNonlocalShock])
   const nativeBackwardArc=useMemo(()=>middleBackwardArc(shockEndpoints??middleHits[0],p),[shockEndpoints,middleHits,p])
   const backwardArc=showMiddleFibre?nativeBackwardArc:[]
   const showSlowConnection=showSlowMiddlePoint||backwardArc.length>1
@@ -575,7 +585,9 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     const [fan,shock,connection,reflected]=ksConnection.arcs
     diagnostic=waveChainOverview3D({slow:[fan,shock],connection,reflected:[reflected],
       ends:[fan[0],ksConnection.PMs,ksConnection.PM,reflected.at(-1)]})
-    diagnostic.hidden={slow:ksArcVisibility[0]===false||ksArcVisibility[1]===false,
+    // The auxiliary shock and the generating arcs are two ways from P_K to P_{M,s}.
+    diagnostic.hidden={slow:ksArcVisibility[0]===false||ksArcVisibility[1]===false&&
+      ksConnection.sourceArcs.some(({kind})=>ksArcVisibility[kind]===false),
       middle:ksArcVisibility[2]===false,fast:ksArcVisibility[3]===false}
     if(previewWaveStage==='slow')previewArcs=[[fan,'rarefaction'],[shock,'shock']]
     if(previewWaveStage==='middle')previewArcs=[[connection,'intermediateHugoniot']]
@@ -591,7 +603,16 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     const slowNonlocal=drawnSeededCurves.find(arc=>arc.kind==='nonlocal'&&sameEnd(arc.points))
     const slowFans=drawnSeededCurves.filter(arc=>arc.family==='slow'&&(!arc.kind||arc.kind==='rarefaction')).map(arc=>arc.points)
     const slowFan=slowFans.find(sameEnd)
+    // After a sonic end the wave jumps from U_L along H^forw(U_L): S_s up to
+    // Q^{forw,+}, the auxiliary arc and the nonlocal shock up to P_{M,s}.
+    const pointOf=q=>Array.isArray(q)?{tau:q[0],Y:q[1],zc:q[2]}:q
+    const slowTerminal=shockToSonic&&sonicForwardLead.length>1&&terminalNonlocalShock?.points.length>1&&match?
+      [shockToSonic,sonicForwardLead.map(pointOf),
+        (shockEndpoints?trimShockAtLift(terminalNonlocalShock,slowEnd,p)?.points:
+          trimSlowNonlocalShockAtMiddle(terminalNonlocalShock.points,match))??[]]:null
+    const hasSlowTerminal=Boolean(slowTerminal?.[2].length>1&&sameEnd(slowTerminal[2]))
     const slow=slowSonicConnection?[slowSonicConnection.rarefaction,slowSonicConnection.shock]:
+      hasSlowTerminal?slowTerminal:
       slowNonlocal&&forwardNonlocalLead?[forwardNonlocalLead.points,slowNonlocal.points]:
       slowShock?[...piecesBefore([...ssLocalShockArcs,...drawnForwardShocks],slowShock),slowShock]:
       slowFan?[...piecesBefore(slowFans,slowFan),slowFan]:[]
@@ -604,6 +625,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
     diagnostic.separated=Boolean(match?.separated)
     diagnostic.hidden={
       slow:slowSonicConnection?!showLeftSeededRarefaction||!showForwardShockArc:
+        hasSlowTerminal?!showForwardShockArc||!showTerminalNonlocalShock||!showSonicForwardLead:
         slowNonlocal?!showNonlocalShock||!showForwardNonlocalLead:slowShock?!showForwardShockArc:!showLeftSeededRarefaction,
       middle:!showMiddleFibre&&nativeBackwardArc.length>1,
       fast:!showReflectedFastWave||(ssReflectedNonlocal
@@ -613,7 +635,7 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
           :reflectedSonicConnection?!showReflectedSonicShock||hiddenReflectedArcs.rarefaction:hiddenReflectedArcs.rarefaction),
     }
     if(previewWaveStage==='slow')previewArcs=slow.map((points,index)=>[
-      points,(slowSonicConnection&&index===0)||(!slowSonicConnection&&!slowNonlocal&&!slowShock)?'rarefaction':'shock',
+      points,(slowSonicConnection&&index===0)||(!slowSonicConnection&&!hasSlowTerminal&&!slowNonlocal&&!slowShock)?'rarefaction':'shock',
     ])
     if(previewWaveStage==='middle')previewArcs=[[nativeBackwardArc,'intermediateHugoniot']]
     if(previewWaveStage==='fast')previewArcs=reflected.map((points,index)=>[
@@ -937,13 +959,15 @@ function SceneContent({showAxes,chainFitRequest,intersectionPoints,previewWaveSt
       {ksCompositeEnd&&<group position={ksCompositeEnd} scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
         <ScientificPoint3D radius={.032} pixelRadius={WAVE_POINT_PIXEL_RADIUS} color={slowWaveArcColors.composite} onSelect={event=>inspectMarker(ksCompositeEnd,event)}/>
       </group>}
-      {ksConnection.arcs.map((points,i)=>ksArcVisibility[i]!==false&&<WaveLine key={i} kind={['rarefaction','shock','intermediateHugoniot','shock'][i]} points={points}
-        color={[slowWaveArcColors.rarefaction,slowWaveArcColors.localShock,intermediateHugoniotColor(lightTheme),ksReflectedShockColor(lightTheme)][i]}
-        {...pickCurve(['Rarefação lenta da KS','Choque sônico lento da KS','Conexão intermediária da KS','Choque rápido refletido da KS'][i],undefined,event=>{
-          if(i!==1||!inspectionPicking||!event.nativeEvent.ctrlKey)return false
+      {ksArcVisibility[1]!==false&&<AuxiliaryArc points={ksConnection.arcs[1]} color={slowWaveArcColors.localShock}
+        pick={pickCurve('Arco auxiliar: Hugoniot forward da composta',undefined,event=>{
+          if(!inspectionPicking||!event.nativeEvent.ctrlKey)return false
           setPinnedKSSources(value=>!value)
           return true
-        })}
+        })}/>}
+      {ksConnection.arcs.map((points,i)=>i!==1&&ksArcVisibility[i]!==false&&<WaveLine key={i} kind={['rarefaction','shock','intermediateHugoniot','shock'][i]} points={points}
+        color={[slowWaveArcColors.rarefaction,slowWaveArcColors.localShock,intermediateHugoniotColor(lightTheme),ksReflectedShockColor(lightTheme)][i]}
+        {...pickCurve(['Rarefação lenta da KS',null,'Conexão intermediária da KS','Choque rápido refletido da KS'][i])}
         emphasis="solution" depthTest={false} renderOrder={56}/>)}
       {ksPoints.map(([id,,position])=><group key={id} position={position}
         scale={[1/axisScale.tau,1/axisScale.Y,1/axisScale.zc]}>
@@ -1429,7 +1453,7 @@ function SceneView({waveIsolation,setWaveIsolation,experimentSaveTool,physicalTo
       ...constructionLegend,
       ...(ksConnection?[
         {id:'ks-fan',tex:String.raw`R_s[P_s,P_K]`,color:slowWaveArcColors.rarefaction,kind:'rarefaction',visible:ksArcVisibility[0]!==false},
-        {id:'ks-sonic',tex:String.raw`\mathcal H^{\mathrm{forw}}(U_K)[P_K,P_{M,s}]`,color:slowWaveArcColors.localShock,kind:'shock',visible:ksArcVisibility[1]!==false},
+        {id:'ks-sonic',tex:String.raw`\mathcal H^{\mathrm{forw}}(U_K)[P_K,P_{M,s}]`,color:slowWaveArcColors.localShock,kind:'hugoniotLocus',visible:ksArcVisibility[1]!==false},
         {id:'ks-middle',tex:String.raw`\mathcal H^{\mathrm{back}}(U_M)[P_{M,s},P_M]`,color:intermediateHugoniotColor(lightTheme),kind:'intermediateHugoniot',visible:ksArcVisibility[2]!==false},
         {id:'ks-fast',tex:String.raw`(S_f)^\dagger[P_M,P_f]`,color:reflectedFastArcColors['local-shock'],kind:'shock',visible:ksArcVisibility[3]!==false},
       ]:[]),
