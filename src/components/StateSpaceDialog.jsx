@@ -1514,13 +1514,13 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       <summary>{title}</summary>
       <div className="statePanelSectionBody stateLocusList">
         {ids.map(id=>{
-          const {tex,name,color}=locusPresentation[id]
+          const {tex,definition='',name,color}=locusPresentation[id]
           const [visible,setVisible]=locusVisibility[id]??[]
           const locus=visibleLoci.find(item=>item.id===id)
           const paths=id==='J'?projectedInflection:locus?.projected[stateProjection]
           const inView=locusLabelLayers.some(layer=>layer.id===id&&layer.data.length>0)
           return <div className="stateLocusItem" key={id}>
-            <SceneVisibilityRow tex={tex} label={name} color={color} checked={Boolean(visible)}
+            <SceneVisibilityRow tex={tex+definition} label={name} color={color} checked={Boolean(visible)}
               disabled={!setVisible} onChange={e=>setVisible(e.target.checked)}/>
             {visible&&!inView&&<small className="statePanelHint" role="status">
               {paths?.length?'Fora da janela atual':'Sem traçado na amostragem atual'}

@@ -1,5 +1,6 @@
 import {betheWendroffData} from '../../math/sonic/betheWendroff.js'
-import {forwardSonicPolynomial} from '../state/forwardSonicIntersections.js'
+import {derivative,forwardSonicPolynomial,mul,sub} from '../state/forwardSonicIntersections.js'
+import {liftRationalStates} from '../state/characteristicLift.js'
 import {stateFiberPoint} from '../../math/state/fibers.js'
 import {cubicRealRoots} from '../../math/numerics/polynomialRoots.js'
 import {zcFromZ,zFromZc} from '../../math/charts/zChart.js'
@@ -11,6 +12,21 @@ function valueAndSlope(coefficients,z){
     value=value*z+coefficients[i]
   }
   return [value,slope]
+}
+
+/** The states of the hysteresis on the side opposite to the inflection, as a
+ * rational curve [U(z), V(z), D(z)]: U₊ along Hys⁻, which is also U₋ along Hys⁺. */
+export function hysteresisRationalStates(p){
+  const C=forwardSonicPolynomial([0,0],p,'plus')
+  const [A,B]=[[1,0],[0,1]].map(U=>sub(forwardSonicPolynomial(U,p,'plus'),C))
+  const wronskian=(f,g)=>sub(mul(f,derivative(g)),mul(g,derivative(f)))
+  const D=wronskian(A,B)
+  return D.some(Boolean)?[wronskian(B,C),wronskian(C,A),D]:null
+}
+
+/** Trace on 𝒞 of sat_back(Hys⁻), equal to that of sat_forw(Hys⁺). */
+export function hysteresisCharacteristicCurves(p,window){
+  return liftRationalStates(hysteresisRationalStates(p),p,window)
 }
 
 /** On a regular forward fibre, right hysteresis satisfies Phi+ = dPhi+/dz = 0.

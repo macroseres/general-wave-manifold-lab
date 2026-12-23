@@ -5,7 +5,7 @@ import {rarefactionFieldColors,reflectedFastArcColors,slowWaveArcColors,waveColo
 import {phasePortraitStyle,scientificCurveStyle} from '../../config/scientificCurveRules.js'
 import {useEffect, useMemo} from 'react'
 import * as THREE from 'three'
-import {rarefactionPortrait} from '../../geometry/state/rarefactionPortrait.js'
+import {rarefactionPortrait,rarefactionThroughPoint} from '../../geometry/state/rarefactionPortrait.js'
 import {infinityRarefactionSingularities} from '../../math/rarefaction/singularities.js'
 import {Line} from './shared.jsx'
 
@@ -24,6 +24,15 @@ export function SeededRarefactions({pickCurve,curves,p,showLeft,showRight,showFu
       {arrow&&Number.isFinite(speedChange)&&speedChange!==0&&<ArrowOnCurve axisScale={axisScale} points={curve.points} {...arrow} color={color} p={p} directionSign={slow?1:-Math.sign(speedChange)}/>}
     </group>
   })}</group>
+}
+
+/** The rarefaction curve through the inspected point, when it lies on 𝒞. It has no
+ * arrow: the sense of the field in the chart is not the sense of increasing speed. */
+export function InspectedRarefaction({point,p,tauMin,tauMax}){
+  const curves=useMemo(()=>rarefactionThroughPoint(point,p,tauMin,tauMax),[point,p,tauMin,tauMax])
+  return <group userData={{kind:'inspected-rarefaction'}}>{curves.map(({branch,points},i)=>
+    <Line key={i} points={rarefactionPhasePoints(points)} color={(branch==='slow'?slowWaveArcColors:reflectedFastArcColors).rarefaction}
+      {...scientificCurveStyle('rarefaction','3d')} lineWidth={2.3} transparent depthWrite={false} depthTest={false} renderOrder={7}/>)}</group>
 }
 
 export function RarefactionField({pickCurve,p,tauMin,tauMax,visible=true,axisScale,lightTheme}){

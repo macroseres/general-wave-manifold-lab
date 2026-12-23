@@ -24,14 +24,15 @@ export const locusGroups=[
   {title:'Bifurcações secundárias',ids:['B-','B+']},
   {title:'Histerese',ids:['Hys-','Hys+']},
 ]
+// `definition` completes the symbol in the panels only; the curve keeps the short label.
 export const locusPresentation = {
   E:{tex:'\\mathcal E',name:'Coincidência',label:'ℰ',color:'#bc9cba'},
   DS:{tex:'\\mathcal{DS}',name:'Dupla sônica',label:'DS',color:'#8da5b5'},
   J:{tex:'\\mathcal J',name:'Inflexão',label:'𝒥',color:'#8da5b5'},
   'B-':{tex:'\\mathcal B^{-}',name:'Bifurcação secundária à esquerda',label:'B⁻',color:secondaryBifurcationColors.left},
   'B+':{tex:'\\mathcal B^{+}',name:'Bifurcação secundária à direita',label:'B⁺',color:secondaryBifurcationColors.right},
-  'BT-':{tex:'\\mathcal{BT}^-',name:'Bogdanov–Takens à esquerda',label:'BT⁻',color:'#f59e0b'},
-  'BT+':{tex:'\\mathcal{BT}^+',name:'Bogdanov–Takens à direita',label:'BT⁺',color:'#e879f9'},
+  'BT-':{tex:'\\mathcal{BT}^-',definition:String.raw`=\mathcal S^-\cap\mathrm{sat}_{\mathrm{forw}}(\mathcal E)`,name:'Bogdanov–Takens à esquerda',label:'BT⁻',color:'#f59e0b'},
+  'BT+':{tex:'\\mathcal{BT}^+',definition:String.raw`=\mathcal S^+\cap\mathrm{sat}_{\mathrm{back}}(\mathcal E)`,name:'Bogdanov–Takens à direita',label:'BT⁺',color:'#e879f9'},
   'Hys-':{tex:String.raw`\mathcal{H}\mathrm{ys}^-`,name:'Histerese esquerda',label:'Hys⁻',color:waveColors.hysteresisLeft},
   'Hys+':{tex:String.raw`\mathcal{H}\mathrm{ys}^+`,name:'Histerese direita',label:'Hys⁺',color:waveColors.hysteresisRight},
 }

@@ -44,7 +44,7 @@ function spacedPhaseOrbits(orbits,tauMin,tauMax){
   return selected
 }
 
-function clipPhaseCurve(points,tauMin,tauMax){
+export function clipPhaseCurve(points,tauMin,tauMax){
   const segments=[]
   let current=[]
   const inside=q=>q.tau>=tauMin&&q.tau<=tauMax
@@ -65,6 +65,16 @@ function clipPhaseCurve(points,tauMin,tauMax){
   }
   flush()
   return segments
+}
+
+/** Whole integral curve of the rarefaction field through a point of the
+ * characteristic surface (Y=0), cut by family at the coincidence. A point off
+ * the surface has none: the field lives only on 𝒞. */
+export function rarefactionThroughPoint(point,p,tauMin,tauMax){
+  if(![point?.tau,point?.Y,point?.zc].every(Number.isFinite)||Math.abs(point.Y)>1e-6)return []
+  const orbit=rarefactionOrbitThrough({tau:point.tau,zc:point.zc},p,tauMin,tauMax)
+  return splitProjectedRarefactionByBranch(projectRarefactionOrbitToState(orbit,p),p,{orbitId:'inspected'})
+    .filter(({points})=>points.length>1)
 }
 
 export function rarefactionPortrait(p,tauMin,tauMax,{clipTau=true}={}){
