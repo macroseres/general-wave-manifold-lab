@@ -746,8 +746,8 @@ function SceneContent({joinAtMiddle=true,showAxes,chainFitRequest,intersectionPo
   const slowNonlocalEnd=slowNonlocalEndpoint&&!visibleJunctionMarkers.some(({tau,Y,zc})=>
     Math.hypot(tau-slowNonlocalEndpoint.tau,Y-slowNonlocalEndpoint.Y,zc-slowNonlocalEndpoint.zc)<1e-6)?slowNonlocalEndpoint:null
   const referencePointLabels=[
-    ...(showForwardCharacteristicPoint?referenceMarkers.forward.filter(q=>q.branch==='slow').map(q=>({...q,tex:'P_s',fullTex:`${characteristicIntersectionNotation.forwardSlow.point}=${characteristicIntersectionNotation.forwardSlow.fibre}\\cap ${characteristicIntersectionNotation.forwardSlow.family}`,color:'#ff9f0a'})):[]),
-    ...(showBackwardCharacteristicPoint?referenceMarkers.backward.filter(q=>q.branch==='fast').map(q=>({...q,tex:'P_f',fullTex:`${characteristicIntersectionNotation.backwardFast.point}=${characteristicIntersectionNotation.backwardFast.fibre}\\cap ${characteristicIntersectionNotation.backwardFast.family}`,color:'#30d158'})):[]),
+    ...(showForwardCharacteristicPoint?referenceMarkers.forward.filter(q=>q.branch==='slow').map(q=>({...q,tex:'P_s',color:'#ff9f0a'})):[]),
+    ...(showBackwardCharacteristicPoint?referenceMarkers.backward.filter(q=>q.branch==='fast').map(q=>({...q,tex:'P_f',color:'#30d158'})):[]),
     ...(showForwardFastCharacteristicPoint?characteristicMarkers.forward.filter(q=>q.branch==='fast').map(q=>({...q,tex:characteristicIntersectionNotation.forwardFast.point,fullTex:`${characteristicIntersectionNotation.forwardFast.point}=${characteristicIntersectionNotation.forwardFast.fibre}\\cap ${characteristicIntersectionNotation.forwardFast.family}`,color:'#ff9f0a'})):[]),
     ...(showBackwardSlowCharacteristicPoint?characteristicMarkers.backward.filter(q=>q.branch==='slow').map(q=>({...q,tex:characteristicIntersectionNotation.backwardSlow.point,fullTex:`${characteristicIntersectionNotation.backwardSlow.point}=${characteristicIntersectionNotation.backwardSlow.fibre}\\cap ${characteristicIntersectionNotation.backwardSlow.family}`,color:'#30d158'})):[]),
   ]
@@ -926,7 +926,8 @@ function SceneContent({joinAtMiddle=true,showAxes,chainFitRequest,intersectionPo
       ...pointLabels,
       ...(ksCompositeEnd?[{tex:ksCompositeEndTex,tau:ksCompositeEnd[0],Y:ksCompositeEnd[1],zc:ksCompositeEnd[2],
         color:slowWaveArcColors.composite}]:[]),
-      ...(reflectedPK?[{...reflectedPK,tex:'P_K',color:'#ffd60a'}]:[]),
+      ...(reflectedPK?[{...reflectedPK,tex:'P_K',fullTex:String.raw`P_K\in(\mathcal R_f(P_f))^\dagger`,
+        description:'Ponto sônico da rarefação rápida refletida',color:'#ffd60a'}]:[]),
       ...(previewReflectedInflection?[{...previewReflectedInflection,tex:String.raw`(J_f)^\dagger`,
         color:'#30d158'}]:[]),
       ...(previewInflection?[{...previewInflection,Y:0,tex:'J_{1,s}',color:'#ffffff'}]:[])]}
