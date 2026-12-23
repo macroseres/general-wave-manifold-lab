@@ -6,14 +6,15 @@ import {finiteLinePaths} from '../../rendering/finiteLinePaths.js'
 
 // No invalid coordinates are allowed to enter three-stdlib LineGeometry.
 // Split at non-finite vertices instead of drawing a false connecting chord.
-export function Line({points,segments=false,lineWidth=1,dashScale=1,...props}) {
+// The opacity is always given: when a reused line loses that prop, react-three-fiber sets it to 0.
+export function Line({points,segments=false,lineWidth=1,dashScale=1,opacity=1,...props}) {
   const overlay=props.depthTest===false
   const inspectionCurve=props.onClick?.inspectionCurve
   const userData=inspectionCurve?{...props.userData,inspectionCurve}:props.userData
   const validated = finiteLinePaths(points,{segments})
   const paths = segments&&validated.length?[validated.flat()]:validated
   return <group>{paths.map((path,i)=>
-    <DreiLine key={i} points={path} {...props} userData={userData} transparent={overlay||props.transparent}
+    <DreiLine key={i} points={path} {...props} opacity={opacity} userData={userData} transparent={overlay||props.transparent}
       depthWrite={overlay?false:props.depthWrite} lineWidth={Math.max(1,lineWidth*.7)} dashScale={dashScale*2.4}/>
   )}</group>
 }

@@ -27,7 +27,7 @@ export function NativeConstructionSection({ready,construction,onBuild,showHits,o
               </span>
             </label>
           </li>)}</ol>
-          <label><input type="checkbox" checked={showHits} onChange={e=>onShowHits(e.target.checked)}/> Mostrar encontros na cena</label>
+          {onShowHits&&<label><input type="checkbox" checked={showHits} onChange={e=>onShowHits(e.target.checked)}/> Mostrar encontros na cena</label>}
         </>}
       </>}
     </div>

@@ -86,7 +86,7 @@ export function StateHugoniotVisibility({projection=null,showLeftRiemannHugoniot
   </div>
 }
 
-export function KSWaveSections({connection,reflectedArcs,visibility,onToggle,compositeEndTex,middleColor,nonlocalShock,nonlocalSonicStart,
+export function KSWaveSections({joinControl,connection,reflectedArcs,visibility,onToggle,compositeEndTex,middleColor,nonlocalShock,nonlocalSonicStart,
   showNonlocalShock,setShowNonlocalShock,showIntermediateSurface,setShowIntermediateSurface,junctionVisibility}){
   const row=([id,tex,label,color],defaultVisible=true)=><SceneVisibilityRow key={id} {...{tex,label,color}}
     checked={visibility[id]??defaultVisible} onChange={event=>onToggle(id,event.target.checked)}/>
@@ -107,6 +107,7 @@ export function KSWaveSections({connection,reflectedArcs,visibility,onToggle,com
         </fieldset>
         <fieldset id="wave3d-middle" className="workspaceControlGroup" tabIndex={-1}>
           <legend>Conexão intermediária</legend>
+          {joinControl}
           {row([2,String.raw`\mathcal H^{\mathrm{back}}(U_M)[P_{M,s},P_M]`,'Trecho da Hugoniot backward',middleColor])}
           {row(['PM','P_M','Ponto intermediário na onda rápida refletida','#ffffff'])}
           {row(['PMs','P_{M,s}','Ponto intermediário na onda lenta','#ffffff'])}

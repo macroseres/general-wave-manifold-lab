@@ -38,9 +38,18 @@ test('no hit, no scene candidate',()=>{
   assert.equal(nativeSceneCandidate({left:[0,0]},{pattern:'SS',middle:[0,1]}),null)
 })
 
+test('a line reused without its opacity stays visible',()=>{
+  const shared=readFileSync(new URL('../src/components/scene/shared.jsx',import.meta.url),'utf8')
+  assert.match(shared,/export function Line\(\{[^}]*opacity=1/)
+  assert.match(shared,/<DreiLine [^>]*\{\.\.\.props\} opacity=\{opacity\}/)
+})
+
 test('the app feeds the scene from the manifold hit and keeps the Estados chain for 2D and comparison',()=>{
   const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8')
-  assert.match(app,/const selectedSceneCandidate=useMemo\(\(\)=>nativeSceneCandidate\(riemannStates,nativeHit\)/)
+  assert.match(app,/const builtSceneCandidate=useMemo\(\(\)=>nativeSceneCandidate\(riemannStates,nativeHit\)/)
+  assert.match(app,/const selectedSceneCandidate=joinAtMiddle\?builtSceneCandidate:null/)
+  assert.match(app,/label="Ligar as ondas em P_M"[^>]*disabled=\{!builtSceneCandidate\}/)
+  assert.match(app,/nativeHitMarkers=useMemo\(\(\)=>!joinAtMiddle\|\|/)
   assert.doesNotMatch(app,/selectedSceneCandidate=profileCandidates/)
   assert.match(app,/middleCandidate=\{selectedSceneCandidate\}/)
   assert.match(app,/ksConnection=\{ksStateConnection\}/)
