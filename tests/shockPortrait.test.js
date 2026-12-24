@@ -43,7 +43,7 @@ test('each saddle has two stable and two unstable branches', () => {
 test('a jump of zero amplitude has no portrait', () => assert.equal(shockPortrait(from,from,0,p),null))
 
 test('flow lines follow the sense of the field and keep apart', () => {
-  const plane={uMin:-1,uMax:1,vMin:-1,vMax:1},lines=flowLines(()=>[0,1],plane)
+  const plane={uMin:-1,uMax:1,vMin:-1,vMax:1},lines=flowLines(()=>[0,1],plane).map(line=>line.points)
   assert.ok(lines.length>15)
   for(const line of lines)assert.ok(line[0][1]>line.at(-1)[1]&&Math.abs(line[0][0]-line.at(-1)[0])<1e-6)
   const abscissas=lines.map(line=>line[0][0]).sort((a,b)=>a-b)
@@ -54,8 +54,13 @@ test('flow lines start beside the curves already drawn, never run over them, and
   const portrait=shockAt(.35),drawn=portraitCurves(portrait),view={radial:true},gap=34
   const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
   const curves=drawn.flatMap(points=>points.map(([u,v])=>[sx({u,v},view),sy({u,v},view)]))
-  const lines=flowLines(portrait.field,view,{drawn,gap})
-  for(const line of lines)for(const q of line)assert.ok(curves.every(other=>distance(q,other)>.08*gap))
+  const drawnLines=flowLines(portrait.field,view,{drawn,gap}),lines=drawnLines.map(line=>line.points)
+  for(const {points,weights} of drawnLines)points.forEach((q,i)=>{
+    const nearest=Math.min(...curves.map(other=>distance(q,other)))
+    assert.ok(nearest>.08*gap)
+    // Next to a curve a line has faded out, so it does not end in a cut.
+    if(nearest<.15*gap)assert.ok(weights[i]<.15)
+  })
   for(const line of lines)assert.ok(line.length*3>=1.5*gap)
   const sinks=portrait.equilibria.filter(q=>q.type.startsWith('attract')).map(({state:[u,v]})=>[sx({u,v},view),sy({u,v},view)])
   for(const sink of sinks)assert.ok(lines.some(line=>distance(line.at(-1),sink)<gap))
@@ -66,9 +71,9 @@ test('flow lines of a centre and of a portrait stay finite and inside the disk',
   for(const field of [([u,v])=>[-v,u],portrait.field]){
     const lines=flowLines(field,{radial:true})
     assert.ok(lines.length>5)
-    for(const line of lines)for(const [x,y] of line)assert.ok(Math.hypot(x-W/2,y-H/2)<=DISK_RADIUS)
+    for(const {points} of lines)for(const [x,y] of points)assert.ok(Math.hypot(x-W/2,y-H/2)<=DISK_RADIUS)
     const {curves,heads}=flowLinePaths(lines)
     assert.doesNotMatch(curves+heads,/NaN|Infinity/)
-    assert.ok(heads.split('Z').length>lines.length)
+    assert.ok(heads.split('Z').length>lines.length/2)
   }
 })

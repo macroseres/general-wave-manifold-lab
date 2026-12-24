@@ -40,13 +40,8 @@ export function sphereFlowLines(field,scale=1,{gap=.13,step=.012,maxLength=8,dra
     {gap,step,maxLength,places:spread(Math.ceil(16/gap**2)),drawn:drawn.flatMap(points=>sphereCurve(points,scale))})
 }
 
-/** Arrowheads of the lines: corners of triangles that lie on the sphere. */
-export function sphereFlowHeads(lines,{spacing=.55,apart=.115,size=.017,step=.012}={}){
-  return streamlineArrows(lines,{spacing,apart,step}).flatMap(({at,along})=>{
-    const ahead=along.map(value=>size*value),side=cross(at,ahead)
-    return [at.map((value,j)=>value+ahead[j]),...[.8,-.8].map(s=>at.map((value,j)=>value-ahead[j]+s*side[j]))]
-  })
-}
+/** Arrowheads of the lines: their places on the sphere and unit directions along the flow. */
+export const sphereFlowArrows=(lines,{spacing=.55,apart=.115,step=.012}={})=>streamlineArrows(lines,{spacing,apart,step})
 
 /**
  * States that continue an orbit, stopped far from the origin, until next to N. Empty when it does not

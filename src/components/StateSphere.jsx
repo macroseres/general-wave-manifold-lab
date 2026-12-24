@@ -7,7 +7,8 @@ import {scientificCurveStyle} from '../config/scientificCurveRules.js'
 import {plainColor,rarefactionFieldColors} from '../config/waveColors.js'
 import {locusPresentation} from '../geometry/sharedProjectedLoci.js'
 import {SPHERE_INFINITY,closestOnSphereCurve,sphereCameraDistance,sphereCurve,sphereDiscriminantForms,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere,stateToTangentPlane,tangentPlaneCurve} from '../geometry/state/stateSphere.js'
-import {sphereFlowHeads,sphereFlowLines} from '../geometry/state/sphereFlow.js'
+import {sphereFlowArrows,sphereFlowLines} from '../geometry/state/sphereFlow.js'
+import {drawnSamples} from '../geometry/state/streamlines.js'
 import {equilibriumShape} from '../config/viscousPortrait.js'
 import {zoomPositionAroundTarget} from './scene/cameraZoom.js'
 import {curveOccupancy,labelSize,mergeCoincidentLabels,separateLabels} from './scene/labelLayout.js'
@@ -68,19 +69,59 @@ const SphereField=memo(function SphereField({field,scale,lightTheme}){
   </>
 })
 
+const headVertexShader=`
+  attribute vec3 along;
+  attribute vec2 corner;
+  uniform float pixels, viewHeight;
+  void main() {
+    // Length on the sphere of one pixel at the depth of this arrowhead.
+    float depth = -(modelViewMatrix * vec4(position, 1.0)).z;
+    float unit = 2.0 * depth / (projectionMatrix[1][1] * viewHeight);
+    vec3 across = cross(normalize(position), along);
+    vec3 place = position + pixels * unit * (corner.x * along + corner.y * across);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(place, 1.0);
+  }
+`
+const headFragmentShader=`
+  uniform vec3 color;
+  uniform float opacity;
+  void main() {
+    gl_FragColor = vec4(color, opacity);
+    #include <colorspace_fragment>
+  }
+`
+
+/** Arrowheads that lie on the sphere and keep their size on the screen at any zoom. */
+const SphereHeads=memo(function SphereHeads({arrows,color,pixels=4,opacity=.6}){
+  const viewHeight=useThree(state=>state.size.height)
+  const {position,along,corner}=useMemo(()=>({
+    position:new Float32Array(arrows.flatMap(({at})=>[1,2,3].flatMap(()=>at.map(value=>value*CURVE_LIFT)))),
+    along:new Float32Array(arrows.flatMap(q=>[...q.along,...q.along,...q.along])),
+    corner:new Float32Array(arrows.flatMap(()=>[1,0,-1,.8,-1,-.8]))}),[arrows])
+  const uniforms=useMemo(()=>({color:{value:new Color(color)},opacity:{value:opacity},pixels:{value:pixels},viewHeight:{value:viewHeight}}),[color,opacity,pixels,viewHeight])
+  // three.js keeps the uniforms and buffers it was built with: new values need new ones.
+  return arrows.length>0&&<mesh renderOrder={7} raycast={()=>null} frustumCulled={false}>
+    <bufferGeometry key={`${arrows.length}:${position[0]}:${along[0]}`}>
+      <bufferAttribute attach="attributes-position" args={[position,3]}/>
+      <bufferAttribute attach="attributes-along" args={[along,3]}/>
+      <bufferAttribute attach="attributes-corner" args={[corner,2]}/>
+    </bufferGeometry>
+    <shaderMaterial key={`${color}:${viewHeight}`} vertexShader={headVertexShader} fragmentShader={headFragmentShader} uniforms={uniforms} side={DoubleSide} transparent depthWrite={false}/>
+  </mesh>
+})
+
 /** Flow lines of the profile equation of one shock, evenly spaced on the sphere, with their sense. */
 const SphereFlow=memo(function SphereFlow({field,drawn,scale,color}){
-  const {segments,heads}=useMemo(()=>{
+  const {segments,colors,arrows}=useMemo(()=>{
     const lines=sphereFlowLines(field,scale,{drawn})
-    return {segments:lifted(lines).flatMap(line=>thinned(line).flatMap((point,i,all)=>i?[all[i-1],point]:[])),
-      heads:new Float32Array(lifted([sphereFlowHeads(lines)]).flat(2))}
-  },[field,drawn,scale])
+    const ink=new Color(color).toArray()
+    const samples=lines.flatMap(line=>drawnSamples(line,.045).flatMap((i,k,all)=>k?[all[k-1],i].map(j=>({point:line.points[j],weight:line.weights[j]})):[]))
+    return {segments:lifted([samples.map(q=>q.point)])[0],colors:samples.map(q=>[...ink,q.weight]),
+      arrows:sphereFlowArrows(lines)}
+  },[field,drawn,scale,color])
   return segments.length>0&&<>
-    <Line segments points={segments} color={color} lineWidth={1.2} opacity={.4} transparent depthWrite={false} renderOrder={6} raycast={()=>null}/>
-    <mesh key={heads.length} renderOrder={7} raycast={()=>null} frustumCulled={false}>
-      <bufferGeometry><bufferAttribute attach="attributes-position" args={[heads,3]}/></bufferGeometry>
-      <meshBasicMaterial color={color} side={DoubleSide} transparent opacity={.6} depthWrite={false}/>
-    </mesh>
+    <Line segments points={segments} vertexColors={colors} lineWidth={1.2} opacity={.4} transparent depthWrite={false} renderOrder={6} raycast={()=>null}/>
+    <SphereHeads arrows={arrows} color={color}/>
   </>
 })
 
@@ -190,9 +231,9 @@ const SphereArrow=memo(function SphereArrow({points,scale,color}){
     if(!(direction.lengthSq()>0))return null
     return {position:position.multiplyScalar(1.008),quaternion:new Quaternion().setFromUnitVectors(up,direction.normalize())}
   },[points,scale])
-  return arrow&&<mesh {...arrow} renderOrder={16} raycast={()=>null}>
+  return arrow&&<group {...arrow}><ScreenPoint radius={.017} pixelRadius={4}><mesh renderOrder={16} raycast={()=>null}>
     <coneGeometry args={[.017,.055,16]}/><meshBasicMaterial color={color} transparent depthWrite={false}/>
-  </mesh>
+  </mesh></ScreenPoint></group>
 })
 
 function SpherePoint({position,color,shape}){

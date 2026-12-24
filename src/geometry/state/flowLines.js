@@ -1,5 +1,5 @@
 import {H,P,W,stateFromDisk,sx,sy} from './stateSpaceView.js'
-import {evenStreamlines,streamlineArrows} from './streamlines.js'
+import {drawnSamples,evenStreamlines,streamlineArrows} from './streamlines.js'
 
 const stateAt=(x,y,view)=>view.radial?stateFromDisk(x,y,view.disk):
   [view.uMin+(x-P)/(W-2*P)*(view.uMax-view.uMin),view.vMin+(H-P-y)/(H-2*P)*(view.vMax-view.vMin)]
@@ -49,14 +49,21 @@ export function flowLines(field,view,{gap=34,step=3,maxLength=2400,drawn=[]}={})
   {gap,step,maxLength,places,drawn:plottedPaths(drawn,view,inside)})
 }
 
-/** SVG paths of the lines and of their arrowheads. */
-export function flowLinePaths(lines,{spacing=150,apart=30,size=4,step=3}={}){
-  const f=value=>value.toFixed(1)
+/** SVG outlines, to fill, of the lines (thinner where they fade) and of their arrowheads. */
+export function flowLinePaths(lines,{spacing=150,apart=30,size=4,step=3,width=1.1}={}){
+  const f=value=>value.toFixed(2)
   const heads=streamlineArrows(lines,{spacing,apart,step}).map(({at:[x,y],along})=>{
     const [a,b]=along.map(value=>size*value)
     return `M${f(x+a)} ${f(y+b)}L${f(x-a-.8*b)} ${f(y-b+.8*a)}L${f(x-a+.8*b)} ${f(y-b-.8*a)}Z`
   })
-  // Every second sample keeps the drawing light; the last one closes the line.
-  const curves=lines.map(line=>line.filter((_,i)=>i%2===0||i===line.length-1).map(([x,y],i)=>`${i?'L':'M'}${f(x)} ${f(y)}`).join(''))
+  const curves=lines.map(line=>{
+    const {points,weights}=line,last=points.length-1
+    const sides=drawnSamples(line,14).map(i=>{
+      const [x,y]=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(last,i+1)],length=Math.hypot(b[0]-a[0],b[1]-a[1])||1
+      const half=width/2*weights[i],across=[-(b[1]-a[1])/length*half,(b[0]-a[0])/length*half]
+      return [[x+across[0],y+across[1]],[x-across[0],y-across[1]]]
+    })
+    return `M${[...sides.map(q=>q[0]),...sides.map(q=>q[1]).reverse()].map(([x,y])=>`${f(x)} ${f(y)}`).join('L')}Z`
+  })
   return {curves:curves.join(''),heads:heads.join('')}
 }

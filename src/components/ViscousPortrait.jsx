@@ -10,7 +10,7 @@ const points=path=>path.map(([u,v])=>({u,v}))
 export function ViscousField({portrait,view}){
   const {curves,heads}=useMemo(()=>flowLinePaths(flowLines(portrait.field,view,{drawn:portraitCurves(portrait)})),[portrait,view])
   return <g opacity=".6" pointerEvents="none" clipPath="url(#sharedLociClip)" aria-label="Campo do perfil viscoso">
-    <path d={curves} fill="none" stroke="var(--gwml-text-secondary)" style={{strokeWidth:1}}/>
+    <path d={curves} fill="var(--gwml-text-secondary)" stroke="none"/>
     <path d={heads} fill="var(--gwml-text-secondary)" stroke="none"/>
   </g>
 }

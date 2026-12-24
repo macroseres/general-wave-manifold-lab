@@ -4,7 +4,7 @@ import {defaultCoefficients as p} from '../src/math/flux/quadraticFlux.js'
 import {shockPortrait} from '../src/math/viscous/shockPortrait.js'
 import {hugoniotPoint} from '../src/math/viscous/transitionalShocks.js'
 import {sphereToState,stateToSphere} from '../src/geometry/state/stateSphere.js'
-import {sphereDirection,sphereFlowHeads,sphereFlowLines,sphereSeparatrices} from '../src/geometry/state/sphereFlow.js'
+import {sphereDirection,sphereFlowArrows,sphereFlowLines,sphereSeparatrices} from '../src/geometry/state/sphereFlow.js'
 
 const from=[.17,-.89],q=hugoniotPoint(from,Math.atan2(1.197999,.181527),p)
 const portrait=shockPortrait(from,q.right,q.speed,p),{field}=portrait
@@ -19,8 +19,8 @@ test('the direction on the sphere is the image of the field',()=>{
   }
 })
 
-test('the flow lines follow the field, never cross and cover the sphere',()=>{
-  const gap=.13,lines=sphereFlowLines(field,1,{gap}),direction=sphereDirection(field,1)
+test('the flow lines follow the field, merge by fading and cover the sphere',()=>{
+  const gap=.13,drawn=sphereFlowLines(field,1,{gap}),lines=drawn.map(line=>line.points),direction=sphereDirection(field,1)
   assert.ok(lines.length>20)
   // Within a few steps of an equilibrium a line may turn inside one step: its chord says nothing there.
   const equilibria=portrait.equilibria.map(({state})=>stateToSphere(state,1))
@@ -29,15 +29,22 @@ test('the flow lines follow the field, never cross and cover the sphere',()=>{
     const step=distance(line[i],line[i-1]),along=direction(middle.map(value=>value/length))
     if(along&&equilibria.every(place=>distance(place,middle)>.036))assert.ok(along.reduce((sum,value,k)=>sum+value*(line[i][k]-line[i-1][k])/step,0)>.95)
   }
-  lines.forEach((line,i)=>lines.slice(i+1).forEach(other=>{
-    for(let a=0;a<line.length;a+=5)for(let b=0;b<other.length;b+=5)assert.ok(distance(line[a],other[b])>.08*gap)
+  // Two lines both drawn at full strength are never close.
+  const strong=drawn.map(({points,weights})=>points.filter((_,i)=>i%4===0&&weights[i]>.95))
+  strong.forEach((line,i)=>strong.slice(i+1).forEach(other=>{
+    for(const a of line)for(const b of other)assert.ok(distance(a,b)>.4*gap)
   }))
   const all=lines.flat()
   for(let k=0;k<200;k++){
     const z=1-(2*k+1)/200,r=Math.sqrt(1-z*z),place=[r*Math.cos(2.4*k),r*Math.sin(2.4*k),z]
     assert.ok(Math.min(...all.map(point=>distance(point,place)))<1.6*gap)
   }
-  assert.equal(sphereFlowHeads(lines).length%3,0)
+  const arrows=sphereFlowArrows(drawn)
+  assert.ok(arrows.length>lines.length/2)
+  for(const {at,along} of arrows){
+    const flow=direction(at)
+    assert.ok(along.reduce((sum,value,k)=>sum+value*flow[k],0)>.95)
+  }
 })
 
 test('separatrices that leave every bounded region are followed next to N',()=>{

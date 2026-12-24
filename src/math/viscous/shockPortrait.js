@@ -42,11 +42,15 @@ function otherEquilibria(from,speed,p,samples=720){
   return states
 }
 
-/** Points at least `gap` apart (a number, or a function of the state), with both ends kept. */
+/** Points at least `gap` apart (a number, or a function of the state), closer where the path turns; both ends kept. */
 function thinned(path,gap){
   const spacing=typeof gap==='function'?gap:()=>gap
   const kept=[]
-  path.forEach((U,i)=>{if(i===0||i===path.length-1||distance(U,kept.at(-1))>=spacing(U))kept.push(U)})
+  path.forEach((U,i)=>{
+    if(i===0||i===path.length-1||distance(U,kept.at(-1))>=spacing(U)){kept.push(U);return}
+    const last=kept.at(-1),a=[U[0]-last[0],U[1]-last[1]],b=[path[i+1][0]-U[0],path[i+1][1]-U[1]],size=Math.hypot(...a)*Math.hypot(...b)
+    if(Math.hypot(...a)>=.05*spacing(U)&&a[0]*b[0]+a[1]*b[1]<.995*size)kept.push(U)
+  })
   return kept
 }
 
