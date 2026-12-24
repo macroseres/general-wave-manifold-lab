@@ -839,6 +839,28 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
+.viscousProfileChart {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  max-width: 340px;
+  margin: 0;
+}
+.viscousProfileChart figcaption, .viscousProfileChart > small {
+  color: var(--gwml-text-secondary);
+  font-size: var(--gwml-fs-sm);
+}
+.viscousProfileChart > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.workspaceLayout .workspacePanelDrawer .viscousProfileChart > svg text { fill: var(--gwml-text-secondary); font-size: 9.5px; }
+.workspaceLayout .workspacePanelDrawer .viscousProfileChart > svg text.viscousProfileName { fill: var(--gwml-text-primary); font: italic 14px "KaTeX_Math", serif; }
+.viscousProfileAxis { fill: none; stroke: var(--gwml-text-secondary); stroke-width: 1; opacity: .5; }
+.viscousProfileLimit { fill: none; stroke: var(--gwml-text-secondary); stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
+.viscousProfileCursor { stroke: var(--gwml-text-secondary); stroke-width: 1; opacity: .6; }
 .chainPanelActions small, .chainPanelQualification {
   color: var(--gwml-text-secondary);
 }

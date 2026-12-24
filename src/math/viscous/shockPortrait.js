@@ -84,7 +84,10 @@ export function shockPortrait(from,to,speed,p){
   })))
   const profile=viscousProfile(from,to,speed,p)
   const connected=profile.status==='connected'
-  const path=profile.path??[]
+  // A sonic shock is decided by its neighbours, whose orbit ends at a displaced
+  // state: the orbit of the shock itself is drawn whenever it can be followed.
+  const own=connected&&profile.kind==='sonic'?viscousProfile(from,to,speed,p,{neighbours:false}):null
+  const path=(own?.status==='connected'?own.path:profile.path)??[]
   const orbit=thinned(connected&&path.length?[from,...path,to]:closestApproach(path,from,to),.002*jump)
   return {speed,field,equilibria,separatrices,orbit,connected,status:profile.status,kind:profile.kind,
     relativeMiss:profile.relativeMiss??null}

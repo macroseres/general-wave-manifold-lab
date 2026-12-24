@@ -36,6 +36,7 @@ import {riemannProblemEntropy,polynomialText} from '../math/entropy/problemEntro
 import {transitionalShocks} from '../math/viscous/transitionalShocks.js'
 import {shockPortrait} from '../math/viscous/shockPortrait.js'
 import ViscousPortrait,{ViscousField} from './ViscousPortrait.jsx'
+import ViscousProfileChart from './ViscousProfileChart.jsx'
 import {VISCOUS_ORBIT_COLOR,equilibriumShape} from '../config/viscousPortrait.js'
 import StateChainInspection, {equilibriumNames,StateChainWaveOrigins,StateConstructionReports,chainSegmentColor,chainSegmentColorKeys,sonicJunctionLabel} from './StateChainInspection.jsx'
 import {StateHugoniotVisibility} from './SharedStateVisibility.jsx'
@@ -2080,6 +2081,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
             {viscousPortrait&&<>
               <small role="status">{portraitMessage(viscousPortrait)}</small>
               <small><MathLabel>U_-</MathLabel>: {equilibriumNames[viscousPortrait.equilibria[0].type]} · <MathLabel>U_+</MathLabel>: {equilibriumNames[viscousPortrait.equilibria[1].type]}</small>
+              <ViscousProfileChart portrait={viscousPortrait}/>
               {sphere&&<small className="statePanelHint">Desenhado no Plano e no Disco.</small>}
             </>}
           </>}
