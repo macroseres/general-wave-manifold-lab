@@ -1,15 +1,47 @@
 import {adaptiveRK4Step,rk4Step} from '../numerics/integration.js'
 import {NUMERICAL_POLICY} from '../numerics/policy.js'
 import {rarefactionCharts} from './chartedField.js'
+import {rarefactionSingularities} from './singularities.js'
+import {characteristicSpectrum} from '../characteristic/spectrum.js'
 
 const N=NUMERICAL_POLICY.rarefaction
+
+/** An arc attracted by a singularity Σ of the field, which lies on the coincidence,
+ * ends there: Σ takes infinite time, and the fast family starts beyond it. The
+ * steps have fixed length, so one of them jumps over Σ, and the event it meets
+ * (inflection, coincidence or a speed that drops) is a matter of roundoff. */
+function endAtSingularity(arc,p,step,speedSign){
+  // A true inflection may lie close to Σ, so that one must agree with it.
+  const reach={'inflection-reached':1e-5,'speed-stopped':2*step,stagnation:2*step,'integration-stopped':2*step,
+    'event-refinement-unresolved':2*step}[arc.status]
+  if(!reach||arc.points.length<2)return arc
+  const last=arc.points.at(-1)
+  const sigma=rarefactionSingularities(p,-Infinity,Infinity).find(q=>q.det>0&&arc.timeDirection*q.trace<0&&
+    Math.hypot(q.tau-last.tau,q.zc-last.zc)<reach)
+  if(!sigma)return arc
+  const {s}=characteristicSpectrum(sigma.tau,sigma.z,p),rise=speedSign*(s-arc.speeds.at(-1))
+  // The last samples may already be on Σ, or just past it: they give way to it.
+  if(!(rise>=-1e-5*(1+Math.abs(s))))return arc
+  let kept=arc.points.length
+  while(kept>1&&(Math.hypot(sigma.tau-arc.points[kept-1].tau,sigma.zc-arc.points[kept-1].zc)<1e-9||
+    speedSign*(s-arc.speeds[kept-1])<=1e-12*(1+Math.abs(s))))kept--
+  const end={tau:sigma.tau,zc:sigma.zc}
+  return {...arc,points:[...arc.points.slice(0,kept),end],speeds:[...arc.speeds.slice(0,kept),s],
+    coincidence:end,status:'characteristic-boundary',complete:false}
+}
 
 /** Prefix from the exact seed to the first inflection or coincidence.
  * Events are refined by re-integrating fractional steps, not chord interpolation.
  * Near z=∞ the integration runs in the chart Z=1/z (chartedField.js); an arc
- * that would cross z=∞ stops there with status 'window-limit'.
+ * that would cross z=∞ stops there with status 'window-limit'. An arc attracted by a
+ * singularity of the field ends on it, with status 'characteristic-boundary'.
  */
-export function increasingInflectionArc(seed,p,tauMin,tauMax,{step=N.orbitStep,maxSteps=N.orbitMaxSteps,eventTolerance=1e-9,family="slow",speedSign=1,zcLimit=N.orbitZcLimit}={}){
+export function increasingInflectionArc(seed,p,tauMin,tauMax,options={}){
+  const {step=N.orbitStep,speedSign=1}=options
+  return endAtSingularity(arcToEvent(seed,p,tauMin,tauMax,options),p,step,speedSign)
+}
+
+function arcToEvent(seed,p,tauMin,tauMax,{step=N.orbitStep,maxSteps=N.orbitMaxSteps,eventTolerance=1e-9,family="slow",speedSign=1,zcLimit=N.orbitZcLimit}={}){
   const points=[],speeds=[]
   let direction=0
   let coincidence=null

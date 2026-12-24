@@ -67,7 +67,6 @@ function checkWave({U,p,family,shocks,rarefaction,composite,nonlocal,sonicEnds,s
   }
 
   const origin=rarefaction?.points[0]
-  let umbilic=false
   for(const points of shocks){
     checkShock('local shock',points,origin??points[0])
     checkShockEnd('local shock',points)
@@ -85,12 +84,11 @@ function checkWave({U,p,family,shocks,rarefaction,composite,nonlocal,sonicEnds,s
     if(states.some(q=>{const own=speeds(q.Up,p);return own&&Math.abs(own[family]-q.s)>1e-5*(1+Math.abs(q.s))}))
       add('rarefaction: wrong family')
     const last=speeds(states.at(-1).Up,p)
-    umbilic=!last||last.fast-last.slow<.02
     if(status==='characteristic-boundary'&&last&&last.fast-last.slow>1e-3*(1+Math.abs(last.slow)))
       add('rarefaction: end is not on the coincidence')
     // Besides the inflection and the coincidence, a fan may only leave to infinity.
     const infinite=Math.abs(points.at(-1).zc)>.99||Math.hypot(...states.at(-1).Up)>20
-    if(!['inflection-reached','characteristic-boundary'].includes(status)&&!infinite&&!umbilic)add(`rarefaction: ends with ${status}`)
+    if(!['inflection-reached','characteristic-boundary'].includes(status)&&!infinite)add(`rarefaction: ends with ${status}`)
   }else if(rarefaction&&rarefaction.status!=='seed-on-inflection')add(`rarefaction: missing, ${rarefaction.status}`)
 
   if(composite?.points.length>1){
@@ -104,6 +102,7 @@ function checkWave({U,p,family,shocks,rarefaction,composite,nonlocal,sonicEnds,s
         add('composite: shock is not sonic at its source');break
       }
     }
+    if(states.slice(1).some(q=>!speeds(q[moving],p)))add('composite: enters the elliptic region')
     if(points.slice(2).some((q,i)=>!crosses(q,points[i+1])&&apart(q,points[i+1])>.35))add('composite: jump between points')
     // Every point named DS is sonic on both sides.
     for(const q of composite.doubleSonicPoints??[]){
@@ -116,7 +115,7 @@ function checkWave({U,p,family,shocks,rarefaction,composite,nonlocal,sonicEnds,s
       // The second sonic state may belong to either family.
       if(!other||Math.min(...[other.slow,other.fast].map(s=>Math.abs(end.s-s)))>1e-4*(1+Math.abs(end.s)))add('composite: fold is not on the double sonic')
     }else if(!composite.complete)add(`composite: ends with ${composite.status}`)
-  }else if(rarefaction?.status==='inflection-reached'&&!umbilic)add('composite: missing after the inflection')
+  }else if(rarefaction?.status==='inflection-reached')add('composite: missing after the inflection')
 
   if(nonlocal?.points.length>1){
     const {points}=nonlocal

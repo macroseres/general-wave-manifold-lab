@@ -1,8 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import katex from 'katex'
-import {notation,sonicConstructionNotation} from '../src/config/scientificNotation.js'
+import {notation,sonicConstructionEnds,sonicConstructionNotation} from '../src/config/scientificNotation.js'
 import {scientificCurveStyle} from '../src/config/scientificCurveRules.js'
+
+test('a nonlocal rarefaction that ends on the coincidence names only its origin',()=>{
+  const ends=sonicConstructionEnds({rarefaction:{complete:false}})
+  assert.equal(sonicConstructionNotation(2,ends).rarefaction,String.raw`R_s^{\mathrm{nl}}[R_s^{\mathrm{nl}}]`)
+  assert.ok(sonicConstructionNotation(2,sonicConstructionEnds(null)).rarefaction.includes('J_{1,s}'))
+})
 
 test('construction notation follows the selected sonic index and renders as mathematics',()=>{
   for(const index of [2,4])for(const ends of [{},{compositeEnd:'forward-hugoniot',backwardEnd:'forward-hugoniot'},

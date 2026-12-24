@@ -54,9 +54,10 @@ export function intersectionTex(kind,family){
  * (or DS_s^nl) ends the composite, and P_s^nl (or DS^back) is where the backward Hugoniot
  * of the composite end meets H^forw(U_L): the start of the nonlocal shock.
  * `ends` gives where the composite and its backward Hugoniot end ('double-sonic' or
- * 'forward-hugoniot'); `definitions` gives symbol = intersection for each point.
+ * 'forward-hugoniot'), and whether the rarefaction reaches an inflection at all (it may
+ * end on the coincidence, and then only its origin is named); `definitions` gives symbol = intersection for each point.
  */
-export function sonicConstructionNotation(index,{compositeEnd,backwardEnd}={}){
+export function sonicConstructionNotation(index,{compositeEnd,backwardEnd,inflection=true}={}){
   const q=String.raw`Q_{${index}}^{\mathrm{forw},+}`
   const P=String.raw`R_s^{\mathrm{nl}}`,J=String.raw`J_{1,s}^{\mathrm{nl}}`
   // P_s^nl is not a sonic point (Q is kept for S^±): it pairs with P_K^nl, same state π_+.
@@ -66,7 +67,7 @@ export function sonicConstructionNotation(index,{compositeEnd,backwardEnd}={}){
   return {
     seed:q,characteristicPoint:P,inflectionPoint:J,compositeIntersection:K,backwardFromCompositeEnd:B,
     backwardArc:String.raw`\mathcal H^{\mathrm{back}}[${q},${P}]`,
-    rarefaction:String.raw`R_s^{\mathrm{nl}}[${P},${J}]`,
+    rarefaction:inflection?String.raw`R_s^{\mathrm{nl}}[${P},${J}]`:String.raw`R_s^{\mathrm{nl}}[${P}]`,
     composite:compositeEnd?`K_s[${J},${K}]`:`K_s[${J}]`,
     forwardArc:String.raw`\mathcal H^{\mathrm{forw}}(${P})[${P},${PK}]`,
     backwardFromComposite:String.raw`\mathcal H^{\mathrm{back}}[${PK},${B}]`,
@@ -102,4 +103,5 @@ export const sonicConstructionPresence=g=>({
 })
 
 export const sonicConstructionEnds=geometry=>({compositeEnd:geometry?.composite?.intersection,
-  backwardEnd:geometry?.compositeBackward?.end?.intersection})
+  backwardEnd:geometry?.compositeBackward?.end?.intersection,
+  inflection:geometry?.rarefaction?.complete??true})
