@@ -44,7 +44,10 @@ export const FitMathBlock=memo(function FitMathBlock({children,className='',minS
     fit()
     const observer=new ResizeObserver(fit)
     observer.observe(element)
-    return ()=>observer.disconnect()
+    // The first measure may use a stand-in font: KaTeX fonts load when first needed.
+    const refit=()=>{width=-1;fit()}
+    document.fonts?.addEventListener?.('loadingdone',refit)
+    return ()=>{observer.disconnect();document.fonts?.removeEventListener?.('loadingdone',refit)}
   },[html,minScale])
   return <div ref={box} className={`mathBlock mathFit ${className}`.trim()} role="math" aria-label={tex} dangerouslySetInnerHTML={{__html:html}}/>
 })

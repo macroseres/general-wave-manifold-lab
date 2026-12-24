@@ -2837,7 +2837,8 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
           :`U_L\\xrightarrow{${(activeProfile.pattern??'SS')[0]}_1}U_M\\xrightarrow{${(activeProfile.pattern??'SS')[1]}_2}U_R`}:null}/>
 
     </div>
-    {physicalVisible&&<PhysicalColumn stageSelector=".stateGraphStage" width={physicalWidth} onWidthChange={setPhysicalWidth} physical={physical}
+    {physicalVisible&&<PhysicalColumn stageSelector=".stateGraphStage" width={physicalWidth} onWidthChange={setPhysicalWidth}
+      physical={{...physical,profileViscosity:viscousPortrait?viscosity:null}}
       onOpenChains={openChainsPanel} xi={sharedXi} onXiChange={setSharedXi}/>}
 </WorkspaceLayout>
   </div>

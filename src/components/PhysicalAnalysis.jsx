@@ -1,4 +1,5 @@
 import {candidateSegments} from '../geometry/state/candidateStateGeometry.js'
+import {waveFamilyColors} from '../config/waveColors.js'
 import {MathLabel} from './math/MathLabel.jsx'
 
 const diagnostics={
@@ -10,6 +11,11 @@ const diagnostics={
   'strict-endpoint-configuration':'Configuração estrita nos extremos',
   'weak-lax-at-sonic-shocks':'Lax fraco nos choques sônicos',
   'sampled-speed-and-tangent-compatible':'Velocidades e tangentes compatíveis',
+  'mixed-ordered-lax-candidate':'Ondas ordenadas, choque de Lax',
+  'ordered-rh-candidate':'Choques ordenados, com Rankine–Hugoniot',
+  'ordered-lax-endpoint-candidate':'Lax nos extremos dos dois choques',
+  'sampled-fan-ordered':'Leque amostrado, velocidades em ordem',
+  'no-sampled-violation':'Sem violação nas amostras',
   'not-applicable':'Não se aplica',
   'not-evaluated':'Não avaliado',
   'not-established':'Não estabelecido',
@@ -37,7 +43,7 @@ const readable=value=>diagnostics[value]??(value?'Resultado inconclusivo':'Não 
 const waveNames={shock:'Choque',contact:'Contato',rarefaction:'Rarefação'}
 const waveName=segment=>segment.transitional?'Choque transicional':segment.sonicSide?'Choque sônico':waveNames[segment.type]
 const number=(value,digits=6)=>Number.isFinite(value)?Number(value.toPrecision(digits)).toString():'—'
-const coordinates=state=>state?.every(Number.isFinite)?'('+state.map(value=>number(value)).join(', ')+')':'—'
+const coordinates=state=>state?.every(Number.isFinite)?'('+state.map(value=>number(value)).join(',\u00a0')+')':'—'
 const speeds=values=>values?.map(value=>number(value)).join(' / ')||'—'
 
 export function PhysicalChainOverview({candidate}){
@@ -61,7 +67,7 @@ export function PhysicalChainOverview({candidate}){
         const isFan=segment.type==='rarefaction'
         const tex=isFan?'[\\lambda_{'+position+'}^-,\\lambda_{'+position+'}^+]':'\\sigma_{'+position+'}'
         const speed=isFan?'['+number(segment.speeds?.[0])+', '+number(segment.speeds?.at(-1))+']':number(segment.speed)
-        return <li key={index} data-kind={segment.type}>
+        return <li key={index} style={{borderColor:segment.type==='contact'?waveFamilyColors.contact:waveFamilyColors[segment.transitional?'transitional':segment.family]}}>
           <span>{waveName(segment)} {position}</span>
           <div><MathLabel>{tex}</MathLabel><strong>{speed}</strong></div>
         </li>
@@ -82,6 +88,8 @@ export function PhysicalEvidence({evidence,validation,assessment,model}){
     evidence?.status==='constant-state'?'Estados iguais: a solução é constante.':
     evidence?.status==='transitional-chain-numerically-compatible'?'Cadeia transicional: o choque central é sela–sela, fora de Lax e de Liu; admissível com perfis viscosos.':
     'Verificações numéricas incompletas.'
+  // A check that does not apply to this chain is not listed.
+  const applies=([,value])=>value!==diagnostics['not-applicable']
   const facts=[
     ['Geometria',readable(evidence?.geometry)],
     ['Lax',readable(evidence?.lax)],
@@ -93,7 +101,7 @@ export function PhysicalEvidence({evidence,validation,assessment,model}){
   return <section className="physicalCard physicalEvidence" aria-label="Admissibilidade e evidências">
     <h3>Admissibilidade e evidências</h3>
     <p className="physicalEvidenceStatus" data-validated={certified}>{status}</p>
-    <dl className="physicalMetricGrid">{facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <dl className="physicalMetricGrid">{facts.filter(applies).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
   </section>
 }
 
@@ -104,7 +112,7 @@ export function PhysicalComparison({rows,groups,selected,onSelect}){
     ['Resíduo RH relativo máx.',row.maxRelativeShockResidual?.toExponential(2)??'—'],
   ]
   if(rows.length===1)return <dl className="physicalMetricGrid">
-    {measures(rows[0]).map(([label,value],index)=><div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}
+    {measures(rows[0]).filter(([,value])=>value!=='—').map(([label,value],index)=><div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}
   </dl>
   return <>
     <div className="physicalComparisonTable" tabIndex={0} role="region" aria-label="Valores da comparação">

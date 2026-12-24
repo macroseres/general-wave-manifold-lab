@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react'
 import {computePhysicalReference,nearestCandidate} from '../math/solution/physicalReference.js'
 import {defaultViscosity} from '../math/solution/viscousReference.js'
+import {isIdentity} from '../math/viscous/viscosityMatrix.js'
 import {MathLabel} from './math/MathLabel.jsx'
 
 const referenceStyles={
@@ -8,7 +9,7 @@ const referenceStyles={
   rusanov:{color:'var(--physical-rusanov)',dash:'8 3 2 3',label:'Volumes finitos (Rusanov)'},
 }
 const number=(value,digits=4)=>Number.isFinite(value)?Number(value.toPrecision(digits)).toString():'—'
-const coordinates=U=>U?.every(Number.isFinite)?'('+U.map(value=>number(value,5)).join(', ')+')':'—'
+const coordinates=U=>U?.every(Number.isFinite)?'('+U.map(value=>number(value,5)).join(',\u00a0')+')':'—'
 const sameState=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1]
 
 /**
@@ -100,7 +101,8 @@ function ReferenceResult({reference,candidates,selected,solutionIndex,onSelect,c
   </>
 }
 
-export function PhysicalReferencePanel({problem,entries,run,cancel,candidates,selected,solutionIndex,onSelect,candidateName}){
+/** `profileViscosity` is the matrix B of the shock profile drawn in Ondas, or null when none is drawn. */
+export function PhysicalReferencePanel({profileViscosity,problem,entries,run,cancel,candidates,selected,solutionIndex,onSelect,candidateName}){
   const defaultEpsilon=useMemo(()=>problem?defaultViscosity(problem.left,problem.right,problem.p):null,[problem])
   const [epsilonText,setEpsilonText]=useState('')
   useEffect(()=>setEpsilonText(''),[problem])
@@ -122,6 +124,9 @@ export function PhysicalReferencePanel({problem,entries,run,cancel,candidates,se
         </div>
       </div>
       <small>{description}</small>
+      {kind==='viscous'&&profileViscosity&&!isIdentity(profileViscosity)&&<p className="physicalReferenceNote" data-viscosity-notice="" role="note">
+        O perfil desenhado em Ondas usa outra matriz <MathLabel>B</MathLabel>. Esta referência continua com <MathLabel>B=I</MathLabel>, e as duas respostas podem diferir.
+      </p>}
       {entry?.status==='done'&&(entry.result.status==='computed'?
         <ReferenceResult reference={{...entry.result,kind}} candidates={candidates} selected={selected}
           solutionIndex={solutionIndex} onSelect={onSelect} candidateName={candidateName}/>:

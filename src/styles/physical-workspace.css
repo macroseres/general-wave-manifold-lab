@@ -90,8 +90,6 @@
   border: 1px solid var(--physical-chart-border);
   border-radius: var(--gwml-radius-sm);
 }
-.physicalDiagramPanel > svg,
-.physicalDiagramPanel > div > svg { max-height: clamp(240px, 43vh, 440px); }
 .physicalChartBackground { fill: var(--physical-chart); }
 .physicalWorkspace .physicalAxis { stroke: var(--physical-axis); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .physicalWorkspace .physicalFan { fill: var(--physical-fan); opacity: .10; }
@@ -113,7 +111,7 @@
   opacity: .55;
   pointer-events: none;
 }
-.physicalAxisTicks { color: var(--physical-ticks); font-size: var(--gwml-fs-md); pointer-events: none; }
+.physicalAxisTicks { color: var(--physical-ticks); font-size: var(--gwml-fs-xs); pointer-events: none; }
 .physicalAxisTicks line { stroke: currentColor; }
 .physicalAxisTicks text { fill: currentColor; }
 .physicalAxisTicks .physicalGridLine { opacity: .13; }
@@ -149,6 +147,8 @@
 .physicalWaveLegend li, .physicalSliceDetails dt { display: flex; align-items: center; gap: 6px; }
 .physicalWaveLegend i { display: block; width: 17px; border-top: 2px solid currentColor; }
 .physicalWaveLegend [data-kind="shock"] i { border-top-style: dashed; }
+.physicalWaveLegend [data-kind^="characteristic"] i { border-top-width: 1px; opacity: .7; }
+.physicalWaveLegend [data-kind="slice"] i { border-top: 1px dashed; }
 .physicalWaveLegend [data-kind="contact"] i { border-top-style: dotted; }
 .physicalSliceDetails i { width: 8px; height: 8px; border-radius: 50%; }
 .physicalSliceDetails { margin-top: 8px; }
@@ -187,9 +187,7 @@
 .physicalWaveSequence {
   display: flex; flex-wrap: wrap; list-style: none; margin: 12px 0 0; padding: 0; gap: 6px;
 }
-.physicalWaveSequence li { padding: 3px 9px; border-inline-start: 2px solid var(--physical-shock); }
-.physicalWaveSequence li[data-kind="contact"] { border-inline-start-color: var(--physical-contact); }
-.physicalWaveSequence li[data-kind="rarefaction"] { border-inline-start-color: var(--physical-fan); }
+.physicalWaveSequence li { padding: 3px 9px; border: 0 solid; border-inline-start-width: 2px; }
 .physicalWaveSequence li > div { display: flex; align-items: center; gap: 8px; font-size: var(--gwml-fs-sm); }
 .physicalEvidenceStatus { margin: 0 0 10px; font-size: var(--gwml-fs-md); }
 .physicalEvidenceStatus[data-validated="true"] { color: var(--physical-fan); font-weight: 600; }
@@ -255,3 +253,65 @@
 .physicalEmbedded :is(.physicalDiagramPanel,.physicalProfilePlot) svg:not(.katex svg) {background:transparent;border:0}
 .physicalEmbedded .physicalChartBackground {fill:transparent}
 .physicalEmbedded {background:var(--gwml-bg-panel)}
+
+.app .physicalWorkspace.physicalEmbedded svg .physicalAxisTicks text {font-size:12px}
+
+/* The controls stay in one row; the column scrolls below them. */
+.physicalEmbeddedControls {display:grid;grid-template-columns:minmax(0,1fr) 72px;align-items:end;gap:14px}
+.physicalEmbeddedControls :is(.physicalTimeControl,.physicalTimeLimit) {width:auto}
+.physicalEmbedded .physicalContent {scrollbar-width:thin;scrollbar-color:var(--gwml-border-subtle) transparent;scrollbar-gutter:stable;padding-inline-end:6px;gap:12px}
+.physicalEmbedded h3 {margin-bottom:4px;font-size:var(--gwml-fs-md)}
+.physicalEmbedded .physicalDiagramHeading {align-items:center;margin-bottom:4px}
+.physicalEmbedded .physicalDiagramHeading h3 {margin:0}
+.physicalEmbedded .physicalCharacteristicsControl {display:inline-flex;flex-direction:row;align-items:center;margin:0}
+.physicalEmbedded .physicalCharacteristicsControl select {width:auto;min-height:28px;padding-block:2px;font-size:var(--gwml-fs-xs)}
+.physicalEmbedded .localChartNote {margin:0 0 6px;font-size:var(--gwml-fs-sm)}
+.physicalEmbedded .physicalCursorReadout {border:0;border-top:1px solid var(--gwml-hairline);border-radius:0;background:transparent;min-height:32px;padding:6px 0 0}
+.physicalEmbedded .physicalReferenceEpsilon {flex-direction:row;margin:0}
+.physicalEmbedded .physicalReferenceEpsilon input {width:5.5em;min-height:28px}
+.physicalEmbedded .physicalReferenceActions button {min-height:28px;padding-block:2px}
+.physicalEmbedded .physicalComparisonTable small {font-weight:400}
+
+/* Disclosures inside Físico: one quiet line with the chevron of the panels. */
+.physicalEmbedded .workspaceDisclosure > summary,
+.physicalDetailsPanel .physicalCard > summary {
+  display:block;padding:5px 0;list-style:none;cursor:pointer;
+  color:var(--gwml-text-secondary);font-size:var(--gwml-fs-sm);font-weight:600;
+}
+.physicalEmbedded .workspaceDisclosure > summary:hover,
+.physicalDetailsPanel .physicalCard > summary:hover {color:var(--gwml-text-primary)}
+.physicalEmbedded .workspaceDisclosure > summary::-webkit-details-marker,
+.physicalDetailsPanel .physicalCard > summary::-webkit-details-marker {display:none}
+.physicalEmbedded .workspaceDisclosure > summary::before,
+.physicalDetailsPanel .physicalCard > summary::before {
+  content:"";display:inline-block;width:5px;height:5px;margin-inline:2px 9px;vertical-align:middle;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);
+}
+.physicalEmbedded .workspaceDisclosure[open] > summary::before,
+.physicalDetailsPanel .physicalCard[open] > summary::before {transform:rotate(45deg)}
+.physicalEmbedded .workspaceDisclosure > p {margin:4px 0;font-size:var(--gwml-fs-sm)}
+.physicalEmbedded .physicalSliceDetails {margin-top:0}
+.physicalEmbedded .physicalReferences {margin-top:0;padding-top:12px}
+.physicalEmbedded .physicalPlots > .physicalCard:last-child {padding-bottom:0}
+.physicalEmbedded .physicalSliceDetails dl {padding:2px 0 6px 15px;font-size:var(--gwml-fs-sm)}
+
+/* Values as rows, name on the left and value on the right, as in Ondas. */
+:is(.physicalEmbedded,.physicalDetailsPanel) .physicalMetricGrid {grid-template-columns:minmax(0,1fr);gap:0}
+:is(.physicalEmbedded,.physicalDetailsPanel) .physicalMetricGrid > div {
+  display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  padding:5px 0;border-radius:0;background:transparent;border-bottom:1px solid var(--gwml-hairline);
+}
+:is(.physicalEmbedded,.physicalDetailsPanel) .physicalMetricGrid > div:last-child {border-bottom:0}
+:is(.physicalEmbedded,.physicalDetailsPanel) .physicalMetricGrid dt {flex:0 1 auto;font-size:var(--gwml-fs-sm)}
+:is(.physicalEmbedded,.physicalDetailsPanel) .physicalMetricGrid dd {flex:0 1 auto;max-width:70%;margin:0;overflow-wrap:break-word;text-align:end;font-size:var(--gwml-fs-sm)}
+.physicalDetailsPanel .physicalWaveSequence {display:grid;gap:8px;margin-top:10px}
+.physicalDetailsPanel .physicalWaveSequence li {display:grid;gap:2px}
+/* A wide column (tablet, or widened by the user): the diagram beside the profiles. */
+@container (min-width: 600px) {
+  .physicalEmbedded .physicalPlots {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px}
+  .physicalEmbedded .physicalPlots > .physicalCard {padding-block:0}
+  .physicalEmbedded .physicalPlots > .physicalCard + .physicalCard {border-top:0}
+  .physicalEmbedded .physicalProfilesArea .physicalProfileGrid {grid-template-columns:minmax(0,1fr)}
+}
+/* The section title above already names the expression. */
+.physicalDetailsPanel .physicalExpressionsHeader h3 {display:none}

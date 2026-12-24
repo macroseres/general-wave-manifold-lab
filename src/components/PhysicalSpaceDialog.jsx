@@ -18,10 +18,10 @@ import {compareRiemannCandidates} from '../math/solution/riemannCandidateCompari
 import {groupRiemannCandidates} from '../math/solution/riemannCandidateGroups.js'
 import {admissibilityModel} from '../math/solution/admissibilityModel.js'
 import {PhysicalReferencePanel,usePhysicalReferences} from './PhysicalReference.jsx'
+import {PLOT_LEFT as P,PLOT_RIGHT,diagramHeight,usePlotWidth} from './PhysicalPlotFrame.js'
 import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import '../styles/physical-workspace.css'
 
-const W=720,H=520,P=58
 const candidateNames={
   'two-shock':'SS',
   'two-rarefaction':'RR',
@@ -54,7 +54,7 @@ const setTime=next=>updatePhysicalTime('time',next)
 export default function PhysicalSpaceDialog({
   view='plots',figure7Id,articleComposite,open=true,p,tauMin,tauMax,point,onSelectWavePoint,
   profileCandidates=[],solution=null,riemannStates=null,candidatesStale=false,candidateIndex=-1,hasRiemannStates=false,constructionRequested=false,onSelectCandidate,onOpenChains,
-  xi=null,onXiChange,
+  xi=null,onXiChange,profileViscosity=null,
 }){
   const {tMax,time}=useSyncExternalStore(subscribePhysicalTime,readPhysicalTime,readPhysicalTime)
   const [showComparison,setShowComparison]=useState(null)
@@ -166,7 +166,7 @@ export default function PhysicalSpaceDialog({
       'Busque a cadeia em Ondas para ver o diagrama x–t e os perfis.'}</p>
     {!constructionRequested&&onOpenChains&&<button type="button" onClick={onOpenChains}>Abrir Ondas</button>}
     {constructionRequested&&problem&&view==='plots'&&<PhysicalReferencePanel problem={problem} {...physicalReferences}
-      candidates={[]} selected={-1} solutionIndex={null} candidateName={candidateName}/>}
+      profileViscosity={profileViscosity} candidates={[]} selected={-1} solutionIndex={null} candidateName={candidateName}/>}
   </section>:null
 
   if(view==='details'){
@@ -235,7 +235,7 @@ export default function PhysicalSpaceDialog({
           <section className="physicalCard physicalDiagramPanel" aria-label="Diagrama espaço-tempo">
             <div className="physicalDiagramHeading">
               <h3>Diagrama <MathLabel>{'x\\text{–}t'}</MathLabel></h3>
-              {hasProfiles&&<small><i aria-hidden="true"/> Corte dos perfis · <MathLabel>{'t='+profileTime.toFixed(2)}</MathLabel></small>}
+              {hasProfiles&&!selectedCandidate&&<small><i aria-hidden="true"/> Corte dos perfis · <MathLabel>{'t='+profileTime.toFixed(2)}</MathLabel></small>}
               {selectedCandidate&&<label className="physicalCharacteristicsControl">Características
                 <select value={characteristics} onChange={event=>setCharacteristics(event.target.value)}>
                   <option value="none">Nenhuma</option>
@@ -262,7 +262,7 @@ export default function PhysicalSpaceDialog({
             <PhysicalProfiles solution={orbit} time={profileTime} tMax={tMax} cursor={cursor} {...fanWindow}/>}</div>}
         </div>
         {selectedCandidate&&problem&&<PhysicalReferencePanel problem={problem} {...physicalReferences}
-          candidates={referenceCandidates} selected={articleComposite?0:candidateIndex} solutionIndex={solutionIndex}
+          profileViscosity={profileViscosity} candidates={referenceCandidates} selected={articleComposite?0:candidateIndex} solutionIndex={solutionIndex}
           onSelect={articleComposite?undefined:onSelectCandidate} candidateName={candidateName}/>}
       </div>
       {hasProfiles&&<PhysicalCursorReadout cursor={cursor} keyboard={cursorPosition?.keyboard}/>}
@@ -272,28 +272,29 @@ export default function PhysicalSpaceDialog({
 
 function FanPlot({geometry,window:{xMin,xMax},solution,time,cursor,onSelectWavePoint}){
   const {left,right,tMax,rays}=geometry
-  const sx=x=>P+(x-xMin)/(xMax-xMin)*(W-2*P)
-  const sy=t=>H-P-t/tMax*(H-2*P)
+  const [box,W]=usePlotWidth(),H=diagramHeight(W),R=W-PLOT_RIGHT
+  const sx=x=>P+(x-xMin)/(xMax-xMin)*(R-P)
+  const sy=t=>H-26-t/tMax*(H-46)
   const polygon=[ [0,0],[left.x,tMax],[right.x,tMax] ].map(([x,t])=>sx(x)+','+sy(t)).join(' ')
-  return <>
+  return <div ref={box}>
     <svg viewBox={'0 0 '+W+' '+H} role="img" aria-label="Leque de rarefação no espaço físico x t"
-      {...physicalCursorRange(xMin,xMax,P,W-P)}>
+      {...physicalCursorRange(xMin,xMax,P,R)}>
       <rect width={W} height={H} className="physicalChartBackground"/>
-      <line x1={P} x2={W-P} y1={sy(0)} y2={sy(0)} className="physicalAxis"/>
-      <line x1={sx(0)} x2={sx(0)} y1={P} y2={H-P} className="physicalAxis"/>
+      <line x1={P} x2={R} y1={sy(0)} y2={sy(0)} className="physicalAxis"/>
+      <line x1={sx(0)} x2={sx(0)} y1={14} y2={H-26} className="physicalAxis"/>
       <polygon points={polygon} className="physicalFan"/>
       {rays.filter((_,index)=>index===rays.length-1||index%Math.max(1,Math.floor(rays.length/18))===0).map((ray,index)=>
         <line key={index} x1={sx(0)} y1={sy(0)} x2={sx(ray.x)} y2={sy(ray.t)}
           className={ray===rays[0]||ray===rays.at(-1)?'physicalRay physicalRayEdge':'physicalRay'}
           onClick={()=>onSelectWavePoint?.({tau:ray.tau,Y:0,zc:ray.zc})}/>)}
-      <line x1={P} x2={W-P} y1={sy(time)} y2={sy(time)} className="physicalTimeSlice"/>
+      <line x1={P} x2={R} y1={sy(time)} y2={sy(time)} className="physicalTimeSlice"/>
       <PhysicalDiagramCursor cursor={cursor} x={sx} y={sy} time={time} tMax={tMax} xMin={xMin} xMax={xMax}/>
-      <PhysicalYAxis min={0} max={tMax} x={P} y={sy} width={W-2*P}/>
+      <PhysicalYAxis min={0} max={tMax} x={P} y={sy} width={R-P}/>
       <PhysicalXAxis min={xMin} max={xMax} x={sx} y={sy(0)}/>
-      <StateMathAnnotation x={W-P-8} y={H-15} tex="x"/>
-      <StateMathAnnotation x={sx(0)+8} y={P+17} tex="t"/>
+      <StateMathAnnotation x={R+7} y={sy(0)+4} tex="x"/>
+      <StateMathAnnotation x={sx(0)-12} y={20} tex="t"/>
     </svg>
     <p className="localChartNote"><b>Leque</b> <MathLabel>{'\\xi\\in['+solution.xiMin.toFixed(5)+','+solution.xiMax.toFixed(5)+']'}</MathLabel>
       {' · '}Clique em um raio para selecionar o estado na Variedade.</p>
-  </>
+  </div>
 }

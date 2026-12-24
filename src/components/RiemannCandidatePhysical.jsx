@@ -7,10 +7,27 @@ import {StateMathAnnotation} from './StateMathAnnotation.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
 import {characteristicPaths} from '../geometry/physical/characteristicPaths.js'
 import {waveFamilyColors} from '../config/waveColors.js'
+import {candidateSegments} from '../math/solution/candidateSegments.js'
+import {PLOT_LEFT,PLOT_RIGHT,diagramHeight,profileHeight as plotHeight,usePlotWidth} from './PhysicalPlotFrame.js'
 
 const CHARACTERISTIC_FAMILIES={none:[],slow:[0],fast:[1],both:[0,1]}
 
-const W=720,H=360,P=54
+const TOP=20,BOTTOM=26
+const kindColors={shock:'var(--physical-shock)',contact:'var(--physical-contact)',rarefaction:'var(--physical-fan)'}
+const waveNames={shock:{slow:'Choque lento',fast:'Choque rápido'},rarefaction:{slow:'Rarefação lenta',fast:'Rarefação rápida'}}
+
+/** Colour of each wave, as in the (u,v) plane: by family. Waves come in the order of the geometry. */
+function waveStyles(candidate){
+  const styles={shock:[],contact:[],rarefaction:[]}
+  for(const segment of candidateSegments(candidate)){
+    const {type,family,transitional}=segment
+    styles[type]?.push(type==='contact'?{key:'contact',label:'Contatos',color:waveFamilyColors.contact}:
+      transitional?{key:'transitional',label:'Choque transicional',color:waveFamilyColors.transitional}:
+      {key:type+'-'+family,label:waveNames[type][family]??(type==='shock'?'Choques':'Rarefações'),color:waveFamilyColors[family]??kindColors[type]})
+  }
+  return styles
+}
+const waveColor=(styles,type,index)=>styles[type][index]?.color??kindColors[type]
 const fmt=x=>Number(x).toPrecision(5)
 const profileColor='var(--physical-profile)'
 const comparisonColor='var(--physical-comparison)'
@@ -20,14 +37,14 @@ function ProfileComparisonLegend(){
   return <p><span style={{color:profileColor}}>━</span> KR · <span style={{color:comparisonColor}}>┄</span> RR</p>
 }
 
-function ShockProfileDetail({candidate,comparison,trace,halfWidth,index,component,id,open,onToggle}){
-  const clipId=useId()
+function ShockProfileDetail({color,candidate,comparison,trace,halfWidth,index,component,id,open,onToggle}){
+  const clipId=useId(),[box,width]=usePlotWidth()
   const coordinate=component==='u'?0:1
   const left=trace.left[coordinate],right=trace.right[coordinate]
   const pad=Math.abs(right-left)*.25
   const reference=evaluateSelfSimilarCandidate(comparison,trace.speed)?.[coordinate]??right
   const min=Math.min(left,right,reference)-pad,max=Math.max(left,right,reference)+pad
-  const width=480,height=166,center=width/2,top=15,bottom=133
+  const height=140,center=width/2,top=12,bottom=112
   const y=value=>bottom-(value-min)/(max-min)*(bottom-top)
   const comparisonSpeeds=comparison?[
     ...Array.from({length:161},(_,i)=>trace.speed+(i/80-1)*halfWidth),
@@ -47,29 +64,29 @@ function ShockProfileDetail({candidate,comparison,trace,halfWidth,index,componen
     }
     return points.map(point=>point.join(',')).join(' ')
   })
-  return <details id={id} className="workspaceDisclosure" open={open} onToggle={event=>onToggle(event.currentTarget.open)}>
+  return <details ref={box} id={id} className="workspaceDisclosure" open={open} onToggle={event=>onToggle(event.currentTarget.open)}>
     <summary>Ampliação local de <MathLabel>{component}</MathLabel> · choque {index+1}</summary>
     <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Ampliação do salto em ${component} no choque ${index+1}`}>
       <defs><clipPath id={clipId}><rect x="24" y={top} width={width-48} height={bottom-top}/></clipPath></defs>
       <rect width={width} height={height} className="physicalChartBackground"/>
       <line x1="24" x2={width-24} y1={bottom} y2={bottom} className="physicalAxis"/>
-      <line x1={center} x2={center} y1={top} y2={bottom} className="physicalShock" strokeDasharray="4 4"/>
+      <line x1={center} x2={center} y1={top} y2={bottom} className="physicalShock" style={{stroke:color}} strokeDasharray="4 4"/>
       <g clipPath={`url(#${clipId})`}>
         {branches.map((points,i)=><polyline key={i} points={points} fill="none" stroke={profileColor} strokeWidth="2"/>)}
         {comparisonPoints&&<polyline aria-label="Perfil RR" points={comparisonPoints} fill="none" stroke={comparisonColor} strokeWidth="2.5" strokeDasharray={rrDash}/>}
       </g>
-      <circle cx={center} cy={y(left)} r="4" fill="var(--physical-shock)" aria-label="Traço esquerdo"/>
-      <circle cx={center} cy={y(right)} r="4" fill="var(--physical-shock)" aria-label="Traço direito"/>
+      <circle cx={center} cy={y(left)} r="4" fill={color} aria-label="Traço esquerdo"/>
+      <circle cx={center} cy={y(right)} r="4" fill={color} aria-label="Traço direito"/>
       <foreignObject x={center-80} y={height-26} width="160" height="26" pointerEvents="none">
-        <div style={{textAlign:'center',fontSize:14,color:'var(--gwml-text-primary)'}}><MathLabel>{`x=${fmt(trace.x)}`}</MathLabel></div>
+        <div style={{textAlign:'center',fontSize:12,color:'var(--gwml-text-primary)'}}><MathLabel>{`x=${fmt(trace.x)}`}</MathLabel></div>
       </foreignObject>
     </svg>
     {comparisonPoints&&<ProfileComparisonLegend/>}
     <p><MathLabel>{`${component}^-`}</MathLabel> = {left.toPrecision(9)} · <MathLabel>{`${component}^+`}</MathLabel> = {right.toPrecision(9)} · <MathLabel>{String.raw`\Delta ${component}`}</MathLabel> = {fmt(right-left)} · <MathLabel>{String.raw`\xi`}</MathLabel> = {fmt(trace.speed)}</p>
   </details>
 }
-function CandidateProfile({data,component,candidate,comparison,comparisonPoints,referencePoints=[],cursor}){
-  const profileHeight=235
+function CandidateProfile({data,styles,component,candidate,comparison,comparisonPoints,referencePoints=[],cursor}){
+  const [box,W]=usePlotWidth(),P=PLOT_LEFT,R=W-PLOT_RIGHT,profileHeight=plotHeight(W)
   const zoomId=useId()
   const [openZooms,setOpenZooms]=useState({})
   const isZoomOpen=index=>openZooms[index]??false
@@ -77,9 +94,9 @@ function CandidateProfile({data,component,candidate,comparison,comparisonPoints,
     (previous[index]??false)===open?previous:{...previous,[index]:open})
   const coordinate=component==="u"?0:1
   const values=[...data.points.map(q=>q[component]),...comparisonPoints.map(q=>q[component]),...referencePoints.flatMap(reference=>reference.points.map(q=>q[component])),...data.jumpTraces.flatMap(q=>[q.left[component==='u'?0:1],q.right[component==='u'?0:1]])],low=Math.min(...values),high=Math.max(...values),pad=Math.max(0.1,(high-low)*0.12)
-  const sx=x=>P+(x-data.xMin)/(data.xMax-data.xMin)*(W-2*P)
-  const bottom=profileHeight-44
-  const sy=y=>bottom-(y-(low-pad))/(high-low+2*pad)*(bottom-P)
+  const sx=x=>P+(x-data.xMin)/(data.xMax-data.xMin)*(R-P)
+  const bottom=profileHeight-BOTTOM
+  const sy=y=>bottom-(y-(low-pad))/(high-low+2*pad)*(bottom-TOP)
   // Prefer the v detail when it shows a jump. A shock with continuous v
   // still needs a detail in u. KR also compares the u profile with RR.
   const zooms=candidate?data.shockTraces.filter(trace=>trace.left[coordinate]!==trace.right[coordinate]&&
@@ -110,13 +127,13 @@ function CandidateProfile({data,component,candidate,comparison,comparisonPoints,
     current.push(q)
   }
   push()
-  return <div className="physicalProfilePlot">
+  return <div className="physicalProfilePlot" ref={box}>
     <h3><MathLabel>{`${component}(x,t)`}</MathLabel></h3>
     <svg viewBox={`0 0 ${W} ${profileHeight}`} role={zooms.length?'group':'img'} aria-label={`Perfil candidato ${component} no tempo ${data.time}`}
-      {...(cursor!==undefined&&physicalCursorRange(data.xMin,data.xMax,P,W-P))}>
+      {...(cursor!==undefined&&physicalCursorRange(data.xMin,data.xMax,P,R))}>
       <rect width={W} height={profileHeight} className="physicalChartBackground"/>
       {zooms.map(({trace,xMin,xMax},index)=>{
-        const center=sx(trace.x)
+        const center=sx(trace.x),color=waveColor(styles,'shock',data.shocks.indexOf(trace.speed))
         const open=isZoomOpen(index)
         const toggle=()=>setZoomOpen(index,!open)
         return <g key={index} role="button" tabIndex={0} aria-expanded={open} aria-controls={`${zoomId}-${index}`}
@@ -128,23 +145,23 @@ function CandidateProfile({data,component,candidate,comparison,comparisonPoints,
             }
           }}>
           <title>{`Zoom ${component} · x ∈ [${xMin.toPrecision(8)}, ${xMax.toPrecision(8)}]`}</title>
-          <rect x={sx(xMin)} y={P} width={sx(xMax)-sx(xMin)} height={bottom-P} fill="var(--physical-shock)" fillOpacity=".24"/>
-          <rect x={center-12} y={P-22} width="24" height="28" fill="transparent"/>
-          <path d={`M${center-7},${P-12} H${center+7} L${center},${P} Z`} fill="var(--physical-shock)"/>
+          <rect x={sx(xMin)} y={TOP} width={sx(xMax)-sx(xMin)} height={bottom-TOP} fill={color} fillOpacity=".24"/>
+          <rect x={center-12} y={TOP-22} width="24" height="28" fill="transparent"/>
+          <path d={`M${center-6},${TOP-11} H${center+6} L${center},${TOP-1} Z`} fill={color}/>
         </g>
       })}
-      <line x1={P} x2={W-P} y1={bottom} y2={bottom} className="physicalAxis"/>
-      {data.shocks.map((s,i)=><line key={`s${i}`} x1={sx(s*data.time)} x2={sx(s*data.time)} y1={P} y2={bottom} className="physicalShock physicalJumpGuide" pointerEvents="none"/>)}
-      {data.contacts.map((s,i)=><line key={`c${i}`} x1={sx(s*data.time)} x2={sx(s*data.time)} y1={P} y2={bottom} className="physicalContact physicalJumpGuide"/>)}
+      <line x1={P} x2={R} y1={bottom} y2={bottom} className="physicalAxis"/>
+      {data.shocks.map((s,i)=><line key={`s${i}`} x1={sx(s*data.time)} x2={sx(s*data.time)} y1={TOP} y2={bottom} style={{stroke:waveColor(styles,'shock',i)}} className="physicalShock physicalJumpGuide" pointerEvents="none"/>)}
+      {data.contacts.map((s,i)=><line key={`c${i}`} x1={sx(s*data.time)} x2={sx(s*data.time)} y1={TOP} y2={bottom} style={{stroke:waveColor(styles,'contact',i)}} className="physicalContact physicalJumpGuide"/>)}
       {segments.map((seg,i)=><path key={i} aria-label={comparison?"Perfil KR":undefined} d={path(seg)} className="physicalProfileTrace" fill="none"/>)}
       {referencePoints.map(reference=><path key={reference.kind} data-reference={reference.kind} aria-label={'Perfil de referência · '+reference.label}
         d={path(reference.points)} fill="none" stroke={reference.color} strokeWidth="2" strokeDasharray={reference.dash} pointerEvents="none"/>)}
       {comparisonPoints.length>0&&<path aria-label="Perfil RR" d={path(comparisonPoints)} fill="none" stroke={comparisonColor} strokeWidth="2.5" strokeDasharray={rrDash}/>}
-      <PhysicalYAxis min={low-pad} max={high+pad} x={P} y={sy} width={W-2*P}/>
-      <PhysicalProfileCursor cursor={cursor} coordinate={coordinate} x={sx} y={sy} top={P} bottom={bottom}/>
-      <PhysicalXAxis min={data.xMin} max={data.xMax} x={sx} y={bottom}/><g fontSize="14" color="var(--gwml-text-primary)"><StateMathAnnotation x={W-P-8} y={profileHeight-11} tex="x"/></g>
+      <PhysicalYAxis min={low-pad} max={high+pad} x={P} y={sy} width={R-P}/>
+      <PhysicalProfileCursor cursor={cursor} coordinate={coordinate} x={sx} y={sy} top={TOP} bottom={bottom}/>
+      <PhysicalXAxis min={data.xMin} max={data.xMax} x={sx} y={bottom}/><g fontSize="14" color="var(--gwml-text-primary)"><StateMathAnnotation x={R+7} y={bottom+4} tex="x"/></g>
     </svg>
-    {zooms.map(({trace,halfWidth},index)=><ShockProfileDetail key={index} component={component} candidate={candidate}
+    {zooms.map(({trace,halfWidth},index)=><ShockProfileDetail key={index} color={waveColor(styles,'shock',data.shocks.indexOf(trace.speed))} component={component} candidate={candidate}
       comparison={comparison} trace={trace} halfWidth={halfWidth} index={index} id={`${zoomId}-${index}`}
       open={isZoomOpen(index)} onToggle={open=>setZoomOpen(index,open)}/>)}
   </div>
@@ -160,6 +177,8 @@ function ReferenceLegend({references}){
 
 export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,time,profilesOnly=false,comparison,validated=false,cursor,references=[],selectedBy=null,characteristics='none',p=null}){
   const clipId=useId()
+  const [box,W]=usePlotWidth(),H=diagramHeight(W),P=PLOT_LEFT,R=W-PLOT_RIGHT
+  const styles=useMemo(()=>waveStyles(candidate),[candidate])
   // Characteristic paths dx/dt=λ_k(U(x/t)) of the chain (the space-time diagrams of Plohr, §6).
   const characteristicSets=useMemo(()=>profilesOnly||!p?[]:(CHARACTERISTIC_FAMILIES[characteristics]??[])
     .map(k=>characteristicPaths(candidate,p,k,{tMax})).filter(Boolean),[candidate,p,tMax,profilesOnly,characteristics])
@@ -184,35 +203,32 @@ export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,tim
   if(profilesOnly?!profiles:!geometry)return <p>Não foi possível construir o perfil candidato.</p>
   if(profilesOnly)return <section className="physicalProfiles">
     <h3>Perfis em <MathLabel>{'t='+time.toFixed(2)}</MathLabel></h3>
-    <p>{validated?'Perfis numéricos da cadeia validada.':selectedBy?`Perfis da solução selecionada pelo critério ${selectedBy}, com evidência numérica.`:
-      'Visualização numérica amostrada, sem certificação entrópica ou seleção de unicidade.'}</p>
+    {!validated&&<p>{selectedBy?`Perfis da solução selecionada pelo critério ${selectedBy}, com evidência numérica.`:
+      'Visualização numérica amostrada, sem certificação entrópica ou seleção de unicidade.'}</p>}
     {comparisonPoints.length>0&&<ProfileComparisonLegend/>}
     {referencePoints.length>0&&<ReferenceLegend references={referencePoints}/>}
     <div className="physicalProfileGrid">
-      <CandidateProfile data={profiles} component="u" candidate={candidate} comparison={comparison} comparisonPoints={comparisonPoints} referencePoints={referencePoints} cursor={cursor}/>
-      <CandidateProfile data={profiles} component="v" candidate={candidate} comparison={comparison} comparisonPoints={comparisonPoints} referencePoints={referencePoints} cursor={cursor}/>
+      <CandidateProfile data={profiles} styles={styles} component="u" candidate={candidate} comparison={comparison} comparisonPoints={comparisonPoints} referencePoints={referencePoints} cursor={cursor}/>
+      <CandidateProfile data={profiles} styles={styles} component="v" candidate={candidate} comparison={comparison} comparisonPoints={comparisonPoints} referencePoints={referencePoints} cursor={cursor}/>
     </div>
   </section>
-  const sx=x=>P+(x-geometry.xMin)/(geometry.xMax-geometry.xMin)*(W-2*P)
-  const sy=t=>H-P-t/tMax*(H-2*P)
+  const sx=x=>P+(x-geometry.xMin)/(geometry.xMax-geometry.xMin)*(R-P)
+  const sy=t=>H-BOTTOM-t/tMax*(H-BOTTOM-TOP)
   const middle=candidate.kind==='two-shock'?candidate.states?.[1]:candidate.middle
-  const fanColor='var(--physical-fan)'
-  const shockColor='var(--physical-shock)'
-  const contactColor='var(--physical-contact)'
   const sonicFan=sonicFigure?geometry.fans[0]:null
   const sonicEdge=sonicFigure==='slow'?sonicFan?.right:sonicFan?.left
   const hasSlice=Number.isFinite(time)&&time>0&&time<=tMax
   const jumps=[
-    ...geometry.shocks.map((speed,index)=>({id:'shock-'+index,label:'Choque',number:index+1,speed,color:shockColor})),
-    ...geometry.contacts.map((speed,index)=>({id:'contact-'+index,label:'Contato',number:index+1,speed,color:contactColor})),
+    ...geometry.shocks.map((speed,index)=>({id:'shock-'+index,label:'Choque',number:index+1,speed,color:waveColor(styles,'shock',index)})),
+    ...geometry.contacts.map((speed,index)=>({id:'contact-'+index,label:'Contato',number:index+1,speed,color:waveColor(styles,'contact',index)})),
   ].sort((a,b)=>a.speed-b.speed)
   const legend=[
-    ...(geometry.shocks.length?[['shock','Choques',shockColor]]:[]),
-    ...(geometry.contacts.length?[['contact','Contatos',contactColor]]:[]),
-    ...(geometry.fans.length?[['fan','Rarefações',fanColor]]:[]),
+    // One entry for each kind and family that the chain has.
+    ...['shock','contact','rarefaction'].flatMap(type=>[...new Map(styles[type].map(style=>[style.key,[type,style.label,style.color]])).values()]),
+    ...(hasSlice?[['slice','Corte dos perfis','var(--gwml-text-secondary)']]:[]),
     ...characteristicSets.map(set=>set.family?['characteristic-fast','Características rápidas',waveFamilyColors.fast]:['characteristic-slow','Características lentas',waveFamilyColors.slow]),
   ]
-  return <div>
+  return <div ref={box}>
     {!sonicFigure&&<p className="localChartNote">
       {candidate.kind==='single-wave'?<b>{candidate.segments.length?'Uma só onda, sem estado intermediário.':'Solução constante.'}</b>:
         candidate.kind==='transitional-chain'?<><b>Estados intermediários <MathLabel>U_1, U_2</MathLabel>:</b> {candidate.states.slice(1,-1).map(U=>`(${U.map(fmt).join(', ')})`).join('; ')}</>:
@@ -221,11 +237,11 @@ export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,tim
     </p>}
     <svg viewBox={'0 0 '+W+' '+H} role="img"
       aria-label={sonicFigure?'Choque sônico e rarefação no plano x t':'Cadeia candidata de ondas no espaço físico x t'}
-      {...(cursor!==undefined&&physicalCursorRange(geometry.xMin,geometry.xMax,P,W-P))}>
+      {...(cursor!==undefined&&physicalCursorRange(geometry.xMin,geometry.xMax,P,R))}>
       <rect width={W} height={H} className="physicalChartBackground"/>
-      <line x1={P} x2={W-P} y1={sy(0)} y2={sy(0)} className="physicalAxis"/>
-      <line x1={sx(0)} x2={sx(0)} y1={P} y2={H-P} className="physicalAxis"/>
-      {geometry.fans.map((fan,index)=><g key={index}>
+      <line x1={P} x2={R} y1={sy(0)} y2={sy(0)} className="physicalAxis"/>
+      <line x1={sx(0)} x2={sx(0)} y1={TOP-6} y2={H-BOTTOM} className="physicalAxis"/>
+      {geometry.fans.map((fan,index)=><g key={index} className="physicalFanGroup" style={{'--physical-fan':waveColor(styles,'rarefaction',index)}}>
         <polygon points={[[sx(0),sy(0)],[sx(fan.left*tMax),sy(tMax)],[sx(fan.right*tMax),sy(tMax)]].join(' ')}
           className="physicalFan"/>
         {fan.rays.map((speed,ray)=><line key={ray} data-fan-edge={speed===sonicEdge?speed:undefined}
@@ -233,7 +249,7 @@ export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,tim
       </g>)}
       {characteristicSets.length>0&&<g className="physicalCharacteristics" data-both={characteristicSets.length>1||undefined}
         clipPath={'url(#'+clipId+')'} pointerEvents="none">
-        <clipPath id={clipId}><rect x={P} y={P} width={W-2*P} height={H-2*P}/></clipPath>
+        <clipPath id={clipId}><rect x={P} y={TOP} width={R-P} height={H-BOTTOM-TOP}/></clipPath>
         {characteristicSets.map(set=><g key={set.family} data-characteristic-family={set.family?'fast':'slow'}
           stroke={set.family?waveFamilyColors.fast:waveFamilyColors.slow}>
           {set.paths.map((path,index)=><polyline key={index} data-end={path.end}
@@ -243,20 +259,20 @@ export default function RiemannCandidatePhysical({candidate,sonicFigure,tMax,tim
       {geometry.shocks.map((speed,index)=><line key={index} data-sonic-ray={sonicFigure?speed:undefined}
         aria-label={sonicFigure?'Raio comum ao choque e à borda da rarefação':undefined}
         x1={sx(0)} y1={sy(0)} x2={sx(speed*tMax)} y2={sy(tMax)}
-        className="physicalShock"/>)}
+        className="physicalShock" style={{stroke:waveColor(styles,'shock',index)}}/>)}
       {geometry.contacts.map((speed,index)=><line key={index} x1={sx(0)} y1={sy(0)} x2={sx(speed*tMax)} y2={sy(tMax)}
-        className="physicalContact"/>)}
+        className="physicalContact" style={{stroke:waveColor(styles,'contact',index)}}/>)}
       {hasSlice&&<g pointerEvents="none">
-        <line x1={P} x2={W-P} y1={sy(time)} y2={sy(time)} className="physicalTimeSlice"/>
+        <line x1={P} x2={R} y1={sy(time)} y2={sy(time)} className="physicalTimeSlice"/>
         {jumps.map(jump=><circle key={jump.id} data-physical-jump={jump.id} cx={sx(jump.speed*time)} cy={sy(time)}
           r="3.5" fill={jump.color} className="physicalSlicePoint"/>)}
       </g>}
-      <PhysicalYAxis min={0} max={tMax} x={P} y={sy} width={W-2*P}/>
+      <PhysicalYAxis min={0} max={tMax} x={P} y={sy} width={R-P}/>
       <PhysicalDiagramCursor cursor={cursor} x={sx} y={sy} time={time} tMax={tMax} xMin={geometry.xMin} xMax={geometry.xMax}/>
       <PhysicalXAxis min={geometry.xMin} max={geometry.xMax} x={sx} y={sy(0)}/>
       <g fontSize="14" color="var(--gwml-text-primary)">
-        <StateMathAnnotation x={W-P-8} y={H-11} tex="x"/>
-        <StateMathAnnotation x={sx(0)+8} y={P+17} tex="t"/>
+        <StateMathAnnotation x={R+7} y={sy(0)+4} tex="x"/>
+        <StateMathAnnotation x={sx(0)-12} y={TOP} tex="t"/>
       </g>
     </svg>
     {legend.length>0&&<ul className="physicalWaveLegend" aria-label="Ondas do diagrama">
