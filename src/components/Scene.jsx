@@ -23,7 +23,7 @@ import DraggableInspection,{FloatingCardHeader} from './DraggableInspection.jsx'
 import {seededRarefactionCurves} from '../geometry/state/seededRarefactionCurves.js'
 import ScientificLegend from './ScientificLegend.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
-import {PointSymbol} from './scene/PointSymbol.jsx'
+import {PointLabels} from './scene/PointLabels.jsx'
 import WorkspaceToolbar,{ToolbarCollapsible} from './WorkspaceToolbar.jsx'
 import TablerNavIcon from './TablerNavIcon.jsx'
 import ScientificPoint3D,{WAVE_POINT_PIXEL_RADIUS} from './ScientificPoint3D.jsx'
@@ -1252,38 +1252,12 @@ function AuxiliaryArc({pick,points,color}){
 
 const SceneMathLabel=memo(MathLabel)
 
-const labelTextShadow='-1px 0 #0b1018, 1px 0 #0b1018, 0 -1px #0b1018, 0 1px #0b1018, 0 1px 3px #0b1018'
-
-/** A point label: the symbol in the scene; symbol = intersection and a description on hover. */
-function ScenePointLabel({label,hovered,onHover}){
-  const parts=label.parts??[{tex:label.tex,color:label.color,fullTex:label.fullTex,description:label.description}]
-  const details=parts.filter(part=>part.fullTex||part.description)
-  return <div aria-label={`Etiqueta ${parts.map(part=>part.tex).join(', ')}`}
-    onPointerEnter={details.length?()=>onHover(true):undefined} onPointerLeave={details.length?()=>onHover(false):undefined}
-    style={{position:'absolute',left:label.x,top:label.y,pointerEvents:details.length?'auto':'none',cursor:details.length?'help':undefined,
-      zIndex:hovered?34:32,fontSize:13,whiteSpace:'nowrap',textShadow:labelTextShadow}}>
-    {parts.map((part,i)=><span key={i} style={{color:part.color}}>{i>0&&<span style={{color:'var(--gwml-text-secondary)'}}> · </span>}
-      <PointSymbol tex={part.tex}/></span>)}
-    {hovered&&<div className="scenePointLabelCard" role="tooltip">
-      {details.map((part,i)=><div key={i}>
-        {part.fullTex&&<div style={{color:part.color}}><SceneMathLabel>{part.fullTex}</SceneMathLabel></div>}
-        {part.description&&<small>{part.description}</small>}
-      </div>)}
-    </div>}
-  </div>
-}
-
 const SceneScreenLabels=forwardRef(function SceneScreenLabels({showAxes},ref){
   const [pointLabelPositions,setPointPositions]=useState([])
   const [axisScreenPositions,setAxisPositions]=useState(null)
-  const [hoveredLabel,setHoveredLabel]=useState(null)
   useImperativeHandle(ref,()=>({setPointPositions,setAxisPositions}),[])
   return <>
-    <svg aria-hidden="true" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:31}}>
-      {pointLabelPositions.filter(label=>label.leader).map(label=><line key={label.id} x1={label.leader[0]} y1={label.leader[1]} x2={label.leader[2]} y2={label.leader[3]} stroke={label.color} strokeOpacity=".75"/>)}
-    </svg>
-    {pointLabelPositions.map(label=><ScenePointLabel key={label.id} label={label} hovered={hoveredLabel===label.id}
-      onHover={hovered=>setHoveredLabel(hovered?label.id:null)}/>)}
+    <PointLabels labels={pointLabelPositions}/>
     {showAxes&&axisScreenPositions&&[
       {id:'tau',tex:String.raw`\tau`,name:'Eixo tau'},
       {id:'Y',tex:String.raw`Y`,name:'Eixo Y'},

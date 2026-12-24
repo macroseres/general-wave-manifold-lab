@@ -476,3 +476,7 @@
   .workspaceLayout--states[data-physical="true"].stateWorkspaceGrid {grid-template-columns:var(--workspace-rail) minmax(0,1fr)}
   .workspaceLayout--states > .statePhysicalColumn {grid-column:2}
 }
+
+/* Estados on the sphere: takes the place of the plane plot, under the same toolbar. */
+.stateSphereStage {position:relative;isolation:isolate;flex:1 1 0;width:100%;min-height:0;overflow:hidden;touch-action:none}
+.stateSphereStage canvas {display:block}

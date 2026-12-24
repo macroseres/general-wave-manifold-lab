@@ -311,8 +311,11 @@ function useInflectionProjection(p,visible,uMin,uMax,vMin,vMax,radial){
 }
 
 const PhysicalSpaceDialog=lazy(()=>import('./PhysicalSpaceDialog.jsx'))
+const StateSphere=lazy(()=>import('./StateSphere.jsx'))
+// Drawn on the plane and the disk only, so far.
+const NOT_ON_SPHERE=new Set(['integral-slow','integral-fast','figure3a-reference','origin-hugoniot','sector-boundary','sector-trajectory'])
 
-export default function StateSpaceDialog({sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,onRestoreStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},curveIntersections=[],onCurveIntersectionVisibility,locusWindow,btCurveMode,sonicMeshMode,open,onClose,inline=false,state,p,tauMin,tauMax,riemannStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,selectedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
+export default function StateSpaceDialog({sphere=false,setSphere,lightTheme=false,sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,onRestoreStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},curveIntersections=[],onCurveIntersectionVisibility,locusWindow,btCurveMode,sonicMeshMode,open,onClose,inline=false,state,p,tauMin,tauMax,riemannStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,selectedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   useEffect(()=>{if(!open||inline)return undefined;const key=e=>{if(e.key==='Escape'&&!e.defaultPrevented)onClose()};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[open,onClose,inline])
   const [showRarefactionField,setShowRarefactionField]=useWorkspacePreference('states.showRarefactionField', false)
   const data=useMemo(()=>{
@@ -327,7 +330,7 @@ export default function StateSpaceDialog({sharedXiState,onSharedXiChange,physica
   const rightHugoniot=useMemo(()=>riemannHugoniotCurve(rightState,p,'backward'),[rightState,p])
   const riemannHugoniot=useMemo(()=>({left:leftHugoniot,right:rightHugoniot}),[leftHugoniot,rightHugoniot])
   if(!open)return null
-  return <div className={inline?"inlineWorkspaceBackdrop":"localChartBackdrop"} onPointerDown={inline?undefined:onClose}><section className={inline?"localChartDialog inlineWorkspaceDialog":"localChartDialog"} onPointerDown={e=>e.stopPropagation()} aria-modal={inline?undefined:"true"} role="dialog" aria-label="Espaço de estados (u, v)">{!inline&&<header><h2 id="state-space-title">Espaço de estados (u, v)</h2><button onClick={onClose}>Fechar</button></header>}{!data?<div className="localChartBody"><p>O ponto atual não possui uma fibra regular para definir a janela do espaço de estados.</p></div>:<StatePlot sharedXiState={sharedXiState} onSharedXiChange={onSharedXiChange} physical={physical} statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={onRestoreStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGenerators} ksConnection={ksConnection} tauMin={tauMin} tauMax={tauMax} showRarefactionField={showRarefactionField} setShowRarefactionField={setShowRarefactionField} chainExample={chainExample} statePanelRequest={statePanelRequest} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={onBuildCandidates} showJ={showJ} sharedLoci={sharedLoci} locusVisibility={locusVisibility} curveIntersections={curveIntersections} onCurveIntersectionVisibility={onCurveIntersectionVisibility} locusWindow={locusWindow} btCurveMode={btCurveMode} sonicMeshMode={sonicMeshMode} geometry={data} riemannHugoniot={riemannHugoniot} riemannStates={riemannStates} onChangeRiemannState={onChangeRiemannState} onProfileCandidates={onProfileCandidates} onSolutionSelection={onSolutionSelection} selectedCandidateIndex={selectedCandidateIndex} onSelectCandidate={onSelectCandidate} projectionRequest={projectionRequest} onInspectWavePoint3D={onInspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={onTogglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p}/>}</section></div>
+  return <div className={inline?"inlineWorkspaceBackdrop":"localChartBackdrop"} onPointerDown={inline?undefined:onClose}><section className={inline?"localChartDialog inlineWorkspaceDialog":"localChartDialog"} onPointerDown={e=>e.stopPropagation()} aria-modal={inline?undefined:"true"} role="dialog" aria-label="Espaço de estados (u, v)">{!inline&&<header><h2 id="state-space-title">Espaço de estados (u, v)</h2><button onClick={onClose}>Fechar</button></header>}{!data?<div className="localChartBody"><p>O ponto atual não possui uma fibra regular para definir a janela do espaço de estados.</p></div>:<StatePlot sphere={sphere} setSphere={setSphere} lightTheme={lightTheme} sharedXiState={sharedXiState} onSharedXiChange={onSharedXiChange} physical={physical} statePointViewRef={statePointViewRef} restoredStatePointView={restoredStatePointView} onRestoreStatePointView={onRestoreStatePointView} radial={radial} setRadial={setRadial} stateProjection={stateProjection} setStateProjection={setStateProjection} experimentSaveTool={experimentSaveTool} figure7Active={figure7Active} articleComposite={articleComposite} nativeGenerators={nativeGenerators} ksConnection={ksConnection} tauMin={tauMin} tauMax={tauMax} showRarefactionField={showRarefactionField} setShowRarefactionField={setShowRarefactionField} chainExample={chainExample} statePanelRequest={statePanelRequest} constructionRevision={constructionRevision} constructionRequested={constructionRequested} onBuildCandidates={onBuildCandidates} showJ={showJ} sharedLoci={sharedLoci} locusVisibility={locusVisibility} curveIntersections={curveIntersections} onCurveIntersectionVisibility={onCurveIntersectionVisibility} locusWindow={locusWindow} btCurveMode={btCurveMode} sonicMeshMode={sonicMeshMode} geometry={data} riemannHugoniot={riemannHugoniot} riemannStates={riemannStates} onChangeRiemannState={onChangeRiemannState} onProfileCandidates={onProfileCandidates} onSolutionSelection={onSolutionSelection} selectedCandidateIndex={selectedCandidateIndex} onSelectCandidate={onSelectCandidate} projectionRequest={projectionRequest} onInspectWavePoint3D={onInspectWavePoint3D} pointVisibility={pointVisibility} onTogglePointVisibility={onTogglePointVisibility} showLeftRiemannHugoniot={showLeftRiemannHugoniot} setShowLeftRiemannHugoniot={setShowLeftRiemannHugoniot} showRightRiemannHugoniot={showRightRiemannHugoniot} setShowRightRiemannHugoniot={setShowRightRiemannHugoniot} p={p}/>}</section></div>
 }
 
 // Distinct from the family colors of wave curves (Plohr, visualization note).
@@ -355,7 +358,7 @@ function selectionMessage(selection,profiles,model){
   return prefix+'todas as cadeias encontradas violam o critério.'
 }
 
-function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,tauMin,tauMax,showRarefactionField,setShowRarefactionField,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},curveIntersections=[],onCurveIntersectionVisibility,locusWindow,btCurveMode,sonicMeshMode,geometry:g,riemannHugoniot,riemannStates:initialStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,p,selectedCandidateIndex:requestedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
+function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,tauMin,tauMax,showRarefactionField,setShowRarefactionField,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},curveIntersections=[],onCurveIntersectionVisibility,locusWindow,btCurveMode,sonicMeshMode,geometry:g,riemannHugoniot,riemannStates:initialStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,p,selectedCandidateIndex:requestedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   const riemannStates=initialStates??EMPTY_RIEMANN_STATES
   const [admissibilityModelPreference,setAdmissibilityModelId]=useWorkspacePreference('states.admissibilityModel',defaultAdmissibilityModel)
   const admissibilityModelId=admissibilityModel(admissibilityModelPreference).id
@@ -484,6 +487,14 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
   const backwardLiu=useMemo(()=>(finiteContacts.right??[]).filter(q=>q.refinement?.status==='converged').map(q=>seededLiuAtBackwardContact(riemannStates?.right,q,p)),[finiteContacts,riemannStates,p])
   const compositeLiu=useMemo(()=>classifyCompositeEvidence(classifyCompositeLiu(sonicConnections,finiteContacts,seededForwardLiu,backwardLiu)),[sonicConnections,finiteContacts,seededForwardLiu,backwardLiu])
   const svgRef=useRef(null)
+  const sphereApi=useRef(null)
+  // The sphere draws the data of the disk, which cover the whole plane.
+  const showPlaneAs=mode=>{
+    if(mode==='sphere'&&inspectCurves)toggleCurveInspection()
+    if(mode!=='plane')setBoxZoomMode(false)
+    setRadial(mode!=='plane')
+    setSphere?.(mode==='sphere')
+  }
   const [hoveredState,setHoveredState]=useState(null)
   const [showDiscriminant,setShowDiscriminant]=useWorkspacePreference('states.showDiscriminant', false)
   const [showLeftStateRarefaction,setShowLeftStateRarefaction]=useWorkspacePreference('states.showLeftStateRarefaction',false)
@@ -1417,6 +1428,50 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     [...labelChainPaths.map(points=>({points})),...(showRarefactionField?visibleCurves:[])],view,JSON.parse(labelReservations)),
   [visibleRarefactionLayers,locusLabelLayers,labelChainPaths,showRarefactionField,visibleCurves,view,labelReservations])
   const segmentKinds=chainSegmentColorKeys(activeProfile,chainGeometry.segments)
+  const sphereDrawing=!sphere?null:(()=>{
+    const all=!plotIsolated,groupShown=Boolean(activeProfile&&(plotIsolated?waveGroupMode:showWaveGroup))
+    const labelled=showChainLabels&&(pointVisibility.middle||!showChain||plotIsolated)
+    const curves=[
+      ...(all?visibleLoci:[]).flatMap(item=>(item.id==='J'?projectedInflection:item.projected[stateProjection]).map((points,i)=>(
+        {id:`locus:${stateProjection}:${item.id}:${i}`,points,color:item.color,kind:scientificLocusKind(item.id),tex:item.tex,name:item.name,order:8}))),
+      ...(all?visibleRarefactionLayers:[]).filter(layer=>!layer.point).flatMap(layer=>layer.data.map((points,i)=>(
+        {id:`${layer.id}:${i}`,points,color:layer.color,kind:layer.id.startsWith('infinity')?'reference':'locus',tex:layer.tex,name:layer.label,order:8}))),
+      ...(all?visibleRegularHugoniot:[]).map(c=>({id:`hugoniot:${stateProjection}:${c.id}:${c.clipId}`,points:c.points,color:stateProjection==='plus'?'#ff9f0a':'#30d158',kind:hugoniotKind,order:9})),
+      ...waveCurveBranches.map(c=>({id:`wave:${c.key}`,points:c.points,color:waveFamilyColors[c.family],kind:c.type,order:11})),
+      ...(all?visibleStateShocks:[]).map(c=>({id:`shock:${c.key}`,points:c.points,color:waveFamilyColors[c.side==='left'?'slow':'fast'],kind:'shock',order:11})),
+      ...(all&&showTransitional?transitionalList:[]).map((q,i)=>({id:`transitional:${i}`,points:q.path,color:waveFamilyColors.transitional,kind:'shock',order:11})),
+      ...(all?selectedRarefactions:[]).flatMap((branch,i)=>isStateRarefactionVisible(branch.side)?[{id:`rarefaction:${i}`,points:branch.points,color:waveFamilyColors[branch.family],kind:'rarefaction',order:11}]:[]),
+      ...(all&&activeProfile&&showChain?chainGeometry.segments:[]).flatMap((segment,i)=>{
+        const points=segment.type==='shock'?segment.arc?.points:segment.path??segment.states??[segment.from,segment.to]
+        const faded=focusedChainSegment!==null&&!(Array.isArray(focusedChainSegment)?focusedChainSegment.includes(i):focusedChainSegment===i)
+        return points?.length>1?[{id:`chain:${i}`,points,color:chainSegmentColor(segment),kind:segment.type,width:3.4,opacity:faded?.3:1,arrow:true,order:13}]:[]
+      }),
+      ...(groupShown&&!sweepFrame?waveGroup.fans:[]).map(fan=>({id:`group:${fan.index}`,points:fan.points,color:WAVE_GROUP_COLOR,width:3.4,order:14})),
+      ...(activeProfile&&sweepFrame&&!(plotIsolated&&!waveGroupMode)?sweepFrame.fans:[]).filter(fan=>fan.points.length>1).map(fan=>({id:`sweep:${fan.index}`,points:fan.points,color:WAVE_GROUP_COLOR,width:3.4,order:14})),
+    ]
+    const points=[
+      ...(all?visibleRarefactionLayers:[]).filter(layer=>layer.point).flatMap(layer=>layer.data.map((point,i)=>({id:`${layer.id}:${i}`,point,color:'var(--gwml-text-primary)',tex:i===0?layer.tex:'',description:layer.label}))),
+      ...(all?curvePoints:[]).map(({key,point,color,tex,members})=>({id:`curve-point:${key}`,point,color,tex,shape:'square',
+        description:[...new Set(members.map(({inspectionLabel})=>inspectionLabel))].join(' · ')})),
+      ...(all&&showProjectedSonicPoints?projectedSonicRoots[stateProjection==='plus'?'left':'right']:[]).map(({q,state,sonicSide})=>{
+        const side=stateProjection==='plus'?'left':'right',original=side==='left'?sonicSide:sonicSide==='plus'?'minus':'plus'
+        return {id:`sonic:${q.id}`,point:state,color:sonicSideColors[original],shape:'square',
+          tex:`\\pi_${side==='left'?'+':'-'}(${sonicIntersectionTex(q,original,side==='left'?'forward':'backward')})`,description:'Contato sônico'}
+      }),
+      ...(all&&activeProfile&&showChain?chainGeometry.junctions:[]).flatMap((point,i)=>isChainJunctionVisible(i)?[{id:`junction:${i}`,point,color:'#ffd60a',shape:'square',
+        tex:showChainLabels?sonicJunctionLabel(i,chainGeometry.junctions.length):'',description:'Junção sônica da cadeia'}]:[]),
+      ...(groupShown&&!sweepFrame?waveGroup.states:[]).map(({state},i)=>({id:`group-state:${i}`,point:state,color:WAVE_GROUP_COLOR})),
+      ...(activeProfile&&(all&&showChain&&pointVisibility.middle||groupShown)?middleStates:[]).map((point,i)=>({id:`middle:${i}`,point,color:'#bf5af2',tex:labelled?middleTex(i):'',alwaysNamed:true,description:'Estado intermediário'})),
+      ...(activeProfile&&sweepFrame&&!sweepFrame.complete&&!(plotIsolated&&!waveGroupMode)?[{id:'sweep',point:sweepFrame.marker,color:WAVE_GROUP_COLOR}]:[]),
+      ...(xiMarker?(xiMarker.jump?[xiMarker.left,xiMarker.right]:[xiMarker.state]):[]).map((point,i)=>({id:`xi:${i}`,point,color:'var(--gwml-text-primary)'})),
+      ...waveCurveCrossings.map(({point},i)=>({id:`crossing:${i}`,point,color:'var(--gwml-text-primary)',shape:'square',description:'Interseção das curvas de onda',
+        tex:activeProfile&&(plotIsolated?waveGroupMode:showChain||showWaveGroup)?'':waveCurveCrossings.length>1?`U_{M,${i+1}}`:'U_M'})),
+      ...['left','right'].filter(side=>riemannStates[side]&&(pointVisibility[side]||(side==='left'?stateProjection==='minus'&&showLeftRiemannHugoniot:stateProjection==='plus'&&showRightRiemannHugoniot)))
+        .map(side=>({id:side,point:riemannStates[side],color:side==='left'?'#ff9f0a':'#30d158',shape:side==='left'?'circle':'diamond',
+          tex:side==='left'?'U_L':'U_R',alwaysNamed:true,priority:2,description:side==='left'?'Estado esquerdo':'Estado direito'})),
+    ]
+    return {curves,points}
+  })()
   arrowObstacles.push(...occupiedLabels)
   return <div className="localChartBody stateExplorationBody">
     <WorkspaceLayout ref={layoutRef} kind="states" expanded={activityPanelOpen} className="stateWorkspaceGrid" data-activity={activity} data-expanded={activityPanelOpen}
@@ -2282,8 +2337,8 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
     <div className="stateGraphStage" style={{position:"relative"}}>
       <WorkspaceToolbar className="workspaceToolbar--docked"><div className="workspaceToolbarActions" role="toolbar" aria-label="Ferramentas de navegação do gráfico 2D"><div className="workspaceToolbarGroup" role="group" aria-label="Seleção e zoom">
         <button type="button" title="Selecionar estados no plano" aria-label="Selecionar estados" aria-pressed={!inspectCurves&&!boxZoomMode} className={!inspectCurves&&!boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(false);setInspectCurves(false);setOverlapHits([])}}>↖</button>
-        <button type="button" title={radial?'Ampliar o disco':'Ampliar'} aria-label="Ampliar gráfico" onClick={()=>zoomAt(0.8)}>＋</button>
-        <button type="button" disabled={radial&&disk.k===1} title={radial?'Reduzir o disco':'Reduzir'} aria-label="Reduzir gráfico" onClick={()=>zoomAt(1.25)}>－</button>
+        <button type="button" title={sphere?'Ampliar a esfera':radial?'Ampliar o disco':'Ampliar'} aria-label="Ampliar gráfico" onClick={()=>sphere?sphereApi.current?.zoom(.8):zoomAt(0.8)}>＋</button>
+        <button type="button" disabled={radial&&!sphere&&disk.k===1} title={sphere?'Reduzir a esfera':radial?'Reduzir o disco':'Reduzir'} aria-label="Reduzir gráfico" onClick={()=>sphere?sphereApi.current?.zoom(1.25):zoomAt(1.25)}>－</button>
         </div><div className="workspaceToolbarGroup" role="group" aria-label="Escala dos eixos">
         <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Ampliar somente na direção u" aria-label="Ampliar eixo u" onClick={()=>scaleAxis('u',0.8)}>u＋</button></span>
         <span className="workspaceToolbarWideAction"><button type="button" disabled={radial} title="Reduzir somente na direção u" aria-label="Reduzir eixo u" onClick={()=>scaleAxis('u',1.25)}>u－</button></span>
@@ -2297,23 +2352,24 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
 <button type="button" disabled={radial} title="Reduzir somente na direção u" aria-label="Reduzir eixo u" onClick={()=>scaleAxis('u',1.25)}>Reduzir eixo u</button>
 <button type="button" disabled={radial} title="Ampliar somente na direção v" aria-label="Ampliar eixo v" onClick={()=>scaleAxis('v',0.8)}>Ampliar eixo v</button>
 <button type="button" disabled={radial} title="Reduzir somente na direção v" aria-label="Reduzir eixo v" onClick={()=>scaleAxis('v',1.25)}>Reduzir eixo v</button>
-<button type="button" title="Zoom por retângulo: arraste uma área do gráfico" aria-label="Zoom por retângulo" aria-pressed={boxZoomMode} className={boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(v=>!v);setInspectCurves(false);setPlacement(null);setBoxZoomRect(null);boxZoomStart.current=null}}>Zoom por retângulo</button>
-<button type="button" title="Voltar à janela anterior" aria-label="Voltar à janela anterior" disabled={!canRestorePrevious} onClick={restorePreviousWindow}>Voltar à janela anterior</button>
-<button type="button" title={radial?'Disco inicial: sem ampliação, escala 1':'Janela inicial'} aria-label="Restaurar janela inicial" onClick={restoreInitialWindow}>Restaurar janela inicial</button>
-            <button type="button" title={radial?'Escolher a escala do disco para a geometria ocupar três quartos do raio':undefined} onClick={fitGeometry}>Ajustar à geometria</button>
+<button type="button" title="Zoom por retângulo: arraste uma área do gráfico" aria-label="Zoom por retângulo" disabled={sphere} aria-pressed={boxZoomMode} className={boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(v=>!v);setInspectCurves(false);setPlacement(null);setBoxZoomRect(null);boxZoomStart.current=null}}>Zoom por retângulo</button>
+<button type="button" title="Voltar à janela anterior" aria-label="Voltar à janela anterior" disabled={sphere||!canRestorePrevious} onClick={restorePreviousWindow}>Voltar à janela anterior</button>
+<button type="button" title={sphere?'Esfera inicial: (0, 0) na frente, infinito atrás':radial?'Disco inicial: sem ampliação, escala 1':'Janela inicial'} aria-label="Restaurar janela inicial" onClick={()=>{restoreInitialWindow();sphereApi.current?.reset()}}>Restaurar janela inicial</button>
+            <button type="button" title={sphere?'Escolher a escala da esfera para a geometria ocupar a frente':radial?'Escolher a escala do disco para a geometria ocupar três quartos do raio':undefined} onClick={fitGeometry}>Ajustar à geometria</button>
           </div>
         </details>
         </div><div className="workspaceToolbarGroup workspaceToolbarWideGroup" role="group" aria-label="Navegação da janela">
-        <span className="workspaceToolbarWideAction"><button type="button" title="Zoom por retângulo: arraste uma área do gráfico" aria-label="Zoom por retângulo" aria-pressed={boxZoomMode} className={boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(v=>!v);setInspectCurves(false);setPlacement(null);setBoxZoomRect(null);boxZoomStart.current=null}}>▣</button></span>
-        <span className="workspaceToolbarWideAction"><button type="button" title="Voltar à janela anterior" aria-label="Voltar à janela anterior" disabled={!canRestorePrevious} onClick={restorePreviousWindow}>↶</button></span>
-        <span className="workspaceToolbarWideAction"><button type="button" title={radial?'Escolher a escala do disco para a geometria ocupar três quartos do raio':'Ajustar à geometria'} aria-label="Ajustar à geometria" onClick={fitGeometry}>⤢</button></span>
-        <span className="workspaceToolbarWideAction"><button type="button" title={radial?'Disco inicial: sem ampliação, escala 1':'Janela inicial'} aria-label="Restaurar janela inicial" onClick={restoreInitialWindow}>↺</button></span>
+        <span className="workspaceToolbarWideAction"><button type="button" title="Zoom por retângulo: arraste uma área do gráfico" aria-label="Zoom por retângulo" disabled={sphere} aria-pressed={boxZoomMode} className={boxZoomMode?'active':''} onClick={()=>{setBoxZoomMode(v=>!v);setInspectCurves(false);setPlacement(null);setBoxZoomRect(null);boxZoomStart.current=null}}>▣</button></span>
+        <span className="workspaceToolbarWideAction"><button type="button" title="Voltar à janela anterior" aria-label="Voltar à janela anterior" disabled={sphere||!canRestorePrevious} onClick={restorePreviousWindow}>↶</button></span>
+        <span className="workspaceToolbarWideAction"><button type="button" title={sphere?'Escolher a escala da esfera para a geometria ocupar a frente':radial?'Escolher a escala do disco para a geometria ocupar três quartos do raio':'Ajustar à geometria'} aria-label="Ajustar à geometria" onClick={fitGeometry}>⤢</button></span>
+        <span className="workspaceToolbarWideAction"><button type="button" title={sphere?'Esfera inicial: (0, 0) na frente, infinito atrás':radial?'Disco inicial: sem ampliação, escala 1':'Janela inicial'} aria-label="Restaurar janela inicial" onClick={()=>{restoreInitialWindow();sphereApi.current?.reset()}}>↺</button></span>
         </div>
         {/* Plane, projection and view mode: inline on a wide plot, one dropdown on a narrow one. */}
         <ToolbarCollapsible icon="view" label="Plano, projeção e modo de visualização">
         <div className="workspaceToolbarGroup" role="group" aria-label="Representação do plano">
-        <button type="button" aria-pressed={!radial} onClick={()=>setRadial(false)}>Plano</button>
-        <button type="button" aria-pressed={radial} onClick={()=>{setBoxZoomMode(false);setRadial(true)}}>Disco</button>
+        <button type="button" aria-pressed={!radial} onClick={()=>showPlaneAs('plane')}>Plano</button>
+        <button type="button" aria-pressed={radial&&!sphere} onClick={()=>showPlaneAs('disk')}>Disco</button>
+        <button type="button" title="Projeção estereográfica: (0, 0) na frente, infinito atrás" aria-pressed={sphere} onClick={()=>showPlaneAs('sphere')}>Esfera</button>
         </div><div className="workspaceToolbarGroup" role="group" aria-label="Projeções">
         <button type="button" title="Selecionar projeção π₋" aria-label="Projeção π₋" aria-pressed={stateProjection==='minus'} className={stateProjection==='minus'?'active':''} onClick={()=>setStateProjection('minus')}><MathLabel>{String.raw`\pi_-`}</MathLabel></button>
         <button type="button" title="Selecionar projeção π₊" aria-label="Projeção π₊" aria-pressed={stateProjection==='plus'} className={stateProjection==='plus'?'active':''} onClick={()=>setStateProjection('plus')}><MathLabel>{String.raw`\pi_+`}</MathLabel></button>
@@ -2333,13 +2389,13 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
           aria-label="Solução física (x, t)" aria-pressed={physicalVisible} className={physicalVisible?'active':''}
           onClick={()=>setShowPhysical(value=>!value)}><TablerNavIcon name="physical"/></button>
         </div>}<div className="workspaceToolbarGroup" role="group" aria-label="Inspeção">
-        <button type="button" title={activeProfile?'Animar ou pausar o fluxo da cadeia candidata':'Selecione uma cadeia candidata para animar'} aria-label="Animar fluxo da cadeia" aria-pressed={animateCandidateFlow} className={animateCandidateFlow?'active':''} disabled={!activeProfile||(!canAnimateShock&&!canAnimateRarefaction)} onClick={()=>setAnimateCandidateFlow(value=>!value)}><TablerNavIcon name={animateCandidateFlow?'pause':'play'}/></button>
-        <button type="button" title="Mostrar coordenadas do cursor" aria-label="Mostrar coordenadas do cursor" aria-pressed={showCoordinates} className={showCoordinates?'active':''} onClick={()=>setShowCoordinates(v=>!v)}><TablerNavIcon name="crosshair"/></button>
-        <button type="button" title="Inspecionar curvas projetadas" aria-label="Inspecionar curvas projetadas" aria-pressed={inspectCurves} className={inspectCurves?'active':''} onClick={toggleCurveInspection}><TablerNavIcon name="inspection"/></button>
+        <button type="button" title={activeProfile?'Animar ou pausar o fluxo da cadeia candidata':'Selecione uma cadeia candidata para animar'} aria-label="Animar fluxo da cadeia" aria-pressed={animateCandidateFlow} className={animateCandidateFlow?'active':''} disabled={sphere||!activeProfile||(!canAnimateShock&&!canAnimateRarefaction)} onClick={()=>setAnimateCandidateFlow(value=>!value)}><TablerNavIcon name={animateCandidateFlow?'pause':'play'}/></button>
+        <button type="button" title="Mostrar coordenadas do cursor" aria-label="Mostrar coordenadas do cursor" disabled={sphere} aria-pressed={showCoordinates} className={showCoordinates?'active':''} onClick={()=>setShowCoordinates(v=>!v)}><TablerNavIcon name="crosshair"/></button>
+        <button type="button" title="Inspecionar curvas projetadas" aria-label="Inspecionar curvas projetadas" disabled={sphere} aria-pressed={inspectCurves} className={inspectCurves?'active':''} onClick={toggleCurveInspection}><TablerNavIcon name="inspection"/></button>
       </div>{experimentSaveTool}</div></WorkspaceToolbar>
-      {showCoordinates&&<output ref={cursorReadout} hidden className="state2dCoordinates" aria-label="Coordenadas do cursor"><MathLabel>u</MathLabel> = <span data-coordinate/> · <MathLabel>v</MathLabel> = <span data-coordinate/></output>}
+      {showCoordinates&&!sphere&&<output ref={cursorReadout} hidden className="state2dCoordinates" aria-label="Coordenadas do cursor"><MathLabel>u</MathLabel> = <span data-coordinate/> · <MathLabel>v</MathLabel> = <span data-coordinate/></output>}
       <style>{`@keyframes candidateFlowMarch { to { stroke-dashoffset: -36; } } .candidateFlowMarch { animation: candidateFlowMarch 1.2s linear infinite; } @media (prefers-reduced-motion: reduce) { .candidateFlowMarch { animation: none !important; } }`}</style>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" data-plot-mode={plotIsolated?plotMode:undefined} tabIndex="0" style={{cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip"><rect x={P} y={P} width={W-2*P} height={H-2*P}/></clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={P} y={P} width={W-2*P} height={H-2*P} fill="#0a84ff" opacity="0.035"/><g transform={layerBridge}><path d={discriminantPaths.elliptic} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/><path d={discriminantPaths.contour} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" vectorEffect="non-scaling-stroke"/></g></g></g>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-hidden={sphere||undefined} aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" data-plot-mode={plotIsolated?plotMode:undefined} tabIndex="0" style={{display:sphere?'none':undefined,cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip"><rect x={P} y={P} width={W-2*P} height={H-2*P}/></clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={P} y={P} width={W-2*P} height={H-2*P} fill="#0a84ff" opacity="0.035"/><g transform={layerBridge}><path d={discriminantPaths.elliptic} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/><path d={discriminantPaths.contour} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" vectorEffect="non-scaling-stroke"/></g></g></g>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
       {axisTicks(view.uMin,view.uMax).map(u=><g key={`u-${u}`}><line x1={sx({u,v:view.vMin},view)} x2={sx({u,v:view.vMin},view)} y1={H-P} y2={H-P+6} className="stateAxisTick"/><text x={sx({u,v:view.vMin},view)} y={H-P+23} textAnchor="middle" className="stateAxisTickLabel">{axisLabel(u)}</text></g>)}
       {axisTicks(view.vMin,view.vMax,6).map(v=><g key={`v-${v}`}><line x1={P-6} x2={P} y1={sy({u:view.uMin,v},view)} y2={sy({u:view.uMin,v},view)} className="stateAxisTick"/><text x={P-10} y={sy({u:view.uMin,v},view)+4} textAnchor="end" className="stateAxisTickLabel">{axisLabel(v)}</text></g>)}
       </g>}{showAxes&&!radial&&x0!==null&&<line x1={x0} x2={x0} y1={P} y2={H-P} className="chartAxis"/>}{showAxes&&!radial&&y0!==null&&<line x1={P} x2={W-P} y1={y0} y2={y0} className="chartAxis"/>}
@@ -2472,8 +2528,8 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
               <g aria-label="Arco de choque inconclusivo">{[segment.from,segment.to].map(([u,v],j)=><circle key={j} cx={sx({u,v},view)} cy={sy({u,v},view)} r="8" fill="none" stroke={color} strokeDasharray="2 3"><title>Continuação inconclusiva; extremo do salto, sem arco presumido.</title></circle>)}</g>}
           </g>
         })}
-        {chainGeometry.junctions.map(([u,v],i)=>isChainJunctionVisible(i)&&<g key={i} data-chain-junction={i+1}><circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="5" fill="#ffd60a" stroke="#111" aria-label="Junção sônica da cadeia"/><StateMathAnnotation {...junctionLabels[i]} tex={sonicJunctionLabel(i,chainGeometry.junctions.length)}/></g>)}
-        {pointVisibility.middle&&middleStates.map(([u,v],i)=><g key={'middle-'+i}><circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="6" fill="#0b1016" stroke="#bf5af2" strokeWidth="2"/><StateMathAnnotation {...middleLabels[i]} tex={middleTex(i)}/></g>)}
+        {chainGeometry.junctions.map(([u,v],i)=>isChainJunctionVisible(i)&&<g key={i} data-chain-junction={i+1}><circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="5" fill="#ffd60a" stroke="#111" aria-label="Junção sônica da cadeia"/>{junctionLabels[i]&&<StateMathAnnotation {...junctionLabels[i]} tex={sonicJunctionLabel(i,chainGeometry.junctions.length)}/>}</g>)}
+        {pointVisibility.middle&&middleStates.map(([u,v],i)=><g key={'middle-'+i}><circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="6" fill="#0b1016" stroke="#bf5af2" strokeWidth="2"/>{middleLabels[i]&&<StateMathAnnotation {...middleLabels[i]} tex={middleTex(i)}/>}</g>)}
       </g>}
       {activeProfile&&!sweepFrame&&(plotIsolated?waveGroupMode:showWaveGroup)&&<g data-plot-keep="" pointerEvents="none" aria-label="Grupo de ondas da solução selecionada" clipPath="url(#riemannActiveClip)">
         {waveGroup.fans.map(fan=><path key={'fan-'+fan.index} d={pathData(fan.points.map(([u,v])=>({u,v})),view)} fill="none"
@@ -2597,6 +2653,9 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
       {placement&&cursorPoint&&<g data-plot-keep="" aria-label={`Prévia de ${placement==='left'?'U L':'U R'}`} pointerEvents="none" opacity="0.55"><ScientificStateMarker side={placement} x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)} radius={STATE_MARKER_SIZE_2D.preview} fill={placement==='left'?'#ff9f0a':'#30d158'} preview/><StateMathAnnotation x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)+13} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)-13} tex={placement==='left'?String.raw`U_L`:String.raw`U_R`}/></g>}
       </g>
 </svg>
+      {sphereDrawing&&<Suspense fallback={<div className="stateSphereStage"/>}><StateSphere apiRef={sphereApi} {...sphereDrawing} scale={Math.max(disk.su,disk.sv)}
+        showAxes={showAxes} lightTheme={lightTheme} placement={placement}
+        onPlace={coords=>{onChangeRiemannState?.(placement,coords);setPlacement(null);setCursorPoint(null)}}/></Suspense>}
       <ScientificLegend environment="2d" waves={legendArcs} items={[
         ...locusOrder.flatMap(id=>locusLabelLayers.filter(layer=>layer.id===id&&layer.data.length>0))
           .map(({id,tex,color,name})=>({id,tex,color,description:name,shape:'line'})),
@@ -2627,7 +2686,7 @@ function StatePlot({sharedXiState,onSharedXiChange,physical=null,statePointViewR
         {id:'chain-contact',tex:'C',color:waveFamilyColors.contact,kind:'contact',visible:showChain&&chainGeometry.segments.some(segment=>segment.type==='contact')},
         ...chainGeometry.junctions.map((_,i)=>({id:`chain-junction-${i}`,tex:sonicJunctionLabel(i,chainGeometry.junctions.length),
           color:'#ffd60a',visible:showChain&&isChainJunctionVisible(i)}))
-      ].filter(item=>!plotIsolated||PLOT_MODE_LEGEND.has(item.id))} chain={activeProfile&&showChain&&!plotIsolated?{certified:candidateAssessments[selectedCandidateIndex]?.status==='validated',
+      ].filter(item=>(!plotIsolated||PLOT_MODE_LEGEND.has(item.id))&&!(sphere&&NOT_ON_SPHERE.has(item.id)))} chain={activeProfile&&showChain&&!plotIsolated?{certified:candidateAssessments[selectedCandidateIndex]?.status==='validated',
         tex:activeProfile.kind==='single-wave'
           ?activeProfile.segments.length===0?'U_L=U_R':`U_L\\xrightarrow{${activeProfile.pattern}_${activeProfile.segments[0].family==='fast'?2:1}}U_R`
           :activeProfile.provenance?.figure7&&chainGeometry.segments.length<2

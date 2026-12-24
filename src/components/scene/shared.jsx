@@ -39,7 +39,7 @@ const dotFragmentShader=`
   }
 `
 
-function RoundDots({positions,color,renderOrder,opacity,diameter=3.5}) {
+function RoundDots({positions,color,renderOrder,opacity,diameter=3.5,depthTest=false}) {
   const dpr=useThree(state=>state.viewport.dpr)
   // three.js reads the uniforms object once, when it builds the program: keep
   // one object and change its values, or new colours and sizes are ignored.
@@ -57,11 +57,11 @@ function RoundDots({positions,color,renderOrder,opacity,diameter=3.5}) {
       <bufferAttribute attach="attributes-position" args={[new Float32Array(positions),3]}/>
     </bufferGeometry>
     <shaderMaterial ref={material} vertexShader={dotVertexShader} fragmentShader={dotFragmentShader}
-      uniforms={uniforms} transparent depthTest={false} depthWrite={false}/>
+      uniforms={uniforms} transparent depthTest={depthTest} depthWrite={false}/>
   </points>
 }
 
-export function DashDotLine({points,color,lineWidth,renderOrder,dotCount=1,opacity=1,onClick,userData,raycast}) {
+export function DashDotLine({points,color,lineWidth,renderOrder,dotCount=1,opacity=1,depthTest=false,onClick,userData,raycast}) {
   const group=useRef(null)
   const lastProjection=useRef(null)
   const lastRefresh=useRef(-Infinity)
@@ -127,7 +127,7 @@ export function DashDotLine({points,color,lineWidth,renderOrder,dotCount=1,opaci
   return <group ref={group}>
     {marks.dashes.length>0&&<DreiLine points={marks.dashes} onClick={onClick} raycast={raycast}
       userData={{...userData,inspectionPaths:userData?.inspectionPaths??paths,inspectionCurve:onClick?.inspectionCurve}}
-      segments color={color} lineWidth={Math.max(1,lineWidth*.7)} depthTest={false} depthWrite={false} transparent opacity={opacity} renderOrder={renderOrder}/>}
-    {marks.dots.length>0&&<RoundDots positions={marks.dots} color={color} renderOrder={renderOrder} opacity={opacity}/>}
+      segments color={color} lineWidth={Math.max(1,lineWidth*.7)} depthTest={depthTest} depthWrite={false} transparent opacity={opacity} renderOrder={renderOrder}/>}
+    {marks.dots.length>0&&<RoundDots positions={marks.dots} color={color} renderOrder={renderOrder} opacity={opacity} depthTest={depthTest}/>}
   </group>
 }

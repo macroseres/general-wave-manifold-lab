@@ -14,6 +14,13 @@ export function rarefactionFieldSvgColor(branch) {
   return `light-dark(${rarefactionFieldColors.light[branch]}, ${rarefactionFieldColors.dark[branch]})`
 }
 
+/** three.js reads no CSS functions: the plain colour of a light-dark() pair or of the text token. */
+export function plainColor(color,lightTheme=false){
+  if(color==='var(--gwml-text-primary)')return lightTheme?'#18222f':'#f5f7fb'
+  const pair=/^light-dark\((.+?),\s*(.+)\)$/.exec(color??'')
+  return pair?pair[lightTheme?1:2].trim():color
+}
+
 export const waveColors = {
   characteristicFast: '#f08080',
   characteristicSlow: '#87cefa',

@@ -1,0 +1,234 @@
+import {useEffect,useImperativeHandle,useMemo,useRef,useState} from 'react'
+import {Canvas,useFrame,useThree} from '@react-three/fiber'
+import {OrbitControls} from '@react-three/drei'
+import {Quaternion,Vector3} from 'three'
+import {pointCard} from '../config/pointCards.js'
+import {scientificCurveStyle} from '../config/scientificCurveRules.js'
+import {plainColor} from '../config/waveColors.js'
+import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere} from '../geometry/state/stateSphere.js'
+import {zoomPositionAroundTarget} from './scene/cameraZoom.js'
+import {curveOccupancy,labelSize,mergeCoincidentLabels,separateLabels} from './scene/labelLayout.js'
+import {PointLabels} from './scene/PointLabels.jsx'
+import {screenCurveSegments} from './scene/screenCurves.js'
+import {DashDotLine,Line} from './scene/shared.jsx'
+import ScientificPoint3D from './ScientificPoint3D.jsx'
+
+const FOV=30,CURVE_LIFT=1.003,BACK_OPACITY=.2
+const up=new Vector3(0,1,0)
+
+/** A point of the unit sphere is in front when the camera is above its tangent plane. */
+const facing=(position,camera)=>position[0]*camera.position.x+position[1]*camera.position.y+position[2]*camera.position.z>1
+
+/** Fewer samples for the faint pass: the round joints of a thick line overlap, and add up when they are close. */
+function thinned(path){
+  const kept=[path[0]]
+  path.forEach((point,i)=>{
+    const last=kept.at(-1)
+    if(i===path.length-1||Math.hypot(point[0]-last[0],point[1]-last[1],point[2]-last[2])>=.025)kept.push(point)
+  })
+  return kept
+}
+
+/** One curve: strong in front of the sphere, faint where the sphere covers it. */
+function SphereLine({paths,color,kind='locus',width,opacity=1,ghost=true,renderOrder=10}){
+  const style=scientificCurveStyle(kind,'3d')
+  const lineWidth=width??style.lineWidth
+  const backPaths=useMemo(()=>ghost?paths.map(thinned):[],[paths,ghost])
+  const draw=(path,key,back)=>{
+    const props={points:path,color,lineWidth,opacity:opacity*(back?BACK_OPACITY:1),depthTest:!back,renderOrder:back?2:renderOrder}
+    return kind==='composite'?<DashDotLine key={key} {...props}/>
+      :<Line key={key} {...style} {...props} transparent depthWrite={false} raycast={()=>null}/>
+  }
+  return paths.map((path,i)=><group key={i}>{ghost&&draw(backPaths[i],'back',true)}{draw(path,'front',false)}</group>)
+}
+
+const lifted=paths=>paths.map(path=>path.map(point=>point.map(value=>value*CURVE_LIFT)))
+
+function SphereCurve({points,scale,...style}){
+  const paths=useMemo(()=>lifted(sphereCurve(points,scale)),[points,scale])
+  return <SphereLine paths={paths} {...style}/>
+}
+
+/** Sense of travel at the middle of an arc. */
+function SphereArrow({points,scale,color}){
+  const arrow=useMemo(()=>{
+    const path=sphereCurve(points,scale).sort((a,b)=>b.length-a.length)[0]
+    if(!path||path.length<3)return null
+    const at=Math.floor(path.length/2),position=new Vector3(...path[at])
+    const direction=new Vector3(...path[at+1]).sub(new Vector3(...path[at-1]))
+    if(!(direction.lengthSq()>0))return null
+    return {position:position.multiplyScalar(1.008),quaternion:new Quaternion().setFromUnitVectors(up,direction.normalize())}
+  },[points,scale])
+  return arrow&&<mesh {...arrow} renderOrder={16} raycast={()=>null}>
+    <coneGeometry args={[.017,.055,16]}/><meshBasicMaterial color={color} transparent depthWrite={false}/>
+  </mesh>
+}
+
+function SpherePoint({position,color,shape}){
+  const front=useRef(null),back=useRef(null)
+  useFrame(({camera})=>{
+    const visible=facing(position,camera)
+    if(front.current)front.current.visible=visible
+    if(back.current)back.current.visible=!visible
+  })
+  return <group position={position}>
+    <group ref={front}><ScientificPoint3D radius={.03} color={color} shape={shape}/></group>
+    <group ref={back} visible={false}><mesh renderOrder={3} raycast={()=>null}><sphereGeometry args={[.018,16,12]}/>
+      <meshBasicMaterial color={color} transparent opacity={.35} depthTest={false} depthWrite={false}/></mesh></group>
+  </group>
+}
+
+const RIM=Array.from({length:181},(_,i)=>[Math.cos(i*Math.PI/90),Math.sin(i*Math.PI/90),0])
+
+/** The visible edge of the sphere: the circle where the lines of sight touch it. */
+function SphereRim({color}){
+  const ring=useRef(null)
+  useFrame(({camera})=>{
+    const distance=camera.position.length()
+    if(!ring.current||!(distance>1))return
+    ring.current.position.copy(camera.position).multiplyScalar(1/distance**2)
+    ring.current.scale.setScalar(Math.sqrt(1-1/distance**2))
+    ring.current.quaternion.copy(camera.quaternion)
+  })
+  return <group ref={ring}><Line points={RIM} color={color} lineWidth={1.4} transparent opacity={.6} depthTest={false} depthWrite={false} renderOrder={5} raycast={()=>null}/></group>
+}
+
+/** Places for the name of a curve: evenly along it, away from its ends and from N, where curves crowd. */
+function namePlaces(path){
+  const places=[]
+  let travelled=.09
+  path.forEach((point,i)=>{
+    if(i)travelled+=Math.hypot(...point.map((value,k)=>value-path[i-1][k]))
+    if(travelled<.15||point[2]<-.93)return
+    travelled=0
+    places.push(point)
+  })
+  return places.length?places:[path[Math.floor(path.length/2)]]
+}
+
+/**
+ * Labels in screen space. A point keeps its label while it is in front (the Riemann states, always); a curve is named at the
+ * place in front that is furthest from the other names, and keeps it while it stays in front.
+ */
+function SphereLabels({points,marks,curves,scale,onLabels}){
+  const {camera,size,scene}=useThree(),last=useRef(-Infinity),previous=useRef(''),places=useRef(new Map()),chosen=useRef(new Map())
+  const named=useMemo(()=>curves.filter(curve=>curve.tex).map(curve=>({id:curve.id,tex:curve.tex,color:curve.color,description:curve.name,
+    candidates:sphereCurve(curve.points,scale).flatMap(namePlaces)})),[curves,scale])
+  useFrame(({clock,invalidate})=>{
+    if(clock.elapsedTime-last.current<.05){invalidate();return}
+    last.current=clock.elapsedTime
+    const project=(q,position)=>{
+      const v=new Vector3(...position).project(camera)
+      const x=Math.round((v.x+1)*size.width/2),y=Math.round((1-v.y)*size.height/2)
+      const {width,height}=labelSize(q.tex)
+      return {anchorX:x,anchorY:y,x,y,width,height,id:q.id??q.tex,tex:q.tex,color:q.labelColor??q.color,priority:q.priority??1}
+    }
+    const pointLabels=mergeCoincidentLabels(points.filter(q=>q.tex&&(q.alwaysNamed||facing(q.position,camera)))
+      .map(q=>({...project(q,q.position),...pointCard(q)})))
+    pointLabels.push(...marks.filter(q=>facing(q.position,camera)).map(q=>({...project(q,q.position),...pointCard(q)})))
+    const taken=pointLabels.map(({anchorX,anchorY})=>[anchorX,anchorY]),curveLabels=[],names=new Set()
+    const distance=length=>position=>(position[0]*camera.position.x+position[1]*camera.position.y+position[2]*camera.position.z)/length
+    const height=distance(camera.position.length())
+    for(const curve of named){
+      if(names.has(curve.tex))continue
+      const visible=curve.candidates.map((position,index)=>({position,index})).filter(({position})=>height(position)>.4)
+      if(!visible.length)continue
+      const kept=visible.find(({index})=>index===chosen.current.get(curve.id))
+      const room=({position})=>{const at=project(curve,position);return Math.min(200,...taken.map(([x,y])=>Math.hypot(x-at.x,y-at.y)))}
+      const best=kept??visible.map(option=>({...option,room:room(option)})).reduce((a,b)=>b.room>a.room?b:a)
+      chosen.current.set(curve.id,best.index)
+      const label=project(curve,best.position)
+      names.add(curve.tex);taken.push([label.x,label.y])
+      curveLabels.push({...label,priority:0,fullTex:curve.tex,description:curve.description})
+    }
+    const labels=[...pointLabels,...curveLabels]
+    const positions=separateLabels(labels,size,{curves:curveOccupancy(labels.length?screenCurveSegments(scene,camera,size):[]),previous:places.current})
+    places.current=new Map(positions.map(label=>[label.id,label.place]))
+    const key=JSON.stringify(positions)
+    if(key!==previous.current){previous.current=key;onLabels(positions)}
+  })
+  return null
+}
+
+function SphereLabelLayer({apiRef}){
+  const [labels,setLabels]=useState([])
+  useImperativeHandle(apiRef,()=>setLabels,[])
+  return <PointLabels labels={labels}/>
+}
+
+function SphereCamera({apiRef}){
+  const controls=useRef(null),moved=useRef(false)
+  const {camera,size,invalidate}=useThree()
+  const front=()=>{
+    camera.position.set(0,0,sphereCameraDistance(FOV,size.width/size.height))
+    camera.up.set(0,1,0)
+    controls.current?.target.set(0,0,0)
+    controls.current?.update()
+    invalidate()
+  }
+  // Until the sphere is turned, a new window size keeps it whole and seen from the front.
+  useEffect(()=>{if(!moved.current)front()})
+  useImperativeHandle(apiRef,()=>({
+    reset:()=>{moved.current=false;front()},
+    zoom:factor=>{
+      const next=zoomPositionAroundTarget(camera.position,undefined,factor)
+      const length=next&&Math.hypot(next.x,next.y,next.z)
+      if(!(length>1.25&&length<14))return
+      moved.current=true
+      camera.position.set(next.x,next.y,next.z)
+      controls.current?.update()
+      invalidate()
+    },
+  }))
+  return <OrbitControls ref={controls} makeDefault enablePan={false} enableDamping dampingFactor={.12}
+    rotateSpeed={.7} minDistance={1.25} maxDistance={14} onStart={()=>{moved.current=true}}/>
+}
+
+/**
+ * The state plane on a sphere (stereographic projection): the same curves and states as the plane
+ * and the disk, with (0, 0) in front and infinity behind. It shows Estados only, never the wave manifold.
+ */
+export default function StateSphere({apiRef,curves,points,scale=1,showAxes=true,lightTheme=false,placement=null,onPlace}){
+  const labelLayer=useRef(null)
+  const ink=lightTheme?'#334155':'#cbd5e1'
+  const unit=sphereGridUnit(scale)
+  const grid=useMemo(()=>[.5,1,2,4].flatMap(k=>['u','v'].flatMap(axis=>[k,-k].flatMap(value=>lifted(sphereGridLine(axis,value*unit,scale))))),[scale,unit])
+  const axes=useMemo(()=>['u','v'].flatMap(axis=>lifted(sphereGridLine(axis,0,scale))),[scale])
+  const shownCurves=curves.map(curve=>({...curve,color:plainColor(curve.color,lightTheme)}))
+  const shownPoints=[
+    ...points.map(q=>({...q,labelColor:lightTheme?'#18222f':undefined,color:plainColor(q.color,lightTheme),position:stateToSphere(q.point,scale)})),
+    {id:'infinity',tex:String.raw`N=\infty`,position:[...SPHERE_INFINITY],color:ink,fullTex:String.raw`N:\ |(u,v)|\to\infty`,description:'O infinito do plano de estados'},
+  ]
+  const axisLabels=showAxes?[
+    {id:'axis-u',tex:'u',position:stateToSphere([1.45*scale,0],scale),color:ink,fullTex:'v=0',description:'Eixo u',priority:0},
+    {id:'axis-v',tex:'v',position:stateToSphere([0,1.45*scale],scale),color:ink,fullTex:'u=0',description:'Eixo v',priority:0},
+    ...['u','v'].flatMap(axis=>[-4,-2,-1,1,2,4].map(k=>{
+      const value=k*unit
+      return {id:`tick-${axis}-${k}`,tex:String(value),position:stateToSphere(axis==='u'?[value,0]:[0,value],scale),color:ink,fullTex:`${axis}=${value}`,priority:0}
+    })),
+  ]:[]
+  return <div className="stateSphereStage" role="img" aria-label="Curvas e estados na esfera" style={{cursor:placement?'crosshair':'grab',...(lightTheme?{'--label-halo':'#f4f7fa'}:{})}}>
+    <Canvas frameloop="demand" dpr={[1,2]} camera={{fov:FOV,near:.05,far:40,position:[0,0,5]}} gl={{antialias:true,alpha:true}}>
+      <ambientLight intensity={lightTheme?1.7:1.4}/>
+      <directionalLight position={[3,4,6]} intensity={lightTheme?.9:1.1}/>
+      <SphereCamera apiRef={apiRef}/>
+      {/* Writes depth only: it is what hides the back of the curves. */}
+      <mesh renderOrder={-1} onClick={placement?event=>{
+        event.stopPropagation()
+        const state=event.delta<=4&&sphereToState(event.point.toArray(),scale)
+        if(state)onPlace?.(state)
+      }:undefined}><sphereGeometry args={[.997,128,96]}/><meshBasicMaterial colorWrite={false}/></mesh>
+      <mesh renderOrder={1} raycast={()=>null}><sphereGeometry args={[.9985,96,64]}/>
+        <meshStandardMaterial color={lightTheme?'#cfdbe4':'#22364a'} roughness={.8} transparent opacity={lightTheme?.55:.6} depthTest={false} depthWrite={false}/></mesh>
+      <SphereRim color={ink}/>
+      {showAxes&&<SphereLine paths={grid} color={ink} width={1} opacity={.16} ghost={false} renderOrder={4}/>}
+      {showAxes&&<SphereLine paths={axes} color={ink} width={1.4} opacity={.55} renderOrder={5}/>}
+      {shownCurves.map(({id,points:samples,color,kind,width,opacity,ghost,order})=>
+        <SphereCurve key={id} points={samples} scale={scale} {...{color,kind,width,opacity,ghost}} renderOrder={order}/>)}
+      {shownCurves.filter(curve=>curve.arrow).map(curve=><SphereArrow key={curve.id} points={curve.points} scale={scale} color={curve.color}/>)}
+      {shownPoints.map(({id,position,color,shape})=><SpherePoint key={id} {...{position,color,shape}}/>)}
+      <SphereLabels points={shownPoints} marks={axisLabels} curves={shownCurves} scale={scale} onLabels={labels=>labelLayer.current?.(labels)}/>
+    </Canvas>
+    <SphereLabelLayer apiRef={labelLayer}/>
+  </div>
+}

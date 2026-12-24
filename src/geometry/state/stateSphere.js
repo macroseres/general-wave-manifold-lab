@@ -1,0 +1,96 @@
+/**
+ * The state plane on a unit sphere, by stereographic projection. The plane touches the sphere at
+ * (u, v) = (0, 0), which faces the viewer at (0, 0, 1); the centre of projection N = (0, 0, -1) is
+ * the single point at infinity, behind. With u to the right and v upwards, the first view looks
+ * like the disk, and near the origin both agree. One scale for u and v keeps the angles.
+ */
+export const SPHERE_INFINITY=Object.freeze([0,0,-1])
+
+const read=q=>Array.isArray(q)?{u:q[0],v:q[1],atInfinity:false}:{u:q.u,v:q.v,atInfinity:Boolean(q.atInfinity)}
+
+/** State to sphere; `scale` is the state that a tangent plane at unit distance would show at length 1. */
+export function stateToSphere(q,scale=1){
+  const {u,v,atInfinity}=read(q)
+  if(atInfinity)return [...SPHERE_INFINITY]
+  const a=u/(2*scale),b=v/(2*scale),r2=a*a+b*b
+  return Number.isFinite(r2)?[2*a/(1+r2),2*b/(1+r2),(1-r2)/(1+r2)]:[...SPHERE_INFINITY]
+}
+
+/** Sphere to state; null at N. */
+export function sphereToState([x,y,z],scale=1){
+  const length=Math.hypot(x,y,z),depth=length+z
+  return depth>1e-9*length?[2*scale*x/depth,2*scale*y/depth]:null
+}
+
+/**
+ * Image of the straight segment a→b (b may be the point at infinity in the direction b-a), without a.
+ * The line is a circle through N, and equal angles seen from N are equal arcs of that circle.
+ */
+function segmentOnSphere(a,b,direction,scale,step){
+  const length=Math.hypot(...direction)
+  if(!(length>0))return [stateToSphere(b,scale)]
+  const [du,dv]=direction.map(value=>value/length)
+  const start=a.u*du+a.v*dv,foot={u:a.u-start*du,v:a.v-start*dv}
+  const height=Math.hypot(2*scale,foot.u,foot.v)
+  const from=Math.atan2(start,height),to=b.atInfinity?Math.PI/2:Math.atan2(start+length,height)
+  const count=Math.max(1,Math.ceil(2*Math.abs(to-from)/step))
+  return Array.from({length:count},(_,i)=>{
+    if(i===count-1)return stateToSphere(b,scale)
+    const s=height*Math.tan(from+(to-from)*(i+1)/count)
+    return stateToSphere({u:foot.u+s*du,v:foot.v+s*dv},scale)
+  })
+}
+
+/**
+ * A curve of the state plane as paths on the sphere. Samples on opposite far sides straddle a pole of
+ * the curve: they are joined through N when both are already near it, and otherwise the curve is broken.
+ */
+export function sphereCurve(points,scale=1,{step=Math.PI/60,joinDistance=.35}={}){
+  const paths=[]
+  let path=[],last=null
+  const flush=()=>{if(path.length>1)paths.push(path);path=[]}
+  const distance=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])
+  for(const raw of points??[]){
+    const q=read(raw)
+    if(!Number.isFinite(q.u)||!Number.isFinite(q.v)){flush();last=null;continue}
+    const image=stateToSphere(q,scale)
+    if(!last){path=[image];last=q;continue}
+    if(q.atInfinity&&last.atInfinity){last=q;continue}
+    if(q.atInfinity||last.atInfinity){
+      // The direction at infinity is a line, so either end of it may be given.
+      const finite=q.atInfinity?last:q,far=q.atInfinity?q:last
+      const side=far.u*finite.u+far.v*finite.v<0?-1:1
+      const ray=[stateToSphere(finite,scale),...segmentOnSphere(finite,{...far,atInfinity:true},[side*far.u,side*far.v],scale,step)]
+      path.push(...(q.atInfinity?ray:ray.reverse()).slice(1))
+      last=q
+      continue
+    }
+    const previous=path.at(-1),opposite=last.u*q.u+last.v*q.v<0&&
+      Math.min(Math.hypot(last.u,last.v),Math.hypot(q.u,q.v))>4/3*scale
+    if(opposite){
+      if(distance(previous,SPHERE_INFINITY)<joinDistance&&distance(image,SPHERE_INFINITY)<joinDistance)path.push([...SPHERE_INFINITY],image)
+      else{flush();path=[image]}
+    }else path.push(...segmentOnSphere(last,q,[q.u-last.u,q.v-last.v],scale,step))
+    last=q
+  }
+  flush()
+  return paths
+}
+
+/** The whole line u = value or v = value: a circle through N. */
+export function sphereGridLine(axis,value,scale=1){
+  const at=(t,atInfinity=false)=>axis==='u'?{u:atInfinity?0:value,v:t,atInfinity}:{u:t,v:atInfinity?0:value,atInfinity}
+  return sphereCurve([at(-1,true),at(0),at(1,true)],scale)
+}
+
+/** The round number (1, 2 or 5 times a power of ten) nearest to the scale: the unit of the grid. */
+export function sphereGridUnit(scale=1){
+  const base=10**Math.floor(Math.log10(scale))
+  return [1,2,5,10].map(n=>Number((n*base).toPrecision(1)))
+    .reduce((best,value)=>Math.abs(Math.log(value/scale))<Math.abs(Math.log(best/scale))?value:best)
+}
+
+/** Camera distance at which the unit sphere fills `share` of the smaller side of the view. */
+export function sphereCameraDistance(fov,aspect,share=.75){
+  return 1/Math.sin(Math.atan(share*Math.tan(fov*Math.PI/360)*Math.min(1,aspect||1)))
+}

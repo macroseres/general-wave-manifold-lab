@@ -1,0 +1,68 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere} from '../src/geometry/state/stateSphere.js'
+
+const near=(a,b,tolerance=1e-9)=>a.forEach((value,i)=>assert.ok(Math.abs(value-b[i])<tolerance,`${a} != ${b}`))
+const distance=(a,b)=>Math.hypot(...a.map((value,i)=>value-b[i]))
+
+test('the origin faces the viewer, u goes right, v goes up and infinity is behind',()=>{
+  near(stateToSphere([0,0]),[0,0,1])
+  near(stateToSphere({u:1,v:0,atInfinity:true}),SPHERE_INFINITY)
+  assert.ok(stateToSphere([1,0])[0]>0&&stateToSphere([0,1])[1]>0)
+  assert.ok(distance(stateToSphere([1e9,-1e9]),SPHERE_INFINITY)<1e-8)
+})
+
+test('near the origin the sphere seen from the front agrees with the disk',()=>{
+  for(const scale of [1,3]){
+    const [u,v]=[.05*scale,-.08*scale],[x,y]=stateToSphere([u,v],scale),norm=Math.hypot(1,u/scale,v/scale)
+    near([x,y],[u/scale/norm,v/scale/norm],1e-3)
+  }
+})
+
+test('states come back from the sphere',()=>{
+  for(const state of [[0,0],[1.22,.78],[-40,3],[.01,-7]])near(sphereToState(stateToSphere(state,2),2),state,1e-6)
+  assert.equal(sphereToState(SPHERE_INFINITY),null)
+})
+
+test('angles are kept',()=>{
+  const at=[1.3,-.7],h=1e-5,o=stateToSphere(at)
+  const tangent=([a,b])=>stateToSphere([at[0]+h*a,at[1]+h*b]).map((value,i)=>value-o[i])
+  const cosine=(a,b)=>a.reduce((sum,value,i)=>sum+value*b[i],0)/(Math.hypot(...a)*Math.hypot(...b))
+  assert.ok(Math.abs(cosine(tangent([1,0]),tangent([1,2]))-1/Math.sqrt(5))<1e-4)
+})
+
+test('a long segment stays on the line and is evenly sampled',()=>{
+  const [path]=sphereCurve([[-.5,1],[1e6,1]])
+  for(const p of path){
+    assert.ok(Math.abs(Math.hypot(...p)-1)<1e-9)
+    const state=sphereToState(p);if(state&&Math.abs(state[0])<1e4)assert.ok(Math.abs(state[1]-1)<1e-6)
+  }
+  path.slice(1).forEach((p,i)=>assert.ok(distance(p,path[i])<=Math.PI/60+1e-9))
+})
+
+test('whole lines are circles that close at infinity',()=>{
+  for(const [axis,value] of [['u',0],['u',2],['v',-1]]){
+    const [path,...rest]=sphereGridLine(axis,value)
+    assert.equal(rest.length,0)
+    near(path[0],SPHERE_INFINITY);near(path.at(-1),SPHERE_INFINITY)
+    assert.ok(path.some(p=>distance(p,stateToSphere(axis==='u'?[value,0]:[0,value]))<1e-9))
+    path.slice(1).forEach((p,i)=>assert.ok(distance(p,path[i])<=Math.PI/60+1e-9))
+  }
+})
+
+test('a pole joins through infinity only when both samples are near it',()=>{
+  const [joined,...rest]=sphereCurve([[10,0],[100,1],[-100,-1],[-10,0]])
+  assert.equal(rest.length,0)
+  assert.ok(joined.some(p=>distance(p,SPHERE_INFINITY)<1e-9))
+  assert.equal(sphereCurve([[0,0],[2,0],[-2,0],[-1,0]]).length,2)
+  assert.deepEqual(sphereCurve([]),[])
+})
+
+test('the grid keeps round numbers at any scale',()=>{
+  assert.deepEqual([.03,.3,1,1.3,1.6,8].map(sphereGridUnit),[.02,.2,1,1,2,10])
+})
+
+test('the first camera shows the whole sphere, also in a narrow view',()=>{
+  assert.ok(sphereCameraDistance(30,1.5)>1)
+  assert.ok(sphereCameraDistance(30,.6)>sphereCameraDistance(30,1.5))
+})
