@@ -443,6 +443,8 @@
   "Aguardando construção. Os diagnósticos por grupo aparecem após a busca.": "Waiting for construction. The diagnostics per group appear after the search.",
   "Aguardando solicitação de construção": "Waiting for a construction request",
   "Ajustar à geometria": "Fit to Geometry",
+  "Enquadrar a cadeia": "Fit the chain",
+  "Ajustar a janela para mostrar a cadeia inteira": "Adjust the window to show the whole chain",
   "Ajustar os limites da janela": "Adjust window limits",
   "Ajustar vista 3D": "Adjust 3D view",
   "Ajustar vista 3D enquadra os objetos visíveis. Use Escala 1:1 para dar o mesmo peso aos três eixos.": "Fit 3D View frames the visible objects. Use 1:1 Scale to give all three axes equal weight.",

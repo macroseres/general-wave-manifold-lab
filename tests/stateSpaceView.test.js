@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { axisLabel, axisTicks, fittedWindow, shockStopLabel, validWindow } from '../src/geometry/state/stateSpaceView.js'
+import { DEFAULT_DISK_VIEW, DEFAULT_STATE_WINDOW, axisLabel, axisTicks, chainWindow, fittedWindow, pointsInView, shockStopLabel, validWindow } from '../src/geometry/state/stateSpaceView.js'
 
 const close = (actual, expected, tolerance = 1e-12) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`)
@@ -49,6 +49,21 @@ test('fitted window always includes the selected state and required states', () 
   assert.ok(withFixed.uMin < 0 && withFixed.uMax > 5 && withFixed.vMin < 0 && withFixed.vMax > 5)
   const withRequired = fittedWindow(geometry, null, [[-3, 4]])
   assert.ok(withRequired.uMin < -3 && withRequired.vMax > 4)
+})
+
+test('the window of a chain shows all of it, and a chain already in view is recognised', () => {
+  const chain = [[0.59, -1.34], [1.9, 2.6], [0.55, -0.1]]
+  assert.equal(pointsInView(chain, DEFAULT_STATE_WINDOW), false)
+  assert.equal(pointsInView([[0.5, 0.5], [-0.5, -1]], DEFAULT_STATE_WINDOW), true)
+  assert.equal(pointsInView(chain, chainWindow(chain)), true)
+  // Long arcs are not trimmed, and very short chains keep a readable window.
+  const arc = Array.from({ length: 200 }, (_, i) => [i / 10, 0])
+  assert.equal(pointsInView(arc, chainWindow(arc)), true)
+  const point = chainWindow([[2, 3], [2, 3]])
+  assert.ok(validWindow(point) && point.uMax - point.uMin >= 0.12)
+  // The whole disk shows every finite state; magnified, it may not.
+  assert.equal(pointsInView(chain, { radial: true, disk: DEFAULT_DISK_VIEW }), true)
+  assert.equal(pointsInView(chain, { radial: true, disk: { ...DEFAULT_DISK_VIEW, k: 8 } }), false)
 })
 
 test('fitted window falls back to the supplied bounds when there is no geometry', () => {

@@ -189,6 +189,14 @@ const robustExtent=values=>{
   const pick=q=>a[Math.min(a.length-1,Math.max(0,Math.floor(q*(a.length-1))))]
   return a.length<20?[a[0],a[a.length-1]]:[pick(.05),pick(.95)]
 }
+const isState=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
+/** Whether the states [u, v] are all inside the plot, at least `margin` pixels from its edge. */
+export const pointsInView=(points,g,margin=12)=>points.filter(isState).every(([u,v])=>{
+  const x=sx({u,v},g),y=sy({u,v},g)
+  return x>=P+margin&&x<=W-P-margin&&y>=P+margin&&y<=H-P-margin
+})
+/** Window that shows every state of a chain, with room around it for the labels. */
+export const chainWindow=points=>fittedWindow({curves:[{points:points.filter(isState).map(([u,v])=>({u,v}))}]},null,points)
 export const fittedWindow=(g,fixedState=null,requiredStates=[])=>{
   // The viewport follows the rarefaction geometry, not the currently inspected point P in the wave manifold.
   // This keeps state selection independent from 3D inspection, even when P is near projective infinity.

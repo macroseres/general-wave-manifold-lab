@@ -90,7 +90,7 @@ import {stateSpaceProjection} from '../math/state/projections.js'
 import {rarefactionPortrait,rarefactionStateLayers} from '../geometry/state/rarefactionPortrait.js'
 import {clipStatePolyline, stateSpaceGeometry} from '../geometry/state/stateSpace.js'
 import {riemannHugoniotCurve,riemannHugoniotDisk} from '../geometry/state/riemannHugoniot.js'
-import {shockStopLabel, W, H, P, DISK_RADIUS, DEFAULT_DISK_VIEW, DEFAULT_STATE_WINDOW, clampDiskView, diskGrid, diskToPixel, pixelToDisk, zoomDiskView, fittedDiskScale, stateFromDisk, sx, sy, pathData, axisTicks, axisLabel, finiteNumber, validWindow, fittedWindow} from '../geometry/state/stateSpaceView.js'
+import {shockStopLabel, W, H, P, DISK_RADIUS, DEFAULT_DISK_VIEW, DEFAULT_STATE_WINDOW, clampDiskView, diskGrid, diskToPixel, pixelToDisk, zoomDiskView, fittedDiskScale, chainWindow, pointsInView, stateFromDisk, sx, sy, pathData, axisTicks, axisLabel, finiteNumber, validWindow, fittedWindow} from '../geometry/state/stateSpaceView.js'
 import {StateMathAnnotation} from './StateMathAnnotation.jsx'
 import PhysicalColumn from './PhysicalColumn.jsx'
 
@@ -471,18 +471,6 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
   useEffect(()=>{
     if(constructionRequested)onProfileCandidates?.(allProfiles)
   },[allProfiles,constructionRequested,onProfileCandidates])
-  // Each search, and each change of criterion, shows the chain the criterion selects;
-  // when it selects none, nothing is drawn until the user picks one in the list.
-  const autoSelected=useRef(null)
-  useEffect(()=>{
-    if(!constructionRequested||figure7Active||!allProfiles.length)return
-    const done=autoSelected.current
-    if(done?.profiles===allProfiles&&done.model===admissibilityModelId)return
-    autoSelected.current={profiles:allProfiles,model:admissibilityModelId}
-    if(requestedCandidateIndex>=0||solutionSelection.selected===null)return
-    onSelectCandidate?.(solutionSelection.selected)
-    revealSolutionFromEffect()
-  },[constructionRequested,figure7Active,allProfiles,admissibilityModelId,requestedCandidateIndex,solutionSelection,onSelectCandidate])
   // Phase portrait of the profile equation of one shock of the chain.
   const [showViscousPortrait,setShowViscousPortrait]=useWorkspacePreference('states.showViscousPortrait',false)
   const [viscousShockIndex,setViscousShockIndex]=useState(-1)
@@ -784,6 +772,30 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
     setWindowHistory(history=>history.slice(0,-1))
   }
   const restoreInitialWindow=()=>radial?applyDisk(DEFAULT_DISK_VIEW,{record:true}):applyWindow(DEFAULT_STATE_WINDOW,{record:true})
+  // The window is moved only when part of the chain is outside it, so a zoom
+  // that already shows the solution is kept; "Voltar à janela anterior" undoes it.
+  const frameChain=(candidate,geometry,{force=false}={})=>{
+    if(sphere||!candidate)return
+    const points=[candidate.left,candidate.right,...geometry.points,...geometry.junctions]
+    if(!force&&pointsInView(points,{...window,radial,disk}))return
+    if(radial)applyDisk({...disk,k:1,cx:0,cy:0},{record:true})
+    else applyWindow(chainWindow(points),{record:true})
+  }
+  // An example brings its own window.
+  const bringChainIntoView=useEffectEvent(candidate=>{if(!chainExample)frameChain(candidate,candidateStateGeometry(candidate,p))})
+  // Each search, and each change of criterion, shows the chain the criterion selects;
+  // when it selects none, nothing is drawn until the user picks one in the list.
+  const autoSelected=useRef(null)
+  useEffect(()=>{
+    if(!constructionRequested||figure7Active||!allProfiles.length)return
+    const done=autoSelected.current
+    if(done?.profiles===allProfiles&&done.model===admissibilityModelId)return
+    autoSelected.current={profiles:allProfiles,model:admissibilityModelId}
+    if(requestedCandidateIndex>=0||solutionSelection.selected===null)return
+    onSelectCandidate?.(solutionSelection.selected)
+    bringChainIntoView(allProfiles[solutionSelection.selected])
+    revealSolutionFromEffect()
+  },[constructionRequested,figure7Active,allProfiles,admissibilityModelId,requestedCandidateIndex,solutionSelection,onSelectCandidate])
   const canRestorePrevious=radial?diskHistory.length>0:windowHistory.length>0
   const centerStatePoint=([u,v])=>{
     const du=u-(window.uMin+window.uMax)/2
@@ -1442,7 +1454,10 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
   const comparisonProfile=comparisonIndex===selectedCandidateIndex?null:allProfiles[comparisonIndex]??null
   const selectChain=index=>{
     if(index===comparisonIndex)setComparisonIndex(-1)
-    if(index>=0)revealSolution()
+    if(index>=0){
+      revealSolution()
+      frameChain(allProfiles[index],candidateStateGeometry(allProfiles[index],p))
+    }
     onSelectCandidate?.(index)
   }
   const hasRiemannStates=Boolean(riemannStates?.left&&riemannStates?.right)
@@ -2028,6 +2043,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
       {activeProfile&&<details className="statePanelSection workspaceDisclosure chainPanelTrajectory" data-activity-section="chains" open>
         <summary>Cadeia selecionada</summary>
         <div className="statePanelSectionBody">
+          {!sphere&&<div className="chainPanelActions"><button type="button" title="Ajustar a janela para mostrar a cadeia inteira" onClick={()=>frameChain(activeProfile,chainGeometry,{force:true})}>Enquadrar a cadeia</button></div>}
           <StateChainInspection part="waves" candidate={activeProfile} classification={candidateClassifications[selectedCandidateIndex]} geometry={chainGeometry} p={p} onSegmentFocus={setFocusedChainSegment} admissibilityModel={admissibilityModelId} entropyPair={entropyPair}/>
         </div>
       </details>}
