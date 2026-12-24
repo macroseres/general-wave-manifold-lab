@@ -591,6 +591,8 @@
   "Plano": "Plane",
   "Disco": "Disk",
   "Esfera": "Sphere",
+  "Tangente": "Tangent",
+  "Plano tangente em (0, 0): cada raio sai de N, passa pelo estado na esfera e chega ao estado no plano": "Tangent plane at (0, 0): each ray leaves N, passes through the state on the sphere and reaches the state on the plane",
   "Eixo u": "u axis",
   "Eixo v": "v axis",
   "Projeção estereográfica: (0, 0) na frente, infinito atrás": "Stereographic projection: (0, 0) in front, infinity behind",

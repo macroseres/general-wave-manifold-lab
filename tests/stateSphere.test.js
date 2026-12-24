@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {stateDiscriminant} from '../src/math/characteristic/discriminantRegions.js'
 import {defaultCoefficients} from '../src/math/flux/quadraticFlux.js'
-import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereDiscriminantForms,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere} from '../src/geometry/state/stateSphere.js'
+import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereDiscriminantForms,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere,stateToTangentPlane,tangentPlaneCurve} from '../src/geometry/state/stateSphere.js'
 
 const near=(a,b,tolerance=1e-9)=>a.forEach((value,i)=>assert.ok(Math.abs(value-b[i])<tolerance,`${a} != ${b}`))
 const distance=(a,b)=>Math.hypot(...a.map((value,i)=>value-b[i]))
@@ -83,6 +83,19 @@ test('the discriminant on the sphere is the one of the plane',()=>{
   assert.ok(factor>0)
   for(const state of [[0,0],[.05,-.5],[-3,2],[40,-90]])
     assert.ok(Math.abs(delta(state)*factor-stateDiscriminant(state,p))<1e-9*(1+Math.hypot(...state)**2))
+})
+
+test('N, the point of the sphere and the point of the tangent plane are on one line',()=>{
+  for(const state of [[.59,-1.34],[-2,.3],[0,0]]){
+    const sphere=stateToSphere(state,1.4),plane=stateToTangentPlane(state,1.4),t=(sphere[2]+1)/2
+    near(sphere,plane.map((value,i)=>SPHERE_INFINITY[i]+t*(value-SPHERE_INFINITY[i])))
+  }
+})
+
+test('a curve on the tangent plane is cut at the square and not joined across infinity',()=>{
+  const curves=tangentPlaneCurve([[-1,.5],[1e5,.5],{u:1,v:0,atInfinity:true},[-1e5,.5],[-1.5,.5]],1,2)
+  assert.equal(curves.length,2)
+  for(const [x,y,z] of curves.flat()){assert.ok(Math.abs(x)<=2+1e-9&&Math.abs(y-.5)<1e-6);assert.equal(z,1)}
 })
 
 test('the grid keeps round numbers at any scale',()=>{

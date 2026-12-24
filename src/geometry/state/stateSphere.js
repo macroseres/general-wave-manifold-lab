@@ -1,4 +1,5 @@
 import {jacobian} from '../../math/flux/quadraticFlux.js'
+import {clipStatePolyline} from './stateSpace.js'
 
 /**
  * The state plane on a unit sphere, by stereographic projection. The plane touches the sphere at
@@ -90,6 +91,28 @@ export function sphereGridUnit(scale=1){
   const base=10**Math.floor(Math.log10(scale))
   return [1,2,5,10].map(n=>Number((n*base).toPrecision(1)))
     .reduce((best,value)=>Math.abs(Math.log(value/scale))<Math.abs(Math.log(best/scale))?value:best)
+}
+
+/** The state on the plane that touches the sphere at (0, 0, 1): on the line from N through its image. */
+export function stateToTangentPlane(q,scale=1){
+  const {u,v}=read(q)
+  return [u/scale,v/scale,1]
+}
+
+/** A curve on the square |x|, |y| ≤ half of the tangent plane, broken where it goes through infinity. */
+export function tangentPlaneCurve(points,scale=1,half=2){
+  const pieces=[]
+  for(const path of sphereCurve(points,scale)){
+    let piece=[]
+    for(const image of [...path,null]){
+      const state=image&&sphereToState(image)
+      if(state&&Math.hypot(...state)<1e3){piece.push({u:state[0],v:state[1]});continue}
+      if(piece.length>1)pieces.push(piece)
+      piece=[]
+    }
+  }
+  return pieces.flatMap(piece=>clipStatePolyline(piece,{uMin:-half,uMax:half,vMin:-half,vMax:half}))
+    .filter(piece=>piece.length>1).map(piece=>piece.map(({u,v})=>[u,v,1]))
 }
 
 /** Where a line of sight first meets the unit sphere; outside it, the nearest place on the visible edge. */

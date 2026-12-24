@@ -488,6 +488,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
   const compositeLiu=useMemo(()=>classifyCompositeEvidence(classifyCompositeLiu(sonicConnections,finiteContacts,seededForwardLiu,backwardLiu)),[sonicConnections,finiteContacts,seededForwardLiu,backwardLiu])
   const svgRef=useRef(null)
   const sphereApi=useRef(null)
+  const [showTangentPlane,setShowTangentPlane]=useWorkspacePreference('states.tangentPlane',false)
   // The sphere draws the data of the disk, which cover the whole plane.
   const showPlaneAs=mode=>{
     if(mode==='sphere'&&inspectCurves)toggleCurveInspection()
@@ -2382,6 +2383,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
         <button type="button" aria-pressed={!radial} onClick={()=>showPlaneAs('plane')}>Plano</button>
         <button type="button" aria-pressed={radial&&!sphere} onClick={()=>showPlaneAs('disk')}>Disco</button>
         <button type="button" title="Projeção estereográfica: (0, 0) na frente, infinito atrás" aria-pressed={sphere} onClick={()=>showPlaneAs('sphere')}>Esfera</button>
+        {sphere&&<button type="button" title="Plano tangente em (0, 0): cada raio sai de N, passa pelo estado na esfera e chega ao estado no plano" aria-pressed={showTangentPlane} onClick={()=>setShowTangentPlane(value=>!value)}>Tangente</button>}
         </div><div className="workspaceToolbarGroup" role="group" aria-label="Projeções">
         <button type="button" title="Selecionar projeção π₋" aria-label="Projeção π₋" aria-pressed={stateProjection==='minus'} className={stateProjection==='minus'?'active':''} onClick={()=>setStateProjection('minus')}><MathLabel>{String.raw`\pi_-`}</MathLabel></button>
         <button type="button" title="Selecionar projeção π₊" aria-label="Projeção π₊" aria-pressed={stateProjection==='plus'} className={stateProjection==='plus'?'active':''} onClick={()=>setStateProjection('plus')}><MathLabel>{String.raw`\pi_+`}</MathLabel></button>
@@ -2665,7 +2667,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
       {placement&&cursorPoint&&<g data-plot-keep="" aria-label={`Prévia de ${placement==='left'?'U L':'U R'}`} pointerEvents="none" opacity="0.55"><ScientificStateMarker side={placement} x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)} radius={STATE_MARKER_SIZE_2D.preview} fill={placement==='left'?'#ff9f0a':'#30d158'} preview/><StateMathAnnotation x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)+13} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)-13} tex={placement==='left'?String.raw`U_L`:String.raw`U_R`}/></g>}
       </g>
 </svg>
-      {sphereDrawing&&<Suspense fallback={<div className="stateSphereStage"/>}><StateSphere apiRef={sphereApi} {...sphereDrawing} field={showRarefactionField&&!plotIsolated?sphereField:null} regionsOf={showDiscriminant&&!plotIsolated?p:null} scale={Math.max(disk.su,disk.sv)}
+      {sphereDrawing&&<Suspense fallback={<div className="stateSphereStage"/>}><StateSphere apiRef={sphereApi} {...sphereDrawing} field={showRarefactionField&&!plotIsolated?sphereField:null} tangentPlane={showTangentPlane} regionsOf={showDiscriminant&&!plotIsolated?p:null} scale={Math.max(disk.su,disk.sv)}
         showAxes={showAxes} lightTheme={lightTheme} placement={placement}
         onMoveState={onChangeRiemannState} previewHugoniot={previewHugoniot}
         onPlace={coords=>{onChangeRiemannState?.(placement,coords);setPlacement(null);setCursorPoint(null)}}/></Suspense>}
