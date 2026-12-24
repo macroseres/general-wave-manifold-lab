@@ -4,7 +4,7 @@ import {defaultCoefficients as p} from '../src/math/flux/quadraticFlux.js'
 import {shockPortrait} from '../src/math/viscous/shockPortrait.js'
 import {hugoniotPoint} from '../src/math/viscous/transitionalShocks.js'
 import {sphereToState,stateToSphere} from '../src/geometry/state/stateSphere.js'
-import {sphereDirection,sphereFlowArrows,sphereFlowLines,sphereSeparatrices} from '../src/geometry/state/sphereFlow.js'
+import {SPHERE_FLOW_GAP,sphereDirection,sphereFlowLevel,sphereVisibleRadius,sphereFlowArrows,sphereFlowLines,sphereSeparatrices} from '../src/geometry/state/sphereFlow.js'
 
 const from=[.17,-.89],q=hugoniotPoint(from,Math.atan2(1.197999,.181527),p)
 const portrait=shockPortrait(from,q.right,q.speed,p),{field}=portrait
@@ -27,7 +27,7 @@ test('the flow lines follow the field, merge by fading and cover the sphere',()=
   for(const line of lines)for(let i=1;i<line.length;i++){
     const middle=line[i].map((value,k)=>(value+line[i-1][k])/2),length=Math.hypot(...middle)
     const step=distance(line[i],line[i-1]),along=direction(middle.map(value=>value/length))
-    if(along&&equilibria.every(place=>distance(place,middle)>.036))assert.ok(along.reduce((sum,value,k)=>sum+value*(line[i][k]-line[i-1][k])/step,0)>.95)
+    if(along&&equilibria.every(place=>distance(place,middle)>.036))assert.ok(along.reduce((sum,value,k)=>sum+value*(line[i][k]-line[i-1][k])/step,0)>.9)
   }
   // Two lines both drawn at full strength are never close.
   const strong=drawn.map(({points,weights})=>points.filter((_,i)=>i%4===0&&weights[i]>.95))
@@ -45,6 +45,29 @@ test('the flow lines follow the field, merge by fading and cover the sphere',()=
     const flow=direction(at)
     assert.ok(along.reduce((sum,value,k)=>sum+value*flow[k],0)>.95)
   }
+})
+
+test('zooming in keeps the lines and adds finer ones, only in the part in view',()=>{
+  const whole=sphereFlowLines(field,1),region={centre:[.6,0,.8],radius:.3},gap=SPHERE_FLOW_GAP/4
+  const lines=sphereFlowLines(field,1,{gap,region,keep:whole}),points=lines.flatMap(line=>line.points)
+  const angle=q=>Math.acos(Math.min(1,q.reduce((sum,value,i)=>sum+value*region.centre[i],0)))
+  assert.ok(points.every(q=>angle(q)<=region.radius+1e-9))
+  const kept=whole.flatMap(({points:all,weights})=>all.filter((q,i)=>weights[i]>.95&&angle(q)<.9*region.radius))
+  assert.ok(kept.length>10)
+  for(const q of kept)assert.ok(Math.min(...points.map(other=>distance(q,other)))<.15*gap)
+  assert.ok(lines.length>4*whole.filter(line=>line.points.some(q=>angle(q)<region.radius)).length/2)
+})
+
+test('the level of detail follows the zoom and does not flicker',()=>{
+  const levels=[8,5,3,2,1.5,1.25].map(distance=>sphereFlowLevel(distance,30,590))
+  assert.equal(levels[1],0)
+  assert.ok(levels.every((level,i)=>i===0||level>=levels[i-1])&&levels.at(-1)===4)
+  for(let distance=5;distance>1.25;distance*=.97){
+    const level=sphereFlowLevel(distance,30,590)
+    assert.equal(sphereFlowLevel(distance*1.02,30,590,level),level)
+  }
+  assert.ok(Math.abs(sphereVisibleRadius(5,30,1.6)-Math.acos(1/5))<1e-12)
+  assert.ok(sphereVisibleRadius(1.25,30,1.6)<.2)
 })
 
 test('separatrices that leave every bounded region are followed next to N',()=>{

@@ -25,23 +25,68 @@ export function sphereDirection(field,scale=1){
 
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 
-/** Places spread over the whole sphere, from the front to N. */
-const spread=count=>Array.from({length:count},(_,k)=>{
-  const z=1-(2*k+1)/count,r=Math.sqrt(1-z*z),angle=k*Math.PI*(3-Math.sqrt(5))
-  return [r*Math.cos(angle),r*Math.sin(angle),z]
-})
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+
+/** Places about `gap` apart over the sphere, from `centre` outwards to the angle `radius`. */
+function spread(gap,{centre=[0,0,1],radius=Math.PI}={}){
+  const depth=1-Math.cos(radius),count=Math.ceil(8*depth/gap**2)
+  const aside=cross(Math.abs(centre[0])<.8?[1,0,0]:[0,1,0],centre),length=Math.hypot(...aside)
+  const x=aside.map(value=>value/length),y=cross(centre,x)
+  return Array.from({length:count},(_,k)=>{
+    const z=1-depth*(k+.5)/count,r=Math.sqrt(1-z*z),angle=k*Math.PI*(3-Math.sqrt(5)),a=r*Math.cos(angle),b=r*Math.sin(angle)
+    return centre.map((value,i)=>z*value+a*x[i]+b*y[i])
+  })
+}
+
+/** Pieces of the paths whose points are within `radius` of `centre`. */
+function clipToCap(paths,{centre,radius}){
+  const least=Math.cos(Math.min(Math.PI,radius)),pieces=[]
+  for(const path of paths){
+    let piece=[]
+    for(const q of [...path,null]){
+      if(q&&dot(q,centre)>=least){piece.push(q);continue}
+      if(piece.length>1)pieces.push(piece)
+      piece=[]
+    }
+  }
+  return pieces
+}
+
+/** Gap of the flow lines over the whole sphere, and how many times zooming in may halve it. */
+export const SPHERE_FLOW_GAP=.13
+const FINEST_LEVEL=4,GAP_PIXELS=35
+
+/**
+ * How finely to draw the flow for a camera at `distance` from the centre: at each level the gap is
+ * half, so that lines stay about as far apart on the screen. `current` is kept near a change of level.
+ */
+export function sphereFlowLevel(distance,fov,height,current=0){
+  const pixels=height/2/Math.tan(fov*Math.PI/360)/Math.max(1e-3,distance-1)
+  const level=Math.log2(SPHERE_FLOW_GAP*pixels/GAP_PIXELS)
+  return Math.abs(level-current)<.65?current:Math.max(0,Math.min(FINEST_LEVEL,Math.round(level)))
+}
+
+/** Angle, from the direction of the camera, of the part of the sphere that the view can show. */
+export function sphereVisibleRadius(distance,fov,aspect){
+  const corner=Math.atan(Math.tan(fov*Math.PI/360)*Math.hypot(1,aspect)),reach=distance*Math.sin(corner)
+  return reach>=1?Math.acos(1/distance):Math.asin(reach)-corner
+}
 
 /**
  * Flow lines of a planar field on the unit sphere, about `gap` apart there, in the sense of the flow.
  * They end next to N. `drawn` are curves of states already on the sphere, which the lines respect.
+ * With a `region`, {centre, radius}, only that part is filled; `keep` are the lines of the whole sphere,
+ * which stay in place there while finer ones appear between them.
  */
-export function sphereFlowLines(field,scale=1,{gap=.13,step=.012,maxLength=8,drawn=[]}={}){
-  return evenStreamlines({direction:sphereDirection(field,scale),advance,side:cross},
-    {gap,step,maxLength,places:spread(Math.ceil(16/gap**2)),drawn:drawn.flatMap(points=>sphereCurve(points,scale))})
+export function sphereFlowLines(field,scale=1,{gap=SPHERE_FLOW_GAP,step=.09*gap,maxLength=8,drawn=[],region=null,keep=[]}={}){
+  const paths=drawn.flatMap(points=>sphereCurve(points,scale)),least=region&&Math.cos(region.radius)
+  return evenStreamlines({direction:sphereDirection(field,scale),advance,side:cross,...(region?{inside:q=>dot(q,region.centre)>=least}:{})},
+    {gap,step,maxLength,places:spread(gap,region??{}),drawn:region?clipToCap(paths,{...region,radius:region.radius+.06}):paths,
+      first:keep.flatMap(({points,weights})=>points.filter((_,i)=>i%4===0&&weights[i]>.95))})
 }
 
 /** Arrowheads of the lines: their places on the sphere and unit directions along the flow. */
-export const sphereFlowArrows=(lines,{spacing=.55,apart=.115,step=.012}={})=>streamlineArrows(lines,{spacing,apart,step})
+export const sphereFlowArrows=(lines,{gap=SPHERE_FLOW_GAP,spacing=4.2*gap,apart=.9*gap,step=.09*gap}={})=>streamlineArrows(lines,{spacing,apart,step})
 
 /**
  * States that continue an orbit, stopped far from the origin, until next to N. Empty when it does not

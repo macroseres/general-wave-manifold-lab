@@ -1,5 +1,10 @@
 const dot=(a,b)=>a.reduce((sum,value,i)=>sum+value*b[i],0)
-const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],(a[2]??0)-(b[2]??0))
+// Written out: these run millions of times, and Math.hypot is many times slower.
+const distance2=(a,b)=>{
+  const x=a[0]-b[0],y=a[1]-b[1],z=a.length<3?0:a[2]-b[2]
+  return x*x+y*y+z*z
+}
+const distance=(a,b)=>Math.sqrt(distance2(a,b))
 
 /** Points of a curve, by their place, to ask quickly whether any of them is near. */
 function pointIndex(size){
@@ -14,13 +19,18 @@ function pointIndex(size){
     /** Distance to the nearest point closer than `radius`, or `radius`; with `any`, to the first one found. */
     nearest(q,radius,any=false){
       const [x,y,z]=[at(q[0]),at(q[1]),at(q[2]??0)],flat=q.length<3
-      let least=radius
-      for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=flat?0:-1;k<=(flat?0:1);k++)
-        for(const other of cells.get(key(x+i,y+j,z+k))??[]){
-          least=Math.min(least,distance(other,q))
-          if(any&&least<radius)return least
+      const enough=radius*radius
+      let least=enough
+      for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=flat?0:-1;k<=(flat?0:1);k++){
+        const cell=cells.get(key(x+i,y+j,z+k))
+        if(cell)for(const other of cell){
+          const d2=distance2(other,q)
+          if(d2>=least)continue
+          least=d2
+          if(any)return Math.sqrt(least)
         }
-      return least
+      }
+      return least<enough?Math.sqrt(least):radius
     },
   }
 }
@@ -54,21 +64,21 @@ const dense=(path,step)=>path.flatMap((q,i)=>{
  * as separatrices: the lines start beside them too and never run over them.
  * Each line is {points, weights}. The weight, from 1 to 0, tells how strongly to draw it: a line fades
  * as it closes in on one already there, so that lines merge instead of piling up or stopping short.
+ * `first` are places for lines to go through before any other: they keep the lines of an earlier drawing.
  * `surface` has the unit `direction`, `advance` along it, the direction to the `side`, and `inside`.
  */
-export function evenStreamlines(surface,{gap,step,maxLength,places,drawn=[],touch=.09,full=.6,turn=.35,shortest=1.5}){
+export function evenStreamlines(surface,{gap,step,maxLength,places,first=[],drawn=[],touch=.09,full=.6,turn=.35,shortest=1.5}){
   const {direction,advance,side,inside=()=>true}=surface
   // A faded stretch keeps new lines from starting there, but neither stops nor fades the others.
   const index=pointIndex(gap),visible=pointIndex(gap)
   const half=(seed,sense)=>{
-    const points=[],apart=Math.ceil(3*turn*gap/step)
+    const points=[],apart=Math.ceil(3*turn*gap/step),behind=pointIndex(turn*gap)
     let q=seed
     while(points.length*step<maxLength/2){
       const next=flowStep(surface,q,sense*step)
       if(!next||!inside(next)||!visible.free(next,touch*gap))break
-      let returns=false
-      for(let i=0;i<points.length-apart&&!returns;i+=2)returns=distance(points[i],next)<turn*gap
-      if(returns){points.returned=true;break}
+      if(points.length>apart)behind.add(points[points.length-1-apart])
+      if(!behind.free(next,turn*gap)){points.returned=true;break}
       points.push(next);q=next
     }
     return points
@@ -90,13 +100,14 @@ export function evenStreamlines(surface,{gap,step,maxLength,places,drawn=[],touc
     const fade=Math.ceil(gap/2/step),last=line.length-1
     const weights=line.map((q,i)=>smooth(Math.min((visible.nearest(q,full*gap)/gap-touch)/(full-touch),
       back.returned?i/fade:1,ahead.returned?(last-i)/fade:1)))
-    line.forEach((q,i)=>{index.add(q);if(weights[i]>.5)visible.add(q)})
+    line.forEach((q,i)=>{if(i%3===0)index.add(q);if(weights[i]>.5)visible.add(q)})
     lines.push({points:line,weights})
     seedBeside(line)
   }
   const drain=()=>{for(let k=0;k<seeds.length;k++)grow(seeds[k]);seeds.length=0}
   const obstacles=drawn.map(path=>dense(path,step/2))
-  obstacles.forEach(path=>path.forEach(q=>{index.add(q);visible.add(q)}))
+  obstacles.forEach(path=>path.forEach((q,i)=>{if(i%5===0)index.add(q);visible.add(q)}))
+  first.forEach(grow)
   obstacles.forEach(seedBeside);drain()
   for(const place of places){grow(place);if(seeds.length)drain()}
   return lines

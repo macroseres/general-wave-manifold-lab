@@ -7,7 +7,7 @@ import {scientificCurveStyle} from '../config/scientificCurveRules.js'
 import {plainColor,rarefactionFieldColors} from '../config/waveColors.js'
 import {locusPresentation} from '../geometry/sharedProjectedLoci.js'
 import {SPHERE_INFINITY,closestOnSphereCurve,sphereCameraDistance,sphereCurve,sphereDiscriminantForms,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere,stateToTangentPlane,tangentPlaneCurve} from '../geometry/state/stateSphere.js'
-import {sphereFlowArrows,sphereFlowLines} from '../geometry/state/sphereFlow.js'
+import {SPHERE_FLOW_GAP,sphereFlowArrows,sphereFlowLevel,sphereFlowLines,sphereVisibleRadius} from '../geometry/state/sphereFlow.js'
 import {drawnSamples} from '../geometry/state/streamlines.js'
 import {equilibriumShape} from '../config/viscousPortrait.js'
 import {zoomPositionAroundTarget} from './scene/cameraZoom.js'
@@ -110,15 +110,43 @@ const SphereHeads=memo(function SphereHeads({arrows,color,pixels=4,opacity=.6}){
   </mesh>
 })
 
+/**
+ * The part of the sphere in view and the level of detail for it; null while the lines of the whole
+ * sphere are enough. It changes only when the view rests on a place or a zoom not yet covered.
+ */
+function useFlowRegion(){
+  const [region,setRegion]=useState(null),timer=useRef(0),invalidate=useThree(state=>state.invalidate)
+  useEffect(()=>()=>clearTimeout(timer.current),[])
+  useFrame(({camera,size})=>{
+    const wanted=()=>{
+      const distance=camera.position.length(),level=sphereFlowLevel(distance,FOV,size.height,region?.level??0)
+      if(!level)return null
+      const centre=camera.position.toArray().map(value=>value/distance),radius=sphereVisibleRadius(distance,FOV,size.width/size.height)
+      if(region?.level===level){
+        const turned=Math.acos(Math.min(1,centre.reduce((sum,value,i)=>sum+value*region.centre[i],0)))
+        if(turned+radius<=region.radius)return region
+      }
+      return {level,centre,radius:Math.min(Math.PI,1.35*radius)}
+    }
+    if(wanted()===region)return
+    clearTimeout(timer.current)
+    timer.current=setTimeout(()=>{setRegion(wanted());invalidate()},120)
+  })
+  return region
+}
+
 /** Flow lines of the profile equation of one shock, evenly spaced on the sphere, with their sense. */
 const SphereFlow=memo(function SphereFlow({field,drawn,scale,color}){
+  const region=useFlowRegion()
+  const whole=useMemo(()=>sphereFlowLines(field,scale,{drawn}),[field,drawn,scale])
   const {segments,colors,arrows}=useMemo(()=>{
-    const lines=sphereFlowLines(field,scale,{drawn})
+    const gap=SPHERE_FLOW_GAP/2**(region?.level??0)
+    const lines=region?sphereFlowLines(field,scale,{drawn,gap,region,keep:whole}):whole
     const ink=new Color(color).toArray()
-    const samples=lines.flatMap(line=>drawnSamples(line,.045).flatMap((i,k,all)=>k?[all[k-1],i].map(j=>({point:line.points[j],weight:line.weights[j]})):[]))
+    const samples=lines.flatMap(line=>drawnSamples(line,.35*gap).flatMap((i,k,all)=>k?[all[k-1],i].map(j=>({point:line.points[j],weight:line.weights[j]})):[]))
     return {segments:lifted([samples.map(q=>q.point)])[0],colors:samples.map(q=>[...ink,q.weight]),
-      arrows:sphereFlowArrows(lines)}
-  },[field,drawn,scale,color])
+      arrows:sphereFlowArrows(lines,{gap})}
+  },[field,drawn,scale,color,region,whole])
   return segments.length>0&&<>
     <Line segments points={segments} vertexColors={colors} lineWidth={1.2} opacity={.4} transparent depthWrite={false} renderOrder={6} raycast={()=>null}/>
     <SphereHeads arrows={arrows} color={color}/>
