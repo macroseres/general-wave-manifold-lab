@@ -61,10 +61,11 @@ export function referenceDistance(reference,candidate){
 
 /**
  * Largest distance, relative to |U_R-U_L|, from an interior plateau of the
- * reference to the nearest constant state of the candidate. Between
- * separated waves the plateaus of a viscous profile are the exact
- * intermediate states for every eps, so this is the measure that tells
- * apart chains whose profiles differ less than the layer width.
+ * reference to the nearest constant state of the candidate. Next to
+ * a fan a plateau of the viscous profile is off by an amount that shrinks
+ * with eps (below 1% in the examples measured); otherwise it settles on the
+ * intermediate state. So this is the measure that tells apart chains whose
+ * profiles differ less than the layer width.
  */
 export function plateauMismatch(reference,candidate){
   if(reference?.status!=='computed'||candidate?.status!=='sampled-candidate')return null

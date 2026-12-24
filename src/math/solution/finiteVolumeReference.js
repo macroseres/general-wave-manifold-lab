@@ -110,6 +110,10 @@ export function finiteVolumeRiemann(left,right,p,{cells=1600,cfl=.4}={}){
  * otherwise it belongs to a jump. A group with only jump cells is a shock
  * (or a contact when both sides travel at the jump speed), only fan cells a
  * rarefaction, and both a composite wave.
+ *
+ * A wave sits where xi equals its own speed. A group away from its speed is a ripple of
+ * a viscous profile at the foot of a wave of its own family: the state between them is an
+ * extremum, not a constant state, and the two are read as one group.
  */
 export function waveStructure(profile,p,{plateauTolerance=1e-4,fanTolerance=null,compositeShare=.15}={}){
   if(profile?.status!=='computed')return {status:profile?.status??'invalid-input',waves:[],states:[]}
@@ -129,6 +133,34 @@ export function waveStructure(profile,p,{plateauTolerance=1e-4,fanTolerance=null
     i=j+1
   }
   const stateAt=([i,j])=>{const k=Math.floor((i+j)/2);return [u[k],v[k]]}
+  const speedBetween=(before,after)=>Math.abs(after[0]-before[0])>=Math.abs(after[1]-before[1])?
+    (flux(after,p)[0]-flux(before,p)[0])/(after[0]-before[0]):
+    (flux(after,p)[1]-flux(before,p)[1])/(after[1]-before[1])
+  // Family: the characteristic field whose speeds bracket or sit nearest the group.
+  const familyOf=(before,after,centre)=>{
+    const speedsBefore=characteristicSpeeds(before,p),speedsAfter=characteristicSpeeds(after,p)
+    const distance=k=>{
+      const values=[speedsBefore?.[k],speedsAfter?.[k]].filter(Number.isFinite)
+      if(!values.length)return Infinity
+      const lo=Math.min(...values),hi=Math.max(...values)
+      return centre<lo?lo-centre:centre>hi?centre-hi:0
+    }
+    return distance(0)<=distance(1)?0:1
+  }
+  // Merge each misplaced group with the nearer neighbour of its family.
+  const group=w=>{
+    const low=xi[plateaus[w][1]],high=xi[plateaus[w+1][0]],before=stateAt(plateaus[w]),after=stateAt(plateaus[w+1])
+    return {low,high,speed:speedBetween(before,after),family:familyOf(before,after,.5*(low+high))}
+  }
+  for(let w=0;w+1<plateaus.length;){
+    const {low,high,speed,family}=group(w),margin=.5*(high-low)+2*dx
+    const gapBefore=w>0&&group(w-1).family===family?low-group(w-1).high:Infinity
+    const gapAfter=w+2<plateaus.length&&group(w+1).family===family?group(w+1).low-high:Infinity
+    const misplaced=speed<low-margin||speed>high+margin
+    if(!misplaced||Math.min(gapBefore,gapAfter)===Infinity){w++;continue}
+    plateaus.splice(gapAfter<=gapBefore?w+1:w,1)
+    w=0
+  }
   const states=plateaus.map(stateAt)
   const tolerance=fanTolerance??6*dx
   const waves=[]
@@ -136,19 +168,9 @@ export function waveStructure(profile,p,{plateauTolerance=1e-4,fanTolerance=null
     const from=plateaus[w][1]+1,to=plateaus[w+1][0]-1
     if(to<from)continue
     const before=states[w],after=states[w+1]
-    const jumpSpeed=Math.abs(after[0]-before[0])>=Math.abs(after[1]-before[1])?
-      (flux(after,p)[0]-flux(before,p)[0])/(after[0]-before[0]):
-      (flux(after,p)[1]-flux(before,p)[1])/(after[1]-before[1])
+    const jumpSpeed=speedBetween(before,after)
     const speedsBefore=characteristicSpeeds(before,p),speedsAfter=characteristicSpeeds(after,p)
-    // Family: the characteristic field whose speeds bracket or sit nearest the group.
-    const centre=.5*(xi[from]+xi[to])
-    const distance=k=>{
-      const values=[speedsBefore?.[k],speedsAfter?.[k]].filter(Number.isFinite)
-      if(!values.length)return Infinity
-      const lo=Math.min(...values),hi=Math.max(...values)
-      return centre<lo?lo-centre:centre>hi?centre-hi:0
-    }
-    const family=distance(0)<=distance(1)?0:1
+    const family=familyOf(before,after,.5*(xi[from]+xi[to]))
     // Weigh cells by the variation they carry: the rounded corners of a
     // captured fan and the diffusive tails of a shock hold little of it.
     const lambda=i=>characteristicSpeeds([u[i],v[i]],p)?.[family]??NaN

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {viscousRiemann,viscousReferenceSolution} from '../src/math/solution/viscousReference.js'
 import {computePhysicalReference,nearestCandidate,plateauMismatch,referenceDistance} from '../src/math/solution/physicalReference.js'
 import {searchTransitionalChains} from '../src/math/viscous/transitionalChains.js'
-import {oldWavePreset} from '../src/math/flux/quadraticFlux.js'
+import {defaultCoefficients,oldWavePreset} from '../src/math/flux/quadraticFlux.js'
+import {certifiedChainExamples} from '../src/experiment/chainExamples.js'
 
 const zero={a20:0,a11:0,a02:0,a10:0,a01:0,b20:0,b11:0,b02:0,b10:0,b01:0}
 // Two decoupled Burgers equations: u carries a shock, v a rarefaction.
@@ -51,6 +52,29 @@ test('a self-similar candidate is measured against the reference profile', () =>
   const wrongSpeed={...shockFirst,segments:[{...shockFirst.segments[0],speed:.2},shockFirst.segments[1]]}
   const good=referenceDistance(reference,shockFirst).mean,bad=referenceDistance(reference,wrongSpeed).mean
   assert.ok(good<5e-3&&bad>5*good,`${good} ${bad}`)
+})
+
+test('a wide fan is not read as a constant state, whatever the scale of the speeds', () => {
+  const scaled=c=>Object.fromEntries(Object.entries(defaultCoefficients).map(([key,value])=>[key,c*value]))
+  for(const c of [1,20]){
+    const reference=viscousReferenceSolution([.17,-.89],[.52,.37],scaled(c))
+    assert.equal(reference.pattern,'SR',`flux times ${c}`)
+    // The plateau is the intermediate state of the shock-rarefaction chain, up to O(eps).
+    const [,middle]=reference.states
+    assert.ok(Math.hypot(middle[0]-.351527,middle[1]-.307999)<1e-2)
+  }
+})
+
+test('ripples join their own wave, and a weak shock of the other family stays', () => {
+  const read=pattern=>{
+    const example=certifiedChainExamples.find(q=>q.pattern===pattern)
+    return viscousReferenceSolution(example.states.left,example.states.right,example.coefficients??example.p??example.flux)
+  }
+  // The composite starts with a shock too weak to separate from its fan.
+  assert.equal(read('KR').pattern,'RR')
+  const weak=read('KS')
+  assert.deepEqual(weak.waves.map(w=>w.family),['slow','fast'])
+  assert.equal(weak.waves[1].type,'shock')
 })
 
 test('case I-A: the B = I viscous profile has the plateaus of the transitional chain', () => {

@@ -2029,7 +2029,7 @@
   ", sem usar as cadeias. A viscosa resolve": ", without using the chains. The viscous one solves",
   ": o seu limite": ": its limit",
   "é a solução escolhida pelo critério de perfil viscoso. O esquema de Rusanov seleciona segundo a sua própria viscosidade numérica, que pode diferir.": "is the solution chosen by the viscous-profile criterion. The Rusanov scheme selects by its own numerical viscosity, which may differ.",
-  "Esquema central conservativo com difusão física; a malha resolve as camadas viscosas. Os platôs entre ondas separadas são exatos para todo ε.": "Conservative central scheme with physical diffusion; the grid resolves the viscous layers. Plateaus between separated waves are exact for every ε.",
+  "Esquema central conservativo com difusão física; a malha resolve as camadas viscosas. Ao lado de um leque, os platôs têm um pequeno desvio, que diminui com ε.": "Conservative central scheme with physical diffusion; the grid resolves the viscous layers. Next to a fan the plateaus are slightly off, by an amount that shrinks with ε.",
   "MUSCL com fluxo de Rusanov, em duas resoluções.": "MUSCL with the Rusanov flux, at two resolutions.",
   "Calcular": "Compute",
   "Recalcular": "Recompute",

@@ -145,7 +145,7 @@ export function PhysicalReferencePanel({profileViscosity,problem,entries,run,can
       <MathLabel>{'\\varepsilon'}</MathLabel>
       <input type="number" aria-label="Viscosidade epsilon" min="0" step="any" placeholder={number(defaultEpsilon,3)}
         value={epsilonText} onChange={event=>setEpsilonText(event.target.value)}/>
-    </label>,'Esquema central conservativo com difusão física; a malha resolve as camadas viscosas. Os platôs entre ondas separadas são exatos para todo ε.')}
+    </label>,'Esquema central conservativo com difusão física; a malha resolve as camadas viscosas. Ao lado de um leque, os platôs têm um pequeno desvio, que diminui com ε.')}
     {row('rusanov',null,'MUSCL com fluxo de Rusanov, em duas resoluções.')}
   </section>
 }

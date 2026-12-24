@@ -122,12 +122,16 @@ export function viscousRiemann(left,right,p,{epsilon=null,peclet=1,maxCells=2400
 }
 
 /**
- * Viscous profile and the wave structure read off it. The plateau tolerance
- * follows the viscosity, since the layers decay exponentially over O(eps).
+ * Viscous profile and the wave structure read off it. A plateau is where the
+ * state would change by less than PLATEAU_CHANGE of the jump across half the window.
+ * The limit is not one per cell, because on these fine grids a whole fan moves little
+ * in each cell, nor one per unit of xi, because the speeds scale with the flux.
  */
+const PLATEAU_CHANGE=.16
+
 export function viscousReferenceSolution(left,right,p,options={}){
   const profile=viscousRiemann(left,right,p,options)
   if(profile.status!=='computed')return {status:profile.status,reason:profile.reason,ellipticCells:profile.ellipticCells??0}
-  const structure=waveStructure(profile,p,{plateauTolerance:2e-4})
+  const structure=waveStructure(profile,p,{plateauTolerance:PLATEAU_CHANGE*profile.dx/profile.halfWidth})
   return {status:'computed',profile,...structure,epsilon:profile.epsilon,resolved:profile.resolved}
 }
