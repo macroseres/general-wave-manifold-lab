@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {shockPortrait} from '../src/math/viscous/shockPortrait.js'
 import {hugoniotPoint} from '../src/math/viscous/transitionalShocks.js'
 import {flowLinePaths,flowLines} from '../src/geometry/state/flowLines.js'
-import {DISK_RADIUS,H,W} from '../src/geometry/state/stateSpaceView.js'
+import {portraitCurves} from '../src/config/viscousPortrait.js'
+import {DISK_RADIUS,H,W,sx,sy} from '../src/geometry/state/stateSpaceView.js'
 
 const p={a20:-1,a11:0,a02:1,a10:0,a01:0,b20:0,b11:2,b02:0,b10:0,b01:0}
 const from=[.59,-1.34]
@@ -47,6 +48,17 @@ test('flow lines follow the sense of the field and keep apart', () => {
   for(const line of lines)assert.ok(line[0][1]>line.at(-1)[1]&&Math.abs(line[0][0]-line.at(-1)[0])<1e-6)
   const abscissas=lines.map(line=>line[0][0]).sort((a,b)=>a-b)
   assert.ok(abscissas.every((x,i)=>i===0||x-abscissas[i-1]>=17))
+})
+
+test('flow lines start beside the curves already drawn, never run over them, and reach the attractor',()=>{
+  const portrait=shockAt(.35),drawn=portraitCurves(portrait),view={radial:true},gap=34
+  const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+  const curves=drawn.flatMap(points=>points.map(([u,v])=>[sx({u,v},view),sy({u,v},view)]))
+  const lines=flowLines(portrait.field,view,{drawn,gap})
+  for(const line of lines)for(const q of line)assert.ok(curves.every(other=>distance(q,other)>.08*gap))
+  for(const line of lines)assert.ok(line.length*3>=1.5*gap)
+  const sinks=portrait.equilibria.filter(q=>q.type.startsWith('attract')).map(({state:[u,v]})=>[sx({u,v},view),sy({u,v},view)])
+  for(const sink of sinks)assert.ok(lines.some(line=>distance(line.at(-1),sink)<gap))
 })
 
 test('flow lines of a centre and of a portrait stay finite and inside the disk', () => {

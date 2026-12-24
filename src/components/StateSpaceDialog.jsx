@@ -35,6 +35,7 @@ import {admissibilityModels,admissibilityModel,defaultAdmissibilityModel,selectR
 import {riemannProblemEntropy,polynomialText} from '../math/entropy/problemEntropy.js'
 import {transitionalShocks} from '../math/viscous/transitionalShocks.js'
 import {shockPortrait} from '../math/viscous/shockPortrait.js'
+import {sphereSeparatrices} from '../geometry/state/sphereFlow.js'
 import ViscousPortrait,{ViscousField} from './ViscousPortrait.jsx'
 import ViscousProfileChart from './ViscousProfileChart.jsx'
 import ViscosityMatrixField from './ViscosityMatrixField.jsx'
@@ -320,7 +321,7 @@ function useInflectionProjection(p,visible,uMin,uMax,vMin,vMax,radial){
 const PhysicalSpaceDialog=lazy(()=>import('./PhysicalSpaceDialog.jsx'))
 const StateSphere=lazy(()=>import('./StateSphere.jsx'))
 // Drawn on the plane and the disk only, so far.
-const NOT_ON_SPHERE=new Set(['viscous-orbit','viscous-separatrix','viscous-cross','viscous-ring','viscous-disc','viscous-diamond','figure3a-reference','origin-hugoniot','sector-boundary','sector-trajectory'])
+const NOT_ON_SPHERE=new Set(['figure3a-reference','origin-hugoniot','sector-boundary','sector-trajectory'])
 
 export default function StateSpaceDialog({sphere=false,setSphere,lightTheme=false,sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,onRestoreStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},curveIntersections=[],onCurveIntersectionVisibility,locusWindow,btCurveMode,sonicMeshMode,open,onClose,inline=false,state,p,tauMin,tauMax,riemannStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,selectedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   useEffect(()=>{if(!open||inline)return undefined;const key=e=>{if(e.key==='Escape'&&!e.defaultPrevented)onClose()};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[open,onClose,inline])
@@ -1529,6 +1530,12 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
     [...labelChainPaths.map(points=>({points})),...(showRarefactionField?visibleCurves:[])],view,JSON.parse(labelReservations)),
   [visibleRarefactionLayers,locusLabelLayers,labelChainPaths,showRarefactionField,visibleCurves,view,labelReservations])
   const segmentKinds=chainSegmentColorKeys(activeProfile,chainGeometry.segments)
+  const sphereScale=Math.max(disk.su,disk.sv)
+  const spherePortrait=useMemo(()=>{
+    if(!sphere||!viscousPortrait)return null
+    const separatrices=sphereSeparatrices(viscousPortrait,sphereScale),{field,orbit}=viscousPortrait
+    return {separatrices,flow:{field,drawn:[...separatrices,orbit].filter(points=>points.length>1)},equilibria:viscousPortrait.equilibria.map(({state,type,role})=>({state,type,role,color:VISCOUS_ORBIT_COLOR}))}
+  },[sphere,viscousPortrait,sphereScale])
   const sphereDrawing=!sphere?null:(()=>{
     const all=!plotIsolated,groupShown=Boolean(activeProfile&&(plotIsolated?waveGroupMode:showWaveGroup))
     const labelled=showChainLabels&&(pointVisibility.middle||!showChain||plotIsolated)
@@ -1547,6 +1554,9 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
         const faded=focusedChainSegment!==null&&!(Array.isArray(focusedChainSegment)?focusedChainSegment.includes(i):focusedChainSegment===i)
         return points?.length>1?[{id:`chain:${i}`,points,color:chainSegmentColor(segment),kind:segment.type,width:3.4,opacity:faded?.3:1,arrow:true,order:13}]:[]
       }),
+      ...(all&&spherePortrait?spherePortrait.separatrices:[]).map((points,i)=>({id:`viscous-separatrix:${i}`,points,color:'var(--gwml-text-primary)',kind:'separatrix',width:1.8,opacity:.65,order:10})),
+      ...(all&&spherePortrait&&viscousPortrait.orbit.length>1?[{id:'viscous-orbit',points:viscousPortrait.orbit,color:VISCOUS_ORBIT_COLOR,
+        kind:viscousPortrait.connected?'primary':'reference',width:2.8,order:14}]:[]),
       ...(groupShown&&!sweepFrame?waveGroup.fans:[]).map(fan=>({id:`group:${fan.index}`,points:fan.points,color:WAVE_GROUP_COLOR,width:3.4,order:14})),
       ...(activeProfile&&sweepFrame&&!(plotIsolated&&!waveGroupMode)?sweepFrame.fans:[]).filter(fan=>fan.points.length>1).map(fan=>({id:`sweep:${fan.index}`,points:fan.points,color:WAVE_GROUP_COLOR,width:3.4,order:14})),
       ...(selectedProjectedCurve?[{id:'inspected',points:selectedProjectedCurve.points,color:'var(--gwml-text-primary)',kind:selectedProjectedCurve.dash?'reference':selectedProjectedCurve.curveKind??'locus',width:scientificCurveStyle('selected').strokeWidth,order:15}]:[]),
@@ -2095,7 +2105,6 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
               {!isIdentity(viscosity)&&viscousPortrait.unstable.length>0&&<small className="statePanelHint">{instabilityMessage(viscousPortrait.unstable)}</small>}
               <small><MathLabel>U_-</MathLabel>: {equilibriumNames[viscousPortrait.equilibria[0].type]} · <MathLabel>U_+</MathLabel>: {equilibriumNames[viscousPortrait.equilibria[1].type]}</small>
               <ViscousProfileChart portrait={viscousPortrait}/>
-              {sphere&&<small className="statePanelHint">Desenhado no Plano e no Disco.</small>}
             </>}
           </>}
         </div>
@@ -2776,7 +2785,8 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
       {placement&&cursorPoint&&<g data-plot-keep="" aria-label={`Prévia de ${placement==='left'?'U L':'U R'}`} pointerEvents="none" opacity="0.55"><ScientificStateMarker side={placement} x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)} radius={STATE_MARKER_SIZE_2D.preview} fill={placement==='left'?'#ff9f0a':'#30d158'} preview/><StateMathAnnotation x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)+13} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)-13} tex={placement==='left'?String.raw`U_L`:String.raw`U_R`}/></g>}
       </g>
 </svg>
-      {sphereDrawing&&<Suspense fallback={<div className="stateSphereStage"/>}><StateSphere apiRef={sphereApi} {...sphereDrawing} field={showRarefactionField&&!plotIsolated?sphereField:null} tangentPlane={showTangentPlane} regionsOf={showDiscriminant&&!plotIsolated?p:null} scale={Math.max(disk.su,disk.sv)}
+      {sphereDrawing&&<Suspense fallback={<div className="stateSphereStage"/>}><StateSphere apiRef={sphereApi} {...sphereDrawing} field={showRarefactionField&&!plotIsolated?sphereField:null} tangentPlane={showTangentPlane} regionsOf={showDiscriminant&&!plotIsolated?p:null} scale={sphereScale}
+        {...(spherePortrait&&!plotIsolated?{flow:spherePortrait.flow,equilibria:spherePortrait.equilibria}:{})}
         showAxes={showAxes} lightTheme={lightTheme} placement={placement} inspecting={inspectCurves} inspected={selectedCurvePoint?.state} onInspect={inspectOnSphere} onSlide={slideOnSphere} onHover={updateCursorReadout}
         onMoveState={onChangeRiemannState} previewHugoniot={previewHugoniot}
         onPlace={coords=>{onChangeRiemannState?.(placement,coords);setPlacement(null);setCursorPoint(null)}}/></Suspense>}

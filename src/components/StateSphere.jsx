@@ -7,12 +7,14 @@ import {scientificCurveStyle} from '../config/scientificCurveRules.js'
 import {plainColor,rarefactionFieldColors} from '../config/waveColors.js'
 import {locusPresentation} from '../geometry/sharedProjectedLoci.js'
 import {SPHERE_INFINITY,closestOnSphereCurve,sphereCameraDistance,sphereCurve,sphereDiscriminantForms,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere,stateToTangentPlane,tangentPlaneCurve} from '../geometry/state/stateSphere.js'
+import {sphereFlowHeads,sphereFlowLines} from '../geometry/state/sphereFlow.js'
+import {equilibriumShape} from '../config/viscousPortrait.js'
 import {zoomPositionAroundTarget} from './scene/cameraZoom.js'
 import {curveOccupancy,labelSize,mergeCoincidentLabels,separateLabels} from './scene/labelLayout.js'
 import {PointLabels} from './scene/PointLabels.jsx'
 import {screenCurveSegments} from './scene/screenCurves.js'
 import {DashDotLine,Line,RoundDots} from './scene/shared.jsx'
-import ScientificPoint3D from './ScientificPoint3D.jsx'
+import ScientificPoint3D,{ScreenPoint} from './ScientificPoint3D.jsx'
 
 const PLANE_VIEW=[.84,.17,.46]
 const MAX_DISTANCE=20
@@ -66,12 +68,45 @@ const SphereField=memo(function SphereField({field,scale,lightTheme}){
   </>
 })
 
+/** Flow lines of the profile equation of one shock, evenly spaced on the sphere, with their sense. */
+const SphereFlow=memo(function SphereFlow({field,drawn,scale,color}){
+  const {segments,heads}=useMemo(()=>{
+    const lines=sphereFlowLines(field,scale,{drawn})
+    return {segments:lifted(lines).flatMap(line=>thinned(line).flatMap((point,i,all)=>i?[all[i-1],point]:[])),
+      heads:new Float32Array(lifted([sphereFlowHeads(lines)]).flat(2))}
+  },[field,drawn,scale])
+  return segments.length>0&&<>
+    <Line segments points={segments} color={color} lineWidth={1.2} opacity={.4} transparent depthWrite={false} renderOrder={6} raycast={()=>null}/>
+    <mesh key={heads.length} renderOrder={7} raycast={()=>null} frustumCulled={false}>
+      <bufferGeometry><bufferAttribute attach="attributes-position" args={[heads,3]}/></bufferGeometry>
+      <meshBasicMaterial color={color} side={DoubleSide} transparent opacity={.6} depthWrite={false}/>
+    </mesh>
+  </>
+})
+
+/** An equilibrium of the profile equation, by type; those of the shock are larger, to show around the states. */
+function SphereEquilibrium({position,type,role,color}){
+  const front=useRef(null),shape=equilibriumShape(type),radius=.03,sides=shape==='diamond'?4:40
+  useFrame(({camera})=>{
+    if(!front.current)return
+    front.current.visible=facing(position,camera)
+    front.current.quaternion.copy(camera.quaternion)
+  })
+  const material=<meshBasicMaterial color={color} transparent depthTest={false} depthWrite={false} side={DoubleSide} toneMapped={false}/>
+  return <group position={position}><group ref={front}>
+    <ScreenPoint radius={radius} pixelRadius={role==='other'?6:11.5}>
+      {shape==='cross'?[1,-1].map(sense=><mesh key={sense} rotation={[0,0,sense*Math.PI/4]} renderOrder={58} raycast={()=>null}>
+        <planeGeometry args={[2.6*radius,.22*radius]}/>{material}</mesh>)
+        :<mesh renderOrder={58} raycast={()=>null}>{shape==='disc'?<circleGeometry args={[radius,sides]}/>:<ringGeometry args={[.78*radius,radius,sides]}/>}{material}</mesh>}
+    </ScreenPoint></group></group>
+}
+
 const PLANE_LIMIT=3
 
 /** One curve on the tangent plane, thinner than on the sphere. */
-const PlaneCurve=memo(function PlaneCurve({points,scale,half,color,kind}){
+const PlaneCurve=memo(function PlaneCurve({points,scale,half,color,kind,opacity=1}){
   const paths=useMemo(()=>tangentPlaneCurve(points,scale,half),[points,scale,half])
-  return <SphereLine paths={paths} color={color} kind={kind} width={1.8} opacity={.75} renderOrder={18}/>
+  return <SphereLine paths={paths} color={color} kind={kind} width={1.8} opacity={.75*opacity} renderOrder={18}/>
 })
 
 /**
@@ -95,7 +130,7 @@ function TangentPlane({curves,states,scale,unit,half,ink,lightTheme}){
     <SphereLine paths={grid} color={ink} width={1} opacity={.2} renderOrder={17}/>
     <SphereLine paths={axes} color={ink} width={1.4} opacity={.5} renderOrder={17}/>
     <SphereLine paths={border} color={ink} width={1.6} opacity={.6} renderOrder={17}/>
-    {curves.map(({id,points,color,kind})=><PlaneCurve key={id} {...{points,scale,half,color,kind}}/>)}
+    {curves.map(({id,points,color,kind,opacity})=><PlaneCurve key={id} {...{points,scale,half,color,kind,opacity}}/>)}
     {states.map(({id,point,color,shape})=>{
       const end=stateToTangentPlane(point,scale),ray=[[...SPHERE_INFINITY],end]
       return <group key={id}>
@@ -412,7 +447,7 @@ function SphereCamera({apiRef,planeHalf=0}){
  * The state plane on a sphere (stereographic projection): the same curves and states as the plane
  * and the disk, with (0, 0) in front and infinity behind. It shows Estados only, never the wave manifold.
  */
-export default function StateSphere({apiRef,curves,points,field=null,regionsOf=null,tangentPlane=false,scale=1,showAxes=true,lightTheme=false,placement=null,inspecting=false,inspected=null,onInspect,onSlide,onHover,onPlace,onMoveState,previewHugoniot}){
+export default function StateSphere({apiRef,curves,points,field=null,flow=null,equilibria=[],regionsOf=null,tangentPlane=false,scale=1,showAxes=true,lightTheme=false,placement=null,inspecting=false,inspected=null,onInspect,onSlide,onHover,onPlace,onMoveState,previewHugoniot}){
   const labelLayer=useRef(null)
   // Large enough for the Riemann states, within reason.
   const planeHalf=tangentPlane?Math.min(PLANE_LIMIT,Math.max(1.6,...points.filter(q=>q.alwaysNamed).flatMap(q=>q.point.map(value=>1.12*Math.abs(value)/scale)))):0
@@ -426,6 +461,7 @@ export default function StateSphere({apiRef,curves,points,field=null,regionsOf=n
     ...points.map(q=>({...q,labelColor:lightTheme?'#18222f':undefined,color:plainColor(q.color,lightTheme),position:stateToSphere(q.id===drag?.side?drag.state:q.point,scale)})),
     {id:'infinity',tex:String.raw`N=\infty`,position:[...SPHERE_INFINITY],color:ink,fullTex:String.raw`N:\ |(u,v)|\to\infty`,description:'O infinito do plano de estados'},
   ]
+  const shownEquilibria=useMemo(()=>equilibria.map(q=>({...q,color:plainColor(q.color,lightTheme),position:stateToSphere(q.state,scale)})),[equilibria,scale,lightTheme])
   const axisLabels=showAxes?[
     {id:'axis-u',tex:'u',alwaysNamed:tangentPlane,position:tangentPlane?[planeHalf,0,1]:stateToSphere([1.45*scale,0],scale),color:ink,fullTex:'v=0',description:'Eixo u',priority:0},
     {id:'axis-v',tex:'v',alwaysNamed:tangentPlane,position:tangentPlane?[0,planeHalf,1]:stateToSphere([0,1.45*scale],scale),color:ink,fullTex:'u=0',description:'Eixo v',priority:0},
@@ -455,10 +491,12 @@ export default function StateSphere({apiRef,curves,points,field=null,regionsOf=n
       <SphereRim color={ink}/>
       {showAxes&&<SphereLine paths={axes} color={ink} width={1.4} opacity={.55} renderOrder={5}/>}
       {field&&<SphereField field={field} scale={scale} lightTheme={lightTheme}/>}
+      {flow&&<SphereFlow {...flow} scale={scale} color={ink}/>}
       {shownCurves.filter(curve=>!drag||curve.side!==drag.side).map(({id,points:samples,color,kind,width,opacity,order})=>
         <SphereCurve key={id} points={samples} scale={scale} {...{color,kind,width,opacity}} renderOrder={order}/>)}
       {preview.map(({id,points:samples})=><SphereCurve key={id} points={samples} scale={scale} color={drag.side==='left'?'#ff9f0a':'#30d158'} kind="reference" width={2} opacity={.8} renderOrder={12}/>)}
       {shownCurves.filter(curve=>curve.arrow).map(curve=><SphereArrow key={curve.id} points={curve.points} scale={scale} color={curve.color}/>)}
+      {shownEquilibria.map(({position,type,role,color},i)=><SphereEquilibrium key={i} {...{position,type,role,color}}/>)}
       {shownPoints.map(({id,position,color,shape})=><SpherePoint key={id} {...{position,color,shape}}/>)}
       {tangentPlane&&<TangentPlane curves={drag?shownCurves.filter(curve=>curve.side!==drag.side):shownCurves} scale={scale} unit={unit} half={planeHalf} ink={ink} lightTheme={lightTheme}
         states={shownPoints.filter(q=>q.alwaysNamed&&q.point).map(q=>q.id===drag?.side?{...q,point:drag.state}:q).filter(q=>q.point.every(value=>Math.abs(value)<=planeHalf*scale+1e-9))}/>}
