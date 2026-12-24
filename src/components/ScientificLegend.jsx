@@ -3,7 +3,7 @@ import {scientificCurveStyle} from '../config/scientificCurveRules.js'
 import {legendGroupOf,legendGroups,legendWaves} from '../config/legendGroups.js'
 
 const waveNames={shock:'Choque',rarefaction:'Rarefação',composite:'Composta'}
-const shapeClass={diamond:'isDiamond',square:'isSquare',surface:'isSurface',ring:'isRing',line:'isLine'}
+const shapeClass={diamond:'isDiamond',square:'isSquare',surface:'isSurface',ring:'isRing',line:'isLine',cross:'isCross'}
 
 function CurveSample({kind,colors}){
   const height=colors.length>1?12:10
@@ -38,7 +38,7 @@ export default function ScientificLegend({items=[],chain=null,environment='2d',w
           {item.kind?<CurveSample kind={item.kind} colors={[item.color||'currentColor']}/>
             :<span className={`scientificLegendSymbol ${shapeClass[item.shape]??''}`}
               style={{'--legend-color':item.color||'#94a3b8','--legend-color-fast':item.fastColor}} aria-hidden="true"/>}
-          {environment==='3d'&&item.kind==='intermediateHugoniot'?'Conexão intermediária':<MathLabel>{item.tex}</MathLabel>}
+          {environment==='3d'&&item.kind==='intermediateHugoniot'?'Conexão intermediária':item.label??<MathLabel>{item.tex}</MathLabel>}
         </span>)}
       </div>
     })}

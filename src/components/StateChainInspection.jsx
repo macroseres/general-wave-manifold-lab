@@ -82,7 +82,7 @@ const diagnosticStatus={
 const diagnosticLabel=status=>diagnosticStatus[status]??status??'Não verificado'
 const entropyLabel=c=>Number.isFinite(c?.production)?
   `produção ${c.production.toExponential(2)}${c.bound?` ∈ [${c.bound[0].toExponential(2)}, ${c.bound[1].toExponential(2)}]`:''}${c.certified?' (prova intervalar)':''}`:'indisponível'
-const equilibriumNames={repeller:'repulsor',saddle:'sela',attractor:'atrator',degenerate:'degenerado',
+export const equilibriumNames={repeller:'repulsor',saddle:'sela',attractor:'atrator',degenerate:'degenerado',
   'repelling-focus':'foco repulsor','attracting-focus':'foco atrator',center:'centro'}
 const profileKindNames={'lax-1':'Lax lento','lax-2':'Lax rápido',undercompressive:'transicional (sela–sela)',
   overcompressive:'sobrecompressivo',sonic:'sônico','no-profile-possible':'sem perfil possível'}
@@ -212,8 +212,9 @@ function CandidateChainSummary({candidate}){
   </dl>
 }
 
-export default function StateChainInspection({candidate,geometry,p,label='Ondas da cadeia selecionada',onSegmentFocus,admissibilityModel:modelId,entropyPair=null}){
-  const classification=p?classifyWaveChain(candidate,p,geometry):null
+/** `part` limits it to the states and waves ('waves') or to the checks ('diagnostics'). */
+export default function StateChainInspection({candidate,geometry,p,part='all',classification:given,label='Ondas da cadeia selecionada',onSegmentFocus,admissibilityModel:modelId,entropyPair=null}){
+  const classification=given??(p?classifyWaveChain(candidate,p,geometry):null)
   const assessment=assessWaveChain(classification,modelId,{entropy:entropyPair,p})
   const model=admissibilityModel(modelId)
   const certification=['KR','RK','KS','SK','KK','KC','CK'].includes(candidate.pattern)&&classification
@@ -260,7 +261,7 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
     </details>
   let segmentOffset=0
   return <section className="stateChainInspection" aria-label={label}>
-    <CandidateChainSummary candidate={candidate}/>
+    {part!=='diagnostics'&&<><CandidateChainSummary candidate={candidate}/>
     <p className="chainPanelQualification">{candidate.pattern??candidate.kind} · {assessmentLabel}
       {assessment.status!=='validated'&&' · admissibilidade entrópica inconclusiva'}</p>
     {groupedBlocks?groupedBlocks.map(block=>{
@@ -285,7 +286,9 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
         </div>
       </details>
     }):segments.map((segment,index)=>renderSegment(segment,index))}
-    {classification&&<details><summary className="advancedSummary">Avançado · diagnóstico da cadeia</summary>
+    {geometry&&!geometry.complete&&<p role="status">Construção gráfica parcial: há arco de choque inconclusivo. Os extremos estão assinalados; nenhum segmento reto substitui o arco.</p>}
+    {geometry?.junctions.map((U,i)=><p key={i}>Junção sônica <MathLabel>{sonicJunctionLabel(i,geometry.junctions.length)}</MathLabel> = {state(U)}</p>)}</>}
+    {part!=='waves'&&classification&&<details><summary>Diagnóstico da cadeia</summary>
       <div style={{display:'grid',gap:8,minWidth:0,overflowWrap:'anywhere'}}>
         <div role="status"><strong>Síntese das verificações</strong><div>{assessmentLabel}</div>{assessment.reasons.map((reason,i)=><div key={i}>{reason}</div>)}<div><small>Critério de admissibilidade: {model.label}</small></div>{assessment.notes?.map((note,i)=><div key={'n'+i}><small>{note}</small></div>)}</div>
         <div><strong>Conservação</strong><div>{diagnosticLabel(classification.weakSolution.status)}</div></div>
@@ -389,11 +392,9 @@ export default function StateChainInspection({candidate,geometry,p,label='Ondas 
         {!ssValidation&&certification?.status!=='validated'&&<small>Verificações numéricas necessárias, sem prova distribucional ou certificação de entropia. A seleção de candidatos não é alterada.</small>}
       </div>
     </details>}
-    {geometry&&!geometry.complete&&<p role="status">Construção gráfica parcial: há arco de choque inconclusivo. Os extremos estão assinalados; nenhum segmento reto substitui o arco.</p>}
-    {geometry?.junctions.map((U,i)=><p key={i}>Junção sônica <MathLabel>{sonicJunctionLabel(i,geometry.junctions.length)}</MathLabel> = {state(U)}</p>)}
-    <details><summary>Critérios e limitações do candidato</summary>
+    {part!=='waves'&&<details><summary>Critérios e limitações do candidato</summary>
       {Object.entries(candidate.evidence??{}).filter(([,v])=>typeof v==='string').map(([key,value])=><p key={key}>{key}: {value}</p>)}
       <small>Os estados dos critérios acima são os retornados pelos construtores. Conservação, Lax de extremos e ausência de violação amostrada de Liu não certificam entropia. Critérios ausentes permanecem não avaliados.</small>
-    </details>
+    </details>}
   </section>
 }

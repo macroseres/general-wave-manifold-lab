@@ -34,7 +34,10 @@ import {assessWaveChain} from '../math/solution/waveChainAssessment.js'
 import {admissibilityModels,admissibilityModel,defaultAdmissibilityModel,selectRiemannSolutions} from '../math/solution/admissibilityModel.js'
 import {riemannProblemEntropy,polynomialText} from '../math/entropy/problemEntropy.js'
 import {transitionalShocks} from '../math/viscous/transitionalShocks.js'
-import StateChainInspection, {StateChainWaveOrigins,StateConstructionReports,chainSegmentColor,chainSegmentColorKeys,sonicJunctionLabel} from './StateChainInspection.jsx'
+import {shockPortrait} from '../math/viscous/shockPortrait.js'
+import ViscousPortrait,{ViscousField} from './ViscousPortrait.jsx'
+import {VISCOUS_ORBIT_COLOR,equilibriumShape} from '../config/viscousPortrait.js'
+import StateChainInspection, {equilibriumNames,StateChainWaveOrigins,StateConstructionReports,chainSegmentColor,chainSegmentColorKeys,sonicJunctionLabel} from './StateChainInspection.jsx'
 import {StateHugoniotVisibility} from './SharedStateVisibility.jsx'
 import ScientificLegend from './ScientificLegend.jsx'
 import {fastHugoniotPreviewPath} from '../math/state/fastHugoniotPreview.js'
@@ -313,7 +316,7 @@ function useInflectionProjection(p,visible,uMin,uMax,vMin,vMax,radial){
 const PhysicalSpaceDialog=lazy(()=>import('./PhysicalSpaceDialog.jsx'))
 const StateSphere=lazy(()=>import('./StateSphere.jsx'))
 // Drawn on the plane and the disk only, so far.
-const NOT_ON_SPHERE=new Set(['figure3a-reference','origin-hugoniot','sector-boundary','sector-trajectory'])
+const NOT_ON_SPHERE=new Set(['viscous-orbit','viscous-separatrix','viscous-cross','viscous-ring','viscous-disc','viscous-diamond','figure3a-reference','origin-hugoniot','sector-boundary','sector-trajectory'])
 
 export default function StateSpaceDialog({sphere=false,setSphere,lightTheme=false,sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,onRestoreStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},curveIntersections=[],onCurveIntersectionVisibility,locusWindow,btCurveMode,sonicMeshMode,open,onClose,inline=false,state,p,tauMin,tauMax,riemannStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,selectedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   useEffect(()=>{if(!open||inline)return undefined;const key=e=>{if(e.key==='Escape'&&!e.defaultPrevented)onClose()};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[open,onClose,inline])
@@ -347,6 +350,9 @@ function entropyMessage(entropy){
   return `Nenhuma entropia polinomial (grau ≤ ${entropy.maxDegree??6}) provada convexa em ${boxText(entropy.box)}, a caixa que contém os estados do problema. O critério fica indisponível para estes dados.`
 }
 const chainName=(profiles,index)=>`Cadeia ${index+1} · ${profiles[index]?.pattern??profiles[index]?.kind}`
+const portraitMessage=portrait=>portrait.connected?'Há uma órbita de U₋ a U₊: o choque tem perfil viscoso.':
+  portrait.status==='no-connection'?'Nenhuma órbita de U₋ a U₊ foi encontrada. A linha pontilhada é a trajetória que mais se aproxima.':
+    portrait.status==='no-profile'?'Pelos tipos dos extremos, nenhuma órbita pode sair de U₋ e chegar a U₊.':'Resultado inconclusivo.'
 function selectionMessage(selection,profiles,model){
   const prefix=`Seleção por ${model.short}: `
   if(selection.status==='no-candidates')return prefix+'nenhuma cadeia para avaliar.'
@@ -393,7 +399,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
     const rejected=new Set([...rejectedSR,...rejectedKK].map(item=>item.candidate))
     return reconstructedProfiles.filter(candidate=>!rejected.has(candidate))
   },[reconstructedProfiles,rejectedSR,rejectedKK,exactFigure7])
-  const selectedCandidateIndex=allProfiles.length===1||figure7Active&&requestedCandidateIndex<0&&allProfiles.length?0:requestedCandidateIndex
+  const selectedCandidateIndex=figure7Active&&requestedCandidateIndex<0&&allProfiles.length?0:requestedCandidateIndex
   const activeProfile=allProfiles[selectedCandidateIndex]??null
   const activeStates=useMemo(()=>activeProfile?.kind==='single-wave'?[activeProfile.left,activeProfile.right]:activeProfile?.kind==='two-shock'||activeProfile?.kind==='transitional-chain'?activeProfile.states:activeProfile?[activeProfile.left,activeProfile.middle,activeProfile.right]:[],[activeProfile])
   const chainGeometry=useMemo(()=>candidateStateGeometry(activeProfile,p),[activeProfile,p])
@@ -463,8 +469,32 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
   const revealSolution=()=>setShowChain(true)
   const revealSolutionFromEffect=useEffectEvent(()=>setShowChain(true))
   useEffect(()=>{
-    if(constructionRequested&&onProfileCandidates?.(allProfiles))revealSolutionFromEffect()
+    if(constructionRequested)onProfileCandidates?.(allProfiles)
   },[allProfiles,constructionRequested,onProfileCandidates])
+  // Each search, and each change of criterion, shows the chain the criterion selects;
+  // when it selects none, nothing is drawn until the user picks one in the list.
+  const autoSelected=useRef(null)
+  useEffect(()=>{
+    if(!constructionRequested||figure7Active||!allProfiles.length)return
+    const done=autoSelected.current
+    if(done?.profiles===allProfiles&&done.model===admissibilityModelId)return
+    autoSelected.current={profiles:allProfiles,model:admissibilityModelId}
+    if(requestedCandidateIndex>=0||solutionSelection.selected===null)return
+    onSelectCandidate?.(solutionSelection.selected)
+    revealSolutionFromEffect()
+  },[constructionRequested,figure7Active,allProfiles,admissibilityModelId,requestedCandidateIndex,solutionSelection,onSelectCandidate])
+  // Phase portrait of the profile equation of one shock of the chain.
+  const [showViscousPortrait,setShowViscousPortrait]=useWorkspacePreference('states.showViscousPortrait',false)
+  const [viscousShockIndex,setViscousShockIndex]=useState(-1)
+  const chainShocks=useMemo(()=>chainGeometry.segments.flatMap((segment,index)=>
+    segment.type==='shock'&&Number.isFinite(segment.speed)?[{segment,index}]:[]),[chainGeometry])
+  const viscousShock=chainShocks.find(q=>q.index===viscousShockIndex)??chainShocks[0]??null
+  const viscousPortrait=useMemo(()=>showViscousPortrait&&viscousShock?
+    shockPortrait(viscousShock.segment.from,viscousShock.segment.to,viscousShock.segment.speed,p):null,[showViscousPortrait,viscousShock,p])
+  const toggleViscousPortrait=shown=>{
+    setShowViscousPortrait(shown)
+    if(shown)setShowRarefactionField(false)
+  }
   const [focusedChainSegment,setFocusedChainSegment]=useState(null)
   useEffect(()=>setFocusedChainSegment(null),[selectedCandidateIndex])
   const activeFan=chainGeometry.segments.filter(s=>s.type==='rarefaction').flatMap(s=>s.states)
@@ -1856,7 +1886,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
       <summary>Curvas integrais</summary>
       <div className="statePanelSectionBody">
         <SceneVisibilityRow tex={String.raw`R_s,\,R_f`} label="Campo de rarefação" color="#87cefa"
-          checked={showRarefactionField} onChange={e=>setShowRarefactionField(e.target.checked)}
+          checked={showRarefactionField} onChange={e=>{setShowRarefactionField(e.target.checked);if(e.target.checked)setShowViscousPortrait(false)}}
           description="As curvas integrais seguem as direções características nas regiões hiperbólicas do plano."/>
         {showRarefactionField&&visibleCurves.length===0&&<small className="statePanelHint" role="status">Nenhum trecho amostrado na janela atual.</small>}
       </div>
@@ -1948,15 +1978,10 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
         profiles={allProfiles} index={selectedCandidateIndex} onSelectCandidate={onSelectCandidate}
         onMoveRight={target=>{revealSolution();onChangeRiemannState?.('right',target)}}
         onPlace={()=>{setPlacement('right');setInspectCurves(false);setBoxZoomMode(false);svgRef.current?.focus()}}/>}
+      {/* The panel follows the work: search, read the chain, choose what is drawn, animate, compare. */}
       {!figure7Active&&<details className="statePanelSection workspaceDisclosure" data-activity-section="chains" open>
-        <summary>Buscar e selecionar</summary>
+        <summary>Busca e critério</summary>
         <div className="statePanelSectionBody chainPanelBody">
-          <div className="chainPanelActions">
-            <small role="status">{chainSearchMessage}</small>
-            {hasRiemannStates
-              ?<button type="button" className="gwmlPrimaryAction" onClick={()=>onBuildCandidates?.()}>{constructionRequested?'Refazer busca':'Buscar cadeias'}</button>
-              :<button type="button" onClick={()=>setActivity('states')}>Definir estados</button>}
-          </div>
           <label className="chainPanelField">
             <span>Critério de admissibilidade<InfoHint label="Sobre o critério escolhido">{admissibilityModel(admissibilityModelId).description}</InfoHint></span>
             <select aria-label="Critério de admissibilidade" value={admissibilityModelId}
@@ -1965,6 +1990,12 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
                 {model.label}{model.available?'':' · em preparação'}</option>)}
             </select>
           </label>
+          <div className="chainPanelActions">
+            {hasRiemannStates
+              ?<button type="button" className="gwmlPrimaryAction" onClick={()=>onBuildCandidates?.()}>{constructionRequested?'Refazer busca':'Buscar cadeias'}</button>
+              :<button type="button" onClick={()=>setActivity('states')}>Definir estados</button>}
+            <small role="status">{chainSearchMessage}</small>
+          </div>
           {problemEntropy&&<small className="statePanelHint" role="status">{entropyMessage(problemEntropy)}</small>}
           {constructionRequested&&hasRiemannStates&&<div className="chainPanelActions" role="status">
             <small>{selectionMessage(solutionSelection,allProfiles,admissibilityModel(admissibilityModelId))}</small>
@@ -1972,9 +2003,9 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
               <button type="button" onClick={()=>selectChain(solutionSelection.selected)}>
                 {solutionSelection.admissible.length>1?'Mostrar a primeira admissível':'Mostrar a solução selecionada'}</button>}
           </div>}
-          {rejectedSR.length>0&&<small className="statePanelHint">Candidatas SR incompatíveis disponíveis na Inspeção: {rejectedSR.length}</small>}
-          {rejectedKK.length>0&&<small className="statePanelHint">Candidatas KK incompatíveis disponíveis na Inspeção: {rejectedKK.length}</small>}
-          {allProfiles.length>1&&<label className="chainPanelField">
+          {allProfiles.length>0&&!activeProfile&&solutionSelection.selected===null&&
+            <small className="statePanelHint">Nenhuma cadeia foi desenhada. Escolha uma na lista para examiná-la.</small>}
+          {(allProfiles.length>1||allProfiles.length===1&&solutionSelection.selected===null)&&<label className="chainPanelField">
             <span>Cadeia candidata</span>
             <select aria-label="Cadeia candidata para inspeção" value={activeProfile?selectedCandidateIndex:-1}
               onChange={e=>selectChain(Number(e.target.value))}>
@@ -1995,18 +2026,62 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
         </div>
       </details>}
       {activeProfile&&<details className="statePanelSection workspaceDisclosure chainPanelTrajectory" data-activity-section="chains" open>
-        <summary>Estados e ondas</summary>
+        <summary>Cadeia selecionada</summary>
         <div className="statePanelSectionBody">
-          <StateChainInspection candidate={activeProfile} geometry={chainGeometry} p={p} onSegmentFocus={setFocusedChainSegment} admissibilityModel={admissibilityModelId} entropyPair={entropyPair}/>
+          <StateChainInspection part="waves" candidate={activeProfile} classification={candidateClassifications[selectedCandidateIndex]} geometry={chainGeometry} p={p} onSegmentFocus={setFocusedChainSegment} admissibilityModel={admissibilityModelId} entropyPair={entropyPair}/>
+        </div>
+      </details>}
+      {(activeProfile||riemannStates?.left||riemannStates?.right)&&<details className="statePanelSection workspaceDisclosure" data-activity-section="chains" open>
+        <summary>Mostrar no gráfico</summary>
+        <div className="statePanelSectionBody chainPanelBody">
+          {activeProfile&&<>
+            <SceneVisibilityRow label="Cadeia no gráfico" description="Trechos das curvas de onda usados pela solução, nas cores das famílias; o choque segue o seu ramo." checked={showChain}
+              onChange={e=>setShowChain(e.target.checked)}/>
+            <SceneVisibilityRow label="Rótulos da solução" description="Nomes dos estados intermediários e das junções sônicas."
+              checked={showSolutionLabels} onChange={e=>setShowSolutionLabels(e.target.checked)}/>
+            <SceneVisibilityRow label="Grupo de ondas" description="Só os estados atingidos: pontos e trechos de rarefação; choques apenas como saltos."
+              color={WAVE_GROUP_COLOR} checked={showWaveGroup} onChange={e=>setShowWaveGroup(e.target.checked)}/>
+          </>}
+          {riemannStates?.left&&
+            <SceneVisibilityRow label="Curva de onda lenta progressiva" tex={String.raw`\mathcal W_s(U_L)`}
+              description="Todos os estados que um grupo de ondas lento alcança a partir de U_L. Rarefação contínua, choque tracejado, composta traço e ponto."
+              checked={showSlowWaveCurve} onChange={e=>setShowSlowWaveCurve(e.target.checked)}/>}
+          {riemannStates?.right&&
+            <SceneVisibilityRow label="Curva de onda rápida retrógrada" tex={String.raw`\mathcal W_f^{\mathrm{back}}(U_R)`}
+              description="Todos os estados de onde um grupo de ondas rápido alcança U_R. Rarefação contínua, choque tracejado, composta traço e ponto."
+              checked={showFastWaveCurve} onChange={e=>setShowFastWaveCurve(e.target.checked)}/>}
+          {viscousShock&&<>
+            <SceneVisibilityRow label="Perfil viscoso do choque" tex={String.raw`U'=F(U)-F(U_-)-\sigma(U-U_-)`} color={VISCOUS_ORBIT_COLOR}
+              description="Setas: o campo da equação do perfil, com B = I. Em destaque, a órbita que liga os dois estados do choque. Linhas finas: separatrizes das selas. Desliga o campo de rarefação."
+              checked={showViscousPortrait} onChange={e=>toggleViscousPortrait(e.target.checked)}/>
+            {viscousPortrait&&chainShocks.length>1&&<label className="chainPanelField">
+              <span>Choque</span>
+              <select aria-label="Choque do perfil viscoso" value={viscousShock.index} onChange={e=>setViscousShockIndex(Number(e.target.value))}>
+                {chainShocks.map(({segment,index})=><option key={index} value={index}>
+                  Onda {index+1} · {segment.transitional?'transicional':segment.family==='slow'?'lenta':'rápida'}</option>)}
+              </select>
+            </label>}
+            {viscousPortrait&&<>
+              <small role="status">{portraitMessage(viscousPortrait)}</small>
+              <small><MathLabel>U_-</MathLabel>: {equilibriumNames[viscousPortrait.equilibria[0].type]} · <MathLabel>U_+</MathLabel>: {equilibriumNames[viscousPortrait.equilibria[1].type]}</small>
+              {sphere&&<small className="statePanelHint">Desenhado no Plano e no Disco.</small>}
+            </>}
+          </>}
         </div>
       </details>}
       {activeProfile&&<details className="statePanelSection workspaceDisclosure" data-activity-section="chains">
-        <summary>Visualização</summary>
+        <summary>Animação</summary>
         <div className="statePanelSectionBody chainPanelBody">
-          <SceneVisibilityRow label="Cadeia no gráfico" description="Trechos das curvas de onda usados pela solução, nas cores das famílias; o choque segue o seu ramo." checked={showChain} disabled={!activeProfile}
-            onChange={e=>setShowChain(e.target.checked)}/>
-          <SceneVisibilityRow label="Grupo de ondas" description="Só os estados atingidos: pontos e trechos de rarefação; choques apenas como saltos."
-            color={WAVE_GROUP_COLOR} checked={showWaveGroup} disabled={!activeProfile} onChange={e=>setShowWaveGroup(e.target.checked)}/>
+          <SceneVisibilityRow label="Animar fluxo da cadeia" checked={animateCandidateFlow}
+            disabled={!canAnimateShock&&!canAnimateRarefaction} onChange={e=>setAnimateCandidateFlow(e.target.checked)}/>
+          {animateCandidateFlow&&<label className="chainPanelField">
+            <span>Velocidade da animação</span>
+            <select aria-label="Velocidade da animação da cadeia" value={candidateFlowSpeed}
+              onChange={e=>setCandidateFlowSpeed(Number(e.target.value))} disabled={!canAnimateShock&&!canAnimateRarefaction}>
+              <option value={0.5}>0,5×</option><option value={1}>1×</option>
+              <option value={1.5}>1,5×</option><option value={2}>2×</option><option value={3}>3×</option>
+            </select>
+          </label>}
           <div className="chainPanelActions" data-wave-group-sweep="">
             <label className="chainPanelField">
               <span>Desenhar grupo de ondas<InfoHint label="Sobre o desenho do grupo de ondas">O ponto amarelo percorre o grupo de ondas em ξ: fica parado nos estados constantes, segue as rarefações e salta nos choques. O choque não é traçado; só os seus dois estados ficam marcados.</InfoHint></span>
@@ -2021,20 +2096,6 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
             </div>
             {!sweep&&<small role="status">A cadeia selecionada não tem onda desta família.</small>}
           </div>
-          <SceneVisibilityRow label="Rótulos da solução" description="Nomes dos estados intermediários e das junções sônicas."
-            checked={showSolutionLabels} disabled={!activeProfile} onChange={e=>setShowSolutionLabels(e.target.checked)}/>
-          {activeProfile&&<>
-            <SceneVisibilityRow label="Animar fluxo da cadeia" checked={animateCandidateFlow}
-              disabled={!canAnimateShock&&!canAnimateRarefaction} onChange={e=>setAnimateCandidateFlow(e.target.checked)}/>
-            {animateCandidateFlow&&<label className="chainPanelField">
-              <span>Velocidade da animação</span>
-              <select aria-label="Velocidade da animação da cadeia" value={candidateFlowSpeed}
-                onChange={e=>setCandidateFlowSpeed(Number(e.target.value))} disabled={!canAnimateShock&&!canAnimateRarefaction}>
-                <option value={0.5}>0,5×</option><option value={1}>1×</option>
-                <option value={1.5}>1,5×</option><option value={2}>2×</option><option value={3}>3×</option>
-              </select>
-            </label>}
-          </>}
         </div>
       </details>}
       {activeProfile&&allProfiles.length>1&&<details className="statePanelSection workspaceDisclosure" data-activity-section="chains">
@@ -2051,20 +2112,12 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
             <StateChainInspection candidate={comparisonProfile} geometry={comparisonGeometry} p={p} label="Ondas da cadeia para comparação" admissibilityModel={admissibilityModelId} entropyPair={entropyPair}/>}
         </div>
       </details>}
-      <details className="statePanelSection workspaceDisclosure" data-activity-section="chains" open>
-        <summary>Curvas de onda</summary>
-        <div className="statePanelSectionBody">
-          <SceneVisibilityRow label="Curva de onda lenta progressiva" tex={String.raw`\mathcal W_s(U_L)`}
-            description="Todos os estados que um grupo de ondas lento alcança a partir de U_L. Rarefação contínua, choque tracejado, composta traço e ponto."
-            checked={showSlowWaveCurve} disabled={!riemannStates?.left} onChange={e=>setShowSlowWaveCurve(e.target.checked)}/>
-          <SceneVisibilityRow label="Curva de onda rápida retrógrada" tex={String.raw`\mathcal W_f^{\mathrm{back}}(U_R)`}
-            description="Todos os estados de onde um grupo de ondas rápido alcança U_R. Rarefação contínua, choque tracejado, composta traço e ponto."
-            checked={showFastWaveCurve} disabled={!riemannStates?.right} onChange={e=>setShowFastWaveCurve(e.target.checked)}/>
-        </div>
-      </details>
       <details className="statePanelSection workspaceDisclosure" data-activity-section="chains">
-        <summary className="advancedSummary">Avançado · buscas e limites</summary>
+        <summary className="advancedSummary">Avançado</summary>
         <div className="statePanelSectionBody">
+          {activeProfile&&<StateChainInspection part="diagnostics" label="Diagnóstico da cadeia selecionada" candidate={activeProfile} classification={candidateClassifications[selectedCandidateIndex]} geometry={chainGeometry} p={p} admissibilityModel={admissibilityModelId} entropyPair={entropyPair}/>}
+          {rejectedSR.length>0&&<small className="statePanelHint">Candidatas SR incompatíveis disponíveis na Inspeção: {rejectedSR.length}</small>}
+          {rejectedKK.length>0&&<small className="statePanelHint">Candidatas KK incompatíveis disponíveis na Inspeção: {rejectedKK.length}</small>}
           <StateConstructionReports reports={reports} stateBranches={construction.stateBranches}/>
         </div>
       </details>
@@ -2464,6 +2517,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
             <circle key={`E:${i}`} cx={sx(q,view)} cy={sy(q,view)} r="2.3" className="stateCoincidence"/>)}
         </g>
       </g>}
+      {viscousPortrait&&!sphere&&<ViscousField portrait={viscousPortrait} view={layerView}/>}
       <g clipPath="url(#sharedLociClip)" aria-label="Projeções das curvas da variedade"><defs><clipPath id="sharedLociClip">{radial?<circle cx={diskCentre[0]} cy={diskCentre[1]} r={diskRadius}/>:<rect x={P} y={P} width={W-2*P} height={H-2*P}/>}</clipPath></defs>{visibleLoci.flatMap(item=>(item.id==='J'?projectedInflection:item.projected[stateProjection]).map((path,i)=><path key={`${item.id}:${stateProjection}:${i}`} d={pathData(path,view,item.id==='J'||item.id==='E'?6:2)} stroke={item.color} {...scientificCurveStyle(scientificLocusKind(item.id),'2d')} strokeLinecap="round" strokeLinejoin="round" fill="none" pointerEvents="none" aria-label={`${item.label} projetada por pi ${stateProjection}`}/>))}</g>
 
       {showGeneratorProjection&&<g clipPath="url(#sharedLociClip)" aria-label={'Projeção dos arcos geradores da '+activeProfile.pattern} pointerEvents="none">
@@ -2580,6 +2634,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
         {chainGeometry.junctions.map(([u,v],i)=>isChainJunctionVisible(i)&&<g key={i} data-chain-junction={i+1}><circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="5" fill="#ffd60a" stroke="#111" aria-label="Junção sônica da cadeia"/>{junctionLabels[i]&&<StateMathAnnotation {...junctionLabels[i]} tex={sonicJunctionLabel(i,chainGeometry.junctions.length)}/>}</g>)}
         {pointVisibility.middle&&middleStates.map(([u,v],i)=><g key={'middle-'+i}><circle cx={sx({u,v},view)} cy={sy({u,v},view)} r="6" fill="#0b1016" stroke="#bf5af2" strokeWidth="2"/>{middleLabels[i]&&<StateMathAnnotation {...middleLabels[i]} tex={middleTex(i)}/>}</g>)}
       </g>}
+      {viscousPortrait&&!sphere&&<ViscousPortrait portrait={viscousPortrait} view={view}/>}
       {activeProfile&&!sweepFrame&&(plotIsolated?waveGroupMode:showWaveGroup)&&<g data-plot-keep="" pointerEvents="none" aria-label="Grupo de ondas da solução selecionada" clipPath="url(#riemannActiveClip)">
         {waveGroup.fans.map(fan=><path key={'fan-'+fan.index} d={pathData(fan.points.map(([u,v])=>({u,v})),view)} fill="none"
           stroke={WAVE_GROUP_COLOR} strokeWidth="3.2" strokeLinecap="round" aria-label="Trecho de rarefação atingido pela solução"/>)}
@@ -2721,6 +2776,13 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
         {id:'wave-curve-fast',tex:String.raw`\mathcal W_f^{\mathrm{back}}(U_R)`,color:waveFamilyColors.fast,shape:'line',description:'Curva de onda rápida retrógrada',visible:waveCurveBranches.some(c=>c.side==='right')},
         {id:'wave-curve-crossing',tex:String.raw`U_M\in\mathcal W_s\cap\mathcal W_f^{\mathrm{back}}`,color:'var(--gwml-text-primary)',shape:'ring',description:'Interseção das curvas de onda',visible:waveCurveCrossings.length>0},
         {id:'wave-group',tex:String.raw`\overline U(\xi)`,color:WAVE_GROUP_COLOR,shape:'line',description:'Grupo de ondas',visible:Boolean(activeProfile&&(plotIsolated?waveGroupMode:showWaveGroup))},
+        ...(viscousPortrait?[
+          {id:'viscous-orbit',tex:viscousPortrait.connected?String.raw`U_-\to U_+`:String.raw`U_-\not\to U_+`,color:VISCOUS_ORBIT_COLOR,shape:'line',description:viscousPortrait.connected?'Órbita do perfil viscoso':'Trajetória mais próxima, sem ligação',visible:viscousPortrait.orbit.length>1},
+          {id:'viscous-separatrix',tex:String.raw`W^{s},W^{u}`,color:'var(--gwml-text-primary)',shape:'line',description:'Separatrizes das selas',visible:viscousPortrait.separatrices.length>0},
+          ...[['cross','Sela'],['ring','Repulsor'],['disc','Atrator'],['diamond','Degenerado']]
+            .filter(([shape])=>viscousPortrait.equilibria.some(q=>equilibriumShape(q.type)===shape))
+            .map(([shape,label])=>({id:'viscous-'+shape,label,color:VISCOUS_ORBIT_COLOR,shape:shape==='disc'?undefined:shape})),
+        ]:[]),
         {id:'chain-contact',tex:'C',color:waveFamilyColors.contact,kind:'contact',visible:showChain&&chainGeometry.segments.some(segment=>segment.type==='contact')},
         ...chainGeometry.junctions.map((_,i)=>({id:`chain-junction-${i}`,tex:sonicJunctionLabel(i,chainGeometry.junctions.length),
           color:'#ffd60a',visible:showChain&&isChainJunctionVisible(i)}))

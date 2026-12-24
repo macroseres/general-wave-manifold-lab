@@ -67,11 +67,13 @@ export async function auditStateWorkspace(progress=()=>{},fixtures=stateAuditFix
         showLeftRiemannHugoniot:false,showRightRiemannHugoniot:false}
       const list=renderToStaticMarkup(createElement(Workspace,props))
       const options=[...list.matchAll(/<option value="(\d+)">Cadeia \d+ · ([A-Z]{2})(?: · [^<]*)?<\/option>/g)]
-      const singlePattern=options.length===0?/<p class="chainPanelQualification">([A-Z]{2}) · /.exec(list)?.[1]:null
+      // The app selects the only chain found; the static markup has no effects, so it is asked for here.
+      const single=options.length===0?renderToStaticMarkup(createElement(Workspace,{...props,selectedCandidateIndex:0})):''
+      const singlePattern=/<p class="chainPanelQualification">([A-Z]{2}) · /.exec(single)?.[1]??null
       const available=singlePattern?[singlePattern]:options.map(q=>q[2])
       const index=available.indexOf(fixture.pattern)
       const selectedCandidateIndex=index<0?null:Number(options[index]?.[1]??0)
-      const selected=selectedCandidateIndex===null?'':singlePattern?list:
+      const selected=selectedCandidateIndex===null?'':singlePattern?single:
         renderToStaticMarkup(createElement(Workspace,{...props,selectedCandidateIndex}))
       rows.push({...fixture,index:selectedCandidateIndex,available,
         selectedGroup:selected.includes('aria-label="Cadeia candidata selecionada"'),

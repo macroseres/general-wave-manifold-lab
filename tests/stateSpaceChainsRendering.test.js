@@ -166,7 +166,7 @@ test('RR and contact components render fans and distinct contact interfaces',asy
     const list=renderToStaticMarkup(createElement(StateSpace,props))
     const option=list.match(/<option value="(\d+)">Cadeia \d+ · KR(?: · [^<]*)?<\/option>/)
     if(!option)assert.match(list,/1 cadeia candidata encontrada/)
-    const selected=option?renderToStaticMarkup(createElement(StateSpace,{...props,selectedCandidateIndex:Number(option[1])})):list
+    const selected=renderToStaticMarkup(createElement(StateSpace,{...props,selectedCandidateIndex:Number(option?.[1]??0)}))
     assert.equal((selected.match(/aria-label="Trecho de rarefação do bloco composto"/g)??[]).length,2)
     assert.equal((selected.match(/aria-label="Arco de choque da cadeia"/g)??[]).length,1)
     assert.equal((selected.match(/<circle\b[^>]*aria-label="Junção sônica da cadeia"/g)??[]).length,1)

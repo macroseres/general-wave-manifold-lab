@@ -143,21 +143,18 @@ export default function App({initialLoad=null,onRestart=null}){
  const [stateProjection,setStateProjection]=useState('plus')
  const [radial,setRadial]=useState(false)
  const [stateSphere,setStateSphere]=useState(false)
- const manualChainSearch=useRef(null)
  const figure7Id=statePanelRequest?.figure7
  const figure7Active=Boolean(figure7Id&&isIsaacsonFigure3Flux(p)&&riemannStates.right&&
    riemannStates.left?.every((value,index)=>value===figure7Cases[figure7Id].left[index]))
  const constructionRequested=constructionInputs===profileInputs||figure7Active;
  const openStatePanel=panel=>{setStatePanelRequest({panel});setActiveWorkspace('states')}
  const buildCandidates=()=>{
-   manualChainSearch.current=profileInputs
    setSelectedRiemannCandidate(-1)
    setConstructionInputs(profileInputs)
    setConstructionRevision(n=>n+1)
  }
  useEffect(()=>{
    setSelectedRiemannCandidate(-1)
-   if(manualChainSearch.current!==profileInputs)manualChainSearch.current=null
  },[profileInputs]);
  const [loadedChainExample,setLoadedChainExample]=useState(null)
  const [chainPresetId,setChainPresetId]=useState('ia')
@@ -229,11 +226,6 @@ export default function App({initialLoad=null,onRestart=null}){
 
  const updateProfileCandidates=useMemo(()=>candidates=>{
    setProfileSnapshot({inputs:profileInputs,candidates})
-   if(manualChainSearch.current!==profileInputs)return false
-   manualChainSearch.current=null
-   if(candidates.length!==1)return false
-   setSelectedRiemannCandidate(0)
-   return true
  },[profileInputs]);
  const [forwardPlusPointVisibility,setForwardPlusPointVisibility]=useState({})
  // The slow wave keeps its points by role, not by index k: they follow it when U_L or the flux changes.

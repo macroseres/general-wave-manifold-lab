@@ -65,13 +65,13 @@ test('UI retains rejection diagnostics and offers the recovered SR profile with 
       assert.match(button[0],/checked=""/)
       assert.doesNotMatch(button[0],/disabled/)
     }
-    assert.match(defaultView,/aria-label="Cadeia candidata selecionada"/)
     assert.match(defaultView,/Resultados das buscas de cadeias/)
     assert.doesNotMatch(defaultView,/Cadeia candidata para inspeção/)
-    assert.match(defaultView,/Estados e ondas/)
     const selectedView=renderToStaticMarkup(createElement(Workspace,{...props,selectedCandidateIndex:0}))
     assert.match(selectedView,/aria-label="Cadeia candidata selecionada"/)
     assert.match(selectedView,/Arco de choque da cadeia/)
+    assert.match(selectedView,/Cadeia selecionada/)
+    assert.match(selectedView,/Perfil viscoso do choque/)
     const emptyView=renderToStaticMarkup(createElement(Workspace,{...props,
       p:{a20:0,a11:0,a02:0,a10:0,a01:-1,b20:0,b11:0,b02:0,b10:1,b01:0}}))
     assert.doesNotMatch(emptyView,/Cadeia candidata para inspeção|Inspeção conjunta da cadeia candidata|Mostrar construção selecionada/)
