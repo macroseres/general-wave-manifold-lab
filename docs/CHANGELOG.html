@@ -15,6 +15,17 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 </head>
 <body>
 <main>
+<h2 id="v0140">v0.14.0 — 23/12/2026</h2>
+<ul>
+<li>Esfera em Estados: além do Plano e do Disco, o espaço de estados pode ser visto numa esfera 3D por projeção estereográfica, com (0,0) na frente e o infinito (N) atrás. Nela funcionam as curvas e soluções, o arrasto de U_L e U_R, o campo de rarefação, as regiões de hiperbolicidade, a inspeção de curvas e as coordenadas do cursor. O botão Tangente mostra o plano (u,v) e os raios da projeção.</li>
+<li>No Disco, as regiões de hiperbolicidade vão até a borda, em vez de parar na janela do Plano.</li>
+<li>Solução na Variedade: P_M também é encontrado no choque não local lento, são buscados os choques e compostas admissíveis que só a curva de Hugoniot do estado intermediário alcança, e as curvas de onda continuam através de z=∞ quando a direção é regular.</li>
+<li>“Ligar as ondas em P_M” pode ser desligado para ver a onda lenta e a rápida refletida inteiras, sem a conexão.</li>
+<li>Curvas novas na superfície característica: BT_s, BT_f, Hys_s e Hys_f, com as superfícies saturadas de BT⁻ e BT⁺. Na Inspeção, um ponto da característica mostra também a sua curva de rarefação.</li>
+<li>Ondas conferidas com as equações em muitos estados e fluxos: o choque local termina exatamente no ponto sônico, a composta rápida segue até a dupla sônica, e DS_f é desenhado e listado na onda rápida e na refletida.</li>
+<li>Etiquetas dos pontos 3D perto dos pontos e fora das curvas, todas com o mesmo cartão: a fórmula e uma frase.</li>
+<li>Legendas que seguem o desenho: só o que está visível, com as mesmas cores e formas dos gráficos e agrupado em ondas, curvas, superfícies e pontos.</li>
+</ul>
 <h2 id="v0130">v0.13.0 — 22/12/2026</h2>
 <ul>
 <li>Onda lenta completa na Variedade: a composta segue pelas dobras até a dupla sônica, o choque não local começa em Q_k^{forw,−} e, quando o choque local termina em S⁺, a onda continua a partir de Q_k^{forw,+} (R_s^{nl}, K_s e choque não local), com os arcos de Hugoniot como auxiliares.</li>

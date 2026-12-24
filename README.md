@@ -2,7 +2,7 @@
 
 An interactive laboratory for the 2×2 Riemann problem with quadratic flux. It solves the problem in state space, builds the same solution on the three-dimensional **wave manifold**, and shows it in physical space, so the three views can be read side by side.
 
-Current package version: **v0.13.0** · [Releases](https://github.com/macroseres/general-wave-manifold-lab/releases) · [Changelog](docs/translations/en/CHANGELOG.html) · [MIT License](LICENSE)
+Current package version: **v0.14.0** · [Releases](https://github.com/macroseres/general-wave-manifold-lab/releases) · [Changelog](docs/translations/en/CHANGELOG.html) · [MIT License](LICENSE)
 
 | State space | Wave manifold |
 | --- | --- |
@@ -29,7 +29,7 @@ g(u,v)&=b_{20}u^2+b_{11}uv+b_{02}v^2+b_{10}u+b_{01}v. \end{aligned}
 
 The app has four workspaces, all sharing the same flux and Riemann states:
 
-- **States.** Place $U_L$ and $U_R$, then search for the wave chains that connect them. The plane shows the Hugoniot curves, rarefactions, composites and wave curves. The $(x,t)$ diagram and the profiles open beside it, linked by $\xi=x/t$.
+- **States.** Place $U_L$ and $U_R$, then search for the wave chains that connect them. The plane shows the Hugoniot curves, rarefactions, composites and wave curves. State space can also be seen on a compact disk or, by stereographic projection, on a 3D sphere. The $(x,t)$ diagram and the profiles open beside it, linked by $\xi=x/t$.
 - **Manifold.** A 3D scene with the characteristic, sonic and Hopf surfaces, the coincidence, inflection and double-sonic curves, and the slow, fast and reflected fast waves. The intermediate state can be built here independently and then compared with States.
 - **Parameters.** Edit the ten coefficients, change variables, and explore maps of the flux: normal forms, the Palmeiras and Schaeffer–Shearer families, and the regions bounded by the curves of the wave manifold.
 - **Documentation.** The mathematical chapters and the user manual, inside the app.
