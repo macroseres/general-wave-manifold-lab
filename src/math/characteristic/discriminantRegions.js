@@ -5,20 +5,32 @@ export function stateDiscriminant(U,p){
   return (a-d)**2+4*b*c
 }
 
+/**
+ * Sign of Δ at a point (a, b) of the compactified disk, (u/su, v/sv) = (a, b)/w with w² = 1-a²-b²:
+ * w²Δ, a form in (a, b, w) that has no pole at the rim. Past the rim it goes on with w = 0, the
+ * value of the direction at infinity.
+ */
+export function diskDiscriminant([a,b],p,{su=1,sv=1}={}){
+  const w=Math.sqrt(Math.max(0,1-a*a-b*b))
+  const [[a0,b0],[c0,d0]]=jacobian([0,0],p),[[au,bu],[cu,du]]=jacobian([su,0],p),[[av,bv],[cv,dv]]=jacobian([0,sv],p)
+  const form=(o,x,y)=>o*w+(x-o)*a+(y-o)*b
+  return (form(a0,au,av)-form(d0,du,dv))**2+4*form(b0,bu,bv)*form(c0,cu,cv)
+}
+
 /** Grid-cell classification and piecewise-linear zero contour of Δ in the state plane.
  * The contour is a numerical approximation, not an exact algebraic classification.
  * A deterministic diagonal split avoids ambiguous marching-square saddle cases.
  */
-export function sampleDiscriminantRegions(p,window,{steps=128}={}){
+export function sampleDiscriminantRegions(p,window,{steps=128,discriminant=U=>stateDiscriminant(U,p)}={}){
   const {uMin,uMax,vMin,vMax}=window
   if(![uMin,uMax,vMin,vMax].every(Number.isFinite)||uMin>=uMax||vMin>=vMax||!Number.isInteger(steps)||steps<2||steps>256)throw new RangeError('Invalid discriminant sampling window')
   const nodes=Array.from({length:steps+1},(_,j)=>Array.from({length:steps+1},(_,i)=>{
     const u=uMin+(uMax-uMin)*i/steps,v=vMin+(vMax-vMin)*j/steps
-    return {u,v,delta:stateDiscriminant([u,v],p)}
+    return {u,v,delta:discriminant([u,v])}
   }))
   const cells=[],segments=[],ellipticPolygons=[]
   const du=(uMax-uMin)/steps,dv=(vMax-vMin)/steps
-  const delta=(q)=>stateDiscriminant([q.u,q.v],p)
+  const delta=(q)=>discriminant([q.u,q.v])
   // Refine crossings on each grid edge. The root is cached by the edge and
   // always computed from the same end, so adjacent triangles share it exactly
   // and the contour does not acquire cracks at cell edges.
@@ -70,7 +82,7 @@ export function sampleDiscriminantRegions(p,window,{steps=128}={}){
   }
   for(let j=0;j<steps;j++)for(let i=0;i<steps;i++){
     const a=nodes[j][i],b=nodes[j][i+1],c=nodes[j+1][i+1],d=nodes[j+1][i]
-    const mid={u:(a.u+c.u)/2,v:(a.v+c.v)/2,delta:stateDiscriminant([(a.u+c.u)/2,(a.v+c.v)/2],p)}
+    const mid={u:(a.u+c.u)/2,v:(a.v+c.v)/2,delta:discriminant([(a.u+c.u)/2,(a.v+c.v)/2])}
     cells.push({u:a.u,v:a.v,du:b.u-a.u,dv:d.v-a.v,kind:mid.delta<0?'elliptic':mid.delta>0?'hyperbolic':'boundary'})
     for(const tri of [[a,b,c],[a,c,d]]){
       // Clip each triangle against Δ < 0. Unlike center-classified grid rectangles,

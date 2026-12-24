@@ -77,7 +77,7 @@ import {traceSeededBackwardHugoniot} from '../math/solution/seededBackwardHugoni
 import {seededLiuAtBackwardContact} from '../math/solution/backwardLiu.js'
 import {sampledLiuAtForwardContact, seededLiuAtForwardContact} from '../math/solution/orientedLiuArc.js'
 import {riemannBoundaryRegularity} from '../math/manifold/riemannBoundaryRegularity.js'
-import {sampleDiscriminantRegions} from '../math/characteristic/discriminantRegions.js'
+import {diskDiscriminant,sampleDiscriminantRegions} from '../math/characteristic/discriminantRegions.js'
 import {auditCoincidenceProjection} from '../math/characteristic/coincidenceProjectionAudit.js'
 import {auditCoincidenceCoverage} from '../math/characteristic/coincidenceCoverageAudit.js'
 import {auditCoincidenceDegeneracies} from '../math/characteristic/coincidenceDegenerateAudit.js'
@@ -872,11 +872,21 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
   const layerBridge=radial?undefined:windowBridge(layerView,view)
   const layerWindow=useMemo(()=>({uMin:layerView.uMin,uMax:layerView.uMax,vMin:layerView.vMin,vMax:layerView.vMax}),
     [layerView.uMin,layerView.uMax,layerView.vMin,layerView.vMax])
-  const discriminantRegions=useMemo(()=>showDiscriminant?sampleDiscriminantRegions(p,layerWindow):null,[showDiscriminant,p,layerWindow])
-  const discriminantPaths=useMemo(()=>discriminantRegions&&{
-    elliptic:discriminantRegions.ellipticPolygons.map(poly=>`${pathData(poly,layerView)} Z`).join(' '),
-    contour:discriminantRegions.segments.map(segment=>pathData(segment,layerView)).join(' '),
-  },[discriminantRegions,layerView])
+  // The disk shows the whole plane: there the regions are sampled in disk coordinates, up to the rim.
+  const discriminantRegions=useMemo(()=>{
+    if(!showDiscriminant||sphere)return null
+    if(!radial)return sampleDiscriminantRegions(p,layerWindow)
+    const [uMin,vMax]=pixelToDisk(0,0,disk),[uMax,vMin]=pixelToDisk(W,H,disk),edge=value=>Math.max(-1,Math.min(1,value))
+    return sampleDiscriminantRegions(p,{uMin:edge(uMin),uMax:edge(uMax),vMin:edge(vMin),vMax:edge(vMax)},{discriminant:q=>diskDiscriminant(q,p,disk)})
+  },[showDiscriminant,sphere,radial,p,layerWindow,disk])
+  const discriminantPaths=useMemo(()=>{
+    if(!discriminantRegions)return null
+    const path=radial?points=>'M '+points.map(({u,v})=>diskToPixel([u,v],disk).map(value=>value.toFixed(2)).join(' ')).join(' L '):points=>pathData(points,layerView)
+    return {
+      elliptic:discriminantRegions.ellipticPolygons.map(poly=>`${path(poly)} Z`).join(' '),
+      contour:discriminantRegions.segments.map(path).join(' '),
+    }
+  },[discriminantRegions,layerView,radial,disk])
   // The checks of Δ=0 are read in the Campos panel, not in the picture: they
   // are made only while it is open, for the window once a zoom or pan settles.
   const auditWindow=useSettledValue(window)
@@ -1839,7 +1849,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
             <li><i style={{background:'#ff453a'}} aria-hidden="true"/><MathLabel>{String.raw`\Delta<0`}</MathLabel><span>Autovalores complexos</span></li>
             <li><i style={{background:'#ffd60a'}} aria-hidden="true"/><MathLabel>{String.raw`\Delta=0`}</MathLabel><span>Autovalores coincidentes</span></li>
           </ul>
-          <small className="statePanelHint">O contorno amarelo é aproximado a partir de amostras.</small>
+          {!sphere&&<small className="statePanelHint">O contorno amarelo é aproximado a partir de amostras.</small>}
         </>}
       </div>
     </details>
@@ -2397,7 +2407,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
       </div>{experimentSaveTool}</div></WorkspaceToolbar>
       {showCoordinates&&!sphere&&<output ref={cursorReadout} hidden className="state2dCoordinates" aria-label="Coordenadas do cursor"><MathLabel>u</MathLabel> = <span data-coordinate/> · <MathLabel>v</MathLabel> = <span data-coordinate/></output>}
       <style>{`@keyframes candidateFlowMarch { to { stroke-dashoffset: -36; } } .candidateFlowMarch { animation: candidateFlowMarch 1.2s linear infinite; } @media (prefers-reduced-motion: reduce) { .candidateFlowMarch { animation: none !important; } }`}</style>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-hidden={sphere||undefined} aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" data-plot-mode={plotIsolated?plotMode:undefined} tabIndex="0" style={{display:sphere?'none':undefined,cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip"><rect x={P} y={P} width={W-2*P} height={H-2*P}/></clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={P} y={P} width={W-2*P} height={H-2*P} fill="#0a84ff" opacity="0.035"/><g transform={layerBridge}><path d={discriminantPaths.elliptic} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/><path d={discriminantPaths.contour} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" vectorEffect="non-scaling-stroke"/></g></g></g>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-hidden={sphere||undefined} aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" data-plot-mode={plotIsolated?plotMode:undefined} tabIndex="0" style={{display:sphere?'none':undefined,cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip">{radial?<circle cx={diskCentre[0]} cy={diskCentre[1]} r={diskRadius}/>:<rect x={P} y={P} width={W-2*P} height={H-2*P}/>}</clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={radial?0:P} y={radial?0:P} width={radial?W:W-2*P} height={radial?H:H-2*P} fill="#0a84ff" opacity="0.035"/><g transform={layerBridge}><path d={discriminantPaths.elliptic} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/><path d={discriminantPaths.contour} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" vectorEffect="non-scaling-stroke"/></g></g></g>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
       {axisTicks(view.uMin,view.uMax).map(u=><g key={`u-${u}`}><line x1={sx({u,v:view.vMin},view)} x2={sx({u,v:view.vMin},view)} y1={H-P} y2={H-P+6} className="stateAxisTick"/><text x={sx({u,v:view.vMin},view)} y={H-P+23} textAnchor="middle" className="stateAxisTickLabel">{axisLabel(u)}</text></g>)}
       {axisTicks(view.vMin,view.vMax,6).map(v=><g key={`v-${v}`}><line x1={P-6} x2={P} y1={sy({u:view.uMin,v},view)} y2={sy({u:view.uMin,v},view)} className="stateAxisTick"/><text x={P-10} y={sy({u:view.uMin,v},view)+4} textAnchor="end" className="stateAxisTickLabel">{axisLabel(v)}</text></g>)}
       </g>}{showAxes&&!radial&&x0!==null&&<line x1={x0} x2={x0} y1={P} y2={H-P} className="chartAxis"/>}{showAxes&&!radial&&y0!==null&&<line x1={P} x2={W-P} y1={y0} y2={y0} className="chartAxis"/>}
@@ -2655,7 +2665,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
       {placement&&cursorPoint&&<g data-plot-keep="" aria-label={`Prévia de ${placement==='left'?'U L':'U R'}`} pointerEvents="none" opacity="0.55"><ScientificStateMarker side={placement} x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)} radius={STATE_MARKER_SIZE_2D.preview} fill={placement==='left'?'#ff9f0a':'#30d158'} preview/><StateMathAnnotation x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)+13} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)-13} tex={placement==='left'?String.raw`U_L`:String.raw`U_R`}/></g>}
       </g>
 </svg>
-      {sphereDrawing&&<Suspense fallback={<div className="stateSphereStage"/>}><StateSphere apiRef={sphereApi} {...sphereDrawing} field={showRarefactionField&&!plotIsolated?sphereField:null} scale={Math.max(disk.su,disk.sv)}
+      {sphereDrawing&&<Suspense fallback={<div className="stateSphereStage"/>}><StateSphere apiRef={sphereApi} {...sphereDrawing} field={showRarefactionField&&!plotIsolated?sphereField:null} regionsOf={showDiscriminant&&!plotIsolated?p:null} scale={Math.max(disk.su,disk.sv)}
         showAxes={showAxes} lightTheme={lightTheme} placement={placement}
         onMoveState={onChangeRiemannState} previewHugoniot={previewHugoniot}
         onPlace={coords=>{onChangeRiemannState?.(placement,coords);setPlacement(null);setCursorPoint(null)}}/></Suspense>}

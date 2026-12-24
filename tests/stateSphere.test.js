@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere} from '../src/geometry/state/stateSphere.js'
+import {stateDiscriminant} from '../src/math/characteristic/discriminantRegions.js'
+import {defaultCoefficients} from '../src/math/flux/quadraticFlux.js'
+import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereDiscriminantForms,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere} from '../src/geometry/state/stateSphere.js'
 
 const near=(a,b,tolerance=1e-9)=>a.forEach((value,i)=>assert.ok(Math.abs(value-b[i])<tolerance,`${a} != ${b}`))
 const distance=(a,b)=>Math.hypot(...a.map((value,i)=>value-b[i]))
@@ -67,6 +69,20 @@ test('a line of sight picks the near side, and the visible edge when it misses',
     if(aim[0]!==1.02)near([hit[2]],[1/5])
     assert.ok(hit[0]*aim[0]>0)
   }
+})
+
+test('the discriminant on the sphere is the one of the plane',()=>{
+  const p={...defaultCoefficients,b10:.4,a01:-.3},scale=1.6
+  const forms=sphereDiscriminantForms(p,scale)
+  const delta=state=>{
+    const [x,y,z]=stateToSphere(state,scale),w=1+z
+    const [difference,b,c]=forms.map(([m,n,k])=>m*x+n*y+k*w)
+    return (difference**2+4*b*c)/w**2
+  }
+  const factor=stateDiscriminant([2,1],p)/delta([2,1])
+  assert.ok(factor>0)
+  for(const state of [[0,0],[.05,-.5],[-3,2],[40,-90]])
+    assert.ok(Math.abs(delta(state)*factor-stateDiscriminant(state,p))<1e-9*(1+Math.hypot(...state)**2))
 })
 
 test('the grid keeps round numbers at any scale',()=>{

@@ -1,3 +1,5 @@
+import {jacobian} from '../../math/flux/quadraticFlux.js'
+
 /**
  * The state plane on a unit sphere, by stereographic projection. The plane touches the sphere at
  * (u, v) = (0, 0), which faces the viewer at (0, 0, 1); the centre of projection N = (0, 0, -1) is
@@ -100,6 +102,19 @@ export function sphereFromRay(origin,direction){
   const far2=dot(origin,origin),nearest=origin.map((value,i)=>value+middle*d[i])
   const side=nearest.map((value,i)=>value-dot(nearest,origin)/far2*origin[i]),width=Math.hypot(...side)
   return origin.map((value,i)=>value/far2+side[i]/width*Math.sqrt(1-1/far2))
+}
+
+/**
+ * The discriminant of the flux, exact on the whole sphere. With F = [[a, b], [c, d]] linear in (u, v),
+ * the three vectors give a-d, b and c as products with (x, y, 1+z), up to one positive factor:
+ * (a-d)² + 4bc has there the sign of Δ, N included.
+ */
+export function sphereDiscriminantForms(p,scale=1){
+  const entries=U=>{const [[a,b],[c,d]]=jacobian(U,p);return [a-d,b,c]}
+  const origin=entries([0,0]),alongU=entries([1,0]),alongV=entries([0,1])
+  const forms=origin.map((value,i)=>[2*scale*(alongU[i]-value),2*scale*(alongV[i]-value),value])
+  const size=Math.max(...forms.flat().map(Math.abs))||1
+  return forms.map(form=>form.map(value=>value/size))
 }
 
 /** Camera distance at which the unit sphere fills `share` of the smaller side of the view. */

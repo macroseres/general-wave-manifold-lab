@@ -1,12 +1,12 @@
 import {memo,useEffect,useEffectEvent,useImperativeHandle,useMemo,useRef,useState} from 'react'
 import {Canvas,useFrame,useThree} from '@react-three/fiber'
 import {OrbitControls} from '@react-three/drei'
-import {Quaternion,Vector3} from 'three'
+import {Color,Quaternion,Vector3} from 'three'
 import {pointCard} from '../config/pointCards.js'
 import {scientificCurveStyle} from '../config/scientificCurveRules.js'
 import {plainColor,rarefactionFieldColors} from '../config/waveColors.js'
 import {locusPresentation} from '../geometry/sharedProjectedLoci.js'
-import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere} from '../geometry/state/stateSphere.js'
+import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereDiscriminantForms,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere} from '../geometry/state/stateSphere.js'
 import {zoomPositionAroundTarget} from './scene/cameraZoom.js'
 import {curveOccupancy,labelSize,mergeCoincidentLabels,separateLabels} from './scene/labelLayout.js'
 import {PointLabels} from './scene/PointLabels.jsx'
@@ -64,6 +64,44 @@ const SphereField=memo(function SphereField({field,scale,lightTheme}){
       lineWidth={1.5} opacity={.45} transparent depthWrite={false} renderOrder={6} raycast={()=>null}/>)}
     {marks.length>0&&<RoundDots key={marks.length} positions={marks} color={locusPresentation.E.color} opacity={.7} diameter={4.5} renderOrder={7} depthTest/>}
   </>
+})
+
+const regionVertexShader=`
+  varying vec3 place;
+  void main() {
+    place = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+const regionFragmentShader=`
+  uniform vec3 difference, upper, lower, hyperbolic, elliptic, contour;
+  uniform float pixels;
+  varying vec3 place;
+  void main() {
+    vec3 q = normalize(place);
+    q.z += 1.0;
+    float a = dot(difference, q);
+    float delta = a * a + 4.0 * dot(upper, q) * dot(lower, q);
+    float edge = fwidth(delta);
+    float line = edge > 1e-12 ? 1.0 - smoothstep(pixels * 0.6, pixels, abs(delta) / edge) : 0.0;
+    vec4 region = delta < 0.0 ? vec4(elliptic, 0.3) : vec4(hyperbolic, 0.07);
+    gl_FragColor = mix(region, vec4(contour, 1.0), line);
+    #include <colorspace_fragment>
+  }
+`
+
+/** Where the eigenvalues are real or complex, from the exact sign of the discriminant at every pixel. */
+const SphereRegions=memo(function SphereRegions({p,scale}){
+  const dpr=useThree(state=>state.viewport.dpr)
+  const uniforms=useMemo(()=>{
+    const [difference,upper,lower]=sphereDiscriminantForms(p,scale).map(form=>({value:new Vector3(...form)}))
+    return {difference,upper,lower,pixels:{value:1.6*dpr},
+      hyperbolic:{value:new Color('#0a84ff')},elliptic:{value:new Color('#ff453a')},contour:{value:new Color('#ffd60a')}}
+  },[p,scale,dpr])
+  // three.js keeps the uniforms it was built with: new values need a new material.
+  return <mesh renderOrder={1.5} raycast={()=>null}><sphereGeometry args={[.999,96,64]}/>
+    <shaderMaterial key={JSON.stringify([uniforms.difference.value,uniforms.upper.value,uniforms.lower.value,dpr])}
+      vertexShader={regionVertexShader} fragmentShader={regionFragmentShader} uniforms={uniforms} transparent depthTest={false} depthWrite={false}/></mesh>
 })
 
 /** Sense of travel at the middle of an arc. */
@@ -277,7 +315,7 @@ function SphereCamera({apiRef}){
  * The state plane on a sphere (stereographic projection): the same curves and states as the plane
  * and the disk, with (0, 0) in front and infinity behind. It shows Estados only, never the wave manifold.
  */
-export default function StateSphere({apiRef,curves,points,field=null,scale=1,showAxes=true,lightTheme=false,placement=null,onPlace,onMoveState,previewHugoniot}){
+export default function StateSphere({apiRef,curves,points,field=null,regionsOf=null,scale=1,showAxes=true,lightTheme=false,placement=null,onPlace,onMoveState,previewHugoniot}){
   const labelLayer=useRef(null)
   const [drag,setDrag]=useState(null)
   const preview=useMemo(()=>drag?previewHugoniot?.(drag.state)??[]:[],[drag,previewHugoniot])
@@ -313,6 +351,7 @@ export default function StateSphere({apiRef,curves,points,field=null,scale=1,sho
       }:undefined}><sphereGeometry args={[.997,128,96]}/><meshBasicMaterial colorWrite={false}/></mesh>
       <mesh renderOrder={1} raycast={()=>null}><sphereGeometry args={[.9985,96,64]}/>
         <meshStandardMaterial color={lightTheme?'#cfdbe4':'#22364a'} roughness={.8} transparent opacity={lightTheme?.55:.6} depthTest={false} depthWrite={false}/></mesh>
+      {regionsOf&&<SphereRegions p={regionsOf} scale={scale}/>}
       <SphereRim color={ink}/>
       {showAxes&&<SphereLine paths={grid} color={ink} width={1} opacity={.16} ghost={false} renderOrder={4}/>}
       {showAxes&&<SphereLine paths={axes} color={ink} width={1.4} opacity={.55} renderOrder={5}/>}
