@@ -219,7 +219,8 @@ export function viscousProfile(from,to,speed,p,{B=identityViscosity,arrivalFract
   const scale=norm(minus(to,from))
   if(!(scale>0))return {status:'invalid'}
   const {field,derivative}=profileField(from,speed,p,B)
-  const residual=norm(field(to))
+  // Rankine–Hugoniot, without the factor B⁻¹ of the field.
+  const residual=norm(apply(B,field(to)))
   const fluxScale=1+norm(flux(to,p))+norm(flux(from,p))+Math.abs(speed)*scale
   if(residual>1e-7*fluxScale)return {status:'not-an-equilibrium',residual}
   const Mfrom=derivative(from),Mto=derivative(to)

@@ -839,6 +839,20 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
+.viscosityMatrixField {
+  display: grid;
+  gap: 6px;
+  font-size: var(--gwml-fs-sm);
+}
+.viscosityMatrixEntries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 8px;
+  border-inline: 1px solid var(--gwml-text-secondary);
+  border-radius: 6px;
+}
+.viscosityMatrixEntries input { width: 100%; min-width: 0; }
 .viscousProfileChart {
   display: grid;
   gap: 6px;

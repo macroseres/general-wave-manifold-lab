@@ -37,6 +37,9 @@ import {transitionalShocks} from '../math/viscous/transitionalShocks.js'
 import {shockPortrait} from '../math/viscous/shockPortrait.js'
 import ViscousPortrait,{ViscousField} from './ViscousPortrait.jsx'
 import ViscousProfileChart from './ViscousProfileChart.jsx'
+import ViscosityMatrixField from './ViscosityMatrixField.jsx'
+import {identityViscosity} from '../math/viscous/viscousProfile.js'
+import {isIdentity} from '../math/viscous/viscosityMatrix.js'
 import {VISCOUS_ORBIT_COLOR,equilibriumShape} from '../config/viscousPortrait.js'
 import StateChainInspection, {equilibriumNames,StateChainWaveOrigins,StateConstructionReports,chainSegmentColor,chainSegmentColorKeys,sonicJunctionLabel} from './StateChainInspection.jsx'
 import {StateHugoniotVisibility} from './SharedStateVisibility.jsx'
@@ -354,6 +357,11 @@ const chainName=(profiles,index)=>`Cadeia ${index+1} · ${profiles[index]?.patte
 const portraitMessage=portrait=>portrait.connected?'Há uma órbita de U₋ a U₊: o choque tem perfil viscoso.':
   portrait.status==='no-connection'?'Nenhuma órbita de U₋ a U₊ foi encontrada. A linha pontilhada é a trajetória que mais se aproxima.':
     portrait.status==='no-profile'?'Pelos tipos dos extremos, nenhuma órbita pode sair de U₋ e chegar a U₊.':'Resultado inconclusivo.'
+const instabilityMessage=ends=>ends.length>1?'Com este B, os estados U₋ e U₊ são instáveis: perturbações pequenas crescem, e o perfil não descreve um limite viscoso.':
+  ends[0]==='from'?'Com este B, o estado U₋ é instável: perturbações pequenas crescem, e o perfil não descreve um limite viscoso.':
+    'Com este B, o estado U₊ é instável: perturbações pequenas crescem, e o perfil não descreve um limite viscoso.'
+const identityComparison=({status,identityStatus})=>status===identityStatus?'Com B = I, usado no critério “Perfil viscoso”, a resposta é a mesma.':
+  identityStatus==='connected'?'Com B = I, usado no critério “Perfil viscoso”, este choque tem perfil viscoso.':'Com B = I, usado no critério “Perfil viscoso”, não foi encontrado perfil viscoso para este choque.'
 function selectionMessage(selection,profiles,model){
   const prefix=`Seleção por ${model.short}: `
   if(selection.status==='no-candidates')return prefix+'nenhuma cadeia para avaliar.'
@@ -474,12 +482,14 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
   },[allProfiles,constructionRequested,onProfileCandidates])
   // Phase portrait of the profile equation of one shock of the chain.
   const [showViscousPortrait,setShowViscousPortrait]=useWorkspacePreference('states.showViscousPortrait',false)
+  // Only for this portrait: the criterion and the searches keep B = I.
+  const [viscosity,setViscosity]=useWorkspacePreference('states.viscosityMatrix',identityViscosity)
   const [viscousShockIndex,setViscousShockIndex]=useState(-1)
   const chainShocks=useMemo(()=>chainGeometry.segments.flatMap((segment,index)=>
     segment.type==='shock'&&Number.isFinite(segment.speed)?[{segment,index}]:[]),[chainGeometry])
   const viscousShock=chainShocks.find(q=>q.index===viscousShockIndex)??chainShocks[0]??null
   const viscousPortrait=useMemo(()=>showViscousPortrait&&viscousShock?
-    shockPortrait(viscousShock.segment.from,viscousShock.segment.to,viscousShock.segment.speed,p):null,[showViscousPortrait,viscousShock,p])
+    shockPortrait(viscousShock.segment.from,viscousShock.segment.to,viscousShock.segment.speed,p,viscosity):null,[showViscousPortrait,viscousShock,p,viscosity])
   const toggleViscousPortrait=shown=>{
     setShowViscousPortrait(shown)
     if(shown)setShowRarefactionField(false)
@@ -2068,18 +2078,21 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
               description="Todos os estados de onde um grupo de ondas rápido alcança U_R. Rarefação contínua, choque tracejado, composta traço e ponto."
               checked={showFastWaveCurve} onChange={e=>setShowFastWaveCurve(e.target.checked)}/>}
           {viscousShock&&<>
-            <SceneVisibilityRow label="Perfil viscoso do choque" tex={String.raw`U'=F(U)-F(U_-)-\sigma(U-U_-)`} color={VISCOUS_ORBIT_COLOR}
-              description="Linhas com setas: o fluxo da equação do perfil, com B = I. Em destaque, a órbita que liga os dois estados do choque e as separatrizes das selas. Desliga o campo de rarefação."
+            <SceneVisibilityRow label="Perfil viscoso do choque" tex={String.raw`B\,U'\!=\!F(U)\!-\!F(U_-)\!-\!\sigma(U\!-\!U_-)`} color={VISCOUS_ORBIT_COLOR}
+              description="Linhas com setas: o fluxo da equação do perfil. Em destaque, a órbita que liga os dois estados do choque e as separatrizes das selas. Desliga o campo de rarefação."
               checked={showViscousPortrait} onChange={e=>toggleViscousPortrait(e.target.checked)}/>
-            {viscousPortrait&&chainShocks.length>1&&<label className="chainPanelField">
+            {showViscousPortrait&&chainShocks.length>1&&<label className="chainPanelField">
               <span>Choque</span>
               <select aria-label="Choque do perfil viscoso" value={viscousShock.index} onChange={e=>setViscousShockIndex(Number(e.target.value))}>
                 {chainShocks.map(({segment,index})=><option key={index} value={index}>
                   Onda {index+1} · {segment.transitional?'transicional':segment.family==='slow'?'lenta':'rápida'}</option>)}
               </select>
             </label>}
+            {showViscousPortrait&&<ViscosityMatrixField value={viscosity} onChange={setViscosity}/>}
             {viscousPortrait&&<>
               <small role="status">{portraitMessage(viscousPortrait)}</small>
+              {!isIdentity(viscosity)&&<small>{identityComparison(viscousPortrait)}</small>}
+              {!isIdentity(viscosity)&&viscousPortrait.unstable.length>0&&<small className="statePanelHint">{instabilityMessage(viscousPortrait.unstable)}</small>}
               <small><MathLabel>U_-</MathLabel>: {equilibriumNames[viscousPortrait.equilibria[0].type]} · <MathLabel>U_+</MathLabel>: {equilibriumNames[viscousPortrait.equilibria[1].type]}</small>
               <ViscousProfileChart portrait={viscousPortrait}/>
               {sphere&&<small className="statePanelHint">Desenhado no Plano e no Disco.</small>}

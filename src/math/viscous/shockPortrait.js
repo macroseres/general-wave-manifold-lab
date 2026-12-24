@@ -1,10 +1,11 @@
 /**
- * Phase portrait of the profile equation U' = F(U) − F(U₋) − σ(U − U₋) of one shock,
- * viscosity B = I: its equilibria, the separatrices of its saddles and the orbit that
+ * Phase portrait of the profile equation B U' = F(U) − F(U₋) − σ(U − U₋) of one shock:
+ * its equilibria, which do not depend on the viscosity B, the separatrices of its saddles and the orbit that
  * decides the viscous-profile criterion. Numerical evidence only, as in viscousProfile.
  */
 import {jacobian} from '../flux/quadraticFlux.js'
-import {equilibriumType,followOrbit,profileField,viscousProfile} from './viscousProfile.js'
+import {equilibriumType,followOrbit,identityViscosity,profileField,viscousProfile} from './viscousProfile.js'
+import {isIdentity,isParabolic,isStrictlyStable} from './viscosityMatrix.js'
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 
@@ -56,10 +57,12 @@ function closestApproach(path,from,to){
   return distance(path[0],from)<=distance(path.at(-1),to)?path.slice(0,nearest(to)+1):path.slice(nearest(from))
 }
 
-export function shockPortrait(from,to,speed,p){
+/** With another B, `identityStatus` is the answer that B = I gives for the same shock, and
+ * `unstable` lists the ends that are not strictly stable constant states. */
+export function shockPortrait(from,to,speed,p,B=identityViscosity){
   const valid=U=>Array.isArray(U)&&U.length===2&&U.every(Number.isFinite)
-  if(!valid(from)||!valid(to)||!Number.isFinite(speed)||!(distance(from,to)>0))return null
-  const {field,derivative}=profileField(from,speed,p)
+  if(!valid(from)||!valid(to)||!Number.isFinite(speed)||!(distance(from,to)>0)||!isParabolic(B))return null
+  const {field,derivative}=profileField(from,speed,p,B)
   const jump=distance(from,to)
   const states=[from,to]
   for(const U of otherEquilibria(from,speed,p))
@@ -82,13 +85,15 @@ export function shockPortrait(from,to,speed,p){
     const points=thinned([saddle.state,...orbit.path,...(end?[end.state]:[])],U=>.004*(scale+3*distance(U,from)))
     return {stable:value<0,points:value>0?points:points.reverse(),from:saddle.state,reaches:end?.state??null}
   })))
-  const profile=viscousProfile(from,to,speed,p)
+  const profile=viscousProfile(from,to,speed,p,{B})
   const connected=profile.status==='connected'
   // A sonic shock is decided by its neighbours, whose orbit ends at a displaced
   // state: the orbit of the shock itself is drawn whenever it can be followed.
-  const own=connected&&profile.kind==='sonic'?viscousProfile(from,to,speed,p,{neighbours:false}):null
+  const own=connected&&profile.kind==='sonic'?viscousProfile(from,to,speed,p,{B,neighbours:false}):null
   const path=(own?.status==='connected'?own.path:profile.path)??[]
   const orbit=thinned(connected&&path.length?[from,...path,to]:closestApproach(path,from,to),.002*jump)
   return {speed,field,equilibria,separatrices,orbit,connected,status:profile.status,kind:profile.kind,
-    relativeMiss:profile.relativeMiss??null}
+    relativeMiss:profile.relativeMiss??null,B,
+    identityStatus:isIdentity(B)?profile.status:viscousProfile(from,to,speed,p).status,
+    unstable:['from','to'].filter((_,i)=>!isStrictlyStable([from,to][i],p,B))}
 }
