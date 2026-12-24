@@ -3255,7 +3255,7 @@
   "Diagnóstico da cadeia": "Chain diagnostics",
   "Diagnóstico da cadeia selecionada": "Diagnostics of the selected chain",
   "Perfil viscoso do choque": "Viscous profile of the shock",
-  "Setas: o campo da equação do perfil, com B = I. Em destaque, a órbita que liga os dois estados do choque. Linhas finas: separatrizes das selas. Desliga o campo de rarefação.": "Arrows: the field of the profile equation, with B = I. Highlighted, the orbit that joins the two states of the shock. Thin lines: separatrices of the saddles. Turns off the rarefaction field.",
+  "Linhas com setas: o fluxo da equação do perfil, com B = I. Em destaque, a órbita que liga os dois estados do choque e as separatrizes das selas. Desliga o campo de rarefação.": "Lines with arrows: the flow of the profile equation, with B = I. Highlighted, the orbit that joins the two states of the shock and the separatrices of the saddles. Turns off the rarefaction field.",
   "Choque do perfil viscoso": "Shock of the viscous profile",
   "transicional": "transitional",
   "Desenhado no Plano e no Disco.": "Drawn on the Plane and the Disk.",

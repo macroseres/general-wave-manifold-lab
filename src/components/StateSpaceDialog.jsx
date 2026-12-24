@@ -2052,7 +2052,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
               checked={showFastWaveCurve} onChange={e=>setShowFastWaveCurve(e.target.checked)}/>}
           {viscousShock&&<>
             <SceneVisibilityRow label="Perfil viscoso do choque" tex={String.raw`U'=F(U)-F(U_-)-\sigma(U-U_-)`} color={VISCOUS_ORBIT_COLOR}
-              description="Setas: o campo da equação do perfil, com B = I. Em destaque, a órbita que liga os dois estados do choque. Linhas finas: separatrizes das selas. Desliga o campo de rarefação."
+              description="Linhas com setas: o fluxo da equação do perfil, com B = I. Em destaque, a órbita que liga os dois estados do choque e as separatrizes das selas. Desliga o campo de rarefação."
               checked={showViscousPortrait} onChange={e=>toggleViscousPortrait(e.target.checked)}/>
             {viscousPortrait&&chainShocks.length>1&&<label className="chainPanelField">
               <span>Choque</span>

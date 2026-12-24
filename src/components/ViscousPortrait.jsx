@@ -1,16 +1,18 @@
 import {useMemo} from 'react'
-import {fieldArrows} from '../geometry/state/fieldArrows.js'
+import {flowLinePaths,flowLines} from '../geometry/state/flowLines.js'
 import {pathData,sx,sy} from '../geometry/state/stateSpaceView.js'
 import {equilibriumNames} from './StateChainInspection.jsx'
 import {VISCOUS_ORBIT_COLOR,equilibriumShape} from '../config/viscousPortrait.js'
 
 const points=path=>path.map(([u,v])=>({u,v}))
 
-/** Directions of the profile equation, below every curve. */
+/** Flow lines of the profile equation, below every curve. */
 export function ViscousField({portrait,view}){
-  const arrows=useMemo(()=>fieldArrows(portrait.field,view),[portrait,view])
-  return <path d={arrows} fill="none" stroke="var(--gwml-text-secondary)" strokeWidth="1" opacity=".5" strokeLinecap="round"
-    pointerEvents="none" clipPath="url(#sharedLociClip)" aria-label="Campo do perfil viscoso"/>
+  const {curves,heads}=useMemo(()=>flowLinePaths(flowLines(portrait.field,view)),[portrait,view])
+  return <g opacity=".6" pointerEvents="none" clipPath="url(#sharedLociClip)" aria-label="Campo do perfil viscoso">
+    <path d={curves} fill="none" stroke="var(--gwml-text-secondary)" style={{strokeWidth:1}}/>
+    <path d={heads} fill="var(--gwml-text-secondary)" stroke="none"/>
+  </g>
 }
 
 /** Separatrices, orbit and equilibria of the profile equation of one shock. */

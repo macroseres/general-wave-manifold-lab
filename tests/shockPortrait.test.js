@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {shockPortrait} from '../src/math/viscous/shockPortrait.js'
 import {hugoniotPoint} from '../src/math/viscous/transitionalShocks.js'
-import {fieldArrows} from '../src/geometry/state/fieldArrows.js'
-import {P,sx,sy} from '../src/geometry/state/stateSpaceView.js'
+import {flowLinePaths,flowLines} from '../src/geometry/state/flowLines.js'
+import {DISK_RADIUS,H,W} from '../src/geometry/state/stateSpaceView.js'
 
 const p={a20:-1,a11:0,a02:1,a10:0,a01:0,b20:0,b11:2,b02:0,b10:0,b01:0}
 const from=[.59,-1.34]
@@ -41,13 +41,22 @@ test('each saddle has two stable and two unstable branches', () => {
 
 test('a jump of zero amplitude has no portrait', () => assert.equal(shockPortrait(from,from,0,p),null))
 
-test('field arrows point along the field on the plane and stay inside the disk', () => {
-  const plane={uMin:-1,uMax:1,vMin:-1,vMax:1}
-  const [,x0,y0,x1,y1]=/^M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/.exec(fieldArrows(()=>[0,1],plane)).map(Number)
-  assert.equal(x0,x1)
-  assert.ok(y1<y0&&x0>P)
-  const disk={radial:true},rim=Math.hypot(sx({u:1e9,v:0},disk)-sx({u:0,v:0},disk),0)
-  const tails=[...fieldArrows(()=>[1,0],disk).matchAll(/M([\d.]+) ([\d.]+)L[\d.]+ [\d.]+M/g)]
-  assert.ok(tails.length>50)
-  for(const [,x,y] of tails)assert.ok(Math.hypot(x-sx({u:0,v:0},disk),y-sy({u:0,v:0},disk))<rim+8)
+test('flow lines follow the sense of the field and keep apart', () => {
+  const plane={uMin:-1,uMax:1,vMin:-1,vMax:1},lines=flowLines(()=>[0,1],plane)
+  assert.ok(lines.length>15)
+  for(const line of lines)assert.ok(line[0][1]>line.at(-1)[1]&&Math.abs(line[0][0]-line.at(-1)[0])<1e-6)
+  const abscissas=lines.map(line=>line[0][0]).sort((a,b)=>a-b)
+  assert.ok(abscissas.every((x,i)=>i===0||x-abscissas[i-1]>=17))
+})
+
+test('flow lines of a centre and of a portrait stay finite and inside the disk', () => {
+  const portrait=shockAt(.35)
+  for(const field of [([u,v])=>[-v,u],portrait.field]){
+    const lines=flowLines(field,{radial:true})
+    assert.ok(lines.length>5)
+    for(const line of lines)for(const [x,y] of line)assert.ok(Math.hypot(x-W/2,y-H/2)<=DISK_RADIUS)
+    const {curves,heads}=flowLinePaths(lines)
+    assert.doesNotMatch(curves+heads,/NaN|Infinity/)
+    assert.ok(heads.split('Z').length>lines.length)
+  }
 })
