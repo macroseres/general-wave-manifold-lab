@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere} from '../src/geometry/state/stateSphere.js'
+import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere} from '../src/geometry/state/stateSphere.js'
 
 const near=(a,b,tolerance=1e-9)=>a.forEach((value,i)=>assert.ok(Math.abs(value-b[i])<tolerance,`${a} != ${b}`))
 const distance=(a,b)=>Math.hypot(...a.map((value,i)=>value-b[i]))
@@ -56,6 +56,17 @@ test('a pole joins through infinity only when both samples are near it',()=>{
   assert.ok(joined.some(p=>distance(p,SPHERE_INFINITY)<1e-9))
   assert.equal(sphereCurve([[0,0],[2,0],[-2,0],[-1,0]]).length,2)
   assert.deepEqual(sphereCurve([]),[])
+})
+
+test('a line of sight picks the near side, and the visible edge when it misses',()=>{
+  const eye=[1,2,4],target=stateToSphere([.4,.7])
+  near(sphereFromRay(eye,target.map((value,i)=>3*(value-eye[i]))),target)
+  for(const aim of [[3,0,0],[-2,5,1],[1.02,0,0]]){
+    const hit=sphereFromRay([0,0,5],aim.map((value,i)=>value-[0,0,5][i]))
+    assert.ok(Math.abs(Math.hypot(...hit)-1)<1e-9)
+    if(aim[0]!==1.02)near([hit[2]],[1/5])
+    assert.ok(hit[0]*aim[0]>0)
+  }
 })
 
 test('the grid keeps round numbers at any scale',()=>{

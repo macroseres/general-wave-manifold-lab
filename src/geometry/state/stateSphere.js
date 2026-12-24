@@ -90,6 +90,18 @@ export function sphereGridUnit(scale=1){
     .reduce((best,value)=>Math.abs(Math.log(value/scale))<Math.abs(Math.log(best/scale))?value:best)
 }
 
+/** Where a line of sight first meets the unit sphere; outside it, the nearest place on the visible edge. */
+export function sphereFromRay(origin,direction){
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+  const length=Math.hypot(...direction),d=direction.map(value=>value/length)
+  const middle=-dot(origin,d),miss2=dot(origin,origin)-middle*middle
+  if(miss2<=1)return origin.map((value,i)=>value+(middle-Math.sqrt(1-miss2))*d[i])
+  // The edge is the circle seen from the origin of the ray where x·origin = 1.
+  const far2=dot(origin,origin),nearest=origin.map((value,i)=>value+middle*d[i])
+  const side=nearest.map((value,i)=>value-dot(nearest,origin)/far2*origin[i]),width=Math.hypot(...side)
+  return origin.map((value,i)=>value/far2+side[i]/width*Math.sqrt(1-1/far2))
+}
+
 /** Camera distance at which the unit sphere fills `share` of the smaller side of the view. */
 export function sphereCameraDistance(fov,aspect,share=.75){
   return 1/Math.sin(Math.atan(share*Math.tan(fov*Math.PI/360)*Math.min(1,aspect||1)))

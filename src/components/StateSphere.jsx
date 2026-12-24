@@ -1,11 +1,11 @@
-import {useEffect,useImperativeHandle,useMemo,useRef,useState} from 'react'
+import {memo,useEffect,useEffectEvent,useImperativeHandle,useMemo,useRef,useState} from 'react'
 import {Canvas,useFrame,useThree} from '@react-three/fiber'
 import {OrbitControls} from '@react-three/drei'
 import {Quaternion,Vector3} from 'three'
 import {pointCard} from '../config/pointCards.js'
 import {scientificCurveStyle} from '../config/scientificCurveRules.js'
 import {plainColor} from '../config/waveColors.js'
-import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere} from '../geometry/state/stateSphere.js'
+import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere} from '../geometry/state/stateSphere.js'
 import {zoomPositionAroundTarget} from './scene/cameraZoom.js'
 import {curveOccupancy,labelSize,mergeCoincidentLabels,separateLabels} from './scene/labelLayout.js'
 import {PointLabels} from './scene/PointLabels.jsx'
@@ -30,7 +30,7 @@ function thinned(path){
 }
 
 /** One curve: strong in front of the sphere, faint where the sphere covers it. */
-function SphereLine({paths,color,kind='locus',width,opacity=1,ghost=true,renderOrder=10}){
+const SphereLine=memo(function SphereLine({paths,color,kind='locus',width,opacity=1,ghost=true,renderOrder=10}){
   const style=scientificCurveStyle(kind,'3d')
   const lineWidth=width??style.lineWidth
   const backPaths=useMemo(()=>ghost?paths.map(thinned):[],[paths,ghost])
@@ -40,17 +40,17 @@ function SphereLine({paths,color,kind='locus',width,opacity=1,ghost=true,renderO
       :<Line key={key} {...style} {...props} transparent depthWrite={false} raycast={()=>null}/>
   }
   return paths.map((path,i)=><group key={i}>{ghost&&draw(backPaths[i],'back',true)}{draw(path,'front',false)}</group>)
-}
+})
 
 const lifted=paths=>paths.map(path=>path.map(point=>point.map(value=>value*CURVE_LIFT)))
 
-function SphereCurve({points,scale,...style}){
+const SphereCurve=memo(function SphereCurve({points,scale,...style}){
   const paths=useMemo(()=>lifted(sphereCurve(points,scale)),[points,scale])
   return <SphereLine paths={paths} {...style}/>
-}
+})
 
 /** Sense of travel at the middle of an arc. */
-function SphereArrow({points,scale,color}){
+const SphereArrow=memo(function SphereArrow({points,scale,color}){
   const arrow=useMemo(()=>{
     const path=sphereCurve(points,scale).sort((a,b)=>b.length-a.length)[0]
     if(!path||path.length<3)return null
@@ -62,7 +62,7 @@ function SphereArrow({points,scale,color}){
   return arrow&&<mesh {...arrow} renderOrder={16} raycast={()=>null}>
     <coneGeometry args={[.017,.055,16]}/><meshBasicMaterial color={color} transparent depthWrite={false}/>
   </mesh>
-}
+})
 
 function SpherePoint({position,color,shape}){
   const front=useRef(null),back=useRef(null)
@@ -156,6 +156,78 @@ function SphereLabelLayer({apiRef}){
   return <PointLabels labels={labels}/>
 }
 
+const GRAB_RADIUS=16
+
+/**
+ * Moves U_L and U_R with the pointer. A press near a state in front takes it, before the camera
+ * controls see the press; anywhere else the sphere turns. The new state is given on release only.
+ */
+function SphereDrag({states,scale,enabled,onDrag,onDrop}){
+  const {camera,gl,invalidate}=useThree(),drag=useRef(null)
+  const stage=()=>gl.domElement.closest('.stateSphereStage')
+  const near=event=>{
+    const box=gl.domElement.getBoundingClientRect()
+    return states.filter(({position})=>facing(position,camera)).map(q=>{
+      const v=new Vector3(...q.position).project(camera)
+      return {...q,distance:Math.hypot(box.left+(v.x+1)*box.width/2-event.clientX,box.top+(1-v.y)*box.height/2-event.clientY)}
+    }).filter(q=>q.distance<=GRAB_RADIUS).sort((a,b)=>a.distance-b.distance)[0]
+  }
+  const stateUnder=event=>{
+    const box=gl.domElement.getBoundingClientRect()
+    const ray=new Vector3((event.clientX-box.left)/box.width*2-1,1-(event.clientY-box.top)/box.height*2,.5).unproject(camera).sub(camera.position)
+    const state=sphereToState(sphereFromRay(camera.position.toArray(),ray.toArray()),scale)
+    // Close to N one pixel is a huge step of the state: stop before it.
+    return state&&Math.hypot(...state)<=50*scale?state:null
+  }
+  const finish=(commit)=>{
+    const current=drag.current
+    if(!current)return
+    drag.current=null
+    onDrag(null)
+    if(commit&&current.state)onDrop(current.side,current.state)
+    invalidate()
+  }
+  const down=useEffectEvent(event=>{
+    if(drag.current){event.stopPropagation();return}
+    if(!enabled||event.button!==0)return
+    const hit=near(event)
+    if(!hit)return
+    event.stopPropagation()
+    event.preventDefault()
+    drag.current={side:hit.side,id:event.pointerId,x:event.clientX,y:event.clientY,state:null}
+    stage()?.setPointerCapture?.(event.pointerId)
+  })
+  const move=useEffectEvent(event=>{
+    const current=drag.current
+    if(!current){
+      if(!event.buttons){const element=stage();if(element)element.dataset.overState=String(Boolean(enabled&&near(event)))}
+      return
+    }
+    if(current.id!==event.pointerId)return
+    event.stopPropagation()
+    if(!current.state&&Math.hypot(event.clientX-current.x,event.clientY-current.y)<3)return
+    const state=stateUnder(event)
+    if(!state)return
+    current.state=state
+    onDrag({side:current.side,state})
+  })
+  const up=useEffectEvent(event=>{if(drag.current?.id===event.pointerId)finish(event.type==='pointerup')})
+  const key=useEffectEvent(event=>{if(event.key==='Escape'&&drag.current){event.preventDefault();finish(false)}})
+  useEffect(()=>{
+    const element=gl.domElement.closest('.stateSphereStage')
+    if(!element)return
+    const listeners=[['pointerdown',event=>down(event)],['pointermove',event=>move(event)],['pointerup',event=>up(event)],['pointercancel',event=>up(event)]]
+    const onKey=event=>key(event)
+    listeners.forEach(([type,listener])=>element.addEventListener(type,listener,true))
+    window.addEventListener('keydown',onKey)
+    return ()=>{
+      listeners.forEach(([type,listener])=>element.removeEventListener(type,listener,true))
+      window.removeEventListener('keydown',onKey)
+    }
+  },[gl])
+  return null
+}
+
 function SphereCamera({apiRef}){
   const controls=useRef(null),moved=useRef(false)
   const {camera,size,invalidate}=useThree()
@@ -188,15 +260,17 @@ function SphereCamera({apiRef}){
  * The state plane on a sphere (stereographic projection): the same curves and states as the plane
  * and the disk, with (0, 0) in front and infinity behind. It shows Estados only, never the wave manifold.
  */
-export default function StateSphere({apiRef,curves,points,scale=1,showAxes=true,lightTheme=false,placement=null,onPlace}){
+export default function StateSphere({apiRef,curves,points,scale=1,showAxes=true,lightTheme=false,placement=null,onPlace,onMoveState,previewHugoniot}){
   const labelLayer=useRef(null)
+  const [drag,setDrag]=useState(null)
+  const preview=useMemo(()=>drag?previewHugoniot?.(drag.state)??[]:[],[drag,previewHugoniot])
   const ink=lightTheme?'#334155':'#cbd5e1'
   const unit=sphereGridUnit(scale)
   const grid=useMemo(()=>[.5,1,2,4].flatMap(k=>['u','v'].flatMap(axis=>[k,-k].flatMap(value=>lifted(sphereGridLine(axis,value*unit,scale))))),[scale,unit])
   const axes=useMemo(()=>['u','v'].flatMap(axis=>lifted(sphereGridLine(axis,0,scale))),[scale])
-  const shownCurves=curves.map(curve=>({...curve,color:plainColor(curve.color,lightTheme)}))
+  const shownCurves=useMemo(()=>curves.map(curve=>({...curve,color:plainColor(curve.color,lightTheme)})),[curves,lightTheme])
   const shownPoints=[
-    ...points.map(q=>({...q,labelColor:lightTheme?'#18222f':undefined,color:plainColor(q.color,lightTheme),position:stateToSphere(q.point,scale)})),
+    ...points.map(q=>({...q,labelColor:lightTheme?'#18222f':undefined,color:plainColor(q.color,lightTheme),position:stateToSphere(q.id===drag?.side?drag.state:q.point,scale)})),
     {id:'infinity',tex:String.raw`N=\infty`,position:[...SPHERE_INFINITY],color:ink,fullTex:String.raw`N:\ |(u,v)|\to\infty`,description:'O infinito do plano de estados'},
   ]
   const axisLabels=showAxes?[
@@ -207,11 +281,13 @@ export default function StateSphere({apiRef,curves,points,scale=1,showAxes=true,
       return {id:`tick-${axis}-${k}`,tex:String(value),position:stateToSphere(axis==='u'?[value,0]:[0,value],scale),color:ink,fullTex:`${axis}=${value}`,priority:0}
     })),
   ]:[]
-  return <div className="stateSphereStage" role="img" aria-label="Curvas e estados na esfera" style={{cursor:placement?'crosshair':'grab',...(lightTheme?{'--label-halo':'#f4f7fa'}:{})}}>
+  return <div className="stateSphereStage" role="img" aria-label="Curvas e estados na esfera" data-dragging={drag?'true':undefined} style={{cursor:placement?'crosshair':undefined,...(lightTheme?{'--label-halo':'#f4f7fa'}:{})}}>
     <Canvas frameloop="demand" dpr={[1,2]} camera={{fov:FOV,near:.05,far:40,position:[0,0,5]}} gl={{antialias:true,alpha:true}}>
       <ambientLight intensity={lightTheme?1.7:1.4}/>
       <directionalLight position={[3,4,6]} intensity={lightTheme?.9:1.1}/>
       <SphereCamera apiRef={apiRef}/>
+      <SphereDrag states={shownPoints.filter(q=>q.movable).map(({id,position})=>({side:id,position}))} scale={scale} enabled={!placement&&Boolean(onMoveState)}
+        onDrag={setDrag} onDrop={onMoveState}/>
       {/* Writes depth only: it is what hides the back of the curves. */}
       <mesh renderOrder={-1} onClick={placement?event=>{
         event.stopPropagation()
@@ -223,8 +299,9 @@ export default function StateSphere({apiRef,curves,points,scale=1,showAxes=true,
       <SphereRim color={ink}/>
       {showAxes&&<SphereLine paths={grid} color={ink} width={1} opacity={.16} ghost={false} renderOrder={4}/>}
       {showAxes&&<SphereLine paths={axes} color={ink} width={1.4} opacity={.55} renderOrder={5}/>}
-      {shownCurves.map(({id,points:samples,color,kind,width,opacity,ghost,order})=>
+      {shownCurves.filter(curve=>!drag||curve.side!==drag.side).map(({id,points:samples,color,kind,width,opacity,ghost,order})=>
         <SphereCurve key={id} points={samples} scale={scale} {...{color,kind,width,opacity,ghost}} renderOrder={order}/>)}
+      {preview.map(({id,points:samples})=><SphereCurve key={id} points={samples} scale={scale} color={drag.side==='left'?'#ff9f0a':'#30d158'} kind="reference" width={2} opacity={.8} renderOrder={12}/>)}
       {shownCurves.filter(curve=>curve.arrow).map(curve=><SphereArrow key={curve.id} points={curve.points} scale={scale} color={curve.color}/>)}
       {shownPoints.map(({id,position,color,shape})=><SpherePoint key={id} {...{position,color,shape}}/>)}
       <SphereLabels points={shownPoints} marks={axisLabels} curves={shownCurves} scale={scale} onLabels={labels=>labelLayer.current?.(labels)}/>

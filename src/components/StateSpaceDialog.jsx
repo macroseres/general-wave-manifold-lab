@@ -62,7 +62,7 @@ import RarefactionSearchReport from './RarefactionSearchReport.jsx'
 import DiagnosticResult from './DiagnosticResult.jsx'
 import StateGraphReadingGuide from './StateGraphReadingGuide.jsx'
 import StateMiddleSensitivity from './StateMiddleSensitivity.jsx'
-import {Suspense, lazy, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState} from 'react'
+import {Suspense, lazy, useCallback, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState} from 'react'
 import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
 import {annotatedConstructionRarefactions} from '../math/solution/stateConstructionSampling.js'
 import {locateRarefactionDecrease} from '../math/rarefaction/rarefactionDecrease.js'
@@ -1210,6 +1210,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
     const source=(stateProjection==='plus'?showLeftRiemannHugoniot:showRightRiemannHugoniot)?(stateProjection==='plus'?riemannHugoniot?.left:riemannHugoniot?.right):[]
     return (source??[]).flatMap(c=>clipStatePolyline(c.points,{uMin:view.uMin,uMax:view.uMax,vMin:view.vMin,vMax:view.vMax}).map((points,i)=>({...c,points,clipId:i})))
   },[stateProjection,showLeftRiemannHugoniot,showRightRiemannHugoniot,riemannHugoniot,view.uMin,view.uMax,view.vMin,view.vMax,radial,showProjectedHugoniot,hugoniotState,p])
+  const previewHugoniot=useCallback(state=>riemannHugoniotDisk(state,p),[p])
   const figureVisible=studyActive&&stateProjection==='plus'
   const sectorVisible=sectorStudyActive&&stateProjection==='plus'
   const compositeVisible=Boolean(articleComposite)&&stateProjection==='plus'
@@ -1436,7 +1437,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
         {id:`locus:${stateProjection}:${item.id}:${i}`,points,color:item.color,kind:scientificLocusKind(item.id),tex:item.tex,name:item.name,order:8}))),
       ...(all?visibleRarefactionLayers:[]).filter(layer=>!layer.point).flatMap(layer=>layer.data.map((points,i)=>(
         {id:`${layer.id}:${i}`,points,color:layer.color,kind:layer.id.startsWith('infinity')?'reference':'locus',tex:layer.tex,name:layer.label,order:8}))),
-      ...(all?visibleRegularHugoniot:[]).map(c=>({id:`hugoniot:${stateProjection}:${c.id}:${c.clipId}`,points:c.points,color:stateProjection==='plus'?'#ff9f0a':'#30d158',kind:hugoniotKind,order:9})),
+      ...(all?visibleRegularHugoniot:[]).map(c=>({id:`hugoniot:${stateProjection}:${c.id}:${c.clipId}`,points:c.points,color:stateProjection==='plus'?'#ff9f0a':'#30d158',kind:hugoniotKind,side:stateProjection==='plus'?'left':'right',order:9})),
       ...waveCurveBranches.map(c=>({id:`wave:${c.key}`,points:c.points,color:waveFamilyColors[c.family],kind:c.type,order:11})),
       ...(all?visibleStateShocks:[]).map(c=>({id:`shock:${c.key}`,points:c.points,color:waveFamilyColors[c.side==='left'?'slow':'fast'],kind:'shock',order:11})),
       ...(all&&showTransitional?transitionalList:[]).map((q,i)=>({id:`transitional:${i}`,points:q.path,color:waveFamilyColors.transitional,kind:'shock',order:11})),
@@ -1468,7 +1469,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
         tex:activeProfile&&(plotIsolated?waveGroupMode:showChain||showWaveGroup)?'':waveCurveCrossings.length>1?`U_{M,${i+1}}`:'U_M'})),
       ...['left','right'].filter(side=>riemannStates[side]&&(pointVisibility[side]||(side==='left'?stateProjection==='minus'&&showLeftRiemannHugoniot:stateProjection==='plus'&&showRightRiemannHugoniot)))
         .map(side=>({id:side,point:riemannStates[side],color:side==='left'?'#ff9f0a':'#30d158',shape:side==='left'?'circle':'diamond',
-          tex:side==='left'?'U_L':'U_R',alwaysNamed:true,priority:2,description:side==='left'?'Estado esquerdo':'Estado direito'})),
+          tex:side==='left'?'U_L':'U_R',alwaysNamed:true,movable:pointVisibility[side]&&!(figure7Active&&side==='left'),priority:2,description:side==='left'?'Estado esquerdo':'Estado direito'})),
     ]
     return {curves,points}
   })()
@@ -2655,6 +2656,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
 </svg>
       {sphereDrawing&&<Suspense fallback={<div className="stateSphereStage"/>}><StateSphere apiRef={sphereApi} {...sphereDrawing} scale={Math.max(disk.su,disk.sv)}
         showAxes={showAxes} lightTheme={lightTheme} placement={placement}
+        onMoveState={onChangeRiemannState} previewHugoniot={previewHugoniot}
         onPlace={coords=>{onChangeRiemannState?.(placement,coords);setPlacement(null);setCursorPoint(null)}}/></Suspense>}
       <ScientificLegend environment="2d" waves={legendArcs} items={[
         ...locusOrder.flatMap(id=>locusLabelLayers.filter(layer=>layer.id===id&&layer.data.length>0))

@@ -479,4 +479,7 @@
 
 /* Estados on the sphere: takes the place of the plane plot, under the same toolbar. */
 .stateSphereStage {position:relative;isolation:isolate;flex:1 1 0;width:100%;min-height:0;overflow:hidden;touch-action:none}
+.stateSphereStage {cursor:grab}
+.stateSphereStage[data-over-state="true"] {cursor:move}
+.stateSphereStage[data-dragging="true"] {cursor:grabbing}
 .stateSphereStage canvas {display:block}
