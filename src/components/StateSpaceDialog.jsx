@@ -491,7 +491,6 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
   const [showTangentPlane,setShowTangentPlane]=useWorkspacePreference('states.tangentPlane',false)
   // The sphere draws the data of the disk, which cover the whole plane.
   const showPlaneAs=mode=>{
-    if(mode==='sphere'&&inspectCurves)toggleCurveInspection()
     if(mode!=='plane')setBoxZoomMode(false)
     setRadial(mode!=='plane')
     setSphere?.(mode==='sphere')
@@ -1022,6 +1021,39 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
       setActivityPanelOpen(true)
     }
   }
+  // On the sphere distances are measured on its picture; the place found is kept as a state.
+  const inspectOnSphere=(closest,state)=>{
+    setInspectedSonicContact(null)
+    setSelectedCurvePointId(null)
+    const hits=inspectableCurves.map(curve=>({curve,...closest(curve.points)})).filter(({distance})=>distance<=11)
+      .sort((a,b)=>a.distance-b.distance||a.curve.key.localeCompare(b.curve.key))
+    const key=nextProjectedCurveHit(hits,selectedCurveKey),place=hits.find(({curve})=>curve.key===key)?.state??state
+    setOverlapHits(hits.map(({curve})=>curve.key))
+    setSelectedCurveKey(key)
+    setLastInspectedPoint(place?{u:place[0],v:place[1]}:null)
+    if(hits.length)openInspection()
+  }
+  const slideOnSphere=closest=>{
+    const place=selectedProjectedCurve&&closest(selectedProjectedCurve.points)?.state
+    if(place)setLastInspectedPoint({u:place[0],v:place[1]})
+  }
+  const openInspection=()=>{
+    setActivity('inspection')
+    setActivityPanelOpen(true)
+  }
+  const inspectCurvePoint=key=>{
+    setSelectedCurvePointId(key)
+    setInspectedSonicContact(null)
+    setSelectedCurveKey(null)
+    openInspection()
+  }
+  const inspectSonicContact=contact=>{
+    setSelectedCurvePointId(null)
+    setInspectedSonicContact(contact)
+    openInspection()
+  }
+  const refinedContactAt=(side,[u,v])=>finiteContacts[side].find(candidate=>candidate.refinement?.status==='converged'&&
+    Math.hypot(candidate.refinement.point[0]-u,candidate.refinement.point[1]-v)<=1e-6*(1+Math.hypot(u,v)))
   const toggleCurveInspection=()=>{
     setInspectCurves(!inspectCurves)
     setBoxZoomMode(false)
@@ -1461,15 +1493,18 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
       }),
       ...(groupShown&&!sweepFrame?waveGroup.fans:[]).map(fan=>({id:`group:${fan.index}`,points:fan.points,color:WAVE_GROUP_COLOR,width:3.4,order:14})),
       ...(activeProfile&&sweepFrame&&!(plotIsolated&&!waveGroupMode)?sweepFrame.fans:[]).filter(fan=>fan.points.length>1).map(fan=>({id:`sweep:${fan.index}`,points:fan.points,color:WAVE_GROUP_COLOR,width:3.4,order:14})),
+      ...(selectedProjectedCurve?[{id:'inspected',points:selectedProjectedCurve.points,color:'var(--gwml-text-primary)',kind:selectedProjectedCurve.dash?'reference':selectedProjectedCurve.curveKind??'locus',width:scientificCurveStyle('selected').strokeWidth,order:15}]:[]),
     ]
     const points=[
+      ...(selectedCurvePoint?[{id:'inspected',point:selectedCurvePoint.state,color:'#ffffff'}]:[]),
       ...(all?visibleRarefactionLayers:[]).filter(layer=>layer.point).flatMap(layer=>layer.data.map((point,i)=>({id:`${layer.id}:${i}`,point,color:'var(--gwml-text-primary)',tex:i===0?layer.tex:'',description:layer.label}))),
-      ...(all?curvePoints:[]).map(({key,point,color,tex,members})=>({id:`curve-point:${key}`,point,color,tex,shape:'square',
+      ...(all?curvePoints:[]).map(({key,point,color,tex,members})=>({id:`curve-point:${key}`,point,color:activeCurvePoint?.key===key?'#ffffff':color,tex,shape:'square',inspect:()=>inspectCurvePoint(key),
         description:[...new Set(members.map(({inspectionLabel})=>inspectionLabel))].join(' · ')})),
       ...(all&&showProjectedSonicPoints?projectedSonicRoots[stateProjection==='plus'?'left':'right']:[]).map(({q,state,sonicSide})=>{
         const side=stateProjection==='plus'?'left':'right',original=side==='left'?sonicSide:sonicSide==='plus'?'minus':'plus'
-        return {id:`sonic:${q.id}`,point:state,color:sonicSideColors[original],shape:'square',
-          tex:`\\pi_${side==='left'?'+':'-'}(${sonicIntersectionTex(q,original,side==='left'?'forward':'backward')})`,description:'Contato sônico'}
+        const tex=`\\pi_${side==='left'?'+':'-'}(${sonicIntersectionTex(q,original,side==='left'?'forward':'backward')})`,event=refinedContactAt(side,state)
+        return {id:`sonic:${q.id}`,point:state,color:sonicSideColors[original],shape:'square',tex,description:'Contato sônico',
+          ...(event?{inspect:()=>inspectSonicContact({event,point:state,side,tex})}:{})}
       }),
       ...(all&&activeProfile&&showChain?chainGeometry.junctions:[]).flatMap((point,i)=>isChainJunctionVisible(i)?[{id:`junction:${i}`,point,color:'#ffd60a',shape:'square',
         tex:showChainLabels?sonicJunctionLabel(i,chainGeometry.junctions.length):'',description:'Junção sônica da cadeia'}]:[]),
@@ -2404,10 +2439,10 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
           onClick={()=>setShowPhysical(value=>!value)}><TablerNavIcon name="physical"/></button>
         </div>}<div className="workspaceToolbarGroup" role="group" aria-label="Inspeção">
         <button type="button" title={activeProfile?'Animar ou pausar o fluxo da cadeia candidata':'Selecione uma cadeia candidata para animar'} aria-label="Animar fluxo da cadeia" aria-pressed={animateCandidateFlow} className={animateCandidateFlow?'active':''} disabled={sphere||!activeProfile||(!canAnimateShock&&!canAnimateRarefaction)} onClick={()=>setAnimateCandidateFlow(value=>!value)}><TablerNavIcon name={animateCandidateFlow?'pause':'play'}/></button>
-        <button type="button" title="Mostrar coordenadas do cursor" aria-label="Mostrar coordenadas do cursor" disabled={sphere} aria-pressed={showCoordinates} className={showCoordinates?'active':''} onClick={()=>setShowCoordinates(v=>!v)}><TablerNavIcon name="crosshair"/></button>
-        <button type="button" title="Inspecionar curvas projetadas" aria-label="Inspecionar curvas projetadas" disabled={sphere} aria-pressed={inspectCurves} className={inspectCurves?'active':''} onClick={toggleCurveInspection}><TablerNavIcon name="inspection"/></button>
+        <button type="button" title="Mostrar coordenadas do cursor" aria-label="Mostrar coordenadas do cursor" aria-pressed={showCoordinates} className={showCoordinates?'active':''} onClick={()=>setShowCoordinates(v=>!v)}><TablerNavIcon name="crosshair"/></button>
+        <button type="button" title="Inspecionar curvas projetadas" aria-label="Inspecionar curvas projetadas" aria-pressed={inspectCurves} className={inspectCurves?'active':''} onClick={toggleCurveInspection}><TablerNavIcon name="inspection"/></button>
       </div>{experimentSaveTool}</div></WorkspaceToolbar>
-      {showCoordinates&&!sphere&&<output ref={cursorReadout} hidden className="state2dCoordinates" aria-label="Coordenadas do cursor"><MathLabel>u</MathLabel> = <span data-coordinate/> · <MathLabel>v</MathLabel> = <span data-coordinate/></output>}
+      {showCoordinates&&<output ref={cursorReadout} hidden className="state2dCoordinates" aria-label="Coordenadas do cursor"><MathLabel>u</MathLabel> = <span data-coordinate/> · <MathLabel>v</MathLabel> = <span data-coordinate/></output>}
       <style>{`@keyframes candidateFlowMarch { to { stroke-dashoffset: -36; } } .candidateFlowMarch { animation: candidateFlowMarch 1.2s linear infinite; } @media (prefers-reduced-motion: reduce) { .candidateFlowMarch { animation: none !important; } }`}</style>
       <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-hidden={sphere||undefined} aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" data-plot-mode={plotIsolated?plotMode:undefined} tabIndex="0" style={{display:sphere?'none':undefined,cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip">{radial?<circle cx={diskCentre[0]} cy={diskCentre[1]} r={diskRadius}/>:<rect x={P} y={P} width={W-2*P} height={H-2*P}/>}</clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={radial?0:P} y={radial?0:P} width={radial?W:W-2*P} height={radial?H:H-2*P} fill="#0a84ff" opacity="0.035"/><g transform={layerBridge}><path d={discriminantPaths.elliptic} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/><path d={discriminantPaths.contour} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" vectorEffect="non-scaling-stroke"/></g></g></g>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
       {axisTicks(view.uMin,view.uMax).map(u=><g key={`u-${u}`}><line x1={sx({u,v:view.vMin},view)} x2={sx({u,v:view.vMin},view)} y1={H-P} y2={H-P+6} className="stateAxisTick"/><text x={sx({u,v:view.vMin},view)} y={H-P+23} textAnchor="middle" className="stateAxisTickLabel">{axisLabel(u)}</text></g>)}
@@ -2560,13 +2595,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
       {selectedCurvePoint&&<circle cx={selectedCurvePoint.x} cy={selectedCurvePoint.y} r="4.5" fill="#fff" stroke="#111820" strokeWidth="1.5" vectorEffect="non-scaling-stroke" style={{cursor:inspectCurves?'grab':undefined}} pointerEvents={inspectCurves?'all':'none'} aria-label="Ponto selecionado no traçado da curva"/>}
       <g>{plottedCurvePoints.map(({key,point,color,tex,members},i)=>{
         const x=sx(point,view),y=sy(point,view)
-        const inspect=()=>{
-          setSelectedCurvePointId(key)
-          setInspectedSonicContact(null)
-          setSelectedCurveKey(null)
-          setActivity('inspection')
-          setActivityPanelOpen(true)
-        }
+        const inspect=()=>inspectCurvePoint(key)
         const name=[...new Set(members.map(({inspectionLabel})=>inspectionLabel))].join(' · ')
         const r=STATE_MARKER_SIZE_2D.intersection
         return <g key={key} className="stateCurveIntersection" data-curve-intersection={members.map(({id})=>id).join(' ')} aria-label={name} role={inspectCurves?'button':'img'} tabIndex={inspectCurves?0:undefined}
@@ -2594,14 +2623,8 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
           if(!radial&&(u<view.uMin||u>view.uMax||v<view.vMin||v>view.vMax))return null
           const originalSonicSide=side==='left'?sonicSide:sonicSide==='plus'?'minus':'plus'
           const tex='\\pi_'+projection+'('+sonicIntersectionTex(q,originalSonicSide,side==='left'?'forward':'backward')+')'
-          const event=finiteContacts[side].find(candidate=>candidate.refinement?.status==='converged'&&
-            Math.hypot(candidate.refinement.point[0]-u,candidate.refinement.point[1]-v)<=1e-6*(1+Math.hypot(u,v)))
-          const inspect=()=>{
-            setSelectedCurvePointId(null)
-            setInspectedSonicContact({event,point,side,tex})
-            setActivity('inspection')
-            setActivityPanelOpen(true)
-          }
+          const event=refinedContactAt(side,point)
+          const inspect=()=>inspectSonicContact({event,point,side,tex})
           return <g key={q.id} aria-label={tex} role={inspectCurves&&event?'button':'img'}
             tabIndex={inspectCurves&&event?0:undefined}
             onPointerDown={inspectCurves&&event&&!placement?pointer=>{if(pointer.button===0){pointer.stopPropagation();inspect()}}:undefined}
@@ -2668,7 +2691,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
       </g>
 </svg>
       {sphereDrawing&&<Suspense fallback={<div className="stateSphereStage"/>}><StateSphere apiRef={sphereApi} {...sphereDrawing} field={showRarefactionField&&!plotIsolated?sphereField:null} tangentPlane={showTangentPlane} regionsOf={showDiscriminant&&!plotIsolated?p:null} scale={Math.max(disk.su,disk.sv)}
-        showAxes={showAxes} lightTheme={lightTheme} placement={placement}
+        showAxes={showAxes} lightTheme={lightTheme} placement={placement} inspecting={inspectCurves} inspected={selectedCurvePoint?.state} onInspect={inspectOnSphere} onSlide={slideOnSphere} onHover={updateCursorReadout}
         onMoveState={onChangeRiemannState} previewHugoniot={previewHugoniot}
         onPlace={coords=>{onChangeRiemannState?.(placement,coords);setPlacement(null);setCursorPoint(null)}}/></Suspense>}
       <ScientificLegend environment="2d" waves={legendArcs} items={[

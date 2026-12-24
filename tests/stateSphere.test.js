@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {stateDiscriminant} from '../src/math/characteristic/discriminantRegions.js'
 import {defaultCoefficients} from '../src/math/flux/quadraticFlux.js'
-import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereDiscriminantForms,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere,stateToTangentPlane,tangentPlaneCurve} from '../src/geometry/state/stateSphere.js'
+import {SPHERE_INFINITY,closestOnSphereCurve,sphereCameraDistance,sphereCurve,sphereDiscriminantForms,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere,stateToTangentPlane,tangentPlaneCurve} from '../src/geometry/state/stateSphere.js'
 
 const near=(a,b,tolerance=1e-9)=>a.forEach((value,i)=>assert.ok(Math.abs(value-b[i])<tolerance,`${a} != ${b}`))
 const distance=(a,b)=>Math.hypot(...a.map((value,i)=>value-b[i]))
@@ -96,6 +96,16 @@ test('a curve on the tangent plane is cut at the square and not joined across in
   const curves=tangentPlaneCurve([[-1,.5],[1e5,.5],{u:1,v:0,atInfinity:true},[-1e5,.5],[-1.5,.5]],1,2)
   assert.equal(curves.length,2)
   for(const [x,y,z] of curves.flat()){assert.ok(Math.abs(x)<=2+1e-9&&Math.abs(y-.5)<1e-6);assert.equal(z,1)}
+})
+
+test('picking a curve on the sphere gives a state of the curve, and only where it is in front',()=>{
+  const line=[[-1,.5],[2,2]],project=([x,y])=>[100*x,-100*y],front=([,,z])=>z>0
+  const target=[.4,1.2],[x,y]=project(stateToSphere(target,1.3))
+  const hit=closestOnSphereCurve(line,1.3,[x,y],project,front)
+  assert.ok(hit.distance<.5)
+  near(hit.state,target,.02)
+  assert.ok(Math.abs(hit.state[1]-(1+.5*hit.state[0]))<1e-9)
+  assert.equal(closestOnSphereCurve([[9,9],[12,10]],1.3,[0,0],project,front),null)
 })
 
 test('the grid keeps round numbers at any scale',()=>{

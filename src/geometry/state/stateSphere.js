@@ -115,6 +115,30 @@ export function tangentPlaneCurve(points,scale=1,half=2){
     .filter(piece=>piece.length>1).map(piece=>piece.map(({u,v})=>[u,v,1]))
 }
 
+/**
+ * The place of a curve nearest to a pointer on the screen: {distance, state}, or null. `project` takes a
+ * point of the sphere to the screen and `visible` says whether it is in front. A chord of the sphere and
+ * its state segment are in one plane through N, so the state read from the chord is on the segment.
+ */
+export function closestOnSphereCurve(points,scale,pointer,project,visible){
+  let best=null
+  for(const path of sphereCurve(points,scale)){
+    let from=null
+    for(const image of path){
+      const to=visible(image)?{image,screen:project(image)}:null
+      if(from&&to){
+        const dx=to.screen[0]-from.screen[0],dy=to.screen[1]-from.screen[1],length2=dx*dx+dy*dy
+        const t=length2>0?Math.max(0,Math.min(1,((pointer[0]-from.screen[0])*dx+(pointer[1]-from.screen[1])*dy)/length2)):0
+        const distance=Math.hypot(from.screen[0]+t*dx-pointer[0],from.screen[1]+t*dy-pointer[1])
+        const [x,y,z]=from.image.map((value,i)=>value+t*(to.image[i]-value))
+        if((!best||distance<best.distance)&&1+z>1e-9)best={distance,state:[2*scale*x/(1+z),2*scale*y/(1+z)]}
+      }
+      from=to
+    }
+  }
+  return best
+}
+
 /** Where a line of sight first meets the unit sphere; outside it, the nearest place on the visible edge. */
 export function sphereFromRay(origin,direction){
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]

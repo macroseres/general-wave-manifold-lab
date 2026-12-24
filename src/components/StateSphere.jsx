@@ -6,7 +6,7 @@ import {pointCard} from '../config/pointCards.js'
 import {scientificCurveStyle} from '../config/scientificCurveRules.js'
 import {plainColor,rarefactionFieldColors} from '../config/waveColors.js'
 import {locusPresentation} from '../geometry/sharedProjectedLoci.js'
-import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereDiscriminantForms,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere,stateToTangentPlane,tangentPlaneCurve} from '../geometry/state/stateSphere.js'
+import {SPHERE_INFINITY,closestOnSphereCurve,sphereCameraDistance,sphereCurve,sphereDiscriminantForms,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere,stateToTangentPlane,tangentPlaneCurve} from '../geometry/state/stateSphere.js'
 import {zoomPositionAroundTarget} from './scene/cameraZoom.js'
 import {curveOccupancy,labelSize,mergeCoincidentLabels,separateLabels} from './scene/labelLayout.js'
 import {PointLabels} from './scene/PointLabels.jsx'
@@ -256,6 +256,69 @@ function SphereLabelLayer({apiRef}){
 
 const GRAB_RADIUS=16
 
+/** The state in front under the pointer, or null. */
+function stateAt(event,gl,camera,scale){
+  const box=gl.domElement.getBoundingClientRect()
+  const ray=new Vector3((event.clientX-box.left)/box.width*2-1,1-(event.clientY-box.top)/box.height*2,.5).unproject(camera).sub(camera.position)
+  const state=sphereToState(sphereFromRay(camera.position.toArray(),ray.toArray()),scale)
+  // Close to N one pixel is a huge step of the state: stop before it.
+  return state&&Math.hypot(...state)<=50*scale?state:null
+}
+
+/**
+ * Inspection: a click without a turn picks the curve or point under it, and the picked place slides
+ * along its curve. It also reports the state under the pointer.
+ */
+function SphereInspection({enabled,points,selected,scale,onPick,onSlide,onHover}){
+  const {camera,gl}=useThree(),press=useRef(null)
+  const reading=event=>{
+    const box=gl.domElement.getBoundingClientRect(),pointer=[event.clientX-box.left,event.clientY-box.top]
+    const project=position=>{
+      const v=new Vector3(...position).project(camera)
+      return [(v.x+1)*box.width/2,(1-v.y)*box.height/2]
+    }
+    const visible=position=>facing(position,camera)
+    const distanceTo=position=>{const [x,y]=project(position);return visible(position)?Math.hypot(x-pointer[0],y-pointer[1]):Infinity}
+    return {distanceTo,closest:samples=>closestOnSphereCurve(samples,scale,pointer,project,visible)}
+  }
+  const down=useEffectEvent(event=>{
+    if(!enabled||event.button!==0||press.current)return
+    const sliding=Boolean(selected)&&reading(event).distanceTo(stateToSphere(selected,scale))<=10
+    press.current={id:event.pointerId,x:event.clientX,y:event.clientY,sliding,moved:false}
+    if(!sliding)return
+    event.stopPropagation()
+    event.preventDefault()
+    gl.domElement.closest('.stateSphereStage')?.setPointerCapture?.(event.pointerId)
+  })
+  const move=useEffectEvent(event=>{
+    const current=press.current
+    if(!current){onHover?.(event.buttons?null:stateAt(event,gl,camera,scale));return}
+    if(current.id!==event.pointerId)return
+    if(!current.moved&&Math.hypot(event.clientX-current.x,event.clientY-current.y)<4)return
+    current.moved=true
+    if(current.sliding){event.stopPropagation();onSlide(reading(event).closest)}
+  })
+  const up=useEffectEvent(event=>{
+    const current=press.current
+    if(current?.id!==event.pointerId)return
+    press.current=null
+    if(current.moved||event.type!=='pointerup')return
+    const {distanceTo,closest}=reading(event)
+    const point=points.map(q=>({q,distance:distanceTo(q.position)})).filter(({distance})=>distance<=9).sort((a,b)=>a.distance-b.distance)[0]
+    if(point)point.q.inspect()
+    else onPick(closest,stateAt(event,gl,camera,scale))
+  })
+  const leave=useEffectEvent(()=>onHover?.(null))
+  useEffect(()=>{
+    const element=gl.domElement.closest('.stateSphereStage')
+    if(!element)return
+    const listeners=[['pointerdown',event=>down(event)],['pointermove',event=>move(event)],['pointerup',event=>up(event)],['pointercancel',event=>up(event)],['pointerleave',()=>leave()]]
+    listeners.forEach(([type,listener])=>element.addEventListener(type,listener,type!=='pointerleave'))
+    return ()=>listeners.forEach(([type,listener])=>element.removeEventListener(type,listener,type!=='pointerleave'))
+  },[gl])
+  return null
+}
+
 /**
  * Moves U_L and U_R with the pointer. A press near a state in front takes it, before the camera
  * controls see the press; anywhere else the sphere turns. The new state is given on release only.
@@ -269,13 +332,6 @@ function SphereDrag({states,scale,enabled,onDrag,onDrop}){
       const v=new Vector3(...q.position).project(camera)
       return {...q,distance:Math.hypot(box.left+(v.x+1)*box.width/2-event.clientX,box.top+(1-v.y)*box.height/2-event.clientY)}
     }).filter(q=>q.distance<=GRAB_RADIUS).sort((a,b)=>a.distance-b.distance)[0]
-  }
-  const stateUnder=event=>{
-    const box=gl.domElement.getBoundingClientRect()
-    const ray=new Vector3((event.clientX-box.left)/box.width*2-1,1-(event.clientY-box.top)/box.height*2,.5).unproject(camera).sub(camera.position)
-    const state=sphereToState(sphereFromRay(camera.position.toArray(),ray.toArray()),scale)
-    // Close to N one pixel is a huge step of the state: stop before it.
-    return state&&Math.hypot(...state)<=50*scale?state:null
   }
   const finish=(commit)=>{
     const current=drag.current
@@ -304,7 +360,7 @@ function SphereDrag({states,scale,enabled,onDrag,onDrop}){
     if(current.id!==event.pointerId)return
     event.stopPropagation()
     if(!current.state&&Math.hypot(event.clientX-current.x,event.clientY-current.y)<3)return
-    const state=stateUnder(event)
+    const state=stateAt(event,gl,camera,scale)
     if(!state)return
     current.state=state
     onDrag({side:current.side,state})
@@ -364,7 +420,7 @@ function SphereCamera({apiRef,planeHalf=0}){
  * The state plane on a sphere (stereographic projection): the same curves and states as the plane
  * and the disk, with (0, 0) in front and infinity behind. It shows Estados only, never the wave manifold.
  */
-export default function StateSphere({apiRef,curves,points,field=null,regionsOf=null,tangentPlane=false,scale=1,showAxes=true,lightTheme=false,placement=null,onPlace,onMoveState,previewHugoniot}){
+export default function StateSphere({apiRef,curves,points,field=null,regionsOf=null,tangentPlane=false,scale=1,showAxes=true,lightTheme=false,placement=null,inspecting=false,inspected=null,onInspect,onSlide,onHover,onPlace,onMoveState,previewHugoniot}){
   const labelLayer=useRef(null)
   // Large enough for the Riemann states, within reason.
   const planeHalf=tangentPlane?Math.min(PLANE_LIMIT,Math.max(1.6,...points.filter(q=>q.alwaysNamed).flatMap(q=>q.point.map(value=>1.12*Math.abs(value)/scale)))):0
@@ -387,13 +443,15 @@ export default function StateSphere({apiRef,curves,points,field=null,regionsOf=n
       return {id:`tick-${axis}-${k}`,tex:String(value),position:stateToSphere(axis==='u'?[value,0]:[0,value],scale),color:ink,fullTex:`${axis}=${value}`,priority:0}
     })),
   ]:[]
-  return <div className="stateSphereStage" role="img" aria-label="Curvas e estados na esfera" data-dragging={drag?'true':undefined} style={{cursor:placement?'crosshair':undefined,...(lightTheme?{'--label-halo':'#f4f7fa'}:{})}}>
+  return <div className="stateSphereStage" role="img" aria-label="Curvas e estados na esfera" data-dragging={drag?'true':undefined} style={{cursor:placement||inspecting?'crosshair':undefined,...(lightTheme?{'--label-halo':'#f4f7fa'}:{})}}>
     <Canvas frameloop="demand" dpr={[1,2]} camera={{fov:FOV,near:.05,far:40,position:[0,0,5]}} gl={{antialias:true,alpha:true}}>
       <ambientLight intensity={lightTheme?1.7:1.4}/>
       <directionalLight position={[3,4,6]} intensity={lightTheme?.9:1.1}/>
       <SphereCamera apiRef={apiRef} planeHalf={planeHalf}/>
-      <SphereDrag states={shownPoints.filter(q=>q.movable).map(({id,position})=>({side:id,position}))} scale={scale} enabled={!placement&&Boolean(onMoveState)}
+      <SphereDrag states={shownPoints.filter(q=>q.movable).map(({id,position})=>({side:id,position}))} scale={scale} enabled={!placement&&!inspecting&&Boolean(onMoveState)}
         onDrag={setDrag} onDrop={onMoveState}/>
+      <SphereInspection enabled={inspecting&&!placement} points={shownPoints.filter(q=>q.inspect)} selected={inspected} scale={scale}
+        onPick={onInspect} onSlide={onSlide} onHover={onHover}/>
       {/* Writes depth only: it is what hides the back of the curves. */}
       <mesh renderOrder={-1} onClick={placement?event=>{
         event.stopPropagation()
