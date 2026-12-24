@@ -16,13 +16,13 @@ import ScientificPoint3D from './ScientificPoint3D.jsx'
 
 const PLANE_VIEW=[.84,.17,.46]
 const MAX_DISTANCE=20
-const FOV=30,CURVE_LIFT=1.003,BACK_OPACITY=.2
+const FOV=30,CURVE_LIFT=1.003
 const up=new Vector3(0,1,0)
 
 /** A point of the unit sphere is in front when the camera is above its tangent plane. */
 const facing=(position,camera)=>position[0]*camera.position.x+position[1]*camera.position.y+position[2]*camera.position.z>1
 
-/** Fewer samples for the faint pass: the round joints of a thick line overlap, and add up when they are close. */
+/** Fewer samples for a faint line: its round joints overlap, and add up when they are close. */
 function thinned(path,step=.025){
   const kept=[path[0]]
   path.forEach((point,i)=>{
@@ -32,17 +32,15 @@ function thinned(path,step=.025){
   return kept
 }
 
-/** One curve: strong in front of the sphere, faint where the sphere covers it. */
-const SphereLine=memo(function SphereLine({paths,color,kind='locus',width,opacity=1,ghost=true,renderOrder=10}){
+/** One curve; the sphere hides what is behind it. */
+const SphereLine=memo(function SphereLine({paths,color,kind='locus',width,opacity=1,renderOrder=10}){
   const style=scientificCurveStyle(kind,'3d')
   const lineWidth=width??style.lineWidth
-  const backPaths=useMemo(()=>ghost?paths.map(path=>thinned(path)):[],[paths,ghost])
-  const draw=(path,key,back)=>{
-    const props={points:path,color,lineWidth,opacity:opacity*(back?BACK_OPACITY:1),depthTest:!back,renderOrder:back?2:renderOrder}
-    return kind==='composite'?<DashDotLine key={key} {...props}/>
-      :<Line key={key} {...style} {...props} transparent depthWrite={false} raycast={()=>null}/>
-  }
-  return paths.map((path,i)=><group key={i}>{ghost&&draw(backPaths[i],'back',true)}{draw(path,'front',false)}</group>)
+  return paths.map((path,i)=>{
+    const props={points:path,color,lineWidth,opacity,depthTest:true,renderOrder}
+    return kind==='composite'?<DashDotLine key={i} {...props}/>
+      :<Line key={i} {...style} {...props} transparent depthWrite={false} raycast={()=>null}/>
+  })
 })
 
 const lifted=paths=>paths.map(path=>path.map(point=>point.map(value=>value*CURVE_LIFT)))
@@ -73,7 +71,7 @@ const PLANE_LIMIT=3
 /** One curve on the tangent plane, thinner than on the sphere. */
 const PlaneCurve=memo(function PlaneCurve({points,scale,half,color,kind}){
   const paths=useMemo(()=>tangentPlaneCurve(points,scale,half),[points,scale,half])
-  return <SphereLine paths={paths} color={color} kind={kind} width={1.8} opacity={.75} ghost={false} renderOrder={18}/>
+  return <SphereLine paths={paths} color={color} kind={kind} width={1.8} opacity={.75} renderOrder={18}/>
 })
 
 /**
@@ -94,14 +92,14 @@ function TangentPlane({curves,states,scale,unit,half,ink,lightTheme}){
   return <>
     <mesh position={[0,0,1]} renderOrder={17} raycast={()=>null}><planeGeometry args={[2*half,2*half]}/>
       <meshBasicMaterial color={lightTheme?'#ffffff':'#8fb3d1'} transparent opacity={lightTheme?.38:.09} side={DoubleSide} depthWrite={false}/></mesh>
-    <SphereLine paths={grid} color={ink} width={1} opacity={.2} ghost={false} renderOrder={17}/>
-    <SphereLine paths={axes} color={ink} width={1.4} opacity={.5} ghost={false} renderOrder={17}/>
-    <SphereLine paths={border} color={ink} width={1.6} opacity={.6} ghost={false} renderOrder={17}/>
+    <SphereLine paths={grid} color={ink} width={1} opacity={.2} renderOrder={17}/>
+    <SphereLine paths={axes} color={ink} width={1.4} opacity={.5} renderOrder={17}/>
+    <SphereLine paths={border} color={ink} width={1.6} opacity={.6} renderOrder={17}/>
     {curves.map(({id,points,color,kind})=><PlaneCurve key={id} {...{points,scale,half,color,kind}}/>)}
     {states.map(({id,point,color,shape})=>{
       const end=stateToTangentPlane(point,scale),ray=[[...SPHERE_INFINITY],end]
       return <group key={id}>
-        <Line points={ray} color={color} lineWidth={1.7} transparent opacity={.4} depthTest={false} depthWrite={false} renderOrder={3} raycast={()=>null}/>
+        <Line points={ray} color={color} lineWidth={1.7} transparent opacity={.9} depthTest={false} depthWrite={false} renderOrder={.5} raycast={()=>null}/>
         <Line points={ray} color={color} lineWidth={2} transparent opacity={.9} depthWrite={false} renderOrder={19} raycast={()=>null}/>
         <group position={end}><ScientificPoint3D radius={.03} color={color} shape={shape} pixelRadius={4} depthTest/></group>
       </group>
@@ -163,16 +161,10 @@ const SphereArrow=memo(function SphereArrow({points,scale,color}){
 })
 
 function SpherePoint({position,color,shape}){
-  const front=useRef(null),back=useRef(null)
-  useFrame(({camera})=>{
-    const visible=facing(position,camera)
-    if(front.current)front.current.visible=visible
-    if(back.current)back.current.visible=!visible
-  })
+  const front=useRef(null)
+  useFrame(({camera})=>{if(front.current)front.current.visible=facing(position,camera)})
   return <group position={position}>
     <group ref={front}><ScientificPoint3D radius={.03} color={color} shape={shape}/></group>
-    <group ref={back} visible={false}><mesh renderOrder={3} raycast={()=>null}><sphereGeometry args={[.018,16,12]}/>
-      <meshBasicMaterial color={color} transparent opacity={.35} depthTest={false} depthWrite={false}/></mesh></group>
   </group>
 }
 
@@ -205,7 +197,7 @@ function namePlaces(path){
 }
 
 /**
- * Labels in screen space. A point keeps its label while it is in front (the Riemann states, always); a curve is named at the
+ * Labels in screen space. A point keeps its label while it is in front; a curve is named at the
  * place in front that is furthest from the other names, and keeps it while it stays in front.
  */
 function SphereLabels({points,marks,curves,scale,onLabels}){
@@ -221,7 +213,7 @@ function SphereLabels({points,marks,curves,scale,onLabels}){
       const {width,height}=labelSize(q.tex)
       return {anchorX:x,anchorY:y,x,y,width,height,id:q.id??q.tex,tex:q.tex,color:q.labelColor??q.color,priority:q.priority??1}
     }
-    const pointLabels=mergeCoincidentLabels(points.filter(q=>q.tex&&(q.alwaysNamed||facing(q.position,camera)))
+    const pointLabels=mergeCoincidentLabels(points.filter(q=>q.tex&&facing(q.position,camera))
       .map(q=>({...project(q,q.position),...pointCard(q)})))
     pointLabels.push(...marks.filter(q=>q.alwaysNamed||facing(q.position,camera)).map(q=>({...project(q,q.position),...pointCard(q)})))
     const taken=pointLabels.map(({anchorX,anchorY})=>[anchorX,anchorY]),curveLabels=[],names=new Set()
@@ -428,12 +420,11 @@ export default function StateSphere({apiRef,curves,points,field=null,regionsOf=n
   const preview=useMemo(()=>drag?previewHugoniot?.(drag.state)??[]:[],[drag,previewHugoniot])
   const ink=lightTheme?'#334155':'#cbd5e1'
   const unit=sphereGridUnit(scale)
-  const grid=useMemo(()=>[.5,1,2,4].flatMap(k=>['u','v'].flatMap(axis=>[k,-k].flatMap(value=>lifted(sphereGridLine(axis,value*unit,scale))))),[scale,unit])
   const axes=useMemo(()=>['u','v'].flatMap(axis=>lifted(sphereGridLine(axis,0,scale))),[scale])
   const shownCurves=useMemo(()=>curves.map(curve=>({...curve,color:plainColor(curve.color,lightTheme)})),[curves,lightTheme])
   const shownPoints=[
     ...points.map(q=>({...q,labelColor:lightTheme?'#18222f':undefined,color:plainColor(q.color,lightTheme),position:stateToSphere(q.id===drag?.side?drag.state:q.point,scale)})),
-    {id:'infinity',alwaysNamed:tangentPlane,tex:String.raw`N=\infty`,position:[...SPHERE_INFINITY],color:ink,fullTex:String.raw`N:\ |(u,v)|\to\infty`,description:'O infinito do plano de estados'},
+    {id:'infinity',tex:String.raw`N=\infty`,position:[...SPHERE_INFINITY],color:ink,fullTex:String.raw`N:\ |(u,v)|\to\infty`,description:'O infinito do plano de estados'},
   ]
   const axisLabels=showAxes?[
     {id:'axis-u',tex:'u',alwaysNamed:tangentPlane,position:tangentPlane?[planeHalf,0,1]:stateToSphere([1.45*scale,0],scale),color:ink,fullTex:'v=0',description:'Eixo u',priority:0},
@@ -459,14 +450,13 @@ export default function StateSphere({apiRef,curves,points,field=null,regionsOf=n
         if(state)onPlace?.(state)
       }:undefined}><sphereGeometry args={[.997,128,96]}/><meshBasicMaterial colorWrite={false}/></mesh>
       <mesh renderOrder={1} raycast={()=>null}><sphereGeometry args={[.9985,96,64]}/>
-        <meshStandardMaterial color={lightTheme?'#cfdbe4':'#22364a'} roughness={.8} transparent opacity={lightTheme?.55:.6} depthTest={false} depthWrite={false}/></mesh>
+        <meshStandardMaterial color={lightTheme?'#cfdbe4':'#22364a'} roughness={.8} transparent opacity={.98} depthTest={false} depthWrite={false}/></mesh>
       {regionsOf&&<SphereRegions p={regionsOf} scale={scale}/>}
       <SphereRim color={ink}/>
-      {showAxes&&<SphereLine paths={grid} color={ink} width={1} opacity={.16} ghost={false} renderOrder={4}/>}
       {showAxes&&<SphereLine paths={axes} color={ink} width={1.4} opacity={.55} renderOrder={5}/>}
       {field&&<SphereField field={field} scale={scale} lightTheme={lightTheme}/>}
-      {shownCurves.filter(curve=>!drag||curve.side!==drag.side).map(({id,points:samples,color,kind,width,opacity,ghost,order})=>
-        <SphereCurve key={id} points={samples} scale={scale} {...{color,kind,width,opacity,ghost}} renderOrder={order}/>)}
+      {shownCurves.filter(curve=>!drag||curve.side!==drag.side).map(({id,points:samples,color,kind,width,opacity,order})=>
+        <SphereCurve key={id} points={samples} scale={scale} {...{color,kind,width,opacity}} renderOrder={order}/>)}
       {preview.map(({id,points:samples})=><SphereCurve key={id} points={samples} scale={scale} color={drag.side==='left'?'#ff9f0a':'#30d158'} kind="reference" width={2} opacity={.8} renderOrder={12}/>)}
       {shownCurves.filter(curve=>curve.arrow).map(curve=><SphereArrow key={curve.id} points={curve.points} scale={scale} color={curve.color}/>)}
       {shownPoints.map(({id,position,color,shape})=><SpherePoint key={id} {...{position,color,shape}}/>)}
