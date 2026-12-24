@@ -18,6 +18,10 @@ const states=[
   [-1.2272498364221538,-1.388000747136772], // its fast rarefaction leaves to z=∞ in IIa
 ]
 
+test('a fold further along than one long step of the root is on the double sonic',()=>{
+  assert.deepEqual(fastWaveProblems([.8965128382651661,-1.3087272773537446],fluxes['b20=-1']),[])
+})
+
 for(const [name,p] of Object.entries(fluxes))test(`the slow and fast waves are consistent in the flux ${name}`,()=>{
   let checked=0
   for(const U of states)for(const problems of [slowWaveProblems(U,p),fastWaveProblems(U,p)]){

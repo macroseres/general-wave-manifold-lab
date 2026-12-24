@@ -5,7 +5,7 @@ import {waveState} from '../../math/manifold/waveState.js'
 import {zFromZc} from '../../math/charts/zChart.js'
 import {frameAngles,rotatedFrame} from '../../math/charts/rotatedFrame.js'
 import {stateFiberPoint} from '../../math/state/fibers.js'
-import {interpolateCharacteristicSegment,stateCharacteristicDirection} from '../../math/rarefaction/stateIntegralCurves.js'
+import {integralCurveOnSegment,interpolateCharacteristicSegment} from '../../math/rarefaction/stateIntegralCurves.js'
 import {quadraticSonicPartners} from '../../math/solution/sonicPartners.js'
 import {liftHugoniotSample} from '../../math/state/hugoniotWaveLift.js'
 import {refineWaveIntersection} from '../../math/solution/waveIntersectionCorrector.js'
@@ -263,35 +263,6 @@ function nativeArcEvaluator(arc,family,p){
       const lift=liftHugoniotSample(sonic,partner.point,p)
       return lift.kind==='regular'?{point:partner.point,index,position:[lift.tau,lift.Y,lift.zc]}:null
     }
-  }
-  return null
-}
-
-/**
- * Point of the integral curve through `a` whose projection on the chord
- * a→b is the fraction t. RK4 with steps of |b-a|/64 replaces the cubic
- * interpolant, whose error is of the order of the sampling.
- */
-export function integralCurveOnSegment(a,b,t,p,family,{steps=64}={}){
-  if(t===0)return a
-  const chord=b.map((v,i)=>v-a[i]),length=Math.hypot(...chord)
-  if(!(length>0))return a
-  const unit=chord.map(v=>v/length),target=t*length,h=length/steps
-  const direction=(U,reference)=>stateCharacteristicDirection(U,p,family,reference)?.direction
-  let U=a,reference=unit,s=0
-  for(let k=0;k<4*steps;k++){
-    const k1=direction(U,reference);if(!k1)return null
-    const k2=direction(U.map((x,i)=>x+h/2*k1[i]),k1);if(!k2)return null
-    const k3=direction(U.map((x,i)=>x+h/2*k2[i]),k2);if(!k3)return null
-    const k4=direction(U.map((x,i)=>x+h*k3[i]),k3);if(!k4)return null
-    const next=U.map((x,i)=>x+h*(k1[i]+2*k2[i]+2*k3[i]+k4[i])/6)
-    const sNext=next.reduce((sum,x,i)=>sum+(x-a[i])*unit[i],0)
-    if(!(sNext>s))return interpolateCharacteristicSegment(a,b,t,p,family)
-    if(sNext>=target){
-      const fraction=(target-s)/(sNext-s)
-      return U.map((x,i)=>x+fraction*(next[i]-x))
-    }
-    U=next;s=sNext;reference=k4
   }
   return null
 }

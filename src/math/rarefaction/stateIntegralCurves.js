@@ -36,6 +36,51 @@ export function interpolateCharacteristicSegment(a,b,t,p,family){
     length*t*(1-t)*((1-t)*start.direction[i]-t*end.direction[i]))
 }
 
+/**
+ * Point of the integral curve through `a` whose projection on the chord
+ * a→b is the fraction t. RK4 with steps of |b-a|/64 replaces the cubic
+ * interpolant, whose error is of the order of the sampling. The curve is made
+ * to end at b: the samples carry their own error, and a jump there would hide
+ * a crossing that falls between two segments.
+ */
+export function integralCurveOnSegment(a,b,t,p,family,{steps=64}={}){
+  if(t===0)return a
+  if(t===1)return b
+  const chord=b.map((v,i)=>v-a[i]),length=Math.hypot(...chord)
+  if(!(length>0))return a
+  const unit=chord.map(v=>v/length),target=t*length,h=length/steps
+  let U=a,reference=unit,s=0,found=null
+  for(let k=0;k<4*steps;k++){
+    const step=rk4(U,p,family,h,reference)
+    // Next to the coincidence the step past b may have no direction.
+    if(!step)return interpolateCharacteristicSegment(a,b,t,p,family)
+    const next=step.point
+    const sNext=next.reduce((sum,x,i)=>sum+(x-a[i])*unit[i],0)
+    if(!(sNext>s))return interpolateCharacteristicSegment(a,b,t,p,family)
+    // The last step is shortened until its end has the projection asked for:
+    // cutting its chord would leave a corner at every step, where a corrector stalls.
+    const upTo=end=>{
+      let size=h*(end-s)/(sNext-s),last=null
+      for(let i=0;i<8;i++){
+        last=rk4(U,p,family,size,reference)
+        const slope=last&&last.direction[0]*unit[0]+last.direction[1]*unit[1]
+        if(!(slope>0))return null
+        const miss=(last.point[0]-a[0])*unit[0]+(last.point[1]-a[1])*unit[1]-end
+        if(Math.abs(miss)<=1e-15*(1+length))break
+        size-=miss/slope
+      }
+      return last.point
+    }
+    if(!found&&sNext>=target&&!(found=upTo(target)))return null
+    if(sNext>=length){
+      const last=upTo(length)
+      return last&&found.map((x,i)=>x+t*(b[i]-last[i]))
+    }
+    U=next;s=sNext;reference=step.direction
+  }
+  return null
+}
+
 function rk4(U, p, family, h, reference) {
   const f = (q, ref) => stateCharacteristicDirection(q, p, family, ref)?.direction
   const k1 = f(U, reference); if (!k1) return null

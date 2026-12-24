@@ -1,6 +1,6 @@
 import {jacobian} from '../flux/quadraticFlux.js'
 import {refineWaveIntersection} from './waveIntersectionCorrector.js'
-import {interpolateCharacteristicSegment,stateCharacteristicDirection} from '../rarefaction/stateIntegralCurves.js'
+import {integralCurveOnSegment,interpolateCharacteristicSegment,stateCharacteristicDirection} from '../rarefaction/stateIntegralCurves.js'
 import {boundedSearchReport,recordSearchAttempt,finishSearchReport} from './boundedSearchReport.js'
 import {quadraticSonicPartners} from './sonicPartners.js'
 import {sampledRarefactionPrefix} from './rarefactionPairCandidates.js'
@@ -21,10 +21,15 @@ const defaults={stateTolerance:1e-6,speedTolerance:1e-7,tangentTolerance:.15,
   maxSourceSamples:64,maxCandidates:24,maxBranchCount:12,maxIterations:12,matchTolerance:.35}
 const interval=s=>s.type==='rarefaction'?[s.speeds[0],s.speeds.at(-1)]:[s.speed,s.speed]
 
-function sourceAt(branch,index,p){
+// How a state between two samples of a fan is read: on the chord, on the cubic
+// through both tangents, or on the integral curve itself.
+const fanReaders={cubic:interpolateCharacteristicSegment,
+  exact:(a,b,t,p,family)=>integralCurveOnSegment(a,b,t,p,family,{steps:16})}
+
+function sourceAt(branch,index,p,reader=interpolateCharacteristicSegment){
   const i=Math.min(branch.points.length-2,Math.max(0,Math.floor(index))),t=index-i
   const a=coords(branch.points[i]),b=coords(branch.points[i+1])
-  return p?interpolateCharacteristicSegment(a,b,t,p,branch.family):a.map((v,j)=>v+t*(b[j]-v))
+  return p?reader(a,b,t,p,branch.family):a.map((v,j)=>v+t*(b[j]-v))
 }
 
 function compositeCurves(branch,p,options,report){
@@ -57,26 +62,26 @@ export function sampledCompositeCurves(branch,p,options={}){
   return compositeCurves(branch,p,{...defaults,...options})
 }
 
-function pointOn(curve,x,p,refineFans){
+function pointOn(curve,x,p,refineFans,reader=interpolateCharacteristicSegment){
   const i=Math.min(curve.points.length-2,Math.max(0,Math.floor(x))),t=x-i
   const a=coords(curve.points[i]),b=coords(curve.points[i+1]),linear=a.map((v,j)=>v+t*(b[j]-v))
   if(curve.type==='S'){
     const scale=1+Math.hypot(...curve.anchor)+Math.hypot(...linear)
     const correction=correctForwardHugoniotPoint(curve.anchor,linear,p,
       {maxCorrection:Math.max(1e-8,distance(a,b)/4)/scale,tolerance:1e-12})
-    return correction.point?{point:correction.point,index:x}:null
+    return correction.point?{point:correction.point,index:x,at:x}:null
   }
   // An outer K is the fan that leaves its sonic state; its shock is fixed.
   if(curve.type!=='K'||curve.outer){
-    const point=refineFans&&(curve.type==='R'||curve.outer)?interpolateCharacteristicSegment(a,b,t,p,curve.family):linear
-    return point?{point,index:x}:null
+    const point=refineFans&&(curve.type==='R'||curve.outer)?reader(a,b,t,p,curve.family):linear
+    return point?{point,index:x,at:x}:null
   }
   const index=curve.nodes[i].index+t*(curve.nodes[i+1].index-curve.nodes[i].index)
-  const sonic=sourceAt(curve.source,index,refineFans?p:null)
+  const sonic=sourceAt(curve.source,index,refineFans?p:null,reader)
   if(!sonic)return null
   const roots=quadraticSonicPartners(sonic,p,curve.family,curve.side)
   roots.sort((a,b)=>distance(a.point,linear)-distance(b.point,linear))
-  return roots.length?{point:roots[0].point,index,sonic,shock:roots[0]}:null
+  return roots.length?{point:roots[0].point,index,at:x,sonic,shock:roots[0]}:null
 }
 
 // Scalar Hugoniot function of a quadratic flux: g(U)=0 exactly on H(anchor).
@@ -91,7 +96,8 @@ function hugoniotResidual(U,anchor,p){
 // quadraticSonicPartners solves its cubic without polishing (see
 // polynomialRoots.js), so K points carry errors of order 1e-7. Polish the
 // partner direction with Newton on the same homogeneous cubic; used only by the
-// tangent path below so that established K candidates are unchanged.
+// tangent path and the exact correction below: established K candidates keep
+// the sampled partner.
 function polishSonicPartner(U,V,p,family){
   const eigen=stateCharacteristicDirection(U,p,family)
   if(!eigen)return null
@@ -115,11 +121,35 @@ function polishSonicPartner(U,V,p,family){
   return W.every(Number.isFinite)&&distance(W,V)<=1e-5*(1+Math.hypot(...V))?W:null
 }
 
-function polishedPointOn(curve,x,p,refineFans){
-  const e=pointOn(curve,x,p,refineFans)
+function polishedPointOn(curve,x,p,refineFans,reader){
+  const e=pointOn(curve,x,p,refineFans,reader)
   if(!e?.shock||!e.sonic)return e
   const W=polishSonicPartner(e.sonic,e.point,p,curve.family)
   return W?{...e,point:W,shock:{...e.shock,point:W}}:e
+}
+
+const neighbouringCells=[-1,0,1].flatMap(i=>[-1,0,1].map(j=>[i,j])).filter(([i,j])=>i||j)
+  .sort((a,b)=>Math.abs(a[0])+Math.abs(a[1])-Math.abs(b[0])-Math.abs(b[1]))
+
+/** Crossing of two block curves that both read a fan. The cubic between samples
+ * finds it; the integral curve then corrects it, since next to the coincidence
+ * the cubic is off by more than the tolerance of the middle state. When the
+ * cubic finds nothing in the cell where the chords cross, the exact curves are
+ * tried there and in the neighbouring ones. */
+function refineOnFans(a,b,hit,p,options){
+  const refine=(start,evaluate)=>refineWaveIntersection(a,b,start,evaluate,options)
+  const exact=start=>refine(start,(curve,index)=>polishedPointOn(curve,index,p,true,fanReaders.exact))
+  const first=refine(hit,(curve,index)=>pointOn(curve,index,p,true,fanReaders.cubic))
+  if(first)return exact({aIndex:first.A.at,bIndex:first.B.at})??first
+  const own=exact(hit)
+  if(own)return own
+  for(const [i,j] of neighbouringCells){
+    const aIndex=Math.floor(hit.aIndex)+i+.5,bIndex=Math.floor(hit.bIndex)+j+.5
+    if(aIndex<0||bIndex<0||aIndex>a.points.length-1||bIndex>b.points.length-1)continue
+    const found=exact({aIndex,bIndex})
+    if(found)return found
+  }
+  return null
 }
 
 // Gauss-Newton projection onto H(anchor): the sampled sonic partner that
@@ -294,8 +324,8 @@ export function compositeBlockChainCandidates(states,rarefactions,hugoniot,p,opt
         const other={point:middle}
         junctions.push({refined:a.type==='K'?{A:root,B:other}:{A:other,B:root},middle,exactHugoniot:true})
       }else{
-      const refine=refineFans=>refineWaveIntersection(a,b,hit,(curve,index)=>pointOn(curve,index,p,refineFans),{...opts,junctionTolerance})
-      const refined=refine(mixedFan)??(mixedFan?refine(false):null)
+      const refined=(mixedFan?refineOnFans(a,b,hit,p,{...opts,junctionTolerance}):null)??
+        refineWaveIntersection(a,b,hit,(curve,index)=>pointOn(curve,index,p,false),{...opts,junctionTolerance})
       if(refined){
         // Keep the exactly reconstructed sonic partner as the shared junction
         // when the opposing wave is a sampled fan.

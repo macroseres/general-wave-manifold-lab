@@ -75,22 +75,26 @@ function doubleRoot(a,b,t0,start,p,side){
 }
 
 /** The tracked root vanishes where it meets a second root: a fold of the
- * composite, where s = λ(U₋) = λ(U₊), i.e. the double-sonic locus. Bisect the
- * source between the last sample with the root and the first without it. */
+ * composite, where s = λ(U₋) = λ(U₊), i.e. the double-sonic locus. Advance the
+ * source from the last sample with the root towards the first without it. */
 function compositeFold(a,b,previous,p,side){
   const near=(roots,from)=>roots.map(q=>({q,d:Math.hypot(q.tau-from.tau,q.Y-from.Y,q.zc-from.zc)}))
     .sort((x,y)=>x.d-y.d)[0]
-  let lo=0,hi=1,tracked=previous,pair=null,pairAt=0
-  for(let i=0;i<60;i++){
-    const t=(lo+hi)/2,roots=compositeRoots(a,b,t,p,side),hit=near(roots,tracked)
-    // Small steps keep the bisection on the same branch of roots.
+  let lo=0,step=.5,tracked=previous,pair=null,pairAt=0
+  // A step that loses the root, or moves it too far to be told from another
+  // one, is halved. The root may still exist beyond a step that was too long,
+  // so a failure sets no upper bound.
+  for(let i=0;i<120&&step>1e-15;i++){
+    const t=Math.min(1,lo+step),roots=compositeRoots(a,b,t,p,side),hit=near(roots,tracked)
+    // Small steps keep the search on the same branch of roots.
     if(hit&&hit.d<.05*(1+Math.hypot(tracked.tau,tracked.Y))){
+      if(!(t>lo))break
       lo=t;tracked=hit.q
       // Only a nearby second root is the other half of the merging pair.
       const partner=near(roots.filter(q=>q!==hit.q),tracked)
       if(partner&&partner.d<.2*(1+Math.hypot(tracked.tau,tracked.Y))){pair=[tracked,partner.q];pairAt=t}
     }
-    else hi=t
+    else step/=2
   }
   if(tracked===previous)return null
   // The root solver loses the pair just before it merges: the double root is
