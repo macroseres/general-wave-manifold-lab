@@ -313,7 +313,7 @@ function useInflectionProjection(p,visible,uMin,uMax,vMin,vMax,radial){
 const PhysicalSpaceDialog=lazy(()=>import('./PhysicalSpaceDialog.jsx'))
 const StateSphere=lazy(()=>import('./StateSphere.jsx'))
 // Drawn on the plane and the disk only, so far.
-const NOT_ON_SPHERE=new Set(['integral-slow','integral-fast','figure3a-reference','origin-hugoniot','sector-boundary','sector-trajectory'])
+const NOT_ON_SPHERE=new Set(['figure3a-reference','origin-hugoniot','sector-boundary','sector-trajectory'])
 
 export default function StateSpaceDialog({sphere=false,setSphere,lightTheme=false,sharedXiState,onSharedXiChange,physical=null,statePointViewRef,restoredStatePointView,onRestoreStatePointView,radial,setRadial,stateProjection,setStateProjection,experimentSaveTool,figure7Active,articleComposite,nativeGenerators,ksConnection,chainExample=null,statePanelRequest=null,constructionRevision=0,constructionRequested=true,onBuildCandidates,showJ=false,sharedLoci=[],locusVisibility={},curveIntersections=[],onCurveIntersectionVisibility,locusWindow,btCurveMode,sonicMeshMode,open,onClose,inline=false,state,p,tauMin,tauMax,riemannStates,onChangeRiemannState,onProfileCandidates,onSolutionSelection,selectedCandidateIndex=-1,onSelectCandidate,projectionRequest=null,onInspectWavePoint3D,pointVisibility={left:true,right:true,middle:true},onTogglePointVisibility,showLeftRiemannHugoniot=true,setShowLeftRiemannHugoniot,showRightRiemannHugoniot=true,setShowRightRiemannHugoniot}){
   useEffect(()=>{if(!open||inline)return undefined;const key=e=>{if(e.key==='Escape'&&!e.defaultPrevented)onClose()};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[open,onClose,inline])
@@ -1193,6 +1193,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
   const visibleCurves=useMemo(()=>g.curves.flatMap(c=>(radial?[c.points]:clipStatePolyline(c.points,layerWindow)).map((points,i)=>({...c,points,clipId:i}))),[g.curves,layerWindow,radial])
   const fieldCoincidences=useMemo(()=>Array.from(new Map(visibleCurves.flatMap(c=>c.points.filter(q=>q.event==='coincidence'))
     .map(q=>[`${q.tau.toPrecision(10)}:${q.zc.toPrecision(10)}`,q])).values()),[visibleCurves])
+  const sphereField=useMemo(()=>({curves:visibleCurves,marks:fieldCoincidences}),[visibleCurves,fieldCoincidences])
   const fieldPaths=useMemo(()=>visibleCurves.map(c=>({key:`${c.id}:${c.clipId}`,branch:c.branch,d:pathData(c.points,layerView)})),[visibleCurves,layerView])
   const locusLabelLayers=useMemo(()=>visibleLoci.map(locus=>{
     const paths=locus.id==='J'?projectedInflection:locus.projected[stateProjection]
@@ -2654,7 +2655,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
       {placement&&cursorPoint&&<g data-plot-keep="" aria-label={`Prévia de ${placement==='left'?'U L':'U R'}`} pointerEvents="none" opacity="0.55"><ScientificStateMarker side={placement} x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)} radius={STATE_MARKER_SIZE_2D.preview} fill={placement==='left'?'#ff9f0a':'#30d158'} preview/><StateMathAnnotation x={sx({u:cursorPoint[0],v:cursorPoint[1]},view)+13} y={sy({u:cursorPoint[0],v:cursorPoint[1]},view)-13} tex={placement==='left'?String.raw`U_L`:String.raw`U_R`}/></g>}
       </g>
 </svg>
-      {sphereDrawing&&<Suspense fallback={<div className="stateSphereStage"/>}><StateSphere apiRef={sphereApi} {...sphereDrawing} scale={Math.max(disk.su,disk.sv)}
+      {sphereDrawing&&<Suspense fallback={<div className="stateSphereStage"/>}><StateSphere apiRef={sphereApi} {...sphereDrawing} field={showRarefactionField&&!plotIsolated?sphereField:null} scale={Math.max(disk.su,disk.sv)}
         showAxes={showAxes} lightTheme={lightTheme} placement={placement}
         onMoveState={onChangeRiemannState} previewHugoniot={previewHugoniot}
         onPlace={coords=>{onChangeRiemannState?.(placement,coords);setPlacement(null);setCursorPoint(null)}}/></Suspense>}

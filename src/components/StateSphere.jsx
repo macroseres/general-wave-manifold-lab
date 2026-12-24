@@ -4,13 +4,14 @@ import {OrbitControls} from '@react-three/drei'
 import {Quaternion,Vector3} from 'three'
 import {pointCard} from '../config/pointCards.js'
 import {scientificCurveStyle} from '../config/scientificCurveRules.js'
-import {plainColor} from '../config/waveColors.js'
+import {plainColor,rarefactionFieldColors} from '../config/waveColors.js'
+import {locusPresentation} from '../geometry/sharedProjectedLoci.js'
 import {SPHERE_INFINITY,sphereCameraDistance,sphereCurve,sphereFromRay,sphereGridLine,sphereGridUnit,sphereToState,stateToSphere} from '../geometry/state/stateSphere.js'
 import {zoomPositionAroundTarget} from './scene/cameraZoom.js'
 import {curveOccupancy,labelSize,mergeCoincidentLabels,separateLabels} from './scene/labelLayout.js'
 import {PointLabels} from './scene/PointLabels.jsx'
 import {screenCurveSegments} from './scene/screenCurves.js'
-import {DashDotLine,Line} from './scene/shared.jsx'
+import {DashDotLine,Line,RoundDots} from './scene/shared.jsx'
 import ScientificPoint3D from './ScientificPoint3D.jsx'
 
 const FOV=30,CURVE_LIFT=1.003,BACK_OPACITY=.2
@@ -20,11 +21,11 @@ const up=new Vector3(0,1,0)
 const facing=(position,camera)=>position[0]*camera.position.x+position[1]*camera.position.y+position[2]*camera.position.z>1
 
 /** Fewer samples for the faint pass: the round joints of a thick line overlap, and add up when they are close. */
-function thinned(path){
+function thinned(path,step=.025){
   const kept=[path[0]]
   path.forEach((point,i)=>{
     const last=kept.at(-1)
-    if(i===path.length-1||Math.hypot(point[0]-last[0],point[1]-last[1],point[2]-last[2])>=.025)kept.push(point)
+    if(i===path.length-1||Math.hypot(point[0]-last[0],point[1]-last[1],point[2]-last[2])>=step)kept.push(point)
   })
   return kept
 }
@@ -33,7 +34,7 @@ function thinned(path){
 const SphereLine=memo(function SphereLine({paths,color,kind='locus',width,opacity=1,ghost=true,renderOrder=10}){
   const style=scientificCurveStyle(kind,'3d')
   const lineWidth=width??style.lineWidth
-  const backPaths=useMemo(()=>ghost?paths.map(thinned):[],[paths,ghost])
+  const backPaths=useMemo(()=>ghost?paths.map(path=>thinned(path)):[],[paths,ghost])
   const draw=(path,key,back)=>{
     const props={points:path,color,lineWidth,opacity:opacity*(back?BACK_OPACITY:1),depthTest:!back,renderOrder:back?2:renderOrder}
     return kind==='composite'?<DashDotLine key={key} {...props}/>
@@ -47,6 +48,22 @@ const lifted=paths=>paths.map(path=>path.map(point=>point.map(value=>value*CURVE
 const SphereCurve=memo(function SphereCurve({points,scale,...style}){
   const paths=useMemo(()=>lifted(sphereCurve(points,scale)),[points,scale])
   return <SphereLine paths={paths} {...style}/>
+})
+
+/**
+ * The rarefaction field: the integral curves of each family in one drawing, in front only, and the
+ * points where they meet the coincidence curve. The far ends run to N.
+ */
+const SphereField=memo(function SphereField({field,scale,lightTheme}){
+  const segments=useMemo(()=>['slow','fast'].map(branch=>({branch,
+    points:field.curves.filter(curve=>curve.branch===branch).flatMap(curve=>lifted(sphereCurve(curve.points,scale)))
+      .flatMap(path=>thinned(path,.02).flatMap((point,i,all)=>i?[all[i-1],point]:[]))})),[field,scale])
+  const marks=useMemo(()=>field.marks.flatMap(q=>stateToSphere(q,scale).map(value=>value*CURVE_LIFT)),[field,scale])
+  return <>
+    {segments.map(({branch,points})=>points.length>0&&<Line key={branch} segments points={points} color={rarefactionFieldColors[lightTheme?'light':'dark'][branch]}
+      lineWidth={1.5} opacity={.45} transparent depthWrite={false} renderOrder={6} raycast={()=>null}/>)}
+    {marks.length>0&&<RoundDots key={marks.length} positions={marks} color={locusPresentation.E.color} opacity={.7} diameter={4.5} renderOrder={7} depthTest/>}
+  </>
 })
 
 /** Sense of travel at the middle of an arc. */
@@ -260,7 +277,7 @@ function SphereCamera({apiRef}){
  * The state plane on a sphere (stereographic projection): the same curves and states as the plane
  * and the disk, with (0, 0) in front and infinity behind. It shows Estados only, never the wave manifold.
  */
-export default function StateSphere({apiRef,curves,points,scale=1,showAxes=true,lightTheme=false,placement=null,onPlace,onMoveState,previewHugoniot}){
+export default function StateSphere({apiRef,curves,points,field=null,scale=1,showAxes=true,lightTheme=false,placement=null,onPlace,onMoveState,previewHugoniot}){
   const labelLayer=useRef(null)
   const [drag,setDrag]=useState(null)
   const preview=useMemo(()=>drag?previewHugoniot?.(drag.state)??[]:[],[drag,previewHugoniot])
@@ -299,6 +316,7 @@ export default function StateSphere({apiRef,curves,points,scale=1,showAxes=true,
       <SphereRim color={ink}/>
       {showAxes&&<SphereLine paths={grid} color={ink} width={1} opacity={.16} ghost={false} renderOrder={4}/>}
       {showAxes&&<SphereLine paths={axes} color={ink} width={1.4} opacity={.55} renderOrder={5}/>}
+      {field&&<SphereField field={field} scale={scale} lightTheme={lightTheme}/>}
       {shownCurves.filter(curve=>!drag||curve.side!==drag.side).map(({id,points:samples,color,kind,width,opacity,ghost,order})=>
         <SphereCurve key={id} points={samples} scale={scale} {...{color,kind,width,opacity,ghost}} renderOrder={order}/>)}
       {preview.map(({id,points:samples})=><SphereCurve key={id} points={samples} scale={scale} color={drag.side==='left'?'#ff9f0a':'#30d158'} kind="reference" width={2} opacity={.8} renderOrder={12}/>)}

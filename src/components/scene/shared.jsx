@@ -39,7 +39,7 @@ const dotFragmentShader=`
   }
 `
 
-function RoundDots({positions,color,renderOrder,opacity,diameter=3.5,depthTest=false}) {
+export function RoundDots({positions,color,renderOrder,opacity,diameter=3.5,depthTest=false}) {
   const dpr=useThree(state=>state.viewport.dpr)
   // three.js reads the uniforms object once, when it builds the program: keep
   // one object and change its values, or new colours and sizes are ignored.
