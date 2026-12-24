@@ -59,7 +59,7 @@ test('a small viscosity does not magnify the rounding of the end states',()=>{
 })
 
 test('B = c I only stretches the profile by c',()=>{
-  const length=B=>{const {orbit,field}=shockPortrait(from,q.right,q.speed,p,B),{samples}=profileCurve(orbit,field);return samples.at(-1).xi-samples[0].xi}
+  const length=B=>{const {orbit,field}=shockPortrait(from,q.right,q.speed,p,B),{samples}=profileCurve(orbit,field);return samples.at(-1).zeta-samples[0].zeta}
   const ratio=length([[2,0],[0,2]])/length([[1,0],[0,1]])
   assert.ok(Math.abs(ratio-2)<.02,`${ratio}`)
 })

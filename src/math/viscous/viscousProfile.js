@@ -1,6 +1,6 @@
 /**
  * Viscous profiles of a jump U₋ → U₊ with speed σ for U_t + F(U)_x = (B U_x)_x.
- * A travelling wave U(ξ), ξ = x − σt, satisfies
+ * A travelling wave U(ζ), ζ = (x − σt)/ε, satisfies
  *   B U' = F(U) − F(U₋) − σ (U − U₋),  U(−∞)=U₋, U(+∞)=U₊.
  * The jump is admissible in this sense iff the ODE has an orbit from U₋ to U₊.
  *
