@@ -19,7 +19,7 @@ export default function StateGraphReadingGuide(){
         <LegendRow sample={<ScientificStateMarker side="right" x={23} y={11} radius={5.3} fill="#30d158" stroke="#cbffda"/>}>
           Estado direito <MathLabel>U_R</MathLabel>
         </LegendRow>
-        <LegendRow sample={<circle cx="23" cy="11" r="5" fill="#0b1016" stroke="#bf5af2" strokeWidth="1.8"/>}>
+        <LegendRow sample={<circle cx="23" cy="11" r="5" fill="var(--gwml-bg-app)" stroke="#bf5af2" strokeWidth="1.8"/>}>
           Estado intermediário <MathLabel>U_M</MathLabel>
         </LegendRow>
         <LegendRow sample={<circle cx="23" cy="11" r="5" fill="#ffd60a" stroke="#111"/>}>

@@ -357,7 +357,7 @@
 .workspaceLayout--parameters .parametersControlSidebar button:not(.workspacePanelClose):not(.parametersPrimaryAction) {background:transparent;border:1px solid var(--gwml-control-border);color:var(--gwml-text-primary);box-shadow:none}
 .workspaceLayout--parameters .parametersControlSidebar button:not(.workspacePanelClose):disabled {opacity:.4;cursor:default}
 .workspaceLayout--parameters .parametersControlSidebar .workspaceControlGroup {margin:8px 0 14px}
-.workspaceLayout--parameters .parametersControlSidebar .parametersSidebarHint {padding:8px 14px;margin:0;font-size:var(--gwml-fs-micro);color:var(--gwml-text-secondary);line-height:1.5}
+.workspaceLayout--parameters .parametersControlSidebar .statePanelSectionBody > .parametersSidebarHint {padding:0;margin:4px 0;font-size:var(--gwml-fs-micro);color:var(--gwml-text-secondary);line-height:1.5}
 
 .parametersSidebarHint {margin:0;padding:12px;font-size:var(--gwml-fs-xs);line-height:1.5;color:var(--gwml-text-secondary)}
 .parametersConicResult {display:flex;flex-direction:column;gap:3px}
@@ -442,7 +442,7 @@
 /* Documentation index: chapter navigation and disclosure are independent controls. */
 .workspaceLayout--docs .documentationGroupHeading{display:flex;align-items:center;min-height:38px;border-radius:var(--gwml-radius-sm);gap:0}
 .workspaceLayout--docs .documentationGroupHeading:hover{background:var(--workspace-stroke)}
-.workspaceLayout--docs .documentationGroupTitle{display:flex;align-items:baseline;gap:6px;flex:1;min-width:0;align-self:stretch;border:0;background:transparent;color:inherit;text-align:left;font-size:var(--gwml-fs-sm);font-weight:650;line-height:1.3;cursor:pointer;padding:6px 0;padding-inline-start:6px}
+.workspaceLayout--docs .documentationGroupTitle{display:flex;align-items:center;gap:6px;flex:1;min-width:0;align-self:stretch;border:0;background:transparent;color:inherit;text-align:left;font-size:var(--gwml-fs-sm);font-weight:650;line-height:1.3;cursor:pointer;padding:6px 0;padding-inline-start:6px}
 .workspaceLayout--docs .documentationGroupHeading>small{flex:none;padding:0 8px 0 3px;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-micro)}
 .workspaceLayout--docs .documentationGroupTitle:focus-visible{outline-offset:-2px}
 
@@ -1208,7 +1208,9 @@ summary.advancedSummary{color:var(--gwml-text-secondary);font-weight:500}
 .parametersStageBody.schaefferMapPanel > p:not([class]),
 .parametersStageBody .parametersMapScope {margin:0 0 6px;color:var(--gwml-text-secondary);font-size:var(--gwml-fs-sm);line-height:1.45}
 .parametersStageBody .parametersMapSummary {margin:0 0 8px}
-.parametersStageBody .parameterDiagramLegend {margin:0 0 6px}
+.parametersStageBody .parameterDiagramLegend {margin:0 0 6px;gap:4px 8px}
+/* A narrow map: the line under the heading already names the slice. */
+@container graph-stage (max-width:480px) {.parametersStageTitle {display:none}}
 .parametersStageBody :is(svg.parameterDiagram,svg.schaefferShearerMap) {margin:4px auto}
 .parametersStageBody .parametersPointLegend {margin:4px 0}
 .parametersStageBody .parameterMapHint {margin:0 0 4px}

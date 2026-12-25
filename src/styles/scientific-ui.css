@@ -545,7 +545,8 @@
   background:color-mix(in srgb,var(--gwml-bg-panel) 96%,transparent);
   color:var(--gwml-text-primary);font-size:var(--gwml-fs-xs);line-height:1.35;
 }
-.stateGraphStage > .scientificLegend{bottom:0}
+/* Estados: a strip under the plot, like the toolbar above it, so it never covers the axis. */
+.stateGraphStage > .scientificLegend{position:relative;inset:auto;flex:0 0 auto;border-width:1px 0 0;border-radius:0;background:var(--gwml-bg-panel)}
 .scientificLegendGroup{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px;max-width:100%}
 .scientificLegendNote{color:var(--gwml-text-secondary);font-size:var(--gwml-fs-micro)}
 .scientificLegendTitle{font-weight:600;color:var(--gwml-text-primary);flex:none}

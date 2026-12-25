@@ -471,6 +471,9 @@
   .workspaceLayout--states > .statePhysicalColumn {grid-column:3;grid-row:2}
   .workspaceLayout--states[data-panel-expanded="false"] > .statePhysicalColumn {grid-column:2}
   .statePhysicalResize {display:none}
+  /* The plane is short here: keep its legend on one line. */
+  .workspaceLayout--states[data-physical="true"] .scientificLegend {gap:5px 14px}
+  .workspaceLayout--states[data-physical="true"] .scientificLegendNote {display:none}
 }
 @media (max-width:760px) {
   .workspaceLayout--states[data-physical="true"].stateWorkspaceGrid {grid-template-columns:var(--workspace-rail) minmax(0,1fr)}
