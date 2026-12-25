@@ -15,6 +15,15 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 </head>
 <body>
 <main>
+<h2 id="v0160">v0.16.0 — 24/12/2026</h2>
+<ul>
+<li>Perfil viscoso do choque também na Esfera, e uma matriz de viscosidade B editável para o desenho: o campo, a órbita e os gráficos seguem B U′ = F(U) − F(U₋) − σ(U − U₋), com a comparação com B = I e um aviso quando um dos estados não é estritamente estável. O critério e as buscas continuam com B = I.</li>
+<li>Linhas de fluxo do perfil viscoso mais regulares: desvanecem ao se aproximar umas das outras, em vez de terminar num corte. Na Esfera, linhas mais finas aparecem ao ampliar, e as setas mantêm o tamanho na tela.</li>
+<li>Físico redesenhado: gráficos na largura real da coluna, com texto legível, ondas com as mesmas cores do plano, controles numa linha e análises em lista. Verificações que tinham passado não aparecem mais como “Resultado inconclusivo”.</li>
+<li>A referência viscosa reconhece as rarefações: um leque inteiro podia ser lido como estado constante, e uma solução SR aparecia como S.</li>
+<li>Rarefação que termina num nó da coincidência (casos iiia e iiib): o leque para exatamente na singularidade, sem a composta e o choque não local que apareciam por erro de arredondamento.</li>
+<li>A variável do perfil viscoso chama-se ζ = (x − σt)/ε, separada de ξ = x/t.</li>
+</ul>
 <h2 id="v0150">v0.15.0 — 24/12/2026</h2>
 <ul>
 <li>Perfil viscoso do choque em Estados → Ondas (B = I), no Plano e no Disco: o campo U′ = F(U) − F(U₋) − σ(U − U₋) em linhas de fluxo, os equilíbrios com o seu tipo, as separatrizes das selas e a órbita de U₋ a U₊. Quando não há órbita, a trajetória que mais se aproxima aparece pontilhada.</li>

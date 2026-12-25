@@ -15,6 +15,15 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 </head>
 <body>
 <main>
+<h2 id="v0160">v0.16.0 — 24/12/2026</h2>
+<ul>
+<li>Viscous profile of a shock on the Sphere too, and an editable viscosity matrix B for the drawing: the field, the orbit and the plots follow B U′ = F(U) − F(U₋) − σ(U − U₋), with a comparison with B = I and a warning when an end state is not strictly stable. The criterion and the searches keep B = I.</li>
+<li>Smoother flow lines for the viscous profile: they fade as they close in on one another instead of ending in a cut. On the Sphere, finer lines appear when zooming in, and the arrowheads keep their size on the screen.</li>
+<li>Physical Space redesigned: plots at the real width of the column, with legible text, waves in the same colours as the plane, controls on one line and analyses as a list. Checks that had passed no longer appear as inconclusive.</li>
+<li>The viscous reference recognises rarefactions: a whole fan could be read as a constant state, and an SR solution appeared as S.</li>
+<li>Rarefaction that ends at a node on the coincidence (cases iiia and iiib): the fan stops exactly at the singularity, without the composite and the nonlocal shock that roundoff used to produce.</li>
+<li>The variable of the viscous profile is named ζ = (x − σt)/ε, separate from ξ = x/t.</li>
+</ul>
 <h2 id="v0150">v0.15.0 — 24/12/2026</h2>
 <ul>
 <li>Viscous profile of a shock in States → Waves (B = I), on the Plane and the Disk: the field U′ = F(U) − F(U₋) − σ(U − U₋) as flow lines, the equilibria with their types, the separatrices of the saddles and the orbit from U₋ to U₊. When there is no orbit, the closest trajectory is dotted.</li>

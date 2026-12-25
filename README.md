@@ -2,7 +2,7 @@
 
 An interactive laboratory for the 2×2 Riemann problem with quadratic flux. It solves the problem in state space, builds the same solution on the three-dimensional **wave manifold**, and shows it in physical space, so the three views can be read side by side.
 
-Current package version: **v0.15.0** · [Releases](https://github.com/macroseres/general-wave-manifold-lab/releases) · [Changelog](docs/translations/en/CHANGELOG.html) · [MIT License](LICENSE)
+Current package version: **v0.16.0** · [Releases](https://github.com/macroseres/general-wave-manifold-lab/releases) · [Changelog](docs/translations/en/CHANGELOG.html) · [MIT License](LICENSE)
 
 | State space | Wave manifold |
 | --- | --- |
