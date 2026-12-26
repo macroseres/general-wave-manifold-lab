@@ -99,6 +99,8 @@ import {clipStatePolyline, stateSpaceGeometry} from '../geometry/state/stateSpac
 import {riemannHugoniotCurve,riemannHugoniotDisk} from '../geometry/state/riemannHugoniot.js'
 import {shockStopLabel, W, H, P, DISK_RADIUS, DEFAULT_DISK_VIEW, DEFAULT_STATE_WINDOW, clampDiskView, diskGrid, diskToPixel, pixelToDisk, zoomDiskView, fittedDiskScale, chainWindow, pointsInView, stateFromDisk, sx, sy, pathData, axisTicks, axisLabel, finiteNumber, validWindow, fittedWindow} from '../geometry/state/stateSpaceView.js'
 import {StateMathAnnotation} from './StateMathAnnotation.jsx'
+import {SolutionMapLayer,SolutionMapPanel,solutionMapLegend} from './SolutionMap.jsx'
+import {useSolutionMap} from '../hooks/useSolutionMap.js'
 import PhysicalColumn from './PhysicalColumn.jsx'
 import FigureExportMenu from './FigureExportMenu.jsx'
 
@@ -382,6 +384,10 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
   const riemannStates=initialStates??EMPTY_RIEMANN_STATES
   const [admissibilityModelPreference,setAdmissibilityModelId]=useWorkspacePreference('states.admissibilityModel',defaultAdmissibilityModel)
   const admissibilityModelId=admissibilityModel(admissibilityModelPreference).id
+  const solutionMap=useSolutionMap({left:riemannStates.left,p,model:admissibilityModelId})
+  const [showSolutionMap,setShowSolutionMap]=useWorkspacePreference('states.showSolutionMap',true)
+  // The map is a picture of the plane: the disk and the sphere leave it out.
+  const drawnMap=showSolutionMap&&!radial&&!sphere?solutionMap.map:null
   const stateRarefactions=useMemo(()=>annotatedConstructionRarefactions(riemannStates,p),[riemannStates,p])
   const selectedRarefactions=useMemo(()=>stateRarefactionGeometry(riemannStates,stateRarefactions),[riemannStates,stateRarefactions])
   const directJump=useMemo(()=>directShockDiagnostic(riemannStates?.left,riemannStates?.right,p),[riemannStates,p])
@@ -2113,6 +2119,14 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
           </>}
         </div>
       </details>}
+      {!figure7Active&&!radial&&!sphere&&riemannStates?.left&&<details className="statePanelSection workspaceDisclosure" data-activity-section="chains" open>
+        <summary>Mapa das soluções</summary>
+        <div className="statePanelSectionBody chainPanelBody">
+          <SolutionMapPanel map={solutionMap.map} window={window} shown={showSolutionMap} onShown={setShowSolutionMap}
+            onStart={()=>{setShowSolutionMap(true);solutionMap.start(window)}} onStop={solutionMap.stop}
+            onResume={solutionMap.resume} onRefine={solutionMap.refine}/>
+        </div>
+      </details>}
       {activeProfile&&<details className="statePanelSection workspaceDisclosure" data-activity-section="chains">
         <summary>Animação</summary>
         <div className="statePanelSectionBody chainPanelBody">
@@ -2544,7 +2558,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
         {id:'physical',title:'Físico',file:'physical',selector:'.physicalPlots',formats:['svg','png']}]}/>{experimentSaveTool}</div></WorkspaceToolbar>
       {showCoordinates&&<output ref={cursorReadout} hidden className="state2dCoordinates" aria-label="Coordenadas do cursor"><MathLabel>u</MathLabel> = <span data-coordinate/> · <MathLabel>v</MathLabel> = <span data-coordinate/></output>}
       <style>{`@keyframes candidateFlowMarch { to { stroke-dashoffset: -36; } } .candidateFlowMarch { animation: candidateFlowMarch 1.2s linear infinite; } @media (prefers-reduced-motion: reduce) { .candidateFlowMarch { animation: none !important; } }`}</style>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-hidden={sphere||undefined} aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" data-plot-mode={plotIsolated?plotMode:undefined} tabIndex="0" style={{display:sphere?'none':undefined,cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip">{radial?<circle cx={diskCentre[0]} cy={diskCentre[1]} r={diskRadius}/>:<rect x={P} y={P} width={W-2*P} height={H-2*P}/>}</clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={radial?0:P} y={radial?0:P} width={radial?W:W-2*P} height={radial?H:H-2*P} fill="#0a84ff" opacity="0.035"/><g transform={layerBridge}><path d={discriminantPaths.elliptic} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/><path d={discriminantPaths.contour} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" vectorEffect="non-scaling-stroke"/></g></g></g>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={equalPlotScale?"xMidYMid meet":"none"} role="img" aria-hidden={sphere||undefined} aria-label={radial?"Curvas e estados no disco compactificado":"Curvas e estados no plano u v"} className="stateSelectablePlot" data-plot-mode={plotIsolated?plotMode:undefined} tabIndex="0" style={{display:sphere?'none':undefined,cursor:boxZoomMode||placement?'crosshair':inspectCurves?'default':'grab',touchAction:'none'}} onKeyDown={onPlotKey} onPointerDown={selectFromPointer} onPointerMove={movePointer} onPointerLeave={()=>{updateCursorReadout(null);setCursorPoint(null);if(!dragging.current&&!panning.current&&!boxZoomStart.current)setHoveredState(null)}} onPointerUp={endPointer} onLostPointerCapture={()=>{inspectionDrag.current=null}} onPointerCancel={()=>{inspectionDrag.current=null;boxZoomStart.current=null;setBoxZoomRect(null);finishDragPreview(false);panning.current=null}}><rect x="0" y="0" width={W} height={H} className="chartBg"/>{discriminantRegions&&<g pointerEvents="none" aria-label="Regiões de hiperbolicidade"><clipPath id="discriminantPlotClip">{radial?<circle cx={diskCentre[0]} cy={diskCentre[1]} r={diskRadius}/>:<rect x={P} y={P} width={W-2*P} height={H-2*P}/>}</clipPath><g clipPath="url(#discriminantPlotClip)"><rect x={radial?0:P} y={radial?0:P} width={radial?W:W-2*P} height={radial?H:H-2*P} fill="#0a84ff" opacity="0.035"/><g transform={layerBridge}><path d={discriminantPaths.elliptic} fill="#ff453a" fillRule="nonzero" opacity="0.17" stroke="none"/><path d={discriminantPaths.contour} stroke="#ffd60a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" vectorEffect="non-scaling-stroke"/></g></g></g>}{drawnMap&&<SolutionMapLayer map={drawnMap} view={view}/>}{showAxes&&!radial&&<g className="stateAxisGraduations" pointerEvents="none" aria-hidden="true">
       {axisTicks(view.uMin,view.uMax).map(u=><g key={`u-${u}`}><line x1={sx({u,v:view.vMin},view)} x2={sx({u,v:view.vMin},view)} y1={H-P} y2={H-P+6} className="stateAxisTick"/><text x={sx({u,v:view.vMin},view)} y={H-P+23} textAnchor="middle" className="stateAxisTickLabel">{axisLabel(u)}</text></g>)}
       {axisTicks(view.vMin,view.vMax,6).map(v=><g key={`v-${v}`}><line x1={P-6} x2={P} y1={sy({u:view.uMin,v},view)} y2={sy({u:view.uMin,v},view)} className="stateAxisTick"/><text x={P-10} y={sy({u:view.uMin,v},view)+4} textAnchor="end" className="stateAxisTickLabel">{axisLabel(v)}</text></g>)}
       </g>}{showAxes&&!radial&&x0!==null&&<line x1={x0} x2={x0} y1={P} y2={H-P} className="chartAxis"/>}{showAxes&&!radial&&y0!==null&&<line x1={P} x2={W-P} y1={y0} y2={y0} className="chartAxis"/>}
@@ -2798,6 +2812,7 @@ function StatePlot({sphere=false,setSphere,lightTheme=false,sharedXiState,onShar
         onMoveState={onChangeRiemannState} previewHugoniot={previewHugoniot}
         onPlace={coords=>{onChangeRiemannState?.(placement,coords);setPlacement(null);setCursorPoint(null)}}/></Suspense>}
       <ScientificLegend environment="2d" waves={legendArcs} items={[
+        ...(drawnMap&&!plotIsolated?solutionMapLegend(drawnMap):[]),
         ...locusOrder.flatMap(id=>locusLabelLayers.filter(layer=>layer.id===id&&layer.data.length>0))
           .map(({id,tex,color,name})=>({id,tex,color,description:name,shape:'line'})),
         {id:'left',tex:String.raw`U_L`,color:'#ff9f0a',visible:Boolean(riemannStates.left&&(pointVisibility.left||stateProjection==='minus'&&showLeftRiemannHugoniot))},

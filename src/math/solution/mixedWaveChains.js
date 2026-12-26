@@ -1,3 +1,4 @@
+import {boxesMeet,segmentBoxes} from './segmentBoxes.js'
 import {refineMixedMiddleJoint} from './mixedJointCorrector.js'
 import {constructionLengthScale} from './stateConstructionSampling.js'
 import {speedScale} from '../numerics/speedScale.js'
@@ -14,8 +15,9 @@ const coords = q => Array.isArray(q) ? q : [q?.u,q?.v]
 
 /** Finite polyline intersections; no extrapolation and no claim of completeness. */
 export function intersectWavePolylines(a,b,{parallelTolerance=1e-11}={}) {
-  const result=[]
+  const result=[],boxesA=segmentBoxes(a),boxesB=segmentBoxes(b)
   for(let i=1;i<(a?.length??0);i++)for(let j=1;j<(b?.length??0);j++){
+    if(!boxesMeet(boxesA,i,boxesB,j))continue
     const A=coords(a[i-1]), B=coords(a[i]), C=coords(b[j-1]), D=coords(b[j])
     if(![A,B,C,D].every(valid))continue
     const r=sub(B,A),s=sub(D,C),den=cross(r,s),scale=Math.hypot(...r)*Math.hypot(...s)

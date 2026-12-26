@@ -40,6 +40,16 @@ export const manualSections=[
     ['No gráfico, a rarefação é contínua e o choque é tracejado. A legenda mostra só o que está desenhado.',
       'In the plot, rarefactions are solid and shocks are dashed. The legend shows only what is drawn.'],
   ]},
+  {title:['Estados: mapa das soluções','States: map of the solutions'],items:[
+    ['Em **Ondas**, a seção **Mapa das soluções** fixa U_L e pinta cada U_R do Plano pela cadeia que resolve o problema. Clique em **Calcular mapa**.',
+      'Under **Waves**, the section **Map of the solutions** fixes U_L and colors each U_R of the Plane by the chain that solves the problem. Click **Compute map**.'],
+    ['O mapa aparece grosso em alguns segundos e se refina nas fronteiras. Pode levar alguns minutos; **Parar** guarda o que já foi feito, e **Refinar fronteiras** dobra a resolução.',
+      'The map appears coarse within seconds and refines along the borders. It may take a few minutes; **Stop** keeps what is done, and **Refine borders** doubles the resolution.'],
+    ['Sem cor, a busca não achou cadeia admissível; “?” é um resultado inconclusivo e “≥ 2”, mais de uma cadeia. São resultados da busca numérica, não provas de que não há solução.',
+      'Where there is no color, the search found no admissible chain; “?” is an inconclusive result and “≥ 2” means more than one chain. These are results of the numerical search, not proofs that there is no solution.'],
+    ['Mover U_R não muda o mapa. Mudar o fluxo, U_L ou o critério apaga o mapa.',
+      'Moving U_R does not change the map. Changing the flux, U_L or the criterion clears it.'],
+  ]},
   {title:['Estados: perfil viscoso de um choque','States: viscous profile of a shock'],items:[
     ['Com uma cadeia escolhida, ligue **Perfil viscoso do choque** em **Mostrar no gráfico**. As linhas com setas são o fluxo da equação do perfil, e a órbita que liga U₋ a U₊ fica em destaque.',
       'With a chain selected, turn on **Viscous profile of the shock** under **Show on chart**. The lines with arrows are the flow of the profile equation, and the orbit that joins U₋ to U₊ is highlighted.'],

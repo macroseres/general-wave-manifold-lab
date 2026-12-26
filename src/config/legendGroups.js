@@ -1,7 +1,7 @@
 /** Order and names of the legend groups, and the group of an item from the way it is drawn. */
-export const legendGroups=[['curves','Curvas'],['surfaces','Superfícies'],['points','Pontos']]
+export const legendGroups=[['regions','Cadeias'],['curves','Curvas'],['surfaces','Superfícies'],['points','Pontos']]
 
-export const legendGroupOf=({shape,kind})=>shape==='surface'?'surfaces':
+export const legendGroupOf=({shape,kind})=>shape==='surface'?'surfaces':shape==='region'?'regions':
   kind||shape==='line'?'curves':'points'
 
 const waveOrder=['shock','rarefaction','composite']

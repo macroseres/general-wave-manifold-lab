@@ -20,7 +20,7 @@ const pending=()=>({candidates:[],report:{status:'not-requested',complete:false}
 /** UI orchestration only: reuse the existing bounded constructors and evidence.
  * Keep failures local to each search; never upgrade numerical tests to entropy.
  */
-export function stateConstructionSearch(states,branches,hugoniot,p,requested,revision=0,availableStateBranches=null){
+export function stateConstructionSearch(states,branches,hugoniot,p,requested,revision=0,availableStateBranches=null,{transitional=true}={}){
   const reports=[]
   let stateBranches=null
   if(requested&&valid(states?.left)&&valid(states?.right)){
@@ -83,7 +83,7 @@ export function stateConstructionSearch(states,branches,hugoniot,p,requested,rev
   const contactChains=run('RC, SC, CR, CS, CC',()=>searchContactChains(states,branches,hugoniot,p)).candidates
   const compositeChains=run('RK, SK, CK, KR, KS, KC, KK',()=>searchCompositeBlockChains(states,branches,hugoniot,p)).candidates
   // Chains with one transitional (saddle → saddle) shock, viscosity B = I.
-  const transitionalChains=run('RTR, RTS, STR, STS',()=>searchTransitionalChains(states,p)).candidates
+  const transitionalChains=transitional?run('RTR, RTS, STR, STS',()=>searchTransitionalChains(states,p)).candidates:[]
   // Data joined by one wave: the two-wave searches reject a middle equal to a data state.
   const singleWaves=run('S, R',()=>searchSingleWaveCandidates(states,branches,p)).candidates
   const allProfiles=[...singleWaves,...profileCandidates.twoShock,...profileCandidates.mixed,...rarefactionSearch.candidates,...contactChains,...compositeChains,...transitionalChains]

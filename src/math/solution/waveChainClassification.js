@@ -59,10 +59,11 @@ const liuStatus=(candidate,index)=>{
 
 /**
  * Read-only, per-element diagnostics for an existing state-space candidate.
- * Includes validated enclosures when available for the candidate's pattern.
+ * Includes validated enclosures when available for the candidate's pattern;
+ * `validate: false` leaves them out and keeps the numerical tests.
  */
-export function classifyWaveChain(candidate,p,geometry,{validate=false}={}){
-  const validation=geometry||validate?(candidate?.kind==='two-shock'?validatedSS(candidate,p):
+export function classifyWaveChain(candidate,p,geometry,{validate=Boolean(geometry)}={}){
+  const validation=validate?(candidate?.kind==='two-shock'?validatedSS(candidate,p):
     validatedKK(candidate,p)??validatedCompositeLiu(candidate,p)??validatedMixedLiu(candidate,p)):null
   const segments=candidateSegments(candidate)
   const internalKLiu=internalKLiuBySegment(candidate,p)

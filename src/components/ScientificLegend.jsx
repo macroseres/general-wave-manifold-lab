@@ -3,7 +3,7 @@ import {scientificCurveStyle} from '../config/scientificCurveRules.js'
 import {legendGroupOf,legendGroups,legendWaves} from '../config/legendGroups.js'
 
 const waveNames={shock:'Choque',rarefaction:'Rarefação',composite:'Composta'}
-const shapeClass={diamond:'isDiamond',square:'isSquare',surface:'isSurface',ring:'isRing',line:'isLine',cross:'isCross'}
+const shapeClass={diamond:'isDiamond',square:'isSquare',region:'isSquare',surface:'isSurface',ring:'isRing',line:'isLine',cross:'isCross'}
 
 function CurveSample({kind,colors}){
   const height=colors.length>1?12:10

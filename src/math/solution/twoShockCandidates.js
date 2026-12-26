@@ -1,3 +1,4 @@
+import {boxesMeet,segmentBoxes} from './segmentBoxes.js'
 import {directShockDiagnostic} from './directShockDiagnostic.js'
 import {flux} from '../flux/quadraticFlux.js'
 import {hugoniotPoint,hugoniotThetas} from '../viscous/transitionalShocks.js'
@@ -139,12 +140,16 @@ function collectTwoShockCandidates(left,right,forward=[],backward=[],p,{toleranc
       add(seed,refinement,'exact-hugoniot','exact-hugoniot')
     }
   }
+  const backwardBoxes=backward.map(g=>segmentBoxes(g.points))
   for(const f of forward){
+    const forwardBoxes=segmentBoxes(f.points)
     for(let i=1;i<(f.points?.length??0);i++){
       const a=f.points[i-1],b=f.points[i];if(!finitePoint(a)||!finitePoint(b))continue
       const A=[a.u,a.v],r=sub([b.u,b.v],A)
-      for(const g of backward){
+      for(const [curve,g] of backward.entries()){
+        const boxes=backwardBoxes[curve]
         for(let j=1;j<(g.points?.length??0);j++){
+          if(!boxesMeet(forwardBoxes,i,boxes,j))continue
           const c=g.points[j-1],d=g.points[j];if(!finitePoint(c)||!finitePoint(d))continue
           const C=[c.u,c.v],s=sub([d.u,d.v],C),den=cross(r,s)
           const scale=Math.hypot(...r)*Math.hypot(...s)
