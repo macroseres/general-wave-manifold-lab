@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createSolutionMap,mapCells,mapOutline,mapRegions,nextSample,recordSample,refineMap,returnSample,samplePoint} from '../src/geometry/state/solutionMap.js'
-import {solutionLabel} from '../src/geometry/state/solutionMapPoint.js'
-import {solveRiemannProblem} from '../src/geometry/state/riemannProblemSolution.js'
+import {NO_SOLUTION,solutionLabel} from '../src/geometry/state/solutionMapPoint.js'
+import {selectRiemannSolutions} from '../src/math/solution/admissibilityModel.js'
+import {nativeRiemannSummary,solveRiemannProblem} from '../src/geometry/state/riemannProblemSolution.js'
 
 const window={uMin:-2,uMax:2,vMin:-1,vMax:1}
 const inside=([u,v])=>Math.hypot(u-.3,v)<.6?'SR':'SS'
@@ -34,6 +35,29 @@ test('a stopped map gives its samples back, and a finished one can be refined',(
   refineMap(map)
   assert.ok(solveAll(map).solves>solves)
   assert.deepEqual(mapCells(map),Array.from({length:33*33},(_,k)=>inside(samplePoint(map,k))))
+})
+
+test('Liu is tested at a shock sonic on its right, also where the proof does not close',()=>{
+  const p={a20:4.5,a11:0,a02:.5,a10:0,a01:0,b20:0,b11:1,b02:-.1,b10:1,b01:0},left=[.17,-.89]
+  const {candidates,selection}=solveRiemannProblem({left,right:[1,-1.2]},p)
+  assert.equal(candidates[selection.selected].pattern,'SK')
+  // The construction on the wave manifold reaches the same middle state.
+  const [hit]=nativeRiemannSummary({left,right:[1,-1.2]},p).hits
+  assert.ok(Math.hypot(...hit.middle.map((x,i)=>x-candidates[selection.selected].middle[i]))<1e-6)
+})
+
+test('one chain reached from two seeds counts once',()=>{
+  const p={a20:4.5,a11:0,a02:.5,a10:0,a01:0,b20:0,b11:1,b02:-.1,b10:1,b01:0}
+  const middles=[[.0725,.997],[.0725+4e-6,.997]].map(middle=>({pattern:'SK',kind:'composite-chain',left:[.17,-.89],middle,right:[.94,-1.05]}))
+  const status={status:'numerically-compatible'}
+  assert.equal(selectRiemannSolutions(middles,[status,status]).status,'unique-numerical')
+  assert.equal(solutionLabel({left:[.17,-.89],right:[.96,-1.05]},p,'liu'),'SK')
+})
+
+test('the fast rarefaction into U_R stops at the elliptic region: no chain, in both constructions',()=>{
+  const p={a20:4.5,a11:0,a02:.5,a10:0,a01:0,b20:0,b11:1,b02:-.1,b10:1,b01:0},states={left:[.17,-.89],right:[1,-.98]}
+  assert.equal(solutionLabel(states,p,'liu'),NO_SOLUTION)
+  assert.equal(nativeRiemannSummary(states,p).hits.length,0)
 })
 
 test('a point of the map has the chain of the full search',()=>{

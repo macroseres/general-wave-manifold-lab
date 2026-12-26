@@ -93,6 +93,10 @@ export function classifyWaveChain(candidate,p,geometry,{validate=Boolean(geometr
       const mixedShock=candidate?.kind==='shock-rarefaction'||candidate?.kind==='rarefaction-shock'
       const continuous=segment.type==='shock'&&(candidate?.kind==='two-shock'||mixedShock||candidate?.kind==='single-wave'&&!singleSonic||ordinaryCompositeShock)
         ?forwardLiuOnFiniteFibre(segment,p)
+        // Sonic at its right state: the same fibre of the left state, where
+        // the speed is stationary at the end and roundoff must not decide.
+        :segment.type==='shock'&&segment.sonicSide==='plus'&&(candidate?.kind==='composite-chain'||singleSonic)
+        ?forwardLiuOnFiniteFibre(segment,p,{tolerance:1e-6})
         :segment.type==='shock'&&segment.sonicSide==='minus'&&
         (candidate?.kind==='composite-chain'||singleSonic)&&geometry?.segments[index]?.arc
         ?continuousForwardLiu(segment,geometry.segments[index].arc,p):null

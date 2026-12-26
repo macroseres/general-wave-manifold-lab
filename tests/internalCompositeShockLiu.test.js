@@ -5,6 +5,7 @@ import {internalCompositeShockLiu} from '../src/math/solution/internalCompositeS
 import {quadraticSonicPartners} from '../src/math/solution/sonicPartners.js'
 import {correctForwardHugoniotPoint} from '../src/math/solution/forwardHugoniotContinuation.js'
 import {directShockDiagnostic} from '../src/math/solution/directShockDiagnostic.js'
+import {forwardLiuOnFiniteFibre} from '../src/math/solution/forwardLiuOnFiniteFibre.js'
 import {classifyWaveChain} from '../src/math/solution/waveChainClassification.js'
 
 const p=oldWavePreset({B2:0})
@@ -130,16 +131,15 @@ test('C05-T02: RK backward Liu is attributed only to its internal K shock',()=>{
       status:'numerically-connected',reverse:true,family:'fast',points:arc}}]}}
   const evaluated=internalCompositeShockLiu(b,arc,p)
   assert.equal(evaluated.direction,'backward')
-  const expected=evaluated.status==='liu-violation-detected'
-    ?'sampled-violation-detected':evaluated.status==='no-sampled-violation'
-      ?'no-sampled-violation':'inconclusive'
+  assert.equal(evaluated.status,'no-sampled-violation')
   const classified=classifyWaveChain(candidate,p)
-  assert.equal(classified.waves[0].admissibility.liu.status,expected)
+  // The test on the whole fibre of the left state agrees and comes first.
+  assert.equal(classified.waves[0].admissibility.liu.status,'continuous-liu-compatible')
   assert.equal(classified.waves[1].admissibility.liu.status,'not-applicable')
   assert.equal(classified.entropyCertified,false)
 })
 
-test('C05-T02: RK missing or mismatched provenance never implies Liu approval',()=>{
+test('C05-T02: RK missing or mismatched provenance never adds sampled Liu evidence',()=>{
   const junction=[(1-Math.sqrt(71))/7,0],left=[-1,-1]
   const b={type:'K',family:'fast',construction:'shock-rarefaction',
     sonicJunction:junction,segments:[{type:'shock',family:'fast',
@@ -149,7 +149,9 @@ test('C05-T02: RK missing or mismatched provenance never implies Liu approval',(
   const base={kind:'composite-chain',status:'sampled-candidate',
     blocks:[b],segments:b.segments}
   const missing=classifyWaveChain(base,p)
-  assert.equal(missing.waves[0].admissibility.liu.status,'not-evaluated')
+  // What is left is the test on the fibre, which reads the two states alone.
+  const alone=forwardLiuOnFiniteFibre(b.segments[0],p,{tolerance:1e-6}).status
+  assert.equal(missing.waves[0].admissibility.liu.status,alone)
   for(const record of [
     {blockIndex:0,segmentIndex:0,arc:{status:'continuation-inconclusive',reverse:true,family:'fast',points:arc}},
     {blockIndex:0,segmentIndex:0,arc:{status:'numerically-connected',reverse:false,family:'fast',points:arc}},
@@ -157,7 +159,7 @@ test('C05-T02: RK missing or mismatched provenance never implies Liu approval',(
     {blockIndex:0,segmentIndex:1,arc:{status:'numerically-connected',reverse:true,family:'fast',points:arc}},
   ]){
     const result=classifyWaveChain({...base,evidence:{internalLiuArcs:[record]}},p)
-    assert.ok(['not-evaluated','inconclusive'].includes(result.waves[0].admissibility.liu.status))
+    assert.equal(result.waves[0].admissibility.liu.status,alone)
     assert.equal(result.entropyCertified,false)
   }
 })

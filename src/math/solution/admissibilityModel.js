@@ -130,7 +130,8 @@ export function waveCriteria(wave,{entropy=null,validation=null,dataStates=null,
     viscousProfile:viscousProfileCriterion(wave,viscosity)}
 }
 
-const sameState=(a,b,scale)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=1e-6*scale
+// Two seeds of one composite chain can end a few millionths apart.
+const sameState=(a,b,scale)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=1e-5*scale
 const chainStates=candidate=>candidate?.kind==='single-wave'?[candidate.left,candidate.right]:
   candidate?.kind==='two-shock'||candidate?.kind==='transitional-chain'?candidate.states:
   candidate?[candidate.left,candidate.middle,candidate.right]:[]
