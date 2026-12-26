@@ -65,7 +65,7 @@ import TablerNavIcon from './components/TablerNavIcon.jsx'
 import NumberField from './components/NumberField.jsx'
 import {readStored,writeStored} from './state/safeStorage.js'
 import {inflectionCoincidenceStatePoints,isBtRealPolesFlow} from './geometry/sonic/btDiskProjection.js'
-import {hugoniotSpectralDiagnostic} from './math/state/hugoniotSpectrum.js';import {createExperiment,parseExperiment,serializeExperiment} from './experiment/schema';import {LAYER_IDS} from './experiment/layers.js';import {btRealPolesEntry,chainEntry,compositeEntry,currentFluxChainExperiment,figure3Entry,figure7Entry,schaefferShearerEntry,sonicShockEntry} from './experiment/catalog.js';import {convertStoredExperiments,curatedExperimentMap,savedMenuExperiments,storedExperiment,storedExperimentKey} from './experiment/storedExperiments.js';import {DEFAULT_STATE_WINDOW} from './geometry/state/stateSpaceView.js';import ExperimentLoadDialog from './components/ExperimentLoadDialog.jsx';import './styles/tokens.css';import './style.css';import './styles/scientific-ui.css';import './styles/workspace-layout.css';import './styles/workspace-toolbar.css';import './styles/workspace-panel-content.css'
+import {hugoniotSpectralDiagnostic} from './math/state/hugoniotSpectrum.js';import {createExperiment,parseExperiment,serializeExperiment} from './experiment/schema';import {forgetLinkedProblem,isSameProblem,linkedProblem,problemHash} from './experiment/problemLink.js';import {LAYER_IDS} from './experiment/layers.js';import {btRealPolesEntry,chainEntry,compositeEntry,currentFluxChainExperiment,figure3Entry,figure7Entry,schaefferShearerEntry,sonicShockEntry} from './experiment/catalog.js';import {convertStoredExperiments,curatedExperimentMap,savedMenuExperiments,storedExperiment,storedExperimentKey} from './experiment/storedExperiments.js';import {DEFAULT_STATE_WINDOW} from './geometry/state/stateSpaceView.js';import ExperimentLoadDialog from './components/ExperimentLoadDialog.jsx';import './styles/tokens.css';import './style.css';import './styles/scientific-ui.css';import './styles/workspace-layout.css';import './styles/workspace-toolbar.css';import './styles/workspace-panel-content.css'
 
 // Heavy or rarely used views load on demand, so the initial bundle excludes Three.js and the documentation.
 const emptyCompositeScene=buildCompositeSceneData(null,0,0,{showMinus:false,showPlus:false})
@@ -761,11 +761,47 @@ export default function App({initialLoad=null,onRestart=null}){
  const openEntry=entry=>requestExperiment(storedExperiment(entry),presetSource(entry))
  // Moving between the figures of one study keeps everything else.
  const openStudy=entry=>openExperiment(storedExperiment(entry),presetSource(entry))
- const cancelLoad=useCallback(()=>setPendingLoad(null),[])
+ const cancelLoad=useCallback(()=>{setPendingLoad(null);forgetLinkedProblem()},[])
  const keepAndOpen=()=>{const load=pendingLoad;setPendingLoad(null);if(load)openExperiment(load.experiment,load.source)}
  const resetAndOpen=()=>{const load=pendingLoad;setPendingLoad(null);if(load)onRestart?onRestart(load):openExperiment(load.experiment,load.source,{layers:true})}
  const openedInitialLoad=useRef(false)
- const openInitialLoad=useEffectEvent(load=>openExperiment(load.experiment,load.source,{layers:true}))
+ const openInitialLoad=useEffectEvent(load=>{
+   if(load.experiment)openExperiment(load.experiment,load.source,{layers:true})
+   else setExperimentStatus('O link do problema está incompleto ou danificado.')
+ })
+ // A link pasted over the address of an open app asks like any experiment.
+ const openPastedLink=useEffectEvent(()=>{
+   const load=linkedProblem()
+   if(load?.experiment)requestExperiment(load.experiment)
+   else if(load)setExperimentStatus('O link do problema está incompleto ou danificado.')
+ })
+ useEffect(()=>{
+   const listen=()=>openPastedLink()
+   window.addEventListener('hashchange',listen)
+   return ()=>window.removeEventListener('hashchange',listen)
+ },[])
+ // The address keeps the linked problem, so that reloading opens it again,
+ // until the flux or the states are changed.
+ const linkOnScreen=useRef(false)
+ useEffect(()=>{
+   const linked=linkedProblem()?.experiment
+   if(!linked)return
+   if(isSameProblem(linked,p,riemannStates))linkOnScreen.current=true
+   else if(linkOnScreen.current){linkOnScreen.current=false;forgetLinkedProblem()}
+ },[p,riemannStates])
+ const copyProblemLink=async()=>{
+   const hash=problemHash(captureExperiment())
+   setOpenHeaderMenu(null)
+   try{
+     await navigator.clipboard.writeText(window.location.href.split('#')[0]+hash)
+     setExperimentStatus('Link do problema copiado.')
+   }catch{
+     // Without access to the clipboard the address bar holds the link.
+     window.history.replaceState(null,'',hash)
+     linkOnScreen.current=true
+     setExperimentStatus('O link do problema está na barra de endereço.')
+   }
+ }
  useEffect(()=>{
    if(!initialLoad||openedInitialLoad.current)return
    openedInitialLoad.current=true
@@ -1051,6 +1087,8 @@ export default function App({initialLoad=null,onRestart=null}){
       <div className="experimentFileActions">
         <button type="button" onClick={openExperimentFile}>Abrir arquivo…</button>
         <button type="button" onClick={exportExperiment}>Salvar em arquivo…</button>
+        <button type="button" onClick={copyProblemLink}
+          title="Quem abrir o link vê o mesmo fluxo, U_L e U_R, com a cadeia e a janela do plano escolhidas">Copiar link do problema</button>
         {ExperimentAdmin&&<button type="button" onClick={()=>{setOpenHeaderMenu(null);setShowExperimentAdmin(true)}}
           title="Só em desenvolvimento: edita o padrão de cada experimento do menu">Admin dos experimentos…</button>}
         <button type="button" onClick={exportSavedExperiments}

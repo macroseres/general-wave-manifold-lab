@@ -90,6 +90,8 @@ export const manualSections=[
   {title:['Experimentos','Experiments'],items:[
     ['**Salvar em arquivo…** guarda o fluxo, U_L, U_R, as camadas ligadas e, quando escolhidas, a cadeia e a janela do plano. **Abrir arquivo…** recupera tudo.',
       '**Save to file…** keeps the flux, U_L, U_R, the layers that are on and, when chosen, the chain and the window of the plane. **Open file…** brings everything back.'],
+    ['**Copiar link do problema** cria um endereço com o fluxo, U_L e U_R. Quem abrir o link vê o mesmo problema, com a cadeia e a janela do plano escolhidas.',
+      '**Copy problem link** makes an address with the flux, U_L and U_R. Whoever opens the link sees the same problem, with the chosen chain and window of the plane.'],
     ['Ao abrir um experimento, **Manter o que está ativo** não muda nenhuma camada. **Restaurar o padrão** volta tudo ao início e liga só as camadas do experimento.',
       'When you open an experiment, **Keep what is active** changes no layer. **Restore defaults** resets everything and turns on only the layers of the experiment.'],
   ]},

@@ -3293,5 +3293,11 @@
   "Retrato do perfil viscoso": "Portrait of the viscous profile",
   "Equilíbrio · {}": "Equilibrium · {}",
   "Salvar figura": "Save figure",
+  "Copiar link do problema": "Copy problem link",
+  "Quem abrir o link vê o mesmo fluxo, U_L e U_R, com a cadeia e a janela do plano escolhidas": "Whoever opens the link sees the same flux, U_L and U_R, with the chosen chain and window of the plane",
+  "Link do problema copiado.": "Problem link copied.",
+  "O link do problema está na barra de endereço.": "The problem link is in the address bar.",
+  "O link do problema está incompleto ou danificado.": "The problem link is incomplete or damaged.",
+  "Problema do link": "Linked problem",
   "Não foi possível salvar a figura.": "The figure could not be saved."
 }
