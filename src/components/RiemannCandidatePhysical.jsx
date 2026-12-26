@@ -5,6 +5,7 @@ import {PhysicalXAxis,PhysicalYAxis} from './PhysicalPlotAxes.jsx'
 import {PhysicalDiagramCursor,PhysicalProfileCursor,physicalCursorRange} from './PhysicalCursor.jsx'
 import {StateMathAnnotation} from './StateMathAnnotation.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
+import {MathText} from './math/MathText.jsx'
 import {characteristicPaths} from '../geometry/physical/characteristicPaths.js'
 import {waveFamilyColors} from '../config/waveColors.js'
 import {candidateSegments} from '../math/solution/candidateSegments.js'
@@ -171,7 +172,7 @@ function ReferenceLegend({references}){
   return <ul className="physicalWaveLegend physicalReferenceLegend" aria-label="Perfis sobrepostos">
     <li data-kind="candidate"><i style={{color:profileColor}} aria-hidden="true"/>Cadeia</li>
     {references.map(reference=><li key={reference.kind} data-kind={reference.kind}>
-      <i style={{color:reference.color,borderTopStyle:'dashed'}} aria-hidden="true"/>{reference.label}</li>)}
+      <i style={{color:reference.color,borderTopStyle:'dashed'}} aria-hidden="true"/><MathText>{reference.label}</MathText></li>)}
   </ul>
 }
 

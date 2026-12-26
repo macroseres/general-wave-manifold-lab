@@ -1,6 +1,7 @@
 import {useMemo,useState} from 'react'
 import {PLOT_MARGIN,PlotAxes,useParameterPlot,usePlotPan,usePlotWheel,zoomedRadius} from './ParameterPlot.jsx'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
+import {MathText,SvgMathText} from './math/MathText.jsx'
 import {polynomialRow} from './math/formatPolynomial.js'
 import {defaultCoefficients,oldWavePreset} from '../math/flux/quadraticFlux.js'
 import {palmeirasRepresentatives,palmeirasSubcase,palmeirasSubcaseSlice} from '../math/flux/palmeirasSubcases.js'
@@ -207,7 +208,7 @@ function PalmeirasMap({current,representatives,draft,onPick,center,span,onView})
       <g pointerEvents="none">
         {/* The half b2 > 0 is the one read; b2 < 0 is its mirror, dimmed. */}
         <rect className="parametersMirror" x={x(-1)} y={y(0)} width={pw} height={y(-1)-y(0)}/>
-        <text className="parametersMirrorLabel" x={x(1)-8} y={y(-1)-10} textAnchor="end">espelho de b₂ &gt; 0</text>
+        <SvgMathText className="parametersMirrorLabel" x={x(1)-8} y={y(-1)-10} textAnchor="end">{'espelho de b₂ > 0'}</SvgMathText>
       </g>
       <rect className="palmeirasMapTarget" x={x(-1)} y={y(1)} width={pw} height={ph} fill="transparent"
         onClick={pick} aria-hidden="true"/>
@@ -287,7 +288,7 @@ export default function PalmeirasAnalysis({p}){
     <details className="workspaceSubsection">
       <summary>Forma normal de coincidência elíptica</summary>
       <div className="workspaceSubsectionBody">
-        <p>Depois da normalização linear, o fluxo de Palmeiras é a forma elíptica da seção Δ = 0, com os mesmos coeficientes:</p>
+        <p><MathText>{'Depois da normalização linear, o fluxo de Palmeiras é a forma elíptica da seção Δ = 0, com os mesmos coeficientes:'}</MathText></p>
         <MathBlock>{String.raw`\begin{aligned}a_{20}&=\tfrac12(b_1+1)\\b_{02}&=-\tfrac12b_2\\b_{10}&=c\end{aligned}`}</MathBlock>
         <p>O tipo da coincidência é <MathLabel>{String.raw`\delta=-16\,b_1^2`}</MathLabel>: elíptico, e degenerado em <MathLabel>{String.raw`b_1=0`}</MathLabel>.</p>
         <p>A escala <MathLabel>{String.raw`U=cV`}</MathLabel> com <MathLabel>{String.raw`t'=t/c`}</MathLabel> leva todo <MathLabel>{String.raw`c\ne0`}</MathLabel> em <MathLabel>{String.raw`c=1`}</MathLabel>, e o espelho <MathLabel>{String.raw`v\mapsto-v`}</MathLabel> identifica <MathLabel>{'b_2'}</MathLabel> com <MathLabel>{'-b_2'}</MathLabel>: a menos de troca de variáveis, a família depende de <MathLabel>{String.raw`(b_1,b_2)`}</MathLabel> e de <MathLabel>{String.raw`c=0`}</MathLabel> ou não.</p>

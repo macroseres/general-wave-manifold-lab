@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {MathLabel} from './math/MathLabel.jsx'
+import {MathText} from './math/MathText.jsx'
 import {PLOT_MARGIN} from './ParameterPlot.jsx'
 import {describeBogdanovTakens,describeHysteresis,describeInflection,describeOrder} from '../geometry/state/curveHierarchy.js'
 
@@ -63,6 +64,6 @@ export function MapReadout({hover}){
   return <div className="parameterMapReadout" role="status" aria-live="off" style={style}>
     <div className="parameterMapReadoutPoint"><MathLabel>{hover.tex}</MathLabel></div>
     <div className="parameterMapReadoutRegion">{hover.color&&<i style={{background:hover.color}}/>}<span>{hover.label}</span></div>
-    {rows.length>0&&<dl>{rows.map(([level,text])=><div key={level+text}><dt>{level}</dt><dd>{text}</dd></div>)}</dl>}
+    {rows.length>0&&<dl>{rows.map(([level,text])=><div key={level+text}><dt><MathText>{level}</MathText></dt><dd>{level==='ordem em z'?<MathLabel>{text.replaceAll(' ','\\;')}</MathLabel>:<MathText>{text}</MathText>}</dd></div>)}</dl>}
   </div>
 }

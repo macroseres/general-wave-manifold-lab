@@ -1,3 +1,4 @@
+import {withMathText} from './math/MathText.jsx'
 /**
  * Point markers shared by the parameter maps, drawn around (0, 0) so each map
  * places them with its own transform: the current flux is a filled dot, the
@@ -38,5 +39,5 @@ export const representativesLabel = count => count>1 ? 'Representantes do fluxo 
 
 /** One status line on the current flux, at the top of every parameter map. */
 export function MapSummary({children}){
-  return <p className="parametersMapSummary" aria-live="polite">{children}</p>
+  return <p className="parametersMapSummary" aria-live="polite">{withMathText(children)}</p>
 }

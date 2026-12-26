@@ -1,5 +1,6 @@
 import TablerNavIcon from './TablerNavIcon.jsx'
 import { Fragment } from 'react'
+import {MathText} from './math/MathText.jsx'
 
 /** Shared navigation rail for all scientific workspaces. */
 export default function WorkspaceRail({items,active,expanded=true,onSelect,onCollapse,ariaLabel,className=''}) {
@@ -16,7 +17,7 @@ export default function WorkspaceRail({items,active,expanded=true,onSelect,onCol
   return <nav className={`workspaceRail ${className}`} aria-label={ariaLabel}>
     <div className="workspaceRailItems">
       {items.map((item,index)=><Fragment key={item.id}>
-      {item.group&&item.group!==items[index-1]?.group&&<span className="workspaceRailGroup" aria-hidden="true">{item.group}</span>}
+      {item.group&&item.group!==items[index-1]?.group&&<span className="workspaceRailGroup" aria-hidden="true"><MathText>{item.group}</MathText></span>}
       <button type="button" className={active===item.id&&expanded?'active':''}
       data-activity-id={item.id} aria-label={item.label} aria-pressed={active===item.id&&expanded} title={item.description||item.label}
       onKeyDown={event=>handleNavigationKeyDown(event,index)}

@@ -3,6 +3,8 @@ import {useModalDialog} from '../hooks/useModalDialog.js'
 import {infinityRarefactionSeparatrices} from '../math/rarefaction/separatrices.js'
 import {infinityRarefactionSingularities} from '../math/rarefaction/singularities.js'
 import {reciprocalChartGeometry,reciprocalChartToUnit} from '../geometry/rarefaction/localChart.js'
+import {MathLabel} from './math/MathLabel.jsx'
+import {MathText,SvgMathText} from './math/MathText.jsx'
 
 const W=760,H=520,P=54
 const sx=(q,g)=>P+reciprocalChartToUnit(q,g).x*(W-2*P)
@@ -26,7 +28,7 @@ export default function LocalChartDialog({open,onClose,p,showStable=true,showUns
   const zeroY=sy({eta:g.etaMin,Z:0},g),zeroX=sx({eta:singularity.eta,Z:g.ZMin},g)
   return <div className="localChartBackdrop" onPointerDown={onClose}>
     <section ref={dialog} tabIndex={-1} className="localChartDialog" onPointerDown={e=>e.stopPropagation()} aria-modal="true" role="dialog" aria-labelledby="local-chart-title">
-      <header><div><h2 id="local-chart-title">Carta local (η, Z)</h2><p>Sela da rarefação no infinito · retrato na carta recíproca</p></div><button onClick={onClose}>Fechar</button></header>
+      <header><div><h2 id="local-chart-title"><MathText>{'Carta local $(\\eta,Z)$'}</MathText></h2><p>Sela da rarefação no infinito · retrato na carta recíproca</p></div><button onClick={onClose}>Fechar</button></header>
       <div className="localChartBody">
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Retrato local da sela no infinito na carta eta Z">
           <defs>
@@ -41,12 +43,12 @@ export default function LocalChartDialog({open,onClose,p,showStable=true,showUns
             {endpoint(c)&&<text x={sx(endpoint(c),g)+(c.branch<0?-8:8)} y={sy(endpoint(c),g)-8} textAnchor={c.branch<0?'end':'start'} className="chartBranchLabel">{c.label}</text>}
           </g>)}
           <circle cx={sx(g.singularity,g)} cy={sy(g.singularity,g)} r="6" className="chartSaddle"/>
-          <text x={sx(g.singularity,g)+10} y={sy(g.singularity,g)-10} className="chartSaddleLabel">p∞</text>
-          <text x={W-P} y={zeroY-9} textAnchor="end" className="chartBoundaryLabel">Z=0 · fronteira projetiva</text>
-          <text x={W-P} y={H-16} textAnchor="end">η</text><text x={zeroX+10} y={P+12}>Z</text>
+          <SvgMathText x={sx(g.singularity,g)+10} y={sy(g.singularity,g)-10}>{'$p_\\infty$'}</SvgMathText>
+          <SvgMathText x={W-P} y={zeroY-9} textAnchor="end">{'Z=0 · fronteira projetiva'}</SvgMathText>
+          <SvgMathText x={W-P} y={H-16} textAnchor="end">η</SvgMathText><SvgMathText x={zeroX+10} y={P+12}>{'$Z$'}</SvgMathText>
         </svg>
-        <div className="localChartLegend"><span><i className="stableSwatch"/>Wˢ · fluxo → sela</span><span><i className="unstableSwatch"/>Wᵘ · fluxo ← sela</span><span>p∞=({singularity.eta.toFixed(5)}, 0)</span><span>λ: {singularity.eigenvalues?.map(x=>x.toFixed(3)).join(', ')}</span></div>
-        <p className="localChartNote"><b>Leitura:</b> as setas mostram a orientação do campo de rarefação. Os dois ramos estáveis permanecem em Z=0; os instáveis entram em Z&gt;0 e Z&lt;0. A carta global não recebe uma projeção artificial desses ramos de fronteira para z_c=±1.</p>
+        <div className="localChartLegend"><span><i className="stableSwatch"/><MathText>{'$W^s$ · fluxo → sela'}</MathText></span><span><i className="unstableSwatch"/><MathText>{'$W^u$ · fluxo $\\leftarrow$ sela'}</MathText></span><span><MathLabel>{String.raw`p_\infty`}</MathLabel> = ({singularity.eta.toFixed(5)}, 0)</span><span><MathLabel>{String.raw`\lambda`}</MathLabel>: {singularity.eigenvalues?.map(x=>x.toFixed(3)).join(', ')}</span></div>
+        <p className="localChartNote"><b>Leitura:</b> <MathText>{'as setas mostram a orientação do campo de rarefação. Os dois ramos estáveis permanecem em Z=0; os instáveis entram em Z>0 e Z<0. A carta global não recebe uma projeção artificial desses ramos de fronteira para z_c=±1.'}</MathText></p>
       </div>
     </section>
   </div>

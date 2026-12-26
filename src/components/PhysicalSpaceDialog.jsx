@@ -4,6 +4,7 @@ import {IsaacsonCompositeSummary} from './IsaacsonCompositeFigure.jsx'
 import {PhysicalChainOverview,PhysicalEvidence,PhysicalComparison} from './PhysicalAnalysis.jsx'
 import {StateMathAnnotation} from './StateMathAnnotation.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
+import {MathText} from './math/MathText.jsx'
 import PhysicalProfiles from './PhysicalProfiles.jsx'
 import {PhysicalXAxis,PhysicalYAxis} from './PhysicalPlotAxes.jsx'
 import {PhysicalCursorReadout,PhysicalDiagramCursor,physicalCursorRange,physicalPointerPosition} from './PhysicalCursor.jsx'
@@ -161,9 +162,9 @@ export default function PhysicalSpaceDialog({
     {onOpenChains&&<button type="button" onClick={onOpenChains}>Abrir Ondas</button>}
   </section>:awaitingChain?<section className="physicalEmpty" role="status">
     <h2>{constructionRequested?'Nenhuma cadeia para este par':'Cadeia ainda não construída'}</h2>
-    <p>{constructionRequested?
+    <p><MathText>{constructionRequested?
       'A busca não construiu nenhuma cadeia para este par. As referências numéricas abaixo calculam a solução física diretamente dos dados.':
-      'Busque a cadeia em Ondas para ver o diagrama x–t e os perfis.'}</p>
+      'Busque a cadeia em Ondas para ver o diagrama x–t e os perfis.'}</MathText></p>
     {!constructionRequested&&onOpenChains&&<button type="button" onClick={onOpenChains}>Abrir Ondas</button>}
     {constructionRequested&&problem&&view==='plots'&&<PhysicalReferencePanel problem={problem} {...physicalReferences}
       profileViscosity={profileViscosity} candidates={[]} selected={-1} solutionIndex={null} candidateName={candidateName}/>}

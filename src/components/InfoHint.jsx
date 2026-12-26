@@ -1,5 +1,6 @@
 import {useId,useRef,useState} from 'react'
 import InfoIcon from './InfoIcon.jsx'
+import {withMathText} from './math/MathText.jsx'
 
 const BUBBLE_WIDTH=280,MARGIN=8
 
@@ -36,6 +37,6 @@ export default function InfoHint({children,label='Mais informações',className=
       <InfoIcon/>
     </button>
     <span id={id} role="tooltip" className="infoHintBubble" data-visible={position?'':undefined}
-      style={position?{left:position.left,width:position.width,top:position.top,bottom:position.bottom}:undefined}>{children}</span>
+      style={position?{left:position.left,width:position.width,top:position.top,bottom:position.bottom}:undefined}>{withMathText(children)}</span>
   </span>
 }

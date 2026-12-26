@@ -1,6 +1,7 @@
 import {candidateSegments} from '../geometry/state/candidateStateGeometry.js'
 import {waveFamilyColors} from '../config/waveColors.js'
 import {MathLabel} from './math/MathLabel.jsx'
+import {MathText} from './math/MathText.jsx'
 
 const diagnostics={
   'ordered-state-connections':'Conexões ordenadas',
@@ -39,7 +40,7 @@ const assessmentLabels={
   inconclusive:'Inconclusiva',
   incompatible:'Rejeitada pelo critério',
 }
-const readable=value=>diagnostics[value]??(value?'Resultado inconclusivo':'Não avaliado')
+const readable=value=>diagnostics[value]?<MathText>{diagnostics[value]}</MathText>:value?'Resultado inconclusivo':'Não avaliado'
 const waveNames={shock:'Choque',contact:'Contato',rarefaction:'Rarefação'}
 const waveName=segment=>segment.transitional?'Choque transicional':segment.sonicSide?'Choque sônico':waveNames[segment.type]
 const number=(value,digits=6)=>Number.isFinite(value)?Number(value.toPrecision(digits)).toString():'—'

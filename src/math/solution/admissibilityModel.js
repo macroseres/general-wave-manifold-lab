@@ -16,9 +16,9 @@ export const admissibilityModels=Object.freeze([
   {id:'weak',label:'Sem seleção (solução fraca)',short:'solução fraca',available:true,requires:Object.freeze([]),
     description:'Somente Rankine–Hugoniot, leques expansivos e ordem das velocidades. A busca atual constrói principalmente choques de Lax; outras soluções fracas podem não aparecer.'},
   {id:'entropy',label:'Par de entropia (η, q)',short:'entropia',available:true,requires:Object.freeze(['entropy']),
-    description:'Cada choque satisfaz q(U₊)−q(U₋)−σ(η(U₊)−η(U₋))≤0 para um par polinomial (η, q) com η estritamente convexa, provada por intervalos, numa caixa que contém todos os estados do problema.'},
+    description:'Cada choque satisfaz $q(U_+)-q(U_-)-\\sigma(\\eta(U_+)-\\eta(U_-))\\le 0$ para um par polinomial $(\\eta,q)$ com η estritamente convexa, provada por intervalos, numa caixa que contém todos os estados do problema.'},
   {id:'viscous-profile',label:'Perfil viscoso (B = I)',short:'perfil viscoso',available:true,requires:Object.freeze(['viscousProfile']),
-    description:'Cada choque é limite de ondas viajantes de U_t+F(U)_x=U_xx: a EDO U′=F(U)−F(U₋)−σ(U−U₋) tem órbita de U₋ a U₊. Admite choques transicionais (sela–sela). Evidência numérica, sem prova intervalar.'},
+    description:'Cada choque é limite de ondas viajantes de $U_t+F(U)_x=U_{xx}$: a EDO $U\'=F(U)-F(U_-)-\\sigma(U-U_-)$ tem órbita de U₋ a U₊. Admite choques transicionais (sela–sela). Evidência numérica, sem prova intervalar.'},
 ])
 
 export const defaultAdmissibilityModel='liu'

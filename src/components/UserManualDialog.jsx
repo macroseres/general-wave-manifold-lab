@@ -1,4 +1,5 @@
 import {useModalDialog} from '../hooks/useModalDialog.js'
+import {MathText} from './math/MathText.jsx'
 
 const instructions = [
   ['Navegação principal', 'Use as abas Estados, Variedade, Parâmetros e Documentação. O ambiente selecionado fica indicado no cabeçalho. A solução física (x,t) fica dentro de Estados.'],
@@ -33,7 +34,7 @@ export default function UserManualDialog({open,onClose,language='pt'}) {
   return <div className="helpBackdrop" onMouseDown={onClose}>
     <section ref={dialog} tabIndex={-1} className="helpDialog manualDialog" role="dialog" aria-modal="true" aria-labelledby="manual-title" translate="no" onMouseDown={event=>event.stopPropagation()}>
       <header className="helpHeader"><div><h2 id="manual-title">{english?'User Manual':'Manual do usuário'}</h2><p>{english?'Operating guide to the scientific workspaces':'Guia operacional dos ambientes científicos'}</p></div><button type="button" onClick={onClose}>{english?'Close':'Fechar'}</button></header>
-      <div className="helpBody">{(english?englishInstructions:instructions).map(([title,description],i)=><section key={title}><h3>{i+1}. {title}</h3><p>{description}</p></section>)}</div>
+      <div className="helpBody">{(english?englishInstructions:instructions).map(([title,description],i)=><section key={title}><h3>{i+1}. {title}</h3><p><MathText translated>{description}</MathText></p></section>)}</div>
     </section>
   </div>
 }

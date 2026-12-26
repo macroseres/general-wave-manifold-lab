@@ -1,4 +1,5 @@
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
+import {MathText} from './math/MathText.jsx'
 import {ParameterMapToolbar} from './ParameterMapControls.jsx'
 import {coefficientKeys} from '../math/flux/affineClassification.js'
 import {invariantDirections,quadraticTypeOf} from '../math/flux/coincidenceNormalForms.js'
@@ -41,11 +42,11 @@ function TypeRows({before,after,beforeLabel,afterLabel,preserved=false}){
   return <>
     <table className="parametersComparisonTable parametersInvariantTable">
       <thead><tr><th scope="col">Invariante</th><th scope="col">{beforeLabel}</th><th scope="col">{afterLabel}</th></tr></thead>
-      <tbody>{rows.map(([key,label])=><tr key={key} className={a[key]!==b[key]?'is-changed':''}><th scope="row">{label}</th><td>{a[key]}</td><td>{b[key]}</td></tr>)}</tbody>
+      <tbody>{rows.map(([key,label])=><tr key={key} className={a[key]!==b[key]?'is-changed':''}><th scope="row"><MathText>{label}</MathText></th><td>{a[key]}</td><td>{b[key]}</td></tr>)}</tbody>
     </table>
-    {preserved&&<p className="parametersSidebarHint" role={changed.length?'alert':undefined}>{changed.length
-      ?`Atenção: ${changed.map(([,label])=>label.toLowerCase()).join(' e ')} mudou. Uma troca invertível preserva os três; confira se o fluxo está perto de uma fronteira.`
-      :'Os três invariantes se preservam, como deve ser numa troca invertível.'}</p>}
+    {preserved&&<p className="parametersSidebarHint" role={changed.length?'alert':undefined}><MathText>{changed.length
+      ?`Atenção: ${changed.map(([,label])=>label[0].toLowerCase()+label.slice(1)).join(' e ')} mudou. Uma troca invertível preserva os três; confira se o fluxo está perto de uma fronteira.`
+      :'Os três invariantes se preservam, como deve ser numa troca invertível.'}</MathText></p>}
   </>
 }
 
@@ -98,7 +99,7 @@ export function TransformStage({p,preview}){
   return <section className="parametersStage parametersComparisonStage" aria-label="Prévia da transformação">
     <ParameterMapToolbar label="comparação" title="Troca de variáveis · coeficientes"/>
     <div className="parametersStageBody">
-      <div className="parametersSectionHeading"><h2>Fluxo atual → fluxo transformado</h2></div>
+      <div className="parametersSectionHeading"><h2><MathText>{'Fluxo atual → fluxo transformado'}</MathText></h2></div>
       <p className="parametersMapScope">Os dez coeficientes antes e depois da troca preparada na gaveta. O fluxo só muda ao aplicar.</p>
       {preview
         ?<FluxComparisonTable before={p} after={preview.coefficients} beforeLabel="Fluxo atual" afterLabel="Transformado"/>

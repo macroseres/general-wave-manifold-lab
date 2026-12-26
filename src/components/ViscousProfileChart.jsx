@@ -58,7 +58,7 @@ export default function ViscousProfileChart({portrait}){
       {state&&<path d={`M${x(cursor)} ${TOP}V${HEIGHT-BOTTOM}`} className="viscousProfileCursor"/>}
     </svg>
     <small>{state
-      ?<>ζ = {number(cursor)} · u = {number(state[0])} · v = {number(state[1])}</>
+      ?<><MathLabel>{String.raw`\zeta`}</MathLabel> = {number(cursor)} · <MathLabel>u</MathLabel> = {number(state[0])} · <MathLabel>v</MathLabel> = {number(state[1])}</>
       :<>Tracejado: os limites <MathLabel>U_-</MathLabel> e <MathLabel>U_+</MathLabel>.</>}</small>
     {portrait.kind==='sonic'&&<small>Choque sônico: do lado sônico o perfil se aproxima do limite muito devagar, e a cauda foi cortada.</small>}
   </figure>

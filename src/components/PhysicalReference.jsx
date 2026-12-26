@@ -3,6 +3,7 @@ import {computePhysicalReference,nearestCandidate} from '../math/solution/physic
 import {defaultViscosity} from '../math/solution/viscousReference.js'
 import {isIdentity} from '../math/viscous/viscosityMatrix.js'
 import {MathLabel} from './math/MathLabel.jsx'
+import {MathText} from './math/MathText.jsx'
 
 const referenceStyles={
   viscous:{color:'var(--physical-viscous)',dash:'2 3',label:'Viscosa B = I'},
@@ -73,7 +74,7 @@ function ReferenceResult({reference,candidates,selected,solutionIndex,onSelect,c
       <div><dt>Platôs intermediários</dt><dd>{reference.states.slice(1,-1).map(coordinates).join('; ')||'nenhum'}</dd></div>
       {reference.kind==='viscous'?<>
         <div><dt><MathLabel>{'\\varepsilon'}</MathLabel> · células</dt><dd>{number(reference.epsilon,3)} · {reference.cells}</dd></div>
-        <div><dt>Camadas resolvidas</dt><dd>{reference.resolved?'Sim (Péclet de célula ≤ 2)':'Não: aumente ε'}</dd></div>
+        <div><dt>Camadas resolvidas</dt><dd><MathText>{reference.resolved?'Sim (Péclet de célula ≤ 2)':'Não: aumente ε'}</MathText></dd></div>
       </>:<div><dt>Resolução</dt><dd>{reference.cells} células · {reference.resolution?.patternStable?'padrão estável na malha grossa':'padrão muda na malha grossa'}</dd></div>}
       {reference.hyperbolicityLoss&&<div><dt>Hiperbolicidade</dt><dd>Perfil entra na região elíptica em {reference.hyperbolicityLoss.cells} células</dd></div>}
     </dl>
@@ -113,7 +114,7 @@ export function PhysicalReferencePanel({profileViscosity,problem,entries,run,can
     const entry=entries[kind]
     return <section className="physicalReferenceRow" data-kind={kind} aria-label={referenceStyles[kind].label}>
       <div className="physicalReferenceHead">
-        <h4><i style={{borderColor:referenceStyles[kind].color}} aria-hidden="true"/>{referenceStyles[kind].label}</h4>
+        <h4><i style={{borderColor:referenceStyles[kind].color}} aria-hidden="true"/><MathText>{referenceStyles[kind].label}</MathText></h4>
         <div className="physicalReferenceActions">
           {controls}
           {entry?.status==='running'?<>
@@ -123,16 +124,16 @@ export function PhysicalReferencePanel({profileViscosity,problem,entries,run,can
             className={entry?undefined:'gwmlPrimaryAction'} onClick={()=>run(kind,kind==='viscous'?epsilon:null)}>{entry?'Recalcular':'Calcular'}</button>}
         </div>
       </div>
-      <small>{description}</small>
+      <small><MathText>{description}</MathText></small>
       {kind==='viscous'&&profileViscosity&&!isIdentity(profileViscosity)&&<p className="physicalReferenceNote" data-viscosity-notice="" role="note">
         O perfil desenhado em Ondas usa outra matriz <MathLabel>B</MathLabel>. Esta referência continua com <MathLabel>B=I</MathLabel>, e as duas respostas podem diferir.
       </p>}
       {entry?.status==='done'&&(entry.result.status==='computed'?
         <ReferenceResult reference={{...entry.result,kind}} candidates={candidates} selected={selected}
           solutionIndex={solutionIndex} onSelect={onSelect} candidateName={candidateName}/>:
-        <p role="status">{entry.result.reason==='elliptic-instability'?
+        <p role="status"><MathText>{entry.result.reason==='elliptic-instability'?
           'O perfil entrou na região elíptica, onde o problema com B = I amplifica perturbações: não há limite de viscosidade evanescente por este caminho.':
-          failure[entry.result.status]??'Cálculo interrompido.'}</p>)}
+          failure[entry.result.status]??'Cálculo interrompido.'}</MathText></p>)}
     </section>
   }
   return <section className="physicalCard physicalReferences" aria-label="Referências numéricas">

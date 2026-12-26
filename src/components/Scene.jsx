@@ -23,6 +23,7 @@ import DraggableInspection,{FloatingCardHeader} from './DraggableInspection.jsx'
 import {seededRarefactionCurves} from '../geometry/state/seededRarefactionCurves.js'
 import ScientificLegend from './ScientificLegend.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
+import {MathText} from './math/MathText.jsx'
 import {PointLabels} from './scene/PointLabels.jsx'
 import WorkspaceToolbar,{ToolbarCollapsible} from './WorkspaceToolbar.jsx'
 import TablerNavIcon from './TablerNavIcon.jsx'
@@ -1504,7 +1505,7 @@ function SceneView({joinAtMiddle=true,waveIsolation,setWaveIsolation,experimentS
       {sonicStatus==='error'?'Não foi possível calcular as superfícies sônicas.':
         <><span className="sonicLoadingSpinner" aria-hidden="true"/>Recalculando superfícies sônicas…</>}
     </div>}
-    {liftedInspection?.point&&<div className="liftedSampleStatus" role="status">Amostra levantada em 3D · τ={liftedInspection.point.tau.toPrecision(5)} · Y={liftedInspection.point.Y.toPrecision(5)} · z_c={liftedInspection.point.zc.toPrecision(5)} <button type="button" onClick={()=>cameraRef.current?.focus([liftedInspection.point.tau*axisScale.tau,liftedInspection.point.Y*axisScale.Y,liftedInspection.point.zc*axisScale.zc])}>Centralizar amostra</button></div>}
+    {liftedInspection?.point&&<div className="liftedSampleStatus" role="status">Amostra levantada em 3D · <MathLabel>{String.raw`\tau`}</MathLabel> = {liftedInspection.point.tau.toPrecision(5)} · <MathLabel>Y</MathLabel> = {liftedInspection.point.Y.toPrecision(5)} · <MathLabel>z_c</MathLabel> = {liftedInspection.point.zc.toPrecision(5)} <button type="button" onClick={()=>cameraRef.current?.focus([liftedInspection.point.tau*axisScale.tau,liftedInspection.point.Y*axisScale.Y,liftedInspection.point.zc*axisScale.zc])}>Centralizar amostra</button></div>}
     {inspectedSonic&&<DraggableInspection className="sceneInspectionCompact" aria-label="Inspeção da superfície sônica">
       <FloatingCardHeader title={<><MathLabel>{inspectedSonic.side==='minus'?String.raw`\mathcal S^-`:String.raw`\mathcal S^+`}</MathLabel> {inspectedSonic.side==='minus'?'(sônica à esquerda)':'(sônica à direita)'}</>} onClose={()=>setInspectedSonic(null)} closeLabel="Fechar inspeção da sônica"/>
       <div><MathLabel>{String.raw`\tau`}</MathLabel> = {fmt(inspectedSonic.tau)} · <MathLabel>Y</MathLabel> = {fmt(inspectedSonic.Y)} · <MathLabel>z_c</MathLabel> = {fmt(inspectedSonic.zc)}</div>
@@ -1522,9 +1523,9 @@ function SceneView({joinAtMiddle=true,waveIsolation,setWaveIsolation,experimentS
     </DraggableInspection>}
     {showFiberInspection&&fiberInspection&&<DraggableInspection className="projectiveFibreInspection" aria-label="Inspeção da fibra projetiva">
       <FloatingCardHeader title="Fibra projetiva" onClose={()=>setShowFiberInspection(false)} closeLabel="Fechar inspeção"/>
-      <label><input type="checkbox" checked={inspectInfinity} onChange={e=>{if(e.target.checked)onSelectExceptional({infinity:true,zc:point.zc<0?-1:1});else{setInspectInfinity(false);setSelectedExceptional(null)}}}/> Inspecionar direção infinita (Z=0)</label>
-      <div className="floatingCardBlock">Direções excepcionais: {exceptional?.allDirectionsDegenerate?'todas as direções':exceptional?.directions.length ? exceptional.directions.map(({z},i)=><button type="button" key={i} onClick={()=>onSelectExceptional(Number.isFinite(z)?{infinity:false,zc:2*Math.atan(z)/Math.PI,z}:{infinity:true,zc:point.zc<0?-1:1,z:Infinity})}>{Number.isFinite(z)?`z=${fmt(z)}`:'z=∞'}</button>):'nenhuma identificada'}</div>
-      <div>Direção: {inspectInfinity?'z=∞':`z=${fmt(projectiveZ(point.zc))}`}</div>
+      <label><input type="checkbox" checked={inspectInfinity} onChange={e=>{if(e.target.checked)onSelectExceptional({infinity:true,zc:point.zc<0?-1:1});else{setInspectInfinity(false);setSelectedExceptional(null)}}}/><MathText>{' Inspecionar direção infinita (Z=0)'}</MathText></label>
+      <div className="floatingCardBlock">Direções excepcionais: {exceptional?.allDirectionsDegenerate?'todas as direções':exceptional?.directions.length ? exceptional.directions.map(({z},i)=><button type="button" key={i} onClick={()=>onSelectExceptional(Number.isFinite(z)?{infinity:false,zc:2*Math.atan(z)/Math.PI,z}:{infinity:true,zc:point.zc<0?-1:1,z:Infinity})}><MathText>{Number.isFinite(z)?`$z=${fmt(z)}$`:'z=∞'}</MathText></button>):'nenhuma identificada'}</div>
+      <div>Direção: <MathText>{inspectInfinity?'z=∞':`$z=${fmt(projectiveZ(point.zc))}$`}</MathText></div>
       <div>Classificação: <strong>{fiberInspection.kind}</strong></div>
       {fiberInspection.kind==='degenerate'&&<><div>Ordem comum: {Number.isFinite(fiberInspection.order)?fiberInspection.order:'persistente'}</div><div>Limite: {fiberInspection.limitKind}</div>{fiberInspection.limitEquation&&<div>Reta limite: {fmt(fiberInspection.limitEquation.P)}u + {fmt(fiberInspection.limitEquation.Q)}v + {fmt(fiberInspection.limitEquation.R)} = 0</div>}</>}
       {fiberInspection.kind==='regular'&&<div>Fibra regular: reta no espaço de estados.</div>}

@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {MathLabel} from './math/MathLabel.jsx'
+import {MathText} from './math/MathText.jsx'
 import {candidatePhysicalGeometry} from '../geometry/physical/riemannCandidatePhysical.js'
 
 const SWEEP_SECONDS=6
@@ -52,15 +53,15 @@ export default function SimilarityXiControl3D({candidate,xi,wave,onChange}){
     </div>
     <input type="range" aria-label="ξ = x/t" min={range.min} max={range.max} step={step}
       value={current??(range.min+range.max)/2} onChange={event=>{setPlaying(false);set(Number(event.target.value))}}/>
-    {current===null?<p className="similarityXi3DHint">Mova o controle ou o cursor do diagrama x–t em Estados; o ponto de <MathLabel>{String.raw`\mathcal W`}</MathLabel> com <MathLabel>{String.raw`\sigma=\xi`}</MathLabel> aparece na cena.</p>
+    {current===null?<p className="similarityXi3DHint"><MathText>{'Mova o controle ou o cursor do diagrama x–t em Estados; o ponto de '}</MathText><MathLabel>{String.raw`\mathcal W`}</MathLabel> com <MathLabel>{String.raw`\sigma=\xi`}</MathLabel> aparece na cena.</p>
       :wave&&<dl className="stateSolutionReadout" aria-live="polite">
         <div><dt><MathLabel>\xi</MathLabel></dt><dd>{fmt(wave.xi)}</dd></div>
         <div><dt>Trecho</dt><dd>{kindLabel[wave.kind]}</dd></div>
         {wave.kind==='jump'
           ?<><div><dt><MathLabel>{'U_-'}</MathLabel></dt><dd>{pair(wave.left)}</dd></div><div><dt><MathLabel>{'U_+'}</MathLabel></dt><dd>{pair(wave.right)}</dd></div></>
           :<div><dt><MathLabel>U</MathLabel></dt><dd>{pair(wave.state)}</dd></div>}
-        {Number.isFinite(wave.sigma)&&<div><dt><MathLabel>\sigma</MathLabel></dt><dd>{fmt(wave.sigma)}{wave.kind==='constant'?' (λ mais próximo)':''}</dd></div>}
-        <div><dt>Na cena</dt><dd>{!wave.point?'Fora da carta finita':wave.kind==='constant'?'Marcador vazado: nenhum ponto de onda tem σ = ξ':wave.certified?'Ponto de onda com σ = ξ':'Ponto de onda sem certificado'}</dd></div>
+        {Number.isFinite(wave.sigma)&&<div><dt><MathLabel>\sigma</MathLabel></dt><dd>{fmt(wave.sigma)}<MathText>{wave.kind==='constant'?' (λ mais próximo)':''}</MathText></dd></div>}
+        <div><dt>Na cena</dt><dd><MathText>{!wave.point?'Fora da carta finita':wave.kind==='constant'?'Marcador vazado: nenhum ponto de onda tem σ = ξ':wave.certified?'Ponto de onda com σ = ξ':'Ponto de onda sem certificado'}</MathText></dd></div>
       </dl>}
   </div>
 }

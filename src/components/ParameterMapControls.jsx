@@ -3,6 +3,7 @@ import TablerNavIcon from './TablerNavIcon.jsx'
 import NumberField from './NumberField.jsx'
 import WorkspaceToolbar from './WorkspaceToolbar.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
+import {withMathText} from './math/MathText.jsx'
 
 /**
  * Shared controls of every map in Parâmetros: the docked toolbar above the
@@ -59,7 +60,7 @@ export function MapRegionControls({title='Mapa',axes,axisControls,center,span,sh
       </div>
       {disk?<p className="parametersSidebarHint">Disco centrado em <MathLabel>{`(${number(center[0])},\\ ${number(center[1])})`}</MathLabel></p>
       :<p className="parametersSidebarHint">Janela <MathLabel>{`[${number(center[0]-wx)},\\ ${number(center[0]+wx)}]\\times[${number(center[1]-wy)},\\ ${number(center[1]+wy)}]`}</MathLabel></p>}
-      {note&&<p className="parametersSidebarHint">{note}</p>}
+      {note&&<p className="parametersSidebarHint">{withMathText(note)}</p>}
       <button type="button" onClick={onCenter}>Centralizar no fluxo atual</button>
     </div>
   </details>

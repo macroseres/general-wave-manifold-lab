@@ -15,6 +15,7 @@ import WorkspaceRail from './WorkspaceRail.jsx'
 import WorkspaceDrawer from './WorkspaceDrawer.jsx'
 import WorkspacePanelBody from './WorkspacePanelBody.jsx'
 import { MathLabel, MathBlock } from './math/MathLabel.jsx'
+import {MathText,SvgMathText} from './math/MathText.jsx'
 import {classifyConic,classifyQuadraticSigns} from '../math/flux/conicClassification.js'
 import ParameterClassification from './ParameterClassification.jsx'
 import FifteenChainDiagnostic from './FifteenChainDiagnostic.jsx'
@@ -132,8 +133,8 @@ function FluxDiskAxes({chart,size,center,span,xLabel,yLabel}){
     {spaced(xs,0).map(({v,q})=><text key={'x'+v} x={q[0]} y={q[1]+12} textAnchor="middle">{axisTick(v,step)}</text>)}
     {spaced(ys,1).map(({v,q})=><text key={'y'+v} x={q[0]+4} y={q[1]+3}>{axisTick(v,step)}</text>)}
     <text className="parametersFluxDiskInfinity" x={size+3} y={half+4}>∞</text>
-    <text className="parametersFluxDiskLabel" x={half} y={size+30} textAnchor="middle">{xLabel}</text>
-    <text className="parametersFluxDiskLabel" x={-16} y={half+4} textAnchor="end">{yLabel}</text>
+    <SvgMathText className="parametersFluxDiskLabel" x={half} y={size+30} textAnchor="middle">{`$${xLabel}$`}</SvgMathText>
+    <SvgMathText className="parametersFluxDiskLabel" x={-16} y={half+4} textAnchor="end">{`$${yLabel}$`}</SvgMathText>
   </g>
 }
 
@@ -466,7 +467,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
        </table>
        <p className="parametersSidebarHint">Coluna <MathLabel>{'f'}</MathLabel>: <MathLabel>{'a_{ij}'}</MathLabel>; coluna <MathLabel>{'g'}</MathLabel>: <MathLabel>{'b_{ij}'}</MathLabel>. Compartilhados entre os ambientes.</p>
       </div></details>
-      <MapRegionControls title="Corte do mapa" linked disk={fluxDisk} center={center} span={[span,span]} shownSpan={[span*aspect,span]} note={fluxDisk?'A escala é a distância ao centro que aparece a 71% do raio do disco (1/√2); o bordo é o infinito.':'O raio vale na vertical; na horizontal a janela acompanha a largura do mapa.'} onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
+      <MapRegionControls title="Corte do mapa" linked disk={fluxDisk} center={center} span={[span,span]} shownSpan={[span*aspect,span]} note={fluxDisk?<MathText>{'A escala é a distância ao centro que aparece a 71% do raio do disco ($1/\\sqrt2$); o bordo é o infinito.'}</MathText>:'O raio vale na vertical; na horizontal a janela acompanha a largura do mapa.'} onSpan={([value])=>{setSpan(value);setInspectedCell(null)}} onCenter={()=>{setView(mapId,null);setInspectedCell(null)}}
        axisControls={<DiagramAxisSelectors axes={axes} onSelect={selectAxis}/>}/>
       <FluxHistoryControls history={history} onGo={onHistory} compareId={compareId} onCompare={id=>{setCompareId(id);setAnalysisLevel('compare')}}/>
       <details className="workspaceDisclosure"><summary>Exemplos classificados</summary><div className="statePanelSectionBody">
@@ -477,7 +478,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
        </div></details>
        {selectedExample&&selectedExampleDiagnosis?.verified&&<div className="parametersExamplePreview">
         <strong>Prévia: {selectedExample.label}</strong>
-        <p>{selectedExample.description}</p>
+        <p><MathText>{selectedExample.description}</MathText></p>
         <p>Geometria verificada: {selectedExampleDiagnosis.conic.type}. Evidência: classificação algébrica com tolerância numérica, não prova de completude.</p>
         <dl className="parametersDiagnosticList">{coefficientKeys.map(key=><div key={key}><dt><MathLabel>{coefficientLatex(key)}</MathLabel></dt><dd>{selectedExample.coefficients[key]}</dd></div>)}</dl>
         <p>Os dez coeficientes atuais serão substituídos. Esta prévia não altera o fluxo.</p>
@@ -544,7 +545,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       <MapSummary>Fluxo atual · <MathLabel>{String.raw`${coefficientLatex(axes[0])}=${Number(currentX.toPrecision(4))}, ${coefficientLatex(axes[1])}=${Number(currentY.toPrecision(4))}`}</MathLabel> · {conic.type}</MapSummary>
       {sliceMessage&&<p className="parametersSliceMessage" role="status">{sliceMessage}</p>}
       {conicTarget!=='all'&&mapFlux&&<p className="parametersTargetStatus" role="status">{conicTarget==='parabólico'
-        ?(shownCurve?.identical?'δ = 0 em todo este corte: os seis coeficientes quadráticos não variam nele. Escolha um corte com coeficiente quadrático.'
+        ?(shownCurve?.identical?<MathText>{'δ = 0 em todo este corte: os seis coeficientes quadráticos não variam nele. Escolha um corte com coeficiente quadrático.'}</MathText>
           :shownCurve?.segments.length?<>Parábolas ficam só sobre a curva <MathLabel>{String.raw`\delta=0`}</MathLabel>, onde <MathLabel>{String.raw`\delta=B^2-4AC`}</MathLabel>. Clique perto dela para inspecionar um ponto exato.</>
           :<>A curva <MathLabel>{String.raw`\delta=0`}</MathLabel> não cruza esta janela. Use Sugerir corte ou amplie o raio.</>)
         :targetShare>0?`${categoryLabels[conicTarget]}: ${Math.round(targetShare*100)}% da janela; o resto está apagado. Clique de novo na legenda para mostrar tudo.`
@@ -559,7 +560,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       <g transform={`translate(${PLOT_MARGIN.left} ${PLOT_MARGIN.top})`}>
         {diskMap&&<clipPath id="parametersFluxDiskClip"><circle cx={pw/2} cy={ph/2} r={pw/2}/></clipPath>}
         {mapImage&&<image href={mapImage} width={pw} height={ph} preserveAspectRatio="none" clipPath={diskMap?'url(#parametersFluxDiskClip)':undefined}/>}
-        {diskMap?<FluxDiskAxes chart={diskMap} size={pw} center={center} span={span} xLabel={coefficientText(axes[0])} yLabel={coefficientText(axes[1])}/>
+        {diskMap?<FluxDiskAxes chart={diskMap} size={pw} center={center} span={span} xLabel={coefficientLatex(axes[0])} yLabel={coefficientLatex(axes[1])}/>
           :<PlotAxes width={pw} height={ph} x={[xMin,xMax]} y={[yMin,yMax]} xLabel={coefficientLatex(axes[0])} yLabel={coefficientLatex(axes[1])}/>}
         {shownCurve?.segments.length>0&&<g className="parameterParabolaCurve" pointerEvents="none" fill="none" strokeLinecap="round">
           <path d={shownCurve.segments.map(([a,b])=>`M${(a[0]*pw).toFixed(1)} ${(a[1]*ph).toFixed(1)}L${(b[0]*pw).toFixed(1)} ${(b[1]*ph).toFixed(1)}`).join('')} stroke="#14252b" strokeWidth="5"/>
@@ -596,7 +597,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
        <FluxInvariants p={p} onOpenForm={kind=>setActivePanel(formPanelOf[kind])} onOpenUmbilic={()=>setActivePanel('schaefferShearer')}/>
        <ParameterClassification classification={currentClassification}/>
        <FifteenChainDiagnostic p={p}/>
-      <section className="parametersPanel"><span className="parametersEyebrow">Fluxo atual · sinais de Δ em todo o plano</span><h2>Diagnóstico global</h2><div>
+      <section className="parametersPanel"><span className="parametersEyebrow"><MathText>{'Fluxo atual · sinais de Δ em todo o plano'}</MathText></span><h2>Diagnóstico global</h2><div>
        <dl className="parametersDiagnosticList">
         <div><dt>Existe <MathLabel>{String.raw`\Delta>0`}</MathLabel>?</dt><dd>{truth(globalSigns.positive)}</dd></div>
         <div><dt>Existe <MathLabel>{String.raw`\Delta=0`}</MathLabel>?</dt><dd>{truth(globalSigns.zero)}</dd></div>
@@ -611,7 +612,7 @@ export default function ParametersWorkspace({p,setP,riemannStates,history,onHist
       </div></section>
       </>}
       {analysisLevel==='state'&&<><section className="parametersPanel parametersStateProbe"><div className="parametersSectionHeading"><span className="parametersEyebrow">Estado <MathLabel>{String.raw`(u,v)`}</MathLabel> · fluxo atual</span><h2>Testar hiperbolicidade</h2></div><p>Escolha um estado para avaliar <MathLabel>{String.raw`\Delta`}</MathLabel>. Estas coordenadas não são os eixos do mapa de parâmetros.</p><div className="parametersMatrix">{sample.map((x,i)=><label key={i}><MathLabel>{i?'v':'u'}</MathLabel><NumberField aria-label={`Estado de teste ${i?'v':'u'}`} step="any" value={x} onValue={n=>setSample(old=>old.map((v,j)=>j===i?n:v))}/></label>)}</div><div className="parametersProbeResult"><span><MathLabel>{String.raw`\Delta(${sample.join(', ')}) = ${latexNumber(discriminant(sample,p),7)}`}</MathLabel></span><strong>{classifyState(sample,p)}</strong></div><details className="workspaceSubsection"><summary>Como interpretar <MathLabel>{String.raw`\Delta`}</MathLabel></summary><div className="workspaceSubsectionBody"><span><MathLabel>{String.raw`\Delta>0`}</MathLabel> · hiperbólico estrito</span><span><MathLabel>{String.raw`\Delta=0`}</MathLabel> · parabólico</span><span><MathLabel>{String.raw`\Delta<0`}</MathLabel> · elíptico</span><small>A classificação de um estado é diferente do tipo geométrico do conjunto <MathLabel>{String.raw`\Delta=0`}</MathLabel>.</small></div></details></section>
-      <section className="parametersPanel"><span className="parametersEyebrow">Estado (u,v) · espectro</span><h2>Diagnóstico local</h2><div>
+      <section className="parametersPanel"><span className="parametersEyebrow"><MathText>{'Estado (u,v) · espectro'}</MathText></span><h2>Diagnóstico local</h2><div>
        <dl className="parametersDiagnosticList">
         <div><dt>Estado <MathLabel>(u,v)</MathLabel></dt><dd>({sample.join(', ')})</dd></div>
         <div><dt>Regime espectral</dt><dd>{spectralLabel[localSpectral.regime]}</dd></div>

@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
+import {MathText,SvgMathText} from './math/MathText.jsx'
 import TablerNavIcon from './TablerNavIcon.jsx'
 import {PLOT_MARGIN,PlotAxes,useParameterPlot,usePlotPan,usePlotWheel} from './ParameterPlot.jsx'
 import {useWorkspacePreference} from '../hooks/useWorkspacePreference.js'
@@ -286,26 +287,26 @@ function SubregionLegend({subregions,choice,highlight=null,onHighlight}){
   return <div className="parameterDiagramLegend parameterDiagramLegend--regions" aria-label="Sub-regiões da hierarquia de curvas">
     {rows.every(row=>row.counts)?<table className="subregionTable">
       <thead>
-        <tr><th rowSpan="2"/><th colSpan="2">𝒥</th><th>𝓑𝓣±</th><th colSpan="2">𝓗ys±</th><th rowSpan="2" title="ordem cíclica das direções especiais ao longo de z, a menos de rotação e reflexão">ordem em z</th></tr>
-        <tr><th title="direções em que 𝒥 vai ao infinito">∞</th><th title="contatos: pontos de 𝒲 onde 𝒥 encontra ℰ">∩ ℰ</th><th title="direções em que 𝓑𝓣± vai ao infinito">∞</th><th title="direções em que 𝓗ys± vai ao infinito">∞</th><th title="pontos de 𝒲 onde 𝓗ys± encontra 𝒥">∩ 𝒥</th></tr>
+        <tr><th rowSpan="2"/><th colSpan="2"><MathText>{'𝒥'}</MathText></th><th><MathText>{'𝓑𝓣±'}</MathText></th><th colSpan="2"><MathText>{'𝓗ys±'}</MathText></th><th rowSpan="2" title="ordem cíclica das direções especiais ao longo de z, a menos de rotação e reflexão">ordem em <MathLabel>z</MathLabel></th></tr>
+        <tr><th title="direções em que 𝒥 vai ao infinito"><MathText>{'∞'}</MathText></th><th title="contatos: pontos de 𝒲 onde 𝒥 encontra ℰ"><MathText>{'∩ ℰ'}</MathText></th><th title="direções em que 𝓑𝓣± vai ao infinito"><MathText>{'∞'}</MathText></th><th title="direções em que 𝓗ys± vai ao infinito"><MathText>{'∞'}</MathText></th><th title="pontos de 𝒲 onde 𝓗ys± encontra 𝒥"><MathText>{'∩ 𝒥'}</MathText></th></tr>
       </thead>
       <tbody>{rows.map(({region,counts})=><tr key={region.key} title={title(region)} className={region.index===highlight?'isHighlighted':undefined}
         onMouseEnter={()=>onHighlight?.(region.index)} onMouseLeave={()=>onHighlight?.(null)}>
         <th scope="row">{swatch(region)}{region.index}</th>{counts.map((count,k)=><td key={k}>{count}</td>)}
-        <td className="subregionOrder">{orderTokens(region.signature.order?.[4]??'').join(' ')}</td>
+        <td className="subregionOrder"><MathLabel>{orderTokens(region.signature.order?.[4]??'').join('\\;')}</MathLabel></td>
       </tr>)}</tbody>
     </table>:rows.map(({region})=><span key={region.key} title={title(region)} className={region.index===highlight?'isHighlighted':undefined}
-      onMouseEnter={()=>onHighlight?.(region.index)} onMouseLeave={()=>onHighlight?.(null)}>{swatch(region)}{rows.length>1?region.index+' · ':''}{region.description}</span>)}
+      onMouseEnter={()=>onHighlight?.(region.index)} onMouseLeave={()=>onHighlight?.(null)}>{swatch(region)}{rows.length>1?region.index+' · ':''}<MathText>{region.description}</MathText></span>)}
     {subregions.equations?.length>0&&<ul className="subregionEquations" aria-label="Equações das fronteiras">
       {subregions.equations.map(equation=><li key={equation.tex??equation.degree+'·'+equation.terms}>
         <MathLabel>{equation.tex??String.raw`\Delta_{${equation.degree}}(a_{20},b_{02})=0`}</MathLabel>
-        <span>{equation.role}{!equation.tex&&` · polinômio de grau ${equation.degree} com ${equation.terms} termos`}</span>
+        <span><MathText>{equation.role}</MathText>{!equation.tex&&` · polinômio de grau ${equation.degree} com ${equation.terms} termos`}</span>
       </li>)}
     </ul>}
     {groupBoundaries(subregions.boundaries).map(group=><span key={group.description} className="parametersSubregionScope">
-      <MathLabel>{'a_{20}='+group.values.map(value=>value===.5?String.raw`\tfrac12`:String(value)).join(',\\ ')}</MathLabel>: {group.description.replace(/^𝒥: /,'')}</span>)}
-    {rows.every(row=>row.counts)&&<span className="parametersSubregionScope">Lidas na variedade de ondas 𝒲. Ordem em z: c contato ℰ ∩ 𝒥; j, b, h direções em que 𝒥, 𝓑𝓣±, 𝓗ys± vão ao infinito; x encontro de 𝓗ys± com 𝒥.</span>}
-    <span className="parametersSubregionScope">Níveis ℰ → 𝒥 → 𝓑± → 𝓑𝓣± → 𝓗ys± · {choice}{subregions.preliminary&&' · mapa aproximado, refinando…'}</span>
+      <MathLabel>{'a_{20}='+group.values.map(value=>value===.5?String.raw`\tfrac12`:String(value)).join(',\\ ')}</MathLabel>: <MathText>{group.description.replace(/^𝒥: /,'')}</MathText></span>)}
+    {rows.every(row=>row.counts)&&<span className="parametersSubregionScope"><MathText>{'Lidas na variedade de ondas 𝒲. Ordem em $z$: $c$ contato ℰ ∩ 𝒥; $j$, $b$, $h$ direções em que 𝒥, 𝓑𝓣±, 𝓗ys± vão ao infinito; $x$ encontro de 𝓗ys± com 𝒥.'}</MathText></span>}
+    <span className="parametersSubregionScope"><MathText>{'Níveis ℰ → 𝒥 → 𝓑± → 𝓑𝓣± → 𝓗ys± · '}</MathText>{choice}{subregions.preliminary&&' · mapa aproximado, refinando…'}</span>
   </div>
 }
 
@@ -485,7 +486,7 @@ function CoincidenceFormMap({kind,showTable,b10,current,representatives,preview,
             {chart?<><path d={`M0 ${half}A${half} ${half} 0 0 0 ${size} ${half}Z`} className="parametersMirror"/>
 </>
               :mirrorTop<H&&<><rect y={mirrorTop} width={W} height={H-mirrorTop} className="parametersMirror"/>
-              <text x={W-8} y={H-10} textAnchor="end" className="parametersMirrorLabel">espelho de b₀₂ &gt; 0</text></>}
+              <SvgMathText x={W-8} y={H-10} textAnchor="end" className="parametersMirrorLabel">{'espelho de b₀₂ > 0'}</SvgMathText></>}
             {inside(cx,0)&&<line x1="0" x2={chart?size:W} y1={mirrorTop} y2={mirrorTop} className="coincidenceFormAxis"/>}
             {chart&&<line x1={half} x2={half} y1="0" y2={size} className="coincidenceFormAxis coincidenceFormDiskAxis"/>}
             {chart&&<circle cx={half} cy={half} r={half} fill="none" stroke="#b5c9d5"/>}
@@ -496,17 +497,17 @@ function CoincidenceFormMap({kind,showTable,b10,current,representatives,preview,
             {subregions.curves.map(curve=><path key={curve.index} d={curve.path} className="coincidenceFormSubregionEdge"/>)}
             {highlightFill&&picture(highlightFill)}
           </g>}
-          {chart&&(([x,y])=><text x={x} y={y} textAnchor="middle" className="parametersMirrorLabel" pointerEvents="none">espelho de b₀₂ &gt; 0</text>)(view(half-74,size-46))}
+          {chart&&(([x,y])=><SvgMathText x={x} y={y} textAnchor="middle" className="parametersMirrorLabel">{'espelho de b₀₂ > 0'}</SvgMathText>)(view(half-74,size-46))}
           {subregions?.regions.length>1&&subregions.labels.map(label=>{
             const {x,y}=label
             return shown([x,y])&&<g key={label.region} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} className="coincidenceFormSubregionLabel" pointerEvents="none">
               <circle r="9" fill={subregionColors[(label.region-1)%subregionColors.length]}/><text dy="3.6" textAnchor="middle">{label.region}</text></g>})}
-          {chart&&(([x,y])=>shown([x,y])&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><text x={x+6} y={y} fill={'#77b9e9'}>a₂₀ = ½ · parabólica</text></g>)(place(.5,disk.scale*2))}
+          {chart&&(([x,y])=>shown([x,y])&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><SvgMathText x={x+6} y={y} className="isHalfLine">{'a₂₀ = ½ · parabólica'}</SvgMathText></g>)(place(.5,disk.scale*1.5))}
         </g></g>
         {chart?(magnified&&<rect width={size} height={size} fill="none" stroke="#b5c9d5" pointerEvents="none"/>):<rect width={W} height={H} className="parameterPlotFrame" pointerEvents="none"/>}
         <g clipPath={offset?'url(#coincidenceFormViewClip)':undefined}><g transform={shift}>
         {chart?null
-          :inside(.5,cy)&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><line x1={position(.5,0)[0]} x2={position(.5,0)[0]} y1="0" y2={H} stroke={'#77b9e9'} strokeWidth="3" strokeDasharray="6 4"/><text x={position(.5,0)[0]+6} y="14" fill={'#77b9e9'}>a₂₀ = ½ · parabólica</text></g>}
+          :inside(.5,cy)&&<g pointerEvents="none" className="coincidenceFormZeroLine isOnDark"><line x1={position(.5,0)[0]} x2={position(.5,0)[0]} y1="0" y2={H} stroke={'#77b9e9'} strokeWidth="3" strokeDasharray="6 4"/><SvgMathText x={position(.5,0)[0]+6} y={14} className="isHalfLine">{'a₂₀ = ½ · parabólica'}</SvgMathText></g>}
         {representatives.map(rep=><g key={rep.index}>{marker(rep,representativeMarkerShape({index:rep.index,numbered:representatives.length>1}))}</g>)}
         {marker(current,currentMarkerShape)}
         {marker(preview,previewMarkerShape)}
@@ -516,7 +517,7 @@ function CoincidenceFormMap({kind,showTable,b10,current,representatives,preview,
         {/* Values along the two diameters; the rim is infinity. */}
         {[...diskTicks.map(value=>[place(cx+value,0),tick(cx+value),'a']),...diskTicks.filter(value=>value>0).map(value=>[place(cx,value),tick(value),'b']),[view(half,half),tick(cx),'o']]
           .filter(([at])=>at&&shown(at)).map(([[x,y],text,axis])=><text key={axis+text} x={ML+x+(axis==='b'?4:axis==='o'?-4:0)} y={MT+y+(axis==='b'?3:12)} textAnchor={axis==='a'?'middle':axis==='o'?'end':'start'} className="coincidenceFormDiskTick">{text}</text>)}
-        {!magnified&&<><text x={ML-4} y={MT+half+3} textAnchor="end">−∞</text><text x={ML+size+4} y={MT+half+3}>+∞</text><text x={ML+half-6} y={MT+9} textAnchor="end">b₀₂ → +∞</text><text x={ML+size} y={MT+half+16} textAnchor="end">a₂₀ → +∞</text></>}
+        {!magnified&&<><text x={ML-4} y={MT+half+3} textAnchor="end">−∞</text><text x={ML+size+4} y={MT+half+3}>+∞</text><SvgMathText x={ML+half-8} y={MT+28} textAnchor="end" className="isOnDisk">{'$b_{02}\\to+\\infty$'}</SvgMathText><SvgMathText x={ML+size-8} y={MT+half+30} textAnchor="end" className="isOnDisk">{'$a_{20}\\to+\\infty$'}</SvgMathText></>}
       </g>:null}
     </svg>
     {showTable&&(subregions?<SubregionLegend subregions={subregions} choice={<MathLabel>{`b_{10}=${b10}`}</MathLabel>} highlight={highlight} onHighlight={setRowHover}/>:<SubregionPending/>)}
@@ -583,7 +584,7 @@ function ParabolicLine({subregions,showTable,choice,current,representatives,prev
         <text x={(clip(0)+clip(1))/2} y={top+band-6} textAnchor="middle" className="parametersMirrorLabel">imagem de fora de (0, 1)</text></g>}
       <line x1={left} x2={left+width} y1={axisY} y2={axisY} className="coincidenceFormAxis" pointerEvents="none"/>
       {inside(.5)&&<g pointerEvents="none"><line x1={x(.5)} x2={x(.5)} y1={top} y2={top+band} stroke="#77b9e9" strokeWidth="3" strokeDasharray="6 4"/>
-        <text x={x(.5)} y={top-6} textAnchor="middle" className="coincidenceFormLineLabel">a₂₀ = ½ · retas paralelas</text></g>}
+        <SvgMathText x={x(.5)} y={top-6} textAnchor="middle" className="isHalfLine">{'a₂₀ = ½ · retas paralelas'}</SvgMathText></g>}
       {[0,1].filter(inside).map(value=><g key={value} pointerEvents="none"><circle cx={x(value)} cy={axisY} r="3.5" className="coincidenceFormFixed"/>
         <text x={x(value)} y={axisY+20} textAnchor="middle" className="parametersMirrorLabel">ponto fixo</text></g>)}
       {representatives.map(rep=><g key={rep.index}>{marker(rep,representativeMarkerShape({index:rep.index,numbered:representatives.length>1}),-22)}</g>)}
@@ -715,11 +716,11 @@ function CurveHierarchyPanel({p}){
     <h2>Hierarquia de curvas</h2>
     <dl className="parametersDiagnosticList">
       <div><dt>Nível 0 · <MathLabel>{String.raw`\mathcal E`}</MathLabel></dt><dd>{signature.conic}</dd></div>
-      <div><dt>Nível 1 · <MathLabel>{String.raw`\mathcal J`}</MathLabel></dt><dd>{describeInflection(signature).replace(/^𝒥: /,'')}</dd></div>
-      <div><dt>Nível 2 · <MathLabel>{String.raw`\mathcal B^\pm`}</MathLabel></dt><dd>{describeBifurcation(signature).replace(/^𝓑±: /,'')}</dd></div>
-      <div><dt>Nível 3 · <MathLabel>{String.raw`\mathcal{BT}^\pm`}</MathLabel></dt><dd>{describeBogdanovTakens(signature).replace(/^𝓑𝓣±: /,'')}</dd></div>
-      <div><dt>Nível 4 · <MathLabel>{String.raw`\mathcal H\mathrm{ys}^\pm`}</MathLabel></dt><dd>{describeHysteresis(signature).replace(/^𝓗ys±: /,'')}</dd></div>
-      <div><dt>Nível 5 · <MathLabel>{String.raw`\mathcal{DS}`}</MathLabel></dt><dd>{describeDoubleSonic(signature).replace(/^𝒟𝒮: /,'')}</dd></div>
+      <div><dt>Nível 1 · <MathLabel>{String.raw`\mathcal J`}</MathLabel></dt><dd><MathText>{describeInflection(signature).replace(/^𝒥: /,'')}</MathText></dd></div>
+      <div><dt>Nível 2 · <MathLabel>{String.raw`\mathcal B^\pm`}</MathLabel></dt><dd><MathText>{describeBifurcation(signature).replace(/^𝓑±: /,'')}</MathText></dd></div>
+      <div><dt>Nível 3 · <MathLabel>{String.raw`\mathcal{BT}^\pm`}</MathLabel></dt><dd><MathText>{describeBogdanovTakens(signature).replace(/^𝓑𝓣±: /,'')}</MathText></dd></div>
+      <div><dt>Nível 4 · <MathLabel>{String.raw`\mathcal H\mathrm{ys}^\pm`}</MathLabel></dt><dd><MathText>{describeHysteresis(signature).replace(/^𝓗ys±: /,'')}</MathText></dd></div>
+      <div><dt>Nível 5 · <MathLabel>{String.raw`\mathcal{DS}`}</MathLabel></dt><dd><MathText>{describeDoubleSonic(signature).replace(/^𝒟𝒮: /,'')}</MathText></dd></div>
     </dl>
     <details className="workspaceSubsection"><summary>Ordem e critério</summary><div className="workspaceSubsectionBody">
       <p>As curvas entram na ordem <MathLabel>{String.raw`\mathcal E\to\mathcal J\to\mathcal B^\pm\to\mathcal{BT}^\pm\to\mathcal H\mathrm{ys}^\pm\to\mathcal{DS}`}</MathLabel>, que vem da relação de Rankine–Hugoniot: em cada folheação, a singularidade, depois <MathLabel>ds=0</MathLabel>, depois a perda de transversalidade (Isaacson–Marchesin–Palmeira–Plohr, 1992). Cada nível refina as sub-regiões do anterior.</p>

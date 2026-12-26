@@ -1,4 +1,5 @@
 import {MathLabel} from './math/MathLabel.jsx'
+import {MathText} from './math/MathText.jsx'
 import {candidateSegments} from '../geometry/state/candidateStateGeometry.js'
 import {waveFamilyColors} from '../config/waveColors.js'
 import {classifyWaveChain} from '../math/solution/waveChainClassification.js'
@@ -52,9 +53,9 @@ export function StateChainWaveOrigins({candidate,geometry}){
       const speedStart=wave.speedStart??speeds?.[0]
       const speedEnd=wave.speedEnd??speeds?.at(-1)
       return <li key={index} style={{'--wave-origin-color':chainSegmentColor(geometry.segments[index]??{})}}>
-        <strong>{wave.family==='transitional'?'Choque transicional · sela → sela':<>{sonic?'Choque sônico':names[wave.type]} · família {wave.family==='slow'?'lenta':'rápida'}</>}</strong>
+        <strong>{wave.family==='transitional'?<MathText>{'Choque transicional · sela → sela'}</MathText>:<>{sonic?'Choque sônico':names[wave.type]} · família {wave.family==='slow'?'lenta':'rápida'}</>}</strong>
         <MathLabel>{String.raw`${roles[index]??wave.from} \to ${roles[index+1]??wave.to}`}</MathLabel>
-        <span>{origin}</span>
+        <span><MathText>{origin}</MathText></span>
         {Number.isFinite(wave.speed)&&<small><MathLabel>s</MathLabel> = {number(wave.speed)}</small>}
         {Number.isFinite(speedStart)&&Number.isFinite(speedEnd)&&
           <small><MathLabel>{String.raw`\lambda`}</MathLabel> = {number(speedStart)} → {number(speedEnd)}</small>}
@@ -140,7 +141,7 @@ export function StateConstructionReports({reports,stateBranches}){
         <summary><span className="stateConstructionReportHeading">
           <strong>{report.patterns}</strong>
           {selectable>0&&<span className="stateConstructionReportCount">{selectable} {selectable===1?'selecionável':'selecionáveis'}</span>}
-          <span className="stateConstructionReportStatus">{reportSummary(report)}</span>
+          <span className="stateConstructionReportStatus"><MathText>{reportSummary(report)}</MathText></span>
         </span></summary>
       {(report.selectable!==undefined||report.sampledIntersections!==undefined)&&
         <dl className="stateConstructionMetrics">
@@ -167,7 +168,7 @@ export function StateConstructionReports({reports,stateBranches}){
       {(report.profileAssessments??[]).filter(a=>a.profileStatus!=='sampled-candidate').map(a=><details className="stateConstructionAssessment" key={`assessment-${a.index}`}>
         <summary><span className="stateConstructionReportHeading">
           <strong>Candidato geométrico {a.index+1}</strong>
-          <span className="stateConstructionReportStatus">{reason(a.profileStatus)}</span>
+          <span className="stateConstructionReportStatus"><MathText>{reason(a.profileStatus)}</MathText></span>
         </span></summary>
         <dl className="stateConstructionAssessmentFields">
           {a.middle&&<div><dt>Estado intermediário <MathLabel>U_M</MathLabel></dt><dd>{state(a.middle)}</dd></div>}
@@ -257,7 +258,7 @@ export default function StateChainInspection({candidate,geometry,p,part='all',cl
         s.arc.status==='detached-branch-chord'?'o estado direito está num ramo do locus que só encontra o esquerdo pelo infinito; o segmento reto é apenas indicativo':
         s.arc.points.length>1?'continuação RH conectada numericamente':'inconclusivo; apenas extremos assinalados'}.</small>}
       {s.sonicSide&&<small>Salto interno de K · junção sônica {s.sonicSide} · Lax não estrito.</small>}
-      {s.transitional&&<small>Choque subcompressivo: as variedades instável de <MathLabel>U_-</MathLabel> e estável de <MathLabel>U_+</MathLabel> se conectam no perfil viscoso com B = I. Não satisfaz Lax; é admissível apenas no modelo de perfil viscoso.</small>}
+      {s.transitional&&<small>Choque subcompressivo: as variedades instável de <MathLabel>U_-</MathLabel> e estável de <MathLabel>U_+</MathLabel><MathText>{' se conectam no perfil viscoso com B = I. Não satisfaz Lax; é admissível apenas no modelo de perfil viscoso.'}</MathText></small>}
     </details>
   let segmentOffset=0
   return <section className="stateChainInspection" aria-label={label}>
@@ -279,7 +280,7 @@ export default function StateChainInspection({candidate,geometry,p,part='all',cl
           <span className="stateChainSegmentKey" style={{color:waveFamilyColors[block.family]}}>
             <MathLabel>{slow?'K_s':'K_f'}</MathLabel>
           </span>
-          <span>{slow?'Bloco da composta lenta':'Bloco da composta rápida'}{block.segments[0]?.type==='shock'?' · choque → leque':' · leque → choque'}</span>
+          <span>{slow?'Bloco da composta lenta':'Bloco da composta rápida'}<MathText>{block.segments[0]?.type==='shock'?' · choque → leque':' · leque → choque'}</MathText></span>
         </summary>
         <div className="stateChainCompositeMembers">
           {members.map((segment,index)=>renderSegment(segment,start+index,true))}
@@ -308,7 +309,7 @@ export default function StateChainInspection({candidate,geometry,p,part='all',cl
           <div>Liu: {diagnosticLabel(w.admissibility.liu.status)}{criterionTag(assessment.criteria?.[w.index]?.liu,model.requires.includes('liu'))}</div>
           {entropyPair&&assessment.criteria?.[w.index]?.entropy?.status!=='not-applicable'&&<div>Entropia: {entropyLabel(assessment.criteria[w.index].entropy)}{criterionTag(assessment.criteria[w.index].entropy,model.requires.includes('entropy'))}</div>}
           {ssValidation&&w.admissibility.liu.speedEnclosure&&<div>
-            <MathLabel>{'\\sigma'}</MathLabel> ∈ {stateEnclosure([w.admissibility.liu.speedEnclosure])}
+            <MathLabel>{'\\sigma\\in'}</MathLabel> {stateEnclosure([w.admissibility.liu.speedEnclosure])}
           </div>}
           {Number.isFinite(w.admissibility.liu.speed)&&<div>
             Velocidade do choque <MathLabel>{'\\sigma'}</MathLabel> = {number(w.admissibility.liu.speed)}
@@ -320,19 +321,19 @@ export default function StateChainInspection({candidate,geometry,p,part='all',cl
         {ssValidation&&<div className="chainCertificationReport">
           <strong>Certificação da solução de Riemann · SS</strong>
           <p>Os dois saltos satisfazem Rankine–Hugoniot, Lax e Liu. A ordem das velocidades garante a faixa de estado constante intermediário no perfil autossimilar.</p>
-          <div><MathLabel>{'U_M'}</MathLabel> ∈ {stateEnclosure(ssValidation.middleState)}</div>
+          <div><MathLabel>{'U_M\\in'}</MathLabel> {stateEnclosure(ssValidation.middleState)}</div>
           <p>Inclusão de Krawczyk e aritmética com arredondamento externo para os coeficientes e dados iniciais armazenados.</p>
         </div>}
         {mixedValidation&&<div className="chainCertificationReport">
           <strong>Certificação da solução de Riemann · {mixedValidation.pattern}</strong>
           <p>{mixedValidation.curved?'A rarefação curva e a junção com o choque foram validadas por intervalos. ':null}A cadeia satisfaz Rankine–Hugoniot, Lax e a ordem das velocidades. Liu vale em todo o arco do choque na fibra {mixedValidation.liu.direction}.</p>
-          <div><MathLabel>{'U_M'}</MathLabel> ∈ {stateEnclosure(mixedValidation.middleState)}</div>
+          <div><MathLabel>{'U_M\\in'}</MathLabel> {stateEnclosure(mixedValidation.middleState)}</div>
         </div>}
         {twoFans&&<div className="chainCertificationReport">
           <strong>Certificação da solução de Riemann · RR</strong>
           <p>Os dois leques têm velocidade característica estritamente crescente e famílias separadas ao longo de cada segmento. Os leques ligam-se ao mesmo estado intermediário em velocidades distintas e ordenadas.</p>
           <p>Velocidade inicial e final do leque lento — {stateEnclosure(twoFans.fanSpeedEnclosures[0])}. Velocidade inicial e final do leque rápido — {stateEnclosure(twoFans.fanSpeedEnclosures[1])}.</p>
-          <div><MathLabel>{'U_M'}</MathLabel> ∈ {stateEnclosure(twoFans.middleState)}</div>
+          <div><MathLabel>{'U_M\\in'}</MathLabel> {stateEnclosure(twoFans.middleState)}</div>
         </div>}
         {twoContacts&&<div className="chainCertificationReport">
           <strong>Certificação da solução de Riemann · CC</strong>
@@ -342,12 +343,12 @@ export default function StateChainInspection({candidate,geometry,p,part='all',cl
         {fanContactValidation&&<div className="chainCertificationReport">
           <strong>Certificação da solução de Riemann · {fanContactValidation.pattern}</strong>
           <p>A velocidade característica cresce estritamente em toda a rarefação, com hiperbolicidade estrita. O contato satisfaz Rankine–Hugoniot e tem velocidade característica constante {stateEnclosure([fanContactValidation.contactSpeed])}. A ordem das velocidades foi validada.</p>
-          <div><MathLabel>{'U_M'}</MathLabel> ∈ {stateEnclosure(fanContactValidation.middleState)}</div>
+          <div><MathLabel>{'U_M\\in'}</MathLabel> {stateEnclosure(fanContactValidation.middleState)}</div>
         </div>}
         {shockContactValidation&&<div className="chainCertificationReport">
           <strong>Certificação da solução de Riemann · {shockContactValidation.pattern}</strong>
           <p>O choque comum satisfaz Lax estrito e Liu em todo o segmento de Hugoniot na fibra {shockContactValidation.liu.direction}. O contato satisfaz Rankine–Hugoniot e tem velocidade característica constante {stateEnclosure([shockContactValidation.contactSpeed])}. A ordem das velocidades foi validada.</p>
-          <div><MathLabel>{'U_M'}</MathLabel> ∈ {stateEnclosure(shockContactValidation.middleState)}</div>
+          <div><MathLabel>{'U_M\\in'}</MathLabel> {stateEnclosure(shockContactValidation.middleState)}</div>
         </div>}
         {certification&&<div className="chainCertificationReport" style={{borderTop:'1px solid var(--gwml-border-subtle)',paddingTop:6}}>
           <strong>Certificação da solução de Riemann · {candidate.pattern}</strong>

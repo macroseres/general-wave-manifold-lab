@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useState} from 'react'
+import {useEffect,useLayoutEffect,useState,useSyncExternalStore} from 'react'
 import englishCatalog from './en.json' with {type:'json'}
 import {readStored,writeStored} from '../state/safeStorage.js'
 
@@ -120,6 +120,17 @@ function translateTree(root,translate){
   }
 }
 
+// The language on the screen, for components that translate their own text.
+let shownLanguage='pt'
+const languageListeners=new Set()
+function showLanguage(language){
+  shownLanguage=language
+  languageListeners.forEach(listener=>listener())
+}
+const subscribe=listener=>{languageListeners.add(listener);return ()=>languageListeners.delete(listener)}
+const currentLanguage=()=>shownLanguage
+export const useInterfaceTranslation=()=>useSyncExternalStore(subscribe,currentLanguage,currentLanguage)==='en'?english:identity
+
 export function useLanguage(){
   const [preference,setPreference]=useState(()=>{
     const stored=readStored(storageKey)
@@ -136,6 +147,7 @@ export function useLanguage(){
   useEffect(()=>{writeStored(storageKey,preference)},[preference])
   useLayoutEffect(()=>{
     document.documentElement.lang=language==='pt'?'pt-BR':'en'
+    showLanguage(language)
     const root=document.getElementById('root')
     if(language==='en'&&root)return translateTree(root,english)
   },[language])

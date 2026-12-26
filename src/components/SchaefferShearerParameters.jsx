@@ -3,6 +3,7 @@ import {PLOT_MARGIN,PlotAxes,useParameterPlot,usePlotPan,usePlotWheel,zoomedRadi
 import {reduceToCoincidenceForms} from '../math/flux/coincidenceNormalForms.js'
 import {MapRegionControls,ParameterMapToolbar,zoomView} from './ParameterMapControls.jsx'
 import {MathBlock, MathLabel} from './math/MathLabel.jsx'
+import {MathText,SvgMathText} from './math/MathText.jsx'
 import {MapReadout,useMapReadout} from './ParameterMapReadout.jsx'
 import {curveSignature} from '../geometry/state/curveHierarchy.js'
 import {MapSummary,PointLegend,currentMarkerShape,placeMarker,previewMarkerShape,representativeMarkerShape} from './ParameterMapMarkers.jsx'
@@ -111,7 +112,7 @@ function SchaefferShearerMap({current, points, quadraticOnly, selected, onSelect
           points={edge(i,levels)+' '+edge(i+1,levels.toReversed())} fill={color} fillOpacity=".40"/>)}
         <path d={`M0 ${y(0)}H${width} M${x(0)} 0V${height}`} stroke="currentColor" opacity=".4"/>
         <rect className="parametersMirror" x="0" y={y(0)} width={width} height={height-y(0)}/>
-        <text className="parametersMirrorLabel" x={width-8} y={height-10} textAnchor="end">espelho de b &gt; 0</text>
+        <SvgMathText className="parametersMirrorLabel" x={width-8} y={height-10} textAnchor="end">{'espelho de $b>0$'}</SvgMathText>
         {[1,2,3].map(i => <polyline key={i} data-curve={curveNames[i-1]} points={edge(i,levels)} fill="none" stroke="currentColor"
           strokeWidth={i===2?1.7:1} strokeDasharray={i===2?'5 3':undefined}/>)}
       </svg>
@@ -264,7 +265,7 @@ function EllipticFormLink({point}) {
     : [], [point])
   return <details className="workspaceSubsection" open><summary>Forma normal de coincidência elíptica</summary>
     <div className="workspaceSubsectionBody">
-      <p>Esta família é a fatia <MathLabel>{String.raw`b_{10}=0`}</MathLabel> da forma elíptica da seção Δ = 0. Sem parte linear, <MathLabel>{String.raw`\Delta`}</MathLabel> é homogêneo e definido, e a elipse <MathLabel>{String.raw`\Delta=0`}</MathLabel> se reduz ao umbílico. Na fronteira <MathLabel>V</MathLabel>, <MathLabel>{String.raw`a=1+b^2`}</MathLabel>, a coincidência degenera em uma reta.</p>
+      <p>Esta família é a fatia <MathLabel>{String.raw`b_{10}=0`}</MathLabel><MathText>{' da forma elíptica da seção Δ = 0. Sem parte linear, '}</MathText><MathLabel>{String.raw`\Delta`}</MathLabel> é homogêneo e definido, e a elipse <MathLabel>{String.raw`\Delta=0`}</MathLabel> se reduz ao umbílico. Na fronteira <MathLabel>V</MathLabel>, <MathLabel>{String.raw`a=1+b^2`}</MathLabel>, a coincidência degenera em uma reta.</p>
       <p>As duas famílias usam bases diferentes: a forma elíptica parte de uma direção invariante, Schaeffer–Shearer da simetria do gradiente. A correspondência é calculada pela redução.</p>
       {point ? <>
         <p>Representantes de <MathLabel>{`(a,b)=(${mathNumber(point.a)},${mathNumber(point.b)})`}</MathLabel>:</p>

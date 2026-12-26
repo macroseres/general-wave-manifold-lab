@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import {StateMathAnnotation} from './StateMathAnnotation.jsx'
 import {MathLabel} from './math/MathLabel.jsx'
+import {SvgMathText} from './math/MathText.jsx'
 
 function RarefactionSpeedDifference({difference}){
   const {samples,refinement}=difference
@@ -110,7 +111,7 @@ export function RarefactionDecreaseMarks({diagnostic,project,labels=false}){
       aria-label="Junção sônica da SK"/>}
     {labels&&<>
       <circle cx={mx} cy={my} r="3" fill="#bf5af2"/>
-      <text x="12" y="18" fill="currentColor" fontSize="12">Detalhe no plano (u, v)</text>
+      <SvgMathText x={12} y={18}>{'Detalhe no plano (u, v)'}</SvgMathText>
       <g fontSize="12"><StateMathAnnotation x={12} y={121} tex={String.raw`\mathrm{SR}: U_M\to\text{mínimo}\quad\mathrm{SK}: U_K`}/></g>
     </>}
   </g>

@@ -114,6 +114,15 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 .mathLabel .katex{ line-height: 1.25; }
+/* Interface text with LaTeX inside an svg, in the place of a <text>. */
+.svgMathText{ white-space: nowrap; font-size: 12px; line-height: 22px; color: inherit; }
+.svgMathText[data-anchor="end"]{ text-align: right; }
+.svgMathText[data-anchor="middle"]{ text-align: center; }
+.svgMathText.parametersMirrorLabel{ color: #9fb0bb; }
+.svgMathText.isHalfLine{ color: #77b9e9; font-weight: 600; }
+.svgMathText.isOnDisk{ color: #d7e2e8; }
+.svgMathText.isOnDisk, .isOnDark .svgMathText{ text-shadow: 0 0 2px #14252b, 0 0 2px #14252b, 0 0 3px #14252b; }
+.svgMathText.parametersFluxDiskLabel{ color: var(--gwml-text-primary); font-size: 13px; }
 .mathBlock{
   line-height: var(--gwml-math-leading);
   max-width: 100%;
