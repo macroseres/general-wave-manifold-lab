@@ -104,6 +104,12 @@
   border-radius:var(--gwml-chrome-radius);
   box-shadow:var(--gwml-shadow-floating);
 }
+/* One figure per row, with a button for each format. */
+.workspaceToolbar .figureExport .cameraMoreMenu {inset-inline:auto 0}
+.workspaceToolbar .figureExportRow {display:flex;align-items:center;gap:4px;padding-inline-start:8px;font-size:var(--gwml-fs-xs)}
+.workspaceToolbar .figureExportRow > span {flex:1;padding-inline-end:16px}
+.workspaceToolbar .cameraMoreMenu .figureExportRow button {width:auto;padding:4px 9px;background:var(--gwml-chrome-group)}
+.workspaceToolbar .figureExport p {margin:4px 8px;font-size:var(--gwml-fs-xs)}
 
 .workspaceToolbarWideAction {display:contents}
 .workspaceToolbar .workspaceToolbarCompactMenu,

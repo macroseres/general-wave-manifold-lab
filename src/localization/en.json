@@ -3291,5 +3291,7 @@
   "Atrator": "Attractor",
   "Campo do perfil viscoso": "Field of the viscous profile",
   "Retrato do perfil viscoso": "Portrait of the viscous profile",
-  "Equilíbrio · {}": "Equilibrium · {}"
+  "Equilíbrio · {}": "Equilibrium · {}",
+  "Salvar figura": "Save figure",
+  "Não foi possível salvar a figura.": "The figure could not be saved."
 }

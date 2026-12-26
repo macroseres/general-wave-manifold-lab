@@ -29,6 +29,7 @@ const paths = {
   physical: <path d="M3 20h18M12 20 4 6m8 14V4m0 16 8-14"/>,
   time: <><path d="M6 3h12M6 21h12M7 3v4a5 5 0 0 0 2 4l3 1 3-1a5 5 0 0 0 2-4V3M7 21v-4a5 5 0 0 1 2-4l3-1 3 1a5 5 0 0 1 2 4v4"/></>,
   settings: <><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="16" cy="17" r="2" fill="currentColor" stroke="none"/></>,
+  download: <path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>,
   save: <path d="M6 4h11l3 3v13H4V4h2m2 0v5h8V4m1 16v-6H7v6"/>,
   experiment: <><path d="M9 3h6m-5 0v6l-5 8a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-8V3M8 13h8"/></>,
   index: <><path d="M5 5h14M5 10h14M5 15h14M5 20h14"/></>,

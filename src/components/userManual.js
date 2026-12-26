@@ -93,6 +93,14 @@ export const manualSections=[
     ['Ao abrir um experimento, **Manter o que está ativo** não muda nenhuma camada. **Restaurar o padrão** volta tudo ao início e liga só as camadas do experimento.',
       'When you open an experiment, **Keep what is active** changes no layer. **Restore defaults** resets everything and turns on only the layers of the experiment.'],
   ]},
+  {title:['Salvar figuras','Saving figures'],items:[
+    ['Na barra de Estados e da Variedade, **Salvar figura** guarda o gráfico como está na tela, com a legenda.',
+      'In the toolbar of States and of the Manifold, **Save figure** saves the plot as it is on the screen, with its legend.'],
+    ['Plano, Disco e Físico saem em fundo branco: em SVG, que amplia sem perder qualidade, ou em PNG.',
+      'Plane, Disk and Physical Space are saved on white: as SVG, which scales without losing quality, or as PNG.'],
+    ['A Esfera e a Variedade saem em PNG, com as cores do tema. Para um fundo claro, escolha **Claro** em **Preferências**.',
+      'The Sphere and the Manifold are saved as PNG, in the colours of the theme. For a light background, choose **Light** in **Preferences**.'],
+  ]},
   {title:['Como ler os resultados','Reading the results'],items:[
     ['Uma cadeia encontrada é evidência numérica dentro do critério escolhido. Não é prova de que a solução é única nem de que todas foram encontradas.',
       'A chain that was found is numerical evidence under the chosen criterion. It does not prove that the solution is unique or that all of them were found.'],

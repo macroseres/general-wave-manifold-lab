@@ -137,7 +137,7 @@ function CandidateProfile({data,styles,component,candidate,comparison,comparison
         const center=sx(trace.x),color=waveColor(styles,'shock',data.shocks.indexOf(trace.speed))
         const open=isZoomOpen(index)
         const toggle=()=>setZoomOpen(index,!open)
-        return <g key={index} role="button" tabIndex={0} aria-expanded={open} aria-controls={`${zoomId}-${index}`}
+        return <g key={index} data-figure-skip="" role="button" tabIndex={0} aria-expanded={open} aria-controls={`${zoomId}-${index}`}
           aria-label={`Alternar zoom de ${component} · choque ${index+1}`} style={{cursor:'pointer'}} onClick={toggle}
           onKeyDown={event=>{
             if(event.key==='Enter'||event.key===' '){

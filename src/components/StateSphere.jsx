@@ -1,5 +1,6 @@
 import {memo,useEffect,useEffectEvent,useImperativeHandle,useMemo,useRef,useState} from 'react'
 import {Canvas,useFrame,useThree} from '@react-three/fiber'
+import FigureCapture from './scene/FigureCapture.jsx'
 import {OrbitControls} from '@react-three/drei'
 import {Color,DoubleSide,Quaternion,Vector3} from 'three'
 import {pointCard} from '../config/pointCards.js'
@@ -541,6 +542,7 @@ export default function StateSphere({apiRef,curves,points,field=null,flow=null,e
   ]:[]
   return <div className="stateSphereStage" role="img" aria-label="Curvas e estados na esfera" data-dragging={drag?'true':undefined} style={{cursor:placement||inspecting?'crosshair':undefined,...(lightTheme?{'--label-halo':'#f4f7fa'}:{})}}>
     <Canvas frameloop="demand" dpr={[1,2]} camera={{fov:FOV,near:.05,far:40,position:[0,0,5]}} gl={{antialias:true,alpha:true}}>
+      <FigureCapture/>
       <ambientLight intensity={lightTheme?1.7:1.4}/>
       <directionalLight position={[3,4,6]} intensity={lightTheme?.9:1.1}/>
       <SphereCamera apiRef={apiRef} planeHalf={planeHalf}/>
