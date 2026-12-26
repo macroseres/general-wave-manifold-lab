@@ -88,6 +88,9 @@
   min-width: 0;
 }
 .helpBody section{ border-bottom-color: var(--gwml-border-subtle); }
+/* The manual: short topics, one idea per item. */
+.manualDialog .helpBody ul{ margin: 6px 0 0; padding-left: 18px; }
+.manualDialog .helpBody li{ margin: 6px 0; line-height: 1.55; }
 .helpDialog button,.localChartDialog button{
   background: var(--gwml-bg-control);
   color: var(--gwml-text-primary);

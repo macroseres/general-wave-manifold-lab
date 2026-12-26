@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>01-spaces-and-views</title>
+<title>01 — Spaces and views</title>
 <style>
 body{margin:2rem auto;padding:0 1rem;max-width:78ch;font:1rem/1.65 system-ui,sans-serif;color:#182230;background:#fff}
 h1,h2,h3,h4{line-height:1.25} a{color:#12568b} img{max-width:100%;height:auto}
@@ -16,22 +16,24 @@ mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
 <body>
 <main>
 <h1 id="spaces-and-views">01 — Spaces and views</h1>
-<p>The application uses three mathematically different spaces.</p>
-<p>In every workspace, the side panel can be widened or narrowed by dragging its right edge (between 220 and 440 px). The width applies to all workspaces and is remembered on the next visit; double-clicking the edge restores the default width. With the edge focused, the ←/→ arrow keys adjust the width.</p>
+<p>The app uses three mathematically different spaces: the wave manifold, state space and physical space. All three use the same flux and the same states \(U_L\) and \(U_R\).</p>
 <h2 id="wave-manifold">Wave manifold</h2>
-<p>The wave manifold <code>W</code> stores wave data such as the left state <code>U_-</code>, right state <code>U_+</code>, and propagation speed <code>s</code>. The current global visualization uses coordinates adapted to this manifold, including the finite chart <code>(tau,Y,z)</code> and its compactified display coordinate.</p>
-<h2 id="state-space-implemented-point-projection">State space — implemented point projection</h2>
-<p>The state space is the <code>(u,v)</code> plane. A point <code>P ∈ W</code> has two natural projections into it: the left state <code>U_-</code> and the right state <code>U_+</code>. Use <strong>Statespace</strong> in the header to inspect the currently selected point <code>P ∈ W</code>. The view shows <code>U_- = pi_-(P)</code>, <code>U_+ = pi_+(P)</code> and the midpoint <code>Ubar</code> in the <code>(u,v)</code> plane. The segment between <code>U_-</code> and <code>U_+</code> is a visual aid for the selected jump; it is not a newly computed wave curve. On the characteristic surface <code>C</code> (<code>Y=0</code>), the three markers coincide.</p>
-<p><strong>Status:</strong> point projections implemented. Projection of complete Hugoniot, rarefaction and composite curves will be added only when those mathematical objects are supplied by the validated math layer.</p>
-<h2 id="physical-space-implemented-rarefaction-view">Physical space — implemented rarefaction view</h2>
-<p>The physical plane uses the independent variables <code>(x,t)</code>. The solution is <code>U(x,t)=(u(x,t),v(x,t))</code>. For a validated rarefaction orbit with monotone characteristic speed, the app realizes the same orbit as a self-similar fan using <code>xi=x/t=s(U)</code> for <code>t&gt;0</code>. The view does not integrate a second physical-space ODE.</p>
-<p>Use <strong>Physical space</strong> to inspect this realization. Selecting a physical ray drives the shared selection back to the corresponding point <code>P</code> of the wave manifold. Orbits whose characteristic speed reverses are rejected as regular physical fans.</p>
-<p><strong>Status:</strong> rarefaction realization implemented and synchronized across <code>W -&gt; U -&gt; X</code>. Shock curves, composite waves and a general Riemann solver remain outside the pre-Hugoniot foundation.</p>
-<h2 id="curvas-de-rarefacao-no-espaco-de-estados">Rarefaction curves in the state space</h2>
-<p>The view <strong>State space (u,v)</strong> can also show the rarefactions already calculated on the characteristic surface. These curves are not recalculated in the plane: each point <code>(tau,z)</code> of an orbit <code>C</code> is sent to the state
-<code>Ubar(tau,z)</code>. The slow and fast stretches are identified by the spectral ordering used for <code>C_s</code> e <code>C_f</code>. <code>E</code> This distinction does not exist, and the segments are interrupted visually instead of receiving an artificial label.</p>
-<h3 id="uma-rarefacao-pode-mudar-de-ramo-em-e">A rarefaction can change branch in E</h3>
-<p>Labels <code>R_s</code> e <code>R_f</code> if the orbit crosses the coincidence <code>E</code>, it continues through the same point: one side is classified as slow and the other as fast. <code>(u,v)</code>, The transition point is marked and the two styles share exactly the same point. Therefore, a change in style in the social and social dimensions of the social and cultural context <code>E</code> does not mean that one rarefaction ended and another started.</p>
+<p>The wave manifold \(\mathcal W\) collects the data of a wave: the left state \(U_-\), the right state \(U_+\) and the speed \(\sigma\). The 3D scene uses the finite chart \((\tau,Y,z)\) and draws \(z\) in the compactified coordinate \(z_c\). <strong>Manifold</strong> shows the characteristic, sonic and Hopf surfaces, the curves of the hierarchy and the waves built on the manifold itself.</p>
+<h2 id="state-space">State space</h2>
+<p>State space is the \((u,v)\) plane. A point \(P\in\mathcal W\) has two projections into it: \(U_-=\pi_-(P)\) and \(U_+=\pi_+(P)\). On the characteristic surface \(\mathcal C\), where \(Y=0\), the two coincide.</p>
+<p>In <strong>States</strong>, the same space can be seen in three ways:</p>
+<ul>
+<li><strong>Plane:</strong> a window of \((u,v)\).</li>
+<li><strong>Disk:</strong> the whole plane, compactified, with infinity on the rim.</li>
+<li><strong>Sphere:</strong> the whole plane by stereographic projection, with \((0,0)\) in front and infinity behind.</li>
+</ul>
+<p>The Sphere is a view of state space, not of the wave manifold. The chains searched in States and the construction made on the Manifold are independent; comparing them is a separate step.</p>
+<h3 id="curvas-de-rarefacao-no-espaco-de-estados">A rarefaction can change family at the coincidence</h3>
+<p>The integral curves are computed on \(\mathcal C\) and projected onto the plane. The slow and fast parts are identified by the order of the eigenvalues. If an integral curve crosses the coincidence \(\mathcal E\), it continues through the same point: it is slow on one side and fast on the other. The change of colour at that point does not mean that one rarefaction ended and another began.</p>
+<h2 id="physical-space">Physical space</h2>
+<p>Physical space uses the variables \((x,t)\). For the chain selected in <strong>Waves</strong>, the solution depends only on \(\xi=x/t\): constant states are sectors, shocks are rays of speed \(\sigma\), and rarefactions are fans in which \(\xi\) is the characteristic speed. <strong>Physical Space</strong> opens the \((x,t)\) diagram and the profiles beside the plane, with the same \(\xi\) cursor in the three views.</p>
+<h2 id="largura-do-painel">Width of the side panel</h2>
+<p>In every workspace, the side panel can be widened or narrowed by dragging its right edge (between 220 and 440 px). The width applies to all workspaces and is remembered on the next visit; double-clicking the edge restores the default width. With the edge focused, the ←/→ arrow keys adjust the width.</p>
 
 </main>
 </body>

@@ -40,7 +40,7 @@ function sourceTexts(file){
 }
 
 // The manual holds both languages in full and is marked translate="no".
-const untranslatedFiles=new Set(['components/UserManualDialog.jsx'])
+const untranslatedFiles=new Set(['components/UserManualDialog.jsx','components/userManual.js'])
 const allowed=new Set([
   // Name of the language in the language menu.
   'Português',
